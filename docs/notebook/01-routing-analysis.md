@@ -193,6 +193,20 @@ that wants to hide miss latency by prefetch needs information the traces do not 
 current hidden state (a layer-ahead lookahead), which this data cannot evaluate. Treat prefetch from history as not viable; treat lookahead as the open question for a later experiment.
 Unmeasured: predictors trained on prompts and applied to the same kind (a "code" model for code) might do better than the leave-one-kind-out numbers; the data here is too small to check.
 
+## 6. Abliterated variant: not run yet
+
+Disk allowed it (46 GB free, 29 GB after the 16.8 GB `...abliterated-Q4_K.gguf`), but the download is the blocker: the link delivered about
+1 MB/s whether single-stream (`hf`, `curl`) or 12 parallel ranged connections, an ETA of roughly 5 hours, so the comparison was not run. The download was left
+running in the background into `models/gemma-4-26b-abliterated/*.part` (`tools/trace/fetch_abliterated.py`; rename the file to the `.gguf` name
+when it prints DONE). The repo lists only Q4_K and bf16, so there is no cheap matched-quantisation (Q4_0) pair; the Q4_K vs QAT-Q4_0 difference will confound
+any comparison and cannot be separated from the abliteration effect without the bf16 file (~50 GB) and a requantisation.
+
+Ready to run: `tools/trace/abliterated.sh` collects the same 12 prompts (tag `abl-q4_k`) and runs `tools/trace/compare.py`, which reports per-layer row-by-row
+expert-set overlap on identical prompt tokens, Jensen-Shannon distance of the per-layer popularity distributions (against a same-model half-split reference),
+skew, reuse and LRU hit rate, and the layers that differ most. Noise floor already measured on the original model: the same prompts with `-ub 64 -b 64`
+(`results/traces/q4_0-qat-ub64`) give 99.35 % and 99.65 % identical expert sets on the two long prompts (long-design, long-research; shorter prompts fit one ubatch
+either way) so any larger difference is not batch-shape numerics; Metal vs CPU is ~96 % (earlier check).
+
 ## What surprised me
 
 1. Pooled routing is close to flat and the offline hot set is nearly useless (+10 points over random at 4 GB). I expected a stable "hot expert" core.
