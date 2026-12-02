@@ -1,0 +1,10 @@
+# models and build outputs
+*.gguf
+*.epack
+models/
+build*/
+third_party/llama.cpp/build*/
+__pycache__/
+.venv/
+.DS_Store
+*.perfetto-trace
