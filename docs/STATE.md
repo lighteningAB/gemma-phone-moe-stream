@@ -38,6 +38,7 @@ every run so far (charging over USB, screen on).
 | 26B, engine, prompt speed, default vs `-ub 4` | 1.0 vs 6.4 tok/s |
 | 26B, stock llama.cpp default (repack) | hung the phone; needed a reboot |
 | 26B, stock `--repack 0`, 16-token run | ~3 tok/s warm, 1.6 cold |
+| 26B, stock `--no-repack`, same prompt as engine sweep (128 tokens) | 3.75 then 5.02 tok/s decode (page cache warming), 7.9 / 7.4 tok/s prompt, RSS ~11.5 GB |
 | Hottest CPU zone during runs | ~107 °C |
 | Simulated vs measured hit rate (Mac) | within 0.3 points (LRU) |
 
@@ -55,8 +56,8 @@ All phone numbers are n ≤ 2, one prompt, short generations.
 
 ## Next
 
-1. M4: I/O thread pool, kick/join overlap, small prompt chunks by default.
-2. Stock baseline on the same prompt and length as the engine sweep.
+1. M4: I/O thread pool, kick/join overlap, small prompt chunks by default (in progress).
+2. Longer steady-state stock baseline (the same-prompt run still drifts, n=2).
 3. Wi-Fi adb, then unplugged energy and 10-minute thermal runs.
 4. Core on Adreno GPU with experts on CPU.
 5. Abliterated routing comparison.
