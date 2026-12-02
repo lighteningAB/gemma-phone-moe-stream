@@ -2,6 +2,7 @@
 # engine into the llama library. LLAMA_MOE_FLASH_DIR points at this directory.
 target_sources(llama PRIVATE
     ${LLAMA_MOE_FLASH_DIR}/moe-flash.cpp
+    ${LLAMA_MOE_FLASH_DIR}/moe-flash-io.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-model.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-policy.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-trace.cpp

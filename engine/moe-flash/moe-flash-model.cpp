@@ -37,6 +37,7 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
         p.pool_bytes = cp.moe_flash_size;
         p.policy     = cp.moe_flash_policy ? cp.moe_flash_policy : "lru";
         p.direct     = cp.moe_flash_direct;
+        p.io_threads = cp.moe_flash_io_threads > 0 ? cp.moe_flash_io_threads : 4;
 
         gguf_init_params gp = { /*no_alloc =*/ true, /*ctx =*/ nullptr };
         gguf_context * g = gguf_init_from_file(p.model_path.c_str(), gp);
@@ -77,8 +78,8 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
 
     auto engine = std::make_unique<moe_flash_engine>(p, hp.n_expert, hp.n_expert_used_max(), std::move(layers));
     if (cp.moe_flash) {
-        LLAMA_LOG_INFO("%s: moe-flash %s: %u slots per layer, policy %s%s\n", __func__, p.model_path.c_str(),
-                engine->n_slots(), p.policy.c_str(), p.direct ? ", direct reads" : "");
+        LLAMA_LOG_INFO("%s: moe-flash %s: %u slots per layer, policy %s, %d I/O threads%s\n", __func__, p.model_path.c_str(),
+                engine->n_slots(), p.policy.c_str(), p.io_threads, p.direct ? ", direct reads" : "");
     }
     return engine;
 }

@@ -2,14 +2,20 @@
 
 // Expert-streaming engine, owned by llama_context (see docs/design.md).
 //
-// build_route() inserts one op per MoE layer between the router's top-k and
-// the expert matmuls. It can
+// build_route() inserts ops per MoE layer between the router's top-k and
+// the expert matmuls. They can
 //   - record the routing (--moe-trace),
 //   - map real expert ids to slot ids of a per-layer slot pool, reading the
 //     missing experts from the model file (--moe-flash-mib).
-// Ubatches whose rows could need more experts than there are slots keep the
-// real ids, so their expert matmuls read the lazily mapped model tensors.
+// With a pool there are two ops: kick (assign slots, queue the reads on the
+// I/O threads) is put into the graph right after the top-k, join (wait for
+// the reads) right before the expert matmuls, so the reads overlap whatever
+// the graph computes in between (Gemma 4: the shared expert).
+// Ubatches whose rows could need more experts than there are slots (prompt
+// batches) keep the real ids and run on a staging copy of the layer's experts,
+// into which kick reads every expert the ubatch selects.
 
+#include "moe-flash-io.h"
 #include "moe-flash-policy.h"
 #include "moe-trace.h"
 
@@ -19,6 +25,7 @@
 #include <unordered_map>
 #include <vector>
 
+struct ggml_cgraph;
 struct ggml_context;
 struct ggml_tensor;
 struct ggml_backend_buffer;
@@ -31,6 +38,7 @@ struct moe_flash_params {
     size_t      pool_bytes = 0;        // --moe-flash-mib; 0 = no pool
     std::string policy     = "lru";    // --moe-flash-policy
     bool        direct     = false;    // --moe-flash-direct
+    int         io_threads = 4;        // --moe-flash-io-threads
 };
 
 // one expert tensor of a MoE layer, [ne0, ne1, n_expert]
@@ -54,11 +62,17 @@ public:
 
     // called by build_moe_ffn for layer il with the selected experts
     // ids: I32 [n_expert_used, n_rows], weights: F32 [1, n_expert_used, n_rows] or [n_expert_used, n_rows]
-    // returns the real ids for scales, biases and norms; *slots is set to the slot ids
-    // for the expert matmuls when this layer runs from the pool, else nullptr
-    ggml_tensor * build_route(ggml_context * ctx, int il, ggml_tensor * ids, ggml_tensor * weights, ggml_tensor ** slots);
+    // returns the real ids for scales, biases and norms; *slots is set to the ids for the expert
+    // matmuls on pool_of(w) when this layer runs from the pool or the staging copy, else nullptr
+    // the kick op is added to gf here, so it runs as soon as the top-k is known
+    ggml_tensor * build_route(ggml_context * ctx, ggml_cgraph * gf, int il, ggml_tensor * ids, ggml_tensor * weights, ggml_tensor ** slots);
 
-    // the pool copy of model tensor w and its slot-ordered scales (nullptr if w is not pooled / has no scale)
+    // compute that the next build_route() puts between its kick and join, so the reads overlap it
+    // (the model's other FFN branch, e.g. Gemma 4's shared expert; it must not depend on the routed experts)
+    void set_overlap(ggml_tensor * t) { overlap = t; }
+
+    // the copy of model tensor w the last build_route() of its layer chose (slot pool or staging),
+    // and its scales in matching order (nullptr if w is not pooled / has no scale)
     ggml_tensor * pool_of(const ggml_tensor * w) const;
     ggml_tensor * pool_scale_of(const ggml_tensor * w) const;
 
@@ -66,10 +80,14 @@ public:
 
     struct stats {
         uint64_t hits = 0, misses = 0, decode_hits = 0, decode_misses = 0;
-        uint64_t bytes_read = 0, fallback_ubatches = 0;
-        std::vector<float> read_ms; // one entry per expert fill
+        uint64_t bytes_read = 0, staged_ubatches = 0, staged_experts = 0;
+        std::vector<float> read_ms; // one entry per pool fill (queued to done)
+        double io_busy_ms   = 0; // summed thread time in reads and copies
+        double io_wall_ms   = 0; // summed time from a layer's kick to its last read done
+        double join_wait_ms = 0; // summed time the joins blocked compute
+        double gap_ms       = 0; // summed compute time between kick and join (the most the reads can hide behind)
     };
-    const stats & get_stats() const { return st; }
+    const stats & get_stats(); // waits for pending reads
 
 private:
     struct layer {
@@ -78,6 +96,9 @@ private:
         std::vector<moe_flash_tensor> tensors;
         std::vector<ggml_tensor *>    pool;       // per tensor: [ne0, ne1, n_slot]
         std::vector<ggml_tensor *>    pool_scale; // per tensor: [n_slot] or nullptr
+        std::vector<ggml_tensor *>    stage;      // per tensor: [ne0, ne1, n_expert], shared memory for all layers
+        std::vector<ggml_tensor *>    stage_scale;// per tensor: [n_expert] or nullptr
+        bool                          staged = false; // the last built graph runs this layer on the staging copy
         std::vector<int32_t>          slot_of;    // [n_expert], -1 = not resident
         std::vector<int32_t>          expert_of;  // [n_slot], -1 = free
         std::vector<uint32_t>         used_at;    // [n_slot], ubatch that last used the slot
@@ -85,12 +106,12 @@ private:
     };
 
     static void route_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * weights, int ith, int nth, void * userdata);
+    static void join_op(ggml_tensor * dst, const ggml_tensor * a, int ith, int nth, void * userdata);
     bool fits(int64_t n_rows) const; // whether a layer with n_rows rows runs from the pool
     void remap(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
+    void stage(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
     int  take_slot(layer & L);
     void fill_slot(layer & L, int slot, int expert);
-    void read_exact(void * dst, size_t offs, size_t size);
-    void drop_mapped_experts();
     void trace_rows(uint32_t il, const ggml_tensor * ids, const ggml_tensor * weights);
 
     uint32_t n_expert;
@@ -102,17 +123,16 @@ private:
     std::unordered_map<const ggml_tensor *, std::pair<uint32_t, uint32_t>> pooled; // model tensor -> (layer, tensor index)
     ggml_context *                                     pool_ctx = nullptr;
     ggml_backend_buffer *                              pool_buf = nullptr;
+    ggml_context *                                     stage_ctx = nullptr;
+    ggml_backend_buffer *                              stage_buf = nullptr;
     std::unique_ptr<moe_trace_writer>                  trace;
 
-    // reads
-    int                  fd     = -1;
-    bool                 direct = false;
-    uint8_t *            bounce = nullptr; // aligned buffer for direct reads
-    size_t               bounce_size = 0;
+    std::unique_ptr<moe_flash_io>                      io;
 
     // current ubatch
     uint32_t             ubatch = UINT32_MAX; // first begin_ubatch() makes it 0
-    bool                 fallback = false;    // the current ubatch reads (some) experts through the mmap
+    int64_t              kick_end_us = 0;
+    ggml_tensor *        overlap = nullptr; // see set_overlap()
     std::vector<int32_t> pos;
     std::vector<int32_t> out_rows; // ubatch rows that produce output, in order
 
