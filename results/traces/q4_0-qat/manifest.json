@@ -1,0 +1,98 @@
+{
+ "prose-sky": {
+  "kind": "prose",
+  "n_predict": 500,
+  "seconds": 10.5,
+  "prompt_rendered": "<|turn>user\nExplain to a curious teenager why the sky is blue during the day but red at sunset. Use plain language, one everyday analogy, and keep it to three short paragraphs. Make it rich in detail; be thorough rather than brief.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "nderstand why the sky changes color, you first have to realize that sunlight isn't actually \"white\"\u2014it is a mixture of all the colors of the rainbow (red, orange, yellow, green, blue, indigo, and violet) traveling together in waves. Light travels in waves of different sizes: blue light travels in sh"
+ },
+ "prose-press": {
+  "kind": "prose",
+  "n_predict": 500,
+  "seconds": 15.9,
+  "prompt_rendered": "<|turn>user\nWrite a clear explanatory essay on how the printing press changed European society between 1450 and 1600. Cover economics, religion, science and literacy, with concrete examples.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "ect of Modernity: How the Printing Press Transformed Europe (1450\u20131600)\\n\\nWhen Johannes Gutenberg perfected his movable-type printing press in Mainz around 1450, he did more than invent a machine; he invented a mechanism for mass communication. Before this innovation, books were hand-copied by scribe"
+ },
+ "prose-advice": {
+  "kind": "prose",
+  "n_predict": 500,
+  "seconds": 15.7,
+  "prompt_rendered": "<|turn>user\nI'm moving to a new city for work next month and I don't know anyone there. Give me practical, friendly advice on building a social life from scratch, with specific steps for the first week, first month and first three months.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "new city is a \"social reset button.\" It is simultaneously exhausting and incredibly exciting because you have the rare opportunity to curate exactly who you want to be and who you want to surround yourself with.\\n\\nThe secret to building a social life is understanding the **\"Proximity + Frequency\" Rul"
+ },
+ "code-intervals": {
+  "kind": "code",
+  "n_predict": 500,
+  "seconds": 13.7,
+  "prompt_rendered": "<|turn>user\nWrite a Python function `merge_intervals(intervals)` that takes a list of [start, end] pairs, merges all overlapping intervals, and returns the merged list sorted by start. Include type hints, a short docstring, and three assert-based tests.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "Python implementation of the `merge_intervals` function.\\n\\n```python\\nfrom typing import List\\n\\ndef merge_intervals(intervals: List[List[int]]) -> List[List[int]]:\\n    \"\"\"\\n    Merges all overlapping intervals in a list of [start, end] pairs.\\n    \"\"\"\\n    if not intervals:\\n        return []\\n\\n    # 1. Sor"
+ },
+ "code-lru": {
+  "kind": "code",
+  "n_predict": 500,
+  "seconds": 13.6,
+  "prompt_rendered": "<|turn>user\nImplement a thread-safe LRU cache class in Python with get, put, and delete methods, a configurable capacity, and TTL expiry. Include type hints, docstrings and a short usage example.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": " a thread-safe LRU (Least Recently Used) cache with TTL (Time-To-Live) expiration, the most efficient approach is to combine a `collections.OrderedDict` (for $O(1)$ LRU tracking) with a `threading.Lock` (for thread safety).\\n\\nHere is the complete implementation:\\n\\n```python\\nimport threading\\nimport tim"
+ },
+ "code-rust": {
+  "kind": "code",
+  "n_predict": 500,
+  "seconds": 14.1,
+  "prompt_rendered": "<|turn>user\nWrite a Rust program that reads lines from stdin, counts word frequencies case-insensitively, and prints the top 10 words with counts. Use only the standard library, handle punctuation, and explain the design in a few sentences.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "Rust implementation.\\n\\n```rust\\nuse std::collections::HashMap;\\nuse std::io::{self, BufRead};\\n\\nfn main() {\\n    // A HashMap to store word -> count mapping\\n    let mut counts: HashMap<String, usize> = HashMap::new();\\n\\n    // Use stdin().lock() for better performance when reading line by line\\n    let std"
+ },
+ "json-people": {
+  "kind": "json",
+  "n_predict": 500,
+  "seconds": 6.6,
+  "prompt_rendered": "<|turn>user\nExtract the data below into a JSON array of objects with the keys \"name\", \"city\", \"year\" and \"tags\" (a list of strings). Output only valid JSON.\n\nAda Lovelace, London, 1843, mathematics, computing\nAlan Turing, Manchester, 1950, computing, ai, logic\nGrace Hopper, New York, 1952, compilers, navy\nKatherine Johnson, Hampton, 1961, orbital mechanics, nasa<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "{\\n    \"name\": \"Ada Lovelace\",\\n    \"city\": \"London\",\\n    \"year\": 1843,\\n    \"tags\": [\\n      \"mathematics\",\\n      \"computing\"\\n    ]\\n  },\\n  {\\n    \"name\": \"Alan Turing\",\\n    \"city\": \"Manchester\",\\n    \"year\": 1950,\\n    \"tags\": [\\n      \"computing\",\\n      \"ai\",\\n      \"logic\"\\n    ]\\n  },\\n  {\\n    \"name\": \"Grac"
+ },
+ "json-products": {
+  "kind": "json",
+  "n_predict": 500,
+  "seconds": 13.1,
+  "prompt_rendered": "<|turn>user\nGenerate a JSON array of 8 fictional products for an online shop. Each object needs: id (int), name, price (number), currency, in_stock (bool), dimensions (object with width, height, depth in cm), and reviews (array of 2 objects with author, rating 1-5, comment). Output only valid JSON.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "son\\n[\\n  {\\n    \"id\": 1,\\n    \"name\": \"Nebula Glow Lamp\",\\n    \"price\": 45.99,\\n    \"currency\": \"USD\",\\n    \"in_stock\": true,\\n    \"dimensions\": {\\n      \"width\": 15.0,\\n      \"height\": 30.0,\\n      \"depth\": 15.0\\n    },\\n    \"reviews\": [\\n      {\\n        \"author\": \"Alice Smith\",\\n        \"rating\": 5,\\n        \"co"
+ },
+ "json-schema": {
+  "kind": "json",
+  "n_predict": 500,
+  "seconds": 12.9,
+  "prompt_rendered": "<|turn>user\nWrite a JSON Schema (draft 2020-12) for a customer order object with nested address, line items, payment details and status enum, then give two valid example documents that conform to it. Output the schema and examples as fenced JSON blocks.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "JSON Schema (Draft 2020-12) and two valid example documents.\\n\\n### JSON Schema\\n\\n```json\\n{\\n  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\\n  \"$id\": \"https://example.com/customer-order.schema.json\",\\n  \"title\": \"Customer Order\",\\n  \"description\": \"A schema representing a customer order with "
+ },
+ "long-design": {
+  "kind": "long",
+  "n_predict": 450,
+  "seconds": 17.7,
+  "prompt_rendered": "<|turn>user\nSummarise the following design document for an engineer who has not seen it. Cover the goal, the main components, the risks, and the open questions.\n\n---\n# Flash-to-RAM expert streaming engine \u2014 design\n\nStatus: proposed, 2026-12-02. Nothing here is compiled or run yet. Line\nnumbers refer to llama.cpp commit `111f429`. Model dimensions (`n_embd`,\n`n_ff_exp`, fused vs split gate/up, presence of `.scale` tensors, tensor\nalignment) are unverified until the 26B file is inspected (milestone M0).\n\n## Shape\n\nOur engine is a small patch to llama.cpp (about 60 lines) plus our own\nfiles under ...[truncated]",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 450 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "document outlines a high-performance streaming engine for Mixture-of-Experts (MoE) models, designed to run large models (like Gemma 4 26B) on hardware with limited RAM by keeping expert weights on Flash/SSD and only loading necessary experts into a small \"slot pool\" in RAM.\\n\\n### **Goal**\\nTo enable t"
+ },
+ "long-research": {
+  "kind": "long",
+  "n_predict": 450,
+  "seconds": 17.6,
+  "prompt_rendered": "<|turn>user\nRead these two research notes and write a structured briefing: key findings from each, how they relate, and the three most important things to do next.\n\n---\n# Prior art survey \u2014 2026-12-02\n\nCollected by two research agents from web sources. Items marked (unverified)\nwere not checked against primary source by us yet.\n\n## Headline\n\nExpert streaming for Gemma 4 26B A4B is not new on desktop-class hardware.\nNobody we found has done it on an Android phone, or published energy and\nthermal numbers, or published Gemma 4 routing-locality data.\n\n## llama.cpp (base engine)\n\n- `gemma4` arch su ...[truncated]",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 450 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "annel|># Briefing: Gemma 4 MoE Streaming on Android\\n\\n## Executive Summary\\nResearch confirms that expert streaming for Gemma 4 (26B A4B) is viable on desktop hardware, but a significant gap exists for mobile deployment. While `llama.cpp` has the architectural support for MoE (Mixture of Experts), no "
+ },
+ "long-gen": {
+  "kind": "longgen",
+  "n_predict": 1500,
+  "seconds": 42.4,
+  "prompt_rendered": "<|turn>user\nI want to write a science-fiction short story about a lighthouse keeper on a tidally locked planet. What are three possible premises? Keep it brief.<turn|>\n<|turn>model\n1. The keeper tends a beam that keeps a migrating colony's caravan on the narrow habitable twilight band.\n2. The lighthouse signals to something in the permanent night that has started signalling back.\n3. The keeper is the last human on the dayside and the light is the only thing holding back a slow sunward drift of the ice shelf.<turn|>\n<|turn>user\nTake the second premise and write the full story, at least 1,200 words, in a literary, slow-burning style with dialogue and a quiet ending.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 1500 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>",
+  "output_head": "ocked world, rotation was a concept for the frantic, the living, and the dying. Here, on the edge of the Umbra\u2014the eternal shadow where the sun hung forever half-submerged on the horizon\u2014the light was a steady, unblinking eye.\\n\\nElias sat in the lantern room, the glass cold against his shoulder. The "
+ }
+}
