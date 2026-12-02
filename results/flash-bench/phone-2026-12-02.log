@@ -1,0 +1,6 @@
+# file=/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf size=14439363584 bytes, n=200, seed=12345, align=32
+# WARNING: buffered modes are page-cache-warm unless the cache was dropped (echo 3 > /proc/sys/vm/drop_caches as root). Check resident_pct_before.
+# file=/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf size=14439363584 bytes, n=200, seed=12345, align=32
+# WARNING: buffered modes are page-cache-warm unless the cache was dropped (echo 3 > /proc/sys/vm/drop_caches as root). Check resident_pct_before.
+# file=/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf size=14439363584 bytes, n=150, seed=777, align=32
+# WARNING: buffered modes are page-cache-warm unless the cache was dropped (echo 3 > /proc/sys/vm/drop_caches as root). Check resident_pct_before.
