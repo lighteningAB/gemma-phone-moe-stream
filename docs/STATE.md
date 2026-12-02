@@ -12,7 +12,7 @@ Working notes for whoever picks this up next (human or agent). Updated
 | Benchmark harness | `bench/` | works; on-device watchdog added |
 | Storage micro-benchmark | `tools/flash-bench/` | run on Mac and phone |
 | Engine design | `docs/design.md` | kept in sync with code |
-| Engine (M1–M3) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, sync pread, direct I/O |
+| Engine (M1–M4) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging buffer for prompts, direct I/O |
 | Routing analysis | `docs/notebook/01-routing-analysis.md`, `tools/trace/` | done for the original model |
 
 ## Decisions
@@ -36,6 +36,9 @@ every run so far (charging over USB, screen on).
 | E4B fully in RAM, CPU / OpenCL | 11.3 / 13.9 tok/s decode |
 | 26B, engine, pool 1 / 2 / 4 / 8 GB | 3.5 / 4.9 / 6.5 / 7.1 tok/s decode |
 | 26B, engine, prompt speed, default vs `-ub 4` | 1.0 vs 6.4 tok/s |
+| 26B, engine M4, 4 I/O threads, pool 1 / 2 / 4 / 8 GB | 4.8 / 6.3 / 8.0 / 8.2 tok/s decode; prompt 11.5–13 tok/s; RSS 4.2 / 5.3 / 7.3 / 10.3 GB |
+| 26B, engine M4, 1 I/O thread, same pools | 3.1 / 4.3 / 6.0 / 6.5 tok/s decode; prompt 7.1–7.9 tok/s |
+| 26B, engine M4, buffered reads, 4 GB, 4 threads | 6.6 tok/s decode, 10.0 prompt |
 | 26B, stock llama.cpp default (repack) | hung the phone; needed a reboot |
 | 26B, stock `--repack 0`, 16-token run | ~3 tok/s warm, 1.6 cold |
 | 26B, stock `--no-repack`, same prompt as engine sweep (128 tokens) | 3.75 then 5.02 tok/s decode (page cache warming), 7.9 / 7.4 tok/s prompt, RSS ~11.5 GB |
@@ -46,19 +49,18 @@ All phone numbers are n ≤ 2, one prompt, short generations.
 
 ## Known problems
 
-- Reads are synchronous on one thread (about a third of decode time at 4 GB).
-- Prompt batches fall back to mmap unless `-ub` is small.
+- At 4 GB the join still waits ~5 s per run for reads; the overlap window (shared expert) hides under 1 s.
+- ThreadSanitizer not run (Apple clang 17 TSan crashes on this Mac).
+- Decode right after a long prompt starts with a cold pool.
 - Energy cannot be measured while charging over USB; needs adb over Wi-Fi.
 - Metal/GPU with the pool is slow (8 tok/s on the Mac) and one config's
   output diverged, unexplained.
 - Commit `f3d3ad4` does not build on its own.
-- Abliterated-model routing comparison not run (download was slow).
 
 ## Next
 
-1. M4: I/O thread pool, kick/join overlap, small prompt chunks by default (in progress).
+1. Done: M4; abliterated routing comparison (`results/analysis/compare-q4_0-qat-vs-abl-q4_k.json`).
 2. Longer steady-state stock baseline (the same-prompt run still drifts, n=2).
 3. Wi-Fi adb, then unplugged energy and 10-minute thermal runs.
 4. Core on Adreno GPU with experts on CPU.
-5. Abliterated routing comparison.
 6. Write-up and README.
