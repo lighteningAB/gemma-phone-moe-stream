@@ -1,0 +1,84 @@
+// Builds the engine from a loaded llama_model: finds each MoE layer's expert
+// tensors, their offsets in the GGUF file and their per-expert scales.
+
+#include "moe-flash.h"
+
+#include "llama-impl.h"
+#include "llama-model.h"
+
+#include "ggml-backend.h"
+#include "gguf.h"
+
+#include <stdexcept>
+
+std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, const llama_context_params & cp) {
+    const auto & hp = model.hparams;
+    // no_alloc: the memory-fit pass, which has no tensor data to read
+    if ((!cp.moe_trace && !cp.moe_flash) || model.no_alloc()) {
+        return nullptr;
+    }
+    if (hp.n_expert == 0) {
+        LLAMA_LOG_WARN("%s: model has no experts, --moe-trace / --moe-flash ignored\n", __func__);
+        return nullptr;
+    }
+    if (cp.moe_flash && cp.moe_cache_size > 0) {
+        throw std::runtime_error("moe-flash cannot be combined with the MoE cache");
+    }
+
+    moe_flash_params p;
+    if (cp.moe_trace) {
+        p.trace_path = cp.moe_trace;
+        LLAMA_LOG_INFO("%s: moe-trace writing %s\n", __func__, cp.moe_trace);
+    }
+
+    std::vector<std::vector<moe_flash_tensor>> layers(hp.n_layer_all);
+    if (cp.moe_flash) {
+        p.model_path = cp.moe_flash;
+        p.pool_bytes = cp.moe_flash_size;
+        p.policy     = cp.moe_flash_policy ? cp.moe_flash_policy : "lru";
+        p.direct     = cp.moe_flash_direct;
+
+        gguf_init_params gp = { /*no_alloc =*/ true, /*ctx =*/ nullptr };
+        gguf_context * g = gguf_init_from_file(p.model_path.c_str(), gp);
+        if (!g) {
+            throw std::runtime_error("moe-flash: cannot read the GGUF header of " + p.model_path);
+        }
+        if (gguf_find_key(g, "split.count") >= 0) {
+            gguf_free(g);
+            throw std::runtime_error("moe-flash: split GGUF files are not supported");
+        }
+        for (uint32_t il = 0; il < hp.n_layer_all; ++il) {
+            const llama_layer & l = model.layers[il];
+            for (ggml_tensor * w : { l.ffn_gate_up_exps, l.ffn_gate_exps, l.ffn_up_exps, l.ffn_down_exps }) {
+                if (!w) {
+                    continue;
+                }
+                const int64_t id = gguf_find_tensor(g, ggml_get_name(w));
+                if (id < 0) {
+                    gguf_free(g);
+                    throw std::runtime_error(std::string("moe-flash: tensor not in file: ") + ggml_get_name(w));
+                }
+                moe_flash_tensor t = { w, gguf_get_data_offset(g) + gguf_get_tensor_offset(g, id), {} };
+                if (const ggml_tensor * s = model.w_scales.get(w)) {
+                    // mul_mat_id indexes a per-expert scale by the matmul ids, so the pool keeps its own copy in slot order
+                    std::vector<float> v(ggml_nelements(s));
+                    if (s->type != GGML_TYPE_F32 || (v.size() != 1 && v.size() != hp.n_expert)) {
+                        gguf_free(g);
+                        throw std::runtime_error(std::string("moe-flash: unsupported scale shape for ") + ggml_get_name(w));
+                    }
+                    ggml_backend_tensor_get(s, v.data(), 0, ggml_nbytes(s));
+                    t.scale = v.size() == 1 ? std::vector<float>(hp.n_expert, v[0]) : v;
+                }
+                layers[il].push_back(std::move(t));
+            }
+        }
+        gguf_free(g);
+    }
+
+    auto engine = std::make_unique<moe_flash_engine>(p, hp.n_expert, hp.n_expert_used_max(), std::move(layers));
+    if (cp.moe_flash) {
+        LLAMA_LOG_INFO("%s: moe-flash %s: %u slots per layer, policy %s%s\n", __func__, p.model_path.c_str(),
+                engine->n_slots(), p.policy.c_str(), p.direct ? ", direct reads" : "");
+    }
+    return engine;
+}
