@@ -1,12 +1,13 @@
 # Flash-to-RAM expert streaming engine — design
 
-Status: M0-M3 built and tested on the Mac, 2026-12-02 (see "As built in
-M2/M3" below for where reality differs from the proposal). Line numbers
+Status: M0-M4 built and tested on the Mac, 2026-12-02 (see "As built in
+M2/M3" and "As built in M4" below for where reality differs from the
+proposal). Line numbers
 refer to llama.cpp commit `111f429`.
 
 ## Shape
 
-Our engine is a small patch to llama.cpp (68 added lines after M3) plus our own
+Our engine is a small patch to llama.cpp (76 added lines after M4) plus our own
 files under `engine/moe-flash/` in this repo, compiled into libllama from
 `LLAMA_MOE_FLASH_DIR` (see `patches/`, `scripts/apply-patches.sh`).
 ggml keeps doing the maths.
@@ -173,7 +174,7 @@ the same physical RAM.
 | M1 | `--moe-trace`: engine skeleton, identity op, reader script (done: patch 39, own ~250 incl. reader) | patch 30, own 150 |
 | M2 | `--moe-flash`: lazy experts, mmap fallback, RSS check (done) | patch 10 |
 | M3 | Pool, LRU, synchronous pread, slot remap, metrics, both tests (done, with LFU and direct reads; patch 38, own ~600 incl. test) | patch 20, own 300 |
-| M4 | I/O thread pool, direct I/O, kick/join, router reorder | patch 15, own 200 |
+| M4 | I/O thread pool, direct I/O, kick/join, router reorder (done: patch +9/-1, own ~350 incl. tests; staging copy for prompts instead of the mmap fallback) | patch 15, own 200 |
 | M5 | Policies (LFU and protect-current already in M3; pinned dropped) | own 150 |
 | M6 | Predictor interface and first predictor | own 150 |
 | M7 | Android CPU, then OpenCL core | scripts |
@@ -286,6 +287,134 @@ tok/s, `--moe-flash` no pool 31.3, 4 GB pool 8.2 tok/s (expert matmuls and
 the route op on the CPU, three splits per MoE layer). The 4 GB pool's
 output matched stock Metal; the no-pool run diverged at warmup layer 1. Not
 investigated further.
+
+## As built in M4
+
+Code: `patches/0003-*.patch` (+9/-1: `--moe-flash-io-threads N`, the graph
+passed to `build_route`, Gemma 4 hands its shared expert to the engine),
+`engine/moe-flash/moe-flash-io.{h,cpp}` (read threads), kick/join and the
+staging copy in `moe-flash.cpp`, `tests/test-remap.cpp` and
+`scripts/test-engine.sh` extended.
+
+**I/O threads.** `moe_flash_io`: N threads (default 4) doing blocking `pread`
+from one shared queue on one fd. A layer's fills are staged by the kick op and
+submitted as one batch. Every read is split at file offsets that are
+multiples of 2 MiB (`MOE_FLASH_CHUNK_KIB` overrides), so one missing 3.3 MB
+expert (2.2 + 1.1 MB) is 3-4 pieces on several threads. On the Mac SSD
+1, 2 and 4 MiB pieces were equally fast with 4 threads; 512 KiB was slower,
+and with 1 thread bigger was better. Zero-copy: buffered reads go straight
+into the slot (then `POSIX_FADV_DONTNEED` on Linux; the fd also gets
+`POSIX_FADV_RANDOM` / `F_RDAHEAD 0`, so no readahead). Direct reads use a
+4096-aligned per-thread bounce buffer of one chunk and a `memcpy` on the I/O
+thread: `O_DIRECT` needs the buffer, offset and length aligned, and a slot's
+address is congruent to its expert's file offset mod 4096 only by chance
+(expert strides are 2048 / 1024 mod 4096); pieces where all three are
+aligned skip the copy. macOS `F_NOCACHE` has no alignment rule, but
+unaligned reads straight into the slot measured ~10% slower than the bounce,
+so the Mac takes the Android path too.
+
+**Kick/join.** With a pool, `build_route` emits two ops: kick
+(`map_custom2(ids, weights)`: protect residents, assign slots, write slot
+scales, submit the reads, output slot ids) is expanded into the graph
+immediately, right after the top-k; join (`map_custom1_inplace` on kick,
+waits for the batch) feeds the expert matmuls. Slot bookkeeping is done
+entirely on the kick thread before any read is submitted, so the
+"protect every resident expert of the ubatch first" rule from M3 carries
+over unchanged: a slot handed out in this ubatch has `used_at == ubatch`
+and is not evictable while its read is in flight; the previous layer's
+reads are always joined before the next kick (kick also waits defensively,
+e.g. after an aborted graph). The reads' writes happen before `wait()`
+returns, and ggml's barrier after the join op publishes them to the matmul
+threads.
+
+Deviation: moving the router was not enough. `build_moe_ffn` expands its
+own outputs, so the routed experts were in the graph before Gemma 4's
+shared expert, which the model only expands at the end of the layer; kick
+and join ended up adjacent (measured gap 0.02 ms per layer). Fix (two lines
+in `gemma4.cpp`): the model calls `moe_flash->set_overlap(cur_mlp)` before
+`build_moe_ffn`, and `build_route` expands that tensor between kick and
+join. Node order is now top-k, kick, shared expert, `ffn_norm_2`, join,
+expert matmuls (checked with `llama-eval-callback`). Nothing else in the
+layer is independent of the routed experts, so this is the whole window
+without prefetch or splitting `mul_mat_id` into hit and miss parts. Its
+size: on the Mac (8 threads) the gap is 0.13 ms per layer at decode, about
+0.5 s per 128-token run vs 3-13 s of read wall time (2-10% hidden); on the
+phone compute is ~5x slower, so expect ~0.6 ms per layer.
+
+**Prompt path.** Ubatches with `rows * k > n_slot` no longer fall back to
+the mmap. They run on a **staging copy**: one buffer shaped like a whole
+layer's expert tensors (428 MB on the 26B), shared by all layers since they
+run one after another. Kick reads every distinct selected expert of the
+ubatch into it at its real index (`memcpy` from the pool for resident ones),
+the matmuls use the real ids and slot-free scales (`[n_expert]` copy). The
+pool itself is not touched by prompt ubatches. With this the lazily mapped
+expert tensors are never read when a pool is configured, and no `-ub` is
+needed. Cost: decode after a long prompt starts with whatever the pool held
+(hit rate over the first 16 tokens after a 631-token prompt: 67%).
+
+**Metrics** added: `io_threads`, `io_busy_ms` (thread time in reads and
+copies), `io_wall_ms` (per layer, kick to last read done, summed),
+`join_wait_ms` (time joins blocked compute), `io_overlap_ms` (= wall - join
+wait), `kick_join_gap_ms` (compute between kick and join: the upper bound
+for overlap), `staged_ubatches`, `staged_experts`. `read_ms_*` are now per
+pool fill from submit to done, so with one thread they include queueing
+behind the layer's other fills and are not comparable with M3's. Removed:
+`fallback_ubatches`.
+
+**Correctness.** Unit test: 300 random ubatches (1, 2 rows on the pool, 3
+rows staged) + a scripted sequence, for LRU/LFU x buffered/direct x 1/4 I/O
+threads, also with 4 KiB chunks (every expert read as several pieces on
+several threads), with the reference computed in the graph between kick and
+join. Byte-identical in all. The scripted sequence (under LRU) fills the
+pool, then sends ubatches that miss first and hit the oldest residents last
+(`{0, 1, 24, 25}` with 24 and 25 the LRU victims): it must cost exactly 8
+misses; with the protection loop removed it costs 16 and the test fails.
+60 repeated runs passed. ThreadSanitizer: not run; Apple clang 17's TSan
+runtime crashes on this macOS (Darwin 25.6) even for a 5-line program, and
+no Linux toolchain or running Docker is available on the Mac. End to end
+(Granite 1B-A400M, 96 tokens, `--no-repack`): stock = `--moe-flash` = 64 MiB
+pool with 1 and 4 threads = direct + LFU = 1 GiB pool, and `-ub 1` with a
+pool = stock `-ub 1`. 26B, prose-turn prompt, 128 tokens: every M3 and M4
+run at 1/2/4 GB, 1 and 4 threads, has the same output as stock
+`--no-repack` (md5 `af43a996`); long prompt, 16 tokens: M4 = stock = M3
+default (md5 `bbec86f6`).
+
+**Results (Mac, M4 Pro, CPU build, 8 threads, LFU, direct).** The model
+file's page cache residency drifts between runs (`mincore`; `F_NOCACHE`
+reads hit cached pages and do not add new ones, stock and M3's mmap fallback
+fault pages in); it was 68% -> 52% during the decode sweep and 37-97% for
+the prompt runs. M3 decode is with `-ub 1` (so its prompt also went through
+the pool and did not warm the cache).
+
+| decode tok/s (prose-turn, 128 tokens) | 1 GB | 2 GB | 4 GB |
+| --- | --- | --- | --- |
+| M3 (sync, 1 read thread) | 10.6 | 16.2 | 22.6 |
+| M4, 1 I/O thread | 9.0 | 14.4 | 20.4 |
+| M4, 4 I/O threads | 15.6 | 21.4 | 27.8 |
+
+Stock `--no-repack` (no pool, file mostly cached): 36.6 tok/s. M4 with one
+thread is 8-15% slower than M3: the hand-off to the I/O thread
+and the chunking cost more than the shared-expert overlap gains on the Mac.
+A join that executes queued pieces itself while it waits would fix it; not
+done.
+
+| prompt tok/s, 631-token prompt, 4 GB pool | cache | tok/s |
+| --- | --- | --- |
+| stock `--no-repack` | 68 -> 93% (faulting in) / 97% | 46.5 / 56.1 |
+| M3 default (mmap fallback) | 37 -> 68% | 39.2 |
+| M3 `-ub 4` | 37% | 19.8 |
+| M4 default, 1 / 4 I/O threads | 37% | 57.2 / 84.0 |
+| M4 default, 4 I/O threads, 1 GB pool | 37% | 79.9 |
+| M4 default, 4 I/O threads | 97% | 106.4 |
+
+The staging copy beats stock on the Mac: the expert data is read once per
+ubatch and layer into a 428 MB buffer that is reused, instead of being
+touched through 13 GB of mapped pages. On the 45-token prose-turn prompt M4
+gets 31-39 tok/s (4 threads) vs 10-15 for M3 `-ub 1`. On the phone the
+prompt reads about 3.3 MB x ~100 distinct experts x 30 layers per ubatch
+(~10 GB, ~2.6 s at 3.9 GB/s); for a 45-token prompt that is comparable with
+the compute, so the short-prompt phone number may land near `-ub 4`'s 6.4
+tok/s rather than near stock; long prompts amortise it.
 
 ## Unknowns to settle in M0
 
