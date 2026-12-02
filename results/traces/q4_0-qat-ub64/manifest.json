@@ -1,0 +1,42 @@
+{
+ "prose-press": {
+  "kind": "prose",
+  "n_predict": 500,
+  "seconds": 7.0,
+  "prompt_rendered": "<|turn>user\nWrite a clear explanatory essay on how the printing press changed European society between 1450 and 1600. Cover economics, religion, science and literacy, with concrete examples.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 8 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out> -ub 64 -b 64",
+  "output_head": "ect of Modernity:\\n\\n"
+ },
+ "code-lru": {
+  "kind": "code",
+  "n_predict": 500,
+  "seconds": 1.5,
+  "prompt_rendered": "<|turn>user\nImplement a thread-safe LRU cache class in Python with get, put, and delete methods, a configurable capacity, and TTL expiry. Include type hints, docstrings and a short usage example.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 8 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out> -ub 64 -b 64",
+  "output_head": " a thread-safe LR\\n\\n"
+ },
+ "json-products": {
+  "kind": "json",
+  "n_predict": 500,
+  "seconds": 1.6,
+  "prompt_rendered": "<|turn>user\nGenerate a JSON array of 8 fictional products for an online shop. Each object needs: id (int), name, price (number), currency, in_stock (bool), dimensions (object with width, height, depth in cm), and reviews (array of 2 objects with author, rating 1-5, comment). Output only valid JSON.<turn|>\n<|turn>model\n",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 8 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out> -ub 64 -b 64",
+  "output_head": "son\\n[\\n\\n\\n"
+ },
+ "long-design": {
+  "kind": "long",
+  "n_predict": 450,
+  "seconds": 10.6,
+  "prompt_rendered": "<|turn>user\nSummarise the following design document for an engineer who has not seen it. Cover the goal, the main components, the risks, and the open questions.\n\n---\n# Flash-to-RAM expert streaming engine \u2014 design\n\nStatus: proposed, 2026-12-02. Nothing here is compiled or run yet. Line\nnumbers refer to llama.cpp commit `111f429`. Model dimensions (`n_embd`,\n`n_ff_exp`, fused vs split gate/up, presence of `.scale` tensors, tensor\nalignment) are unverified until the 26B file is inspected (milestone M0).\n\n## Shape\n\nOur engine is a small patch to llama.cpp (about 60 lines) plus our own\nfiles under ...[truncated]",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 8 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out> -ub 64 -b 64",
+  "output_head": "document outlines a high-\\n\\n"
+ },
+ "long-research": {
+  "kind": "long",
+  "n_predict": 450,
+  "seconds": 9.0,
+  "prompt_rendered": "<|turn>user\nRead these two research notes and write a structured briefing: key findings from each, how they relate, and the three most important things to do next.\n\n---\n# Prior art survey \u2014 2026-12-02\n\nCollected by two research agents from web sources. Items marked (unverified)\nwere not checked against primary source by us yet.\n\n## Headline\n\nExpert streaming for Gemma 4 26B A4B is not new on desktop-class hardware.\nNobody we found has done it on an Android phone, or published energy and\nthermal numbers, or published Gemma 4 routing-locality data.\n\n## llama.cpp (base engine)\n\n- `gemma4` arch su ...[truncated]",
+  "cmd": "build/host/bin/llama-completion -m <model> -f <prompt> -n 8 -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out> -ub 64 -b 64",
+  "output_head": "annel|># Briefing\\n\\n"
+ }
+}

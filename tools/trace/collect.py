@@ -54,6 +54,8 @@ def main():
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--model", default=os.path.join(ROOT, "models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf"))
     ap.add_argument("--tag", default="q4_0-qat")
+    ap.add_argument("--extra", default="", help="extra llama-completion args, e.g. '-ub 64'")
+    ap.add_argument("--n", type=int, help="override tokens to generate (prompt-phase-only controls)")
     ap.add_argument("--out", default=os.path.join(ROOT, "results/traces"))
     a = ap.parse_args()
     outdir = os.path.join(a.out, a.tag)
@@ -68,7 +70,8 @@ def main():
             pf, tf = os.path.join(td, "p.txt"), os.path.join(td, "t.trace")
             open(pf, "w").write(text)
             cmd = [BIN, "-m", a.model, "-f", pf, "-n", str(n), "-c", "6144", "--temp", "0", "--seed", "1",
-                   "-no-cnv", "--moe-trace", tf]
+                   "-no-cnv", "--moe-trace", tf] + a.extra.split()
+            if a.n: cmd[cmd.index("-n") + 1] = str(a.n)
             t0 = time.time()
             r = subprocess.run(cmd, capture_output=True, text=True)
             dt = time.time() - t0
@@ -77,7 +80,7 @@ def main():
             with open(tf, "rb") as f, gzip.open(os.path.join(outdir, name + ".trace.gz"), "wb", 6) as g:
                 shutil.copyfileobj(f, g)
         manifest[name] = dict(kind=kind, n_predict=n, seconds=round(dt, 1), prompt_rendered=text if len(text) < 3000 else text[:600] + " ...[truncated]",
-                              cmd="build/host/bin/llama-completion -m <model> -f <prompt> -n %d -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out>" % n,
+                              cmd="build/host/bin/llama-completion -m <model> -f <prompt> -n %d -c 6144 --temp 0 --seed 1 -no-cnv --moe-trace <out> %s" % (a.n or n, a.extra),
                               output_head=r.stdout[len(text):][:300].replace("\n", "\\n"))
         print(name, kind, f"{dt:.0f}s", flush=True)
         json.dump(manifest, open(mpath, "w"), indent=1)
