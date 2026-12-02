@@ -13,7 +13,7 @@
 
 moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_expert, uint32_t n_expert_used,
                                    std::vector<std::vector<moe_flash_tensor>> in)
-    : n_expert(n_expert), n_used(n_expert_used) {
+    : n_expert(n_expert), n_used(n_expert_used), overlap_on(params.overlap) {
     layers.resize(in.size());
     size_t slot_bytes  = 0; // one expert of every layer
     size_t n_tensors   = 0;
@@ -81,6 +81,9 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     if (!pool_buf) {
         throw std::runtime_error("moe-flash: cannot allocate the slot pool");
     }
+    // like the model's expert tensors, the pool is a weight: the scheduler then runs the expert matmuls
+    // on the CPU backend that owns it, instead of copying the whole pool to a GPU backend for every graph
+    ggml_backend_buffer_set_usage(pool_buf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
     for (auto & L : layers) {
         for (uint32_t ti = 0; ti < L.tensors.size(); ++ti) {
             if (L.stage_scale[ti]) {
@@ -107,6 +110,7 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
         if (!stage_buf) {
             throw std::runtime_error("moe-flash: cannot allocate the staging buffer");
         }
+        ggml_backend_buffer_set_usage(stage_buf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS); // see the pool above
         uint8_t * base = (uint8_t *) ggml_backend_buffer_get_base(stage_buf);
         for (auto & L : layers) {
             size_t offs = 0;
@@ -200,7 +204,9 @@ void moe_flash_engine::begin_ubatch(uint32_t n_tokens, const int32_t * ubatch_po
 ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf, int il, ggml_tensor * ids, ggml_tensor * weights, ggml_tensor ** slots) {
     *slots = nullptr;
     ggml_tensor * ovl = overlap;
-    overlap = nullptr;
+    ggml_tensor * ovl_in = overlap_in;
+    overlap    = nullptr;
+    overlap_in = nullptr;
     if (il < 0 || il >= (int) layers.size()) {
         return ids;
     }
@@ -216,6 +222,15 @@ ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf
     }
     // decided per graph from the row count only, so a reused graph stays valid
     L.staged = !fits(ids->ne[1]);
+    if (!overlap_on) {
+        // one island: everything kick, join and the matmuls need except the ids is computed first
+        for (ggml_tensor * t : { ovl, ovl_in }) {
+            if (t) {
+                ggml_build_forward_expand(gf, t);
+            }
+        }
+        ovl = nullptr;
+    }
     // kick: slot (or real) ids, reads queued; in the graph now, so it runs right after the top-k
     ggml_tensor * kick = ggml_map_custom2(ctx, ids, weights, route_op, 1, &L);
     ggml_build_forward_expand(gf, kick);

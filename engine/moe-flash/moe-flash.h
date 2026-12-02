@@ -39,6 +39,7 @@ struct moe_flash_params {
     std::string policy     = "lru";    // --moe-flash-policy
     bool        direct     = false;    // --moe-flash-direct
     int         io_threads = 4;        // --moe-flash-io-threads
+    bool        overlap    = true;     // false (--moe-flash-no-overlap): kick, join and the expert matmuls run back to back
 };
 
 // one expert tensor of a MoE layer, [ne0, ne1, n_expert]
@@ -67,9 +68,11 @@ public:
     // the kick op is added to gf here, so it runs as soon as the top-k is known
     ggml_tensor * build_route(ggml_context * ctx, ggml_cgraph * gf, int il, ggml_tensor * ids, ggml_tensor * weights, ggml_tensor ** slots);
 
-    // compute that the next build_route() puts between its kick and join, so the reads overlap it
+    // t: compute that the next build_route() puts between its kick and join, so the reads overlap it
     // (the model's other FFN branch, e.g. Gemma 4's shared expert; it must not depend on the routed experts)
-    void set_overlap(ggml_tensor * t) { overlap = t; }
+    // in: the routed experts' input; without overlap both go into the graph before kick, so kick, join and
+    // the expert matmuls form one CPU island (one hop each way when the rest of the layer runs on a GPU)
+    void set_overlap(ggml_tensor * t, ggml_tensor * in = nullptr) { overlap = t; overlap_in = in; }
 
     // the copy of model tensor w the last build_route() of its layer chose (slot pool or staging),
     // and its scales in matching order (nullptr if w is not pooled / has no scale)
@@ -132,7 +135,9 @@ private:
     // current ubatch
     uint32_t             ubatch = UINT32_MAX; // first begin_ubatch() makes it 0
     int64_t              kick_end_us = 0;
-    ggml_tensor *        overlap = nullptr; // see set_overlap()
+    bool                 overlap_on = true;  // moe_flash_params::overlap
+    ggml_tensor *        overlap    = nullptr; // see set_overlap()
+    ggml_tensor *        overlap_in = nullptr;
     std::vector<int32_t> pos;
     std::vector<int32_t> out_rows; // ubatch rows that produce output, in order
 
