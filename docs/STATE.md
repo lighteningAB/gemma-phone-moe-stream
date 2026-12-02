@@ -53,8 +53,12 @@ All phone numbers are n ≤ 2, one prompt, short generations.
 - ThreadSanitizer not run (Apple clang 17 TSan crashes on this Mac).
 - Decode right after a long prompt starts with a cold pool.
 - Energy cannot be measured while charging over USB; needs adb over Wi-Fi.
-- Metal/GPU with the pool is slow (8 tok/s on the Mac) and one config's
-  output diverged, unexplained.
+- GPU core (M5): pool was being copied to the GPU every graph (4.18 GB per token); fixed, now 3.1 MB.
+  On the Mac it is still a loss: 20.5-21.4 tok/s with Metal core + 4 GB pool vs 30-31.5 CPU-only.
+  The earlier "divergence" was float noise from GPU vs CPU matmuls, not a bug.
+- Adreno: the M4 engine crashed at first decode with OpenCL error -38 (the same pool copy, most likely).
+  M5 fix not yet run on the phone. A stock `-ngl 8` control run directly over adb (no watchdog)
+  ended with the phone dropping off USB; cause unknown. All phone workloads go through the harness.
 - Commit `f3d3ad4` does not build on its own.
 
 ## Next
@@ -62,5 +66,5 @@ All phone numbers are n ≤ 2, one prompt, short generations.
 1. Done: M4; abliterated routing comparison (`results/analysis/compare-q4_0-qat-vs-abl-q4_k.json`).
 2. Longer steady-state stock baseline (the same-prompt run still drifts, n=2).
 3. Wi-Fi adb, then unplugged energy and 10-minute thermal runs.
-4. Core on Adreno GPU with experts on CPU.
+4. Run `bench/configs/26b-flash-gpu.json` on the phone (M5 fix), once the phone is back.
 6. Write-up and README.

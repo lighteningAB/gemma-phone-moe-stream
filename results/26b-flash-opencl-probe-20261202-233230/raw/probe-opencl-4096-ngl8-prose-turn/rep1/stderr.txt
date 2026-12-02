@@ -1,0 +1,32 @@
+0.00.038.591 I llama_completion: llama backend init
+0.00.038.601 I llama_completion: load the model and apply lora adapter, if any
+0.00.987.216 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.987.281 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.998.654 W load: '</s>' is a normal token here, removing it from EOG list
+0.08.398.718 I cmn          init: llama threadpool init, n_threads = 6
+0.12.979.123 I 
+0.12.979.258 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.12.979.258 I 
+0.12.979.503 I sampler seed: 4294967295
+0.12.979.518 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.12.979.522 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.12.979.523 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 128, n_keep = 1
+0.12.979.523 I 
+/Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/third_party/llama.cpp/ggml/src/ggml-opencl/ggml-opencl.cpp:15169: GGML_ASSERT(0) failed
+0.19.493.699 E ggml_opencl: err error -38 at /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/third_party/llama.cpp/ggml/src/ggml-opencl/ggml-opencl.cpp:15169
+0: 0x57324ef1d4 
+1: 0x57324ef0e0 
+2: 0x57324ef3b8 
+3: 0x5732436c70 
+4: 0x5732507eec 
+5: 0x5732507444 
+6: 0x57320c1a24 
+7: 0x57320c14f4 
+8: 0x57320c3260 
+9: 0x5731f8198c 
+10: 0x5731e62e34 
+11: 0x77754dd6fc __libc_init
