@@ -179,7 +179,15 @@ the same physical RAM.
 
 ## Unknowns to settle in M0
 
-1. Real dimensions, scales, fused vs split in the 26B file.
+1. Real dimensions, scales, fused vs split in the 26B file. Settled from
+   the GGUF header of `gemma-4-26B_q4_0-it.gguf` (2026-12-02): 30 layers,
+   all MoE; `n_embd` 2816, `n_ff_exp` 704, 128 experts, top 8; fused
+   `ffn_gate_up_exps` `[2816, 1408, 128]` and `ffn_down_exps`
+   `[704, 2816, 128]`, both Q4_0; per-expert `ffn_down_exps.scale` F32
+   `[128]` (no gate_up scale); router `ffn_gate_inp` F32; alignment 32.
+   One expert is 2,230,272 + 1,115,136 = 3,345,408 bytes (2 reads), so a
+   layer's 128 experts are 428 MB, all experts 12.8 GB, and a fully cold
+   token (240 experts) 0.80 GB.
 2. Whether `O_DIRECT` works on the phone's `/data/local/tmp`.
 3. Kernel speed: the ARM-optimised Q4_0 path only applies to "repacked"
    buffers, so the pool and lazy experts would use the generic path. Needs
