@@ -1,0 +1,43 @@
+{
+  "name": "26b-stock-baseline",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 2,
+  "warmup": 1,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 36.5,
+    "cpu_target_c": 50,
+    "timeout_s": 240,
+    "poll_s": 10,
+    "min_wait_s": 5
+  },
+  "runs": [
+    {
+      "id": "cpu-t6-mmap-norepack",
+      "variant": "cpu",
+      "binary": "llama-bench",
+      "parser": "llama-bench-json",
+      "threads": 6,
+      "args": [
+        "-m",
+        "{model}",
+        "-p",
+        "16",
+        "-n",
+        "16",
+        "-t",
+        "6",
+        "-r",
+        "1",
+        "-o",
+        "json",
+        "--no-repack"
+      ]
+    }
+  ],
+  "serial": "23112152R000002",
+  "timeout_s": 420,
+  "min_avail_kb": 1000000
+}

@@ -211,8 +211,10 @@ def one_run(phone, cfg, run, rep, warm, outdir, ctx):
     dev_out = f"{DEV_BENCH}/out/current"
     phone.sh(f"rm -rf {dev_out}")
     t0, wall0 = datetime.datetime.now().astimezone().isoformat(timespec="seconds"), time.time()
-    phone.adb("shell", f"sh {DEV_BENCH}/device_run.sh {dev_out} {cfg['sample_interval_s']} {int(cfg.get('current', True))} "
-              f"{vdir} {shlex.join(cmd)}", timeout=run.get("timeout_s", 900))
+    wd = run.get("timeout_s", cfg.get("timeout_s", 600))
+    phone.adb("shell", f"WD_TIMEOUT={wd} WD_MIN_AVAIL_KB={cfg.get('min_avail_kb', 800000)} "
+              f"sh {DEV_BENCH}/device_run.sh {dev_out} {cfg['sample_interval_s']} {int(cfg.get('current', True))} "
+              f"{vdir} {shlex.join(cmd)}", timeout=wd + 120)
     wall = time.time() - wall0
     after = phone.state()
     raw = os.path.join(outdir, "raw", run["id"] + (f"-{run['prompt']}" if "prompt" in run else ""), "warmup" if warm else f"rep{rep}")
@@ -227,7 +229,7 @@ def one_run(phone, cfg, run, rep, warm, outdir, ctx):
     row = {"config": cfg["name"], "run_id": run["id"], "prompt_name": run.get("prompt", ""), "rep": rep, "warmup": int(warm),
            "timestamp": t0, "git_commit": ctx["git"][0], "git_dirty": ctx["git"][1], "variant": run["variant"],
            "binary": run["binary"], "model_file": os.path.basename(cfg["model"]), "model_size_bytes": ctx["model_size"],
-           "cmdline": f"cd {vdir} && LD_LIBRARY_PATH=. " + shlex.join(cmd), "exit_code": meta["rc"], "wall_s": round(wall, 1),
+           "cmdline": f"cd {vdir} && LD_LIBRARY_PATH=. " + shlex.join(cmd), "exit_code": meta["rc"], "abort": meta.get("abort", "none"), "wall_s": round(wall, 1),
            "sampler_interval_s": cfg["sample_interval_s"], "cooldown_zone": ctx["zone"], "cooldown_start_c": cd[0],
            "cooldown_end_c": cd[1], "cooldown_cpu_max_end_c": cd[2], "cooldown_wait_s": cd[3], "cooldown_reached": cd[4], **res, **an, **en,
            "charging": before["charging"], "power_source": before["power_source"], "screen": before["screen"],
@@ -239,7 +241,7 @@ def one_run(phone, cfg, run, rep, warm, outdir, ctx):
 
 
 FIRST = ["config", "run_id", "prompt_name", "rep", "warmup", "timestamp", "git_commit", "git_dirty", "variant", "binary",
-         "model_file", "model_size_bytes", "threads", "cmdline", "exit_code", "wall_s", "decode_tps", "prompt_tps", "ttft_ms",
+         "model_file", "model_size_bytes", "threads", "cmdline", "exit_code", "abort", "wall_s", "decode_tps", "prompt_tps", "ttft_ms",
          "ttft_source", "n_prompt", "n_gen", "peak_rss_mb", "peak_rss_anon_mb", "peak_rss_file_mb", "rise_shell_max_c",
          "rise_cpu_max_c", "throttled"]
 SUMMARY_METRICS = ["decode_tps", "prompt_tps", "ttft_ms", "peak_rss_mb", "rise_shell_max_c", "rise_cpu_max_c",
