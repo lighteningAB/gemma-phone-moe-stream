@@ -1,0 +1,3 @@
+# file=../../models/gemma-4-e4b-qat-q4_0/gemma-4-E4B_q4_0-it.gguf size=5154941280 bytes, n=400, seed=12345, align=32
+# WARNING: macOS: cannot drop page cache without sudo purge; buffered modes (pread, mmap) are page-cache-warm if resident. Check resident_pct_before.
+# skipping pread_dontneed: no posix_fadvise(DONTNEED) on macOS
