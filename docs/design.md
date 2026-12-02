@@ -8,7 +8,9 @@ alignment) are unverified until the 26B file is inspected (milestone M0).
 ## Shape
 
 Our engine is a small patch to llama.cpp (about 60 lines) plus our own
-files under `src/moe-flash/`. ggml keeps doing the maths.
+files under `engine/moe-flash/` in this repo, compiled into libllama from
+`LLAMA_MOE_FLASH_DIR` (see `patches/`, `scripts/apply-patches.sh`).
+ggml keeps doing the maths.
 
 Per MoE layer the engine owns a **slot pool**: a tensor shaped like the
 layer's expert tensor but with `n_slots` experts instead of 128. A small
@@ -58,7 +60,11 @@ bounce buffer and copies.
 **Scale pitfall.** Per-expert scales are indexed by the id passed to the
 matmul, which is now a slot id. The engine keeps slot-ordered scale
 tensors and rewrites the entry whenever a slot is filled. Biases, post-norm
-and LoRA deltas already use real ids.
+and LoRA deltas already use real ids. Upstream already has this split:
+`build_lora_mm_id(w, cur, ids, slots, cached)` takes real ids for scales
+and biases and `slots` for the matmul (used by `llama_moe_cache`), so M3
+should feed the remap output in as `slots` rather than replacing
+`selected_experts` as the M1 trace op does.
 
 ## Slot pool and cache
 
@@ -99,9 +105,33 @@ struct moe_flash_policy {
 ## Tracing
 
 The same custom op in identity mode, `--moe-trace FILE`, with the model
-fully in RAM. Fixed binary records: token, layer, row, 8 expert ids, 8
-router weights. This comes first because routing analysis on the Mac needs
-it.
+fully in RAM. This comes first because routing analysis on the Mac needs
+it. Implemented in M1; as built:
+
+- `llama_context` owns a `moe_flash_engine`; the graph reaches it through
+  `cparams.moe_flash`. `process_ubatch` calls `begin_ubatch(n_tokens, pos,
+  output)` before computing.
+- The hook in `build_moe_ffn` sits after the router weights are final
+  (softmax, top-k, normalisation, scale) and before the MoE cache lookup:
+  `selected_experts = ggml_map_custom2(ids, weights, route_op, 1, layer)`.
+  No `ggml_cont` is needed: `map_custom2` allocates a fresh contiguous
+  output and the op reads the strided top-k view itself.
+- The recorded weights are the final per-expert multipliers.
+- Rows are not always the ubatch's rows: most models (Gemma 4 included)
+  drop non-output rows before the last layer (`inp_out_ids`), so during
+  the prompt the last layer sees only the output rows. The engine maps
+  them back to ubatch rows using `ubatch.output`.
+- Records: 32-byte header (magic, version, n_layer, n_expert,
+  n_expert_used, record size), then per (ubatch, layer, row): ubatch,
+  row, n_rows, pos, layer, `n_expert_used` ids, `n_expert_used` weights
+  (20 + 8k bytes). Prompt vs generation is `n_rows > 1`. Layout in
+  `engine/moe-flash/moe-trace.h`, reader in `tools/trace/read_trace.py`.
+- The engine is sized by `n_layer_all`, since nextn/MTP layers can also
+  run `build_moe_ffn`.
+- On Metal the op runs on the CPU backend and the scheduler copies ids and
+  weights to host, adding two splits per MoE layer. Output stays
+  bit-identical; on Granite 1B-A400M decode went from 3.1 to 10.5 ms per
+  token. No `-ngl 0` needed.
 
 ## Prefetch
 
@@ -139,7 +169,7 @@ the same physical RAM.
 | # | Deliverable | Size |
 | --- | --- | --- |
 | M0 | Spikes, no patch: tensor/offset dump for the 26B file; `flash-bench` (3 MB random pread, direct vs buffered, 1–8 threads, Mac and phone) | ~150 lines |
-| M1 | `--moe-trace`: engine skeleton, identity op, reader script | patch 30, own 150 |
+| M1 | `--moe-trace`: engine skeleton, identity op, reader script (done: patch 39, own ~250 incl. reader) | patch 30, own 150 |
 | M2 | `--moe-flash`: lazy experts, mmap fallback, RSS check | patch 10 |
 | M3 | Pool, LRU, synchronous pread, slot remap, metrics, both tests | patch 20, own 300 |
 | M4 | I/O thread pool, direct I/O, kick/join, router reorder | patch 15, own 200 |
