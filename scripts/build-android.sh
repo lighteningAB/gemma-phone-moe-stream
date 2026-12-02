@@ -39,5 +39,5 @@ esac
 
 BUILD="$ROOT/build/android-$VARIANT"
 cmake -S "$LLAMA" -B "$BUILD" "${COMMON[@]}" ${EXTRA[@]+"${EXTRA[@]}"}
-cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target llama-cli llama-bench llama-server
-ls -la "$BUILD/bin/llama-cli" "$BUILD/bin/llama-bench" "$BUILD/bin/llama-server"
+cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target llama-cli llama-bench llama-server llama-completion
+ls -la "$BUILD/bin/llama-cli" "$BUILD/bin/llama-bench" "$BUILD/bin/llama-server" "$BUILD/bin/llama-completion"

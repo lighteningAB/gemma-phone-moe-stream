@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEST="/data/local/tmp/gemma/$V"
 ADB=(adb ${ANDROID_SERIAL:+-s "$ANDROID_SERIAL"})
 "${ADB[@]}" shell "mkdir -p $DEST /data/local/tmp/gemma/models"
-for b in llama-cli llama-bench llama-server; do
+for b in llama-cli llama-bench llama-server llama-completion; do
   "${ADB[@]}" push "$ROOT/build/android-$V/bin/$b" "$DEST/$b"
 done
 "${ADB[@]}" shell "chmod 755 $DEST/*"
