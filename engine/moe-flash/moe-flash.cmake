@@ -2,6 +2,13 @@
 # engine into the llama library. LLAMA_MOE_FLASH_DIR points at this directory.
 target_sources(llama PRIVATE
     ${LLAMA_MOE_FLASH_DIR}/moe-flash.cpp
+    ${LLAMA_MOE_FLASH_DIR}/moe-flash-model.cpp
+    ${LLAMA_MOE_FLASH_DIR}/moe-flash-policy.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-trace.cpp
 )
 target_include_directories(llama PRIVATE ${LLAMA_MOE_FLASH_DIR})
+
+# slot remap unit test, built on request: scripts/test-engine.sh
+add_executable(test-moe-flash-remap EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/tests/test-remap.cpp)
+target_link_libraries(test-moe-flash-remap PRIVATE llama ggml)
+target_include_directories(test-moe-flash-remap PRIVATE ${LLAMA_MOE_FLASH_DIR})
