@@ -60,7 +60,7 @@ class Phone:
 METRIC_RE = re.compile(r"^metric:\s*(\w+)=(\S+)\s*$", re.M)
 CLI_RE = re.compile(r"\[ Prompt: ([\d.]+) t/s \| Generation: ([\d.]+) t/s \]")
 PERF_PE = re.compile(r"prompt eval time =\s*([\d.]+) ms /\s*(\d+) tokens.*?([\d.]+) tokens per second")
-PERF_EV = re.compile(r"^(?:\S+:)?\s*eval time =\s*([\d.]+) ms /\s*(\d+) (?:runs|tokens).*?([\d.]+) tokens per second", re.M)
+PERF_EV = re.compile(r"(?<!prompt )eval time =\s*([\d.]+) ms /\s*(\d+) (?:runs|tokens).*?([\d.]+) tokens per second")
 
 
 def parse_bench_json(out, err):
