@@ -1,13 +1,12 @@
 # Flash-to-RAM expert streaming engine — design
 
-Status: proposed, 2026-12-02. Nothing here is compiled or run yet. Line
-numbers refer to llama.cpp commit `111f429`. Model dimensions (`n_embd`,
-`n_ff_exp`, fused vs split gate/up, presence of `.scale` tensors, tensor
-alignment) are unverified until the 26B file is inspected (milestone M0).
+Status: M0-M3 built and tested on the Mac, 2026-12-02 (see "As built in
+M2/M3" below for where reality differs from the proposal). Line numbers
+refer to llama.cpp commit `111f429`.
 
 ## Shape
 
-Our engine is a small patch to llama.cpp (about 60 lines) plus our own
+Our engine is a small patch to llama.cpp (68 added lines after M3) plus our own
 files under `engine/moe-flash/` in this repo, compiled into libllama from
 `LLAMA_MOE_FLASH_DIR` (see `patches/`, `scripts/apply-patches.sh`).
 ggml keeps doing the maths.
@@ -73,7 +72,9 @@ should feed the remap output in as `slots` rather than replacing
   `n_slots = budget / (n_layers * expert_bytes)`, minimum 8.
 - State per layer: `slot_of[expert]`, `expert_of[slot]`, slot state
   (free / loading / ready), and the token at which it was last pinned.
-- Policy is swappable with `--moe-flash-policy lru|lfu|pinned`:
+- Policy is swappable with `--moe-flash-policy lru|lfu` (as built: one
+  policy object per layer, so no `il` argument; no pinned policy, the
+  routing analysis showed static pinning does not work):
 
 ```cpp
 struct moe_flash_policy {
@@ -170,12 +171,121 @@ the same physical RAM.
 | --- | --- | --- |
 | M0 | Spikes, no patch: tensor/offset dump for the 26B file; `flash-bench` (3 MB random pread, direct vs buffered, 1–8 threads, Mac and phone) | ~150 lines |
 | M1 | `--moe-trace`: engine skeleton, identity op, reader script (done: patch 39, own ~250 incl. reader) | patch 30, own 150 |
-| M2 | `--moe-flash`: lazy experts, mmap fallback, RSS check | patch 10 |
-| M3 | Pool, LRU, synchronous pread, slot remap, metrics, both tests | patch 20, own 300 |
+| M2 | `--moe-flash`: lazy experts, mmap fallback, RSS check (done) | patch 10 |
+| M3 | Pool, LRU, synchronous pread, slot remap, metrics, both tests (done, with LFU and direct reads; patch 38, own ~600 incl. test) | patch 20, own 300 |
 | M4 | I/O thread pool, direct I/O, kick/join, router reorder | patch 15, own 200 |
-| M5 | Policies: LFU, pinned, protect-current | own 150 |
+| M5 | Policies (LFU and protect-current already in M3; pinned dropped) | own 150 |
 | M6 | Predictor interface and first predictor | own 150 |
 | M7 | Android CPU, then OpenCL core | scripts |
+
+## As built in M2/M3
+
+Code: `patches/0002-*.patch` (+38/-16 lines: params and options, Gemma 4
+expert tensors marked `TENSOR_READ_LAZY`, `build_lora_mm_id` uses the pool
+when given slots), `engine/moe-flash/` (`moe-flash.cpp` engine and pool,
+`moe-flash-policy.cpp`, `moe-flash-model.cpp` glue that finds the expert
+tensors, their GGUF offsets and scales), `tests/test-remap.cpp`
+(`scripts/test-engine.sh`). Options: `--moe-flash` (lazy experts, no pool),
+`--moe-flash-mib N`, `--moe-flash-policy lru|lfu`, `--moe-flash-direct`.
+
+**Lazy experts (M2).** The expert tensors are always created with
+`TENSOR_READ_LAZY`; under the default `--lazy-mode auto` that changes nothing
+(each is < 4 GiB), and `--moe-flash` forces `--lazy-mode on`. Right after
+load, measured with `vmmap` (no warmup, waiting at the prompt): stock
+`--no-repack` has 12.9 GB of the file resident, `--moe-flash` 1.5 GB (the
+non-expert tensors), with or without a pool (the pool's pages are only
+touched when filled).
+
+**Pool layout (spike, M4 Pro, 8 threads).** Stock CPU decode of the 26B:
+51.0 tok/s with `--no-repack`, 19.8 tok/s with the default repack (the
+repacked copy is 14.5 GB of anonymous memory on a 24 GB Mac and swaps). A
+micro-benchmark of one layer's expert matmuls at decode shape (8 random of
+128 experts, gate_up + down): plain CPU buffer 0.27-0.31 ms, `CPU_REPACK`
+(`q4_0_4x8`, i8mm) 0.23-0.24 ms, so repacking would save about 1-2 ms per
+token. Filling one expert slot costs 0.05 ms as a copy and 0.25 ms through
+repack (`ggml_backend_tensor_set` on a per-slot view of a pool allocated in
+`CPU_REPACK`, which works because rows are interleaved in groups of 4 inside
+each expert). Repacked and plain results also differ in the last bits
+(max abs 3e-6). Decision: the pool is a plain CPU buffer filled by `pread`
+straight into the slot. At the hit rates we see (10-60 misses per token) the
+extra 0.2 ms per fill costs more than the kernel saves, and the plain pool
+is bit-identical to the mmap fallback. Revisit (repack at fill time) once
+misses are below ~5 per token or if the phone's kernels differ more.
+
+**Pool and remap (M3).** `n_slots = budget / (sum over MoE layers of one
+expert's bytes)`, clamped to [8, 128]; pool tensors are
+`[ne0, ne1, n_slots]` per expert tensor plus an F32 `[n_slots]` scale for
+tensors with a per-expert scale. The scale pitfall is real:
+`ggml_mul_mat_id_ext` indexes the scale with the matmul ids, so the unit
+test shows that the model's scales indexed by slot give wrong results; the
+pool keeps slot-ordered scales. The route op runs on one thread: first it
+protects every resident expert of the ubatch (`used_at[slot] = ubatch`),
+then it maps ids to slots, filling misses synchronously with `pread` on a
+second fd (`--moe-flash-direct`: `F_NOCACHE` / `O_DIRECT` with a 4096-aligned
+bounce buffer of one tensor slab + 8 KiB; buffered reads on Linux call
+`posix_fadvise(DONTNEED)`). Protecting all resident ids before filling
+matters: without it a miss could evict an expert needed later in the same
+token, which cost 7 points of hit rate at 1 GB.
+
+**Fallback.** Decided when the graph is built, from the row count only, so
+reused graphs stay valid: a layer uses the pool if `n_rows * k <= n_slots`
+(or the pool holds all experts), otherwise its matmuls read the lazily
+mapped tensors with the real ids. This is conservative (it assumes no two
+rows share an expert); prompt ubatches fall back except the last layer,
+which only computes the output rows. After a fallback ubatch the engine
+calls `posix_madvise(DONTNEED)` on the expert ranges; on macOS this does not
+reduce the resident mapped-file size (6.9 GB resident after a prompt with a
+4 GB pool), the pages are clean and the kernel reclaims them under pressure.
+Needs checking on Android, where `MADV_DONTNEED` drops file pages.
+
+**Metrics** (stderr at context exit): `hits misses hit_rate hit_rate_decode
+bytes_read read_ms_sum read_ms_p50 read_ms_p99 fallback_ubatches
+n_slots_per_layer` (read latency per expert fill, both tensors).
+
+**Results** (prose-sky prompt, CPU build, 8 threads, greedy, 357 generated
+tokens; all buffered and direct runs warm: the 14.4 GB file sits in the page
+cache, `F_NOCACHE` does not evict cached pages, so reads are memory copies,
+p50 0.19-0.40 ms per 3.3 MB expert):
+
+| run | decode tok/s | hit rate (decode) | peak footprint (anon) | max RSS |
+| --- | --- | --- | --- | --- |
+| stock (repack) | 38.5 | - | 14.9 GB | 16.5 GB |
+| stock `--no-repack` | 41.8 | - | 0.6 GB | 15.1 GB |
+| `--moe-flash`, no pool | 42.9 | - | 2.0 GB | 13.3 GB |
+| LRU 1 / 2 / 4 / 8 GB | 23.6 / 30.0 / 34.5 / 35.4 | 48.4 / 69.1 / 88.7 / 97.3 % | 2.9 / 3.9 / 6.0 / 10.0 GB | 11.8-13.5 GB |
+| LFU 1 / 2 / 4 / 8 GB | 24.6 / 32.1 / 38.0 / 34.3 | 50.9 / 73.3 / 90.5 / 97.3 % | same | same |
+| LRU 4 GB direct | 37.5 | 88.7 % | 5.9 GB | 14.8 GB |
+
+Max RSS on macOS counts the mapped file pages the prompt faulted in, so the
+anonymous footprint is the pool's real cost. Single runs; run-to-run noise
+is several tok/s (stock repack measured 32.9 and 38.5). At 8 GB the pool
+plus page cache exceed RAM and fills stall on page faults (p99 17 ms).
+These numbers say nothing about flash speed; they only show the engine's
+CPU overhead with free reads.
+
+Hit rate vs the simulator on the same run's own trace (cold, all generated
+tokens): LRU engine 48.4 / 69.1 / 88.7 / 97.3 % vs sim 48.4 / 69.0 / 88.6 /
+97.0 %; LFU 50.9 / 73.3 / 90.5 / 97.3 % vs 51.7 / 71.6 / 90.1 / 97.0 %. LFU
+differs by up to 1.7 points because ties are broken per lookup, not per
+token. The Metal trace of the same prompt in the notebook predicted LRU
+48.9 / 69.0 / 88.5 / 97.0 %.
+
+**Correctness.** Unit test: byte-identical under ~780 evictions per run,
+both policies, buffered and direct. End to end: generated text and the
+routing trace (ids and fp32 router weights of every layer and token) are
+byte-identical between `--moe-flash` without pool, all pool sizes, both
+policies and direct reads. Against stock they are identical only with
+`--no-repack` (stock `--no-repack` = flash no pool = 1 GB = 8 GB, 361
+tokens); with the default repack, stock's expert matmuls use the repacked
+kernel and the first differing router weight is in layer 1 of the warmup.
+`-ot exps=CPU` does not avoid this: overrides to CPU still pick
+`CPU_REPACK`.
+
+**Metal (`-ngl 99`).** Works. 200 tokens: stock (with `--moe-trace`) 42.8
+tok/s, `--moe-flash` no pool 31.3, 4 GB pool 8.2 tok/s (expert matmuls and
+the route op on the CPU, three splits per MoE layer). The 4 GB pool's
+output matched stock Metal; the no-pool run diverged at warmup layer 1. Not
+investigated further.
 
 ## Unknowns to settle in M0
 
@@ -190,7 +300,8 @@ the same physical RAM.
    token (240 experts) 0.80 GB.
 2. Whether `O_DIRECT` works on the phone's `/data/local/tmp`.
 3. Kernel speed: the ARM-optimised Q4_0 path only applies to "repacked"
-   buffers, so the pool and lazy experts would use the generic path. Needs
-   an A/B before M3; may require making the pool repack-compatible.
+   buffers, so the pool and lazy experts would use the generic path.
+   Settled on the Mac (M4 Pro) before M3, see "Pool layout" below: the pool
+   stays in the plain CPU buffer.
 4. Cold-token cost: 240 experts at about 3 MB is roughly 0.7 GB.
 5. Whether Android's zram tries to compress the pool.
