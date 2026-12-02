@@ -1,0 +1,17 @@
+{
+  "name": "e4b-cli-prompts",
+  "model": "/data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf",
+  "repeats": 5,
+  "warmup": 1,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "cooldown": {"zone": "shell_max", "target_c": 36.5, "cpu_target_c": 50, "timeout_s": 240, "poll_s": 10, "min_wait_s": 5},
+  "runs": [
+    {"id": "cli-cpu-t6", "variant": "cpu", "binary": "llama-cli", "parser": "llama-cli", "threads": 6,
+     "prompts": ["prose", "code", "json"],
+     "args": ["-m", "{model}", "-f", "{prompt}", "-n", "128", "-t", "6", "-st", "--temp", "0", "-s", "1", "--no-display-prompt"]},
+    {"id": "cli-opencl-ngl99", "variant": "opencl", "binary": "llama-cli", "parser": "llama-cli",
+     "prompts": ["prose", "code", "json"],
+     "args": ["-m", "{model}", "-f", "{prompt}", "-n", "128", "-ngl", "99", "-st", "--temp", "0", "-s", "1", "--no-display-prompt"]}
+  ]
+}

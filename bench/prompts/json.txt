@@ -1,0 +1,6 @@
+Extract the data below into a JSON array of objects with the keys "name", "city", "year" and "tags" (a list of strings). Output only valid JSON.
+
+Ada Lovelace, London, 1843, mathematics, computing
+Alan Turing, Manchester, 1950, computing, ai, logic
+Grace Hopper, New York, 1952, compilers, navy
+Katherine Johnson, Hampton, 1961, orbital mechanics, nasa
