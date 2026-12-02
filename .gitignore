@@ -9,3 +9,4 @@ __pycache__/
 .DS_Store
 *.perfetto-trace
 third_party/
+.impeccable/
