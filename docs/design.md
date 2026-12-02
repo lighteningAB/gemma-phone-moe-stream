@@ -1,13 +1,14 @@
 # Flash-to-RAM expert streaming engine — design
 
-Status: M0-M4 built and tested on the Mac, 2026-12-02 (see "As built in
-M2/M3" and "As built in M4" below for where reality differs from the
+Status: M0-M4 built and tested on the Mac, 2026-12-02; M5 (core on the GPU,
+experts on the CPU) built and measured on the Mac (see "As built in
+M2/M3", "As built in M4" and "As built in M5 (GPU core)" below for where reality differs from the
 proposal). Line numbers
 refer to llama.cpp commit `111f429`.
 
 ## Shape
 
-Our engine is a small patch to llama.cpp (76 added lines after M4) plus our own
+Our engine is a small patch to llama.cpp (82 added lines after M5) plus our own
 files under `engine/moe-flash/` in this repo, compiled into libllama from
 `LLAMA_MOE_FLASH_DIR` (see `patches/`, `scripts/apply-patches.sh`).
 ggml keeps doing the maths.
@@ -164,7 +165,8 @@ scheduler splits each layer as `--cpu-moe` does. The remap and expert
 matmul nodes are pinned to the CPU backend. Risks: the big-batch expert
 upload path may pull mmapped experts onto the GPU during prompt
 processing; about 60 backend switches per token; GPU memory comes out of
-the same physical RAM.
+the same physical RAM. (As built in M5: the pool and staging buffers are
+marked as weights so this holds; see "As built in M5".)
 
 ## Milestones
 
@@ -178,6 +180,9 @@ the same physical RAM.
 | M5 | Policies (LFU and protect-current already in M3; pinned dropped) | own 150 |
 | M6 | Predictor interface and first predictor | own 150 |
 | M7 | Android CPU, then OpenCL core | scripts |
+
+(The GPU-core work was done as "M5" in the orchestrator's numbering; the
+policy row above was already covered in M3.)
 
 ## As built in M2/M3
 
@@ -285,8 +290,9 @@ kernel and the first differing router weight is in layer 1 of the warmup.
 **Metal (`-ngl 99`).** Works. 200 tokens: stock (with `--moe-trace`) 42.8
 tok/s, `--moe-flash` no pool 31.3, 4 GB pool 8.2 tok/s (expert matmuls and
 the route op on the CPU, three splits per MoE layer). The 4 GB pool's
-output matched stock Metal; the no-pool run diverged at warmup layer 1. Not
-investigated further.
+output matched stock Metal; the no-pool run diverged at warmup layer 1.
+Explained in M5: the pool's matmuls actually ran on the GPU after copying the
+whole pool, the no-pool run's on the CPU; both are correct.
 
 ## As built in M4
 
@@ -415,6 +421,161 @@ prompt reads about 3.3 MB x ~100 distinct experts x 30 layers per ubatch
 (~10 GB, ~2.6 s at 3.9 GB/s); for a 45-token prompt that is comparable with
 the compute, so the short-prompt phone number may land near `-ub 4`'s 6.4
 tok/s rather than near stock; long prompts amortise it.
+
+## As built in M5 (GPU core)
+
+Code: `engine/moe-flash/moe-flash.cpp` (pool and staging buffers marked as
+weights; `--moe-flash-no-overlap`), `patches/0004-*.patch` (+7/-1: the option,
+Gemma 4 also hands the routed experts' input to `set_overlap`),
+`scripts/test-engine.sh` (`GPU=1` mode), `bench/configs/26b-flash-gpu.json`.
+
+**The M3 divergence was not a bug.** The scheduler places an op with a
+weight on the backend that owns the weight's buffer, but only for buffers
+with usage `WEIGHTS` (`ggml-backend.cpp:1398`). The pool was allocated with
+`ggml_backend_alloc_ctx_tensors_from_buft` (usage `ANY`), so its matmuls were
+placed next to their GPU neighbours and the scheduler copied the whole pool
+tensor of every layer to the GPU as a split input, every graph. The lazy
+expert tensors (`--moe-flash` without pool) are model weights in a CPU
+buffer, so their matmuls ran on the CPU. Routing traces (`--moe-trace`, 26B,
+prose-turn, 64 tokens, Metal `-ngl 99`) are byte-identical in two groups:
+
+| group | runs (all byte-identical within the group) |
+| --- | --- |
+| expert matmuls on the GPU | stock; M4 engine with 4 GB pool (pool copied to the GPU) |
+| expert matmuls on the CPU | stock `-ot exps=CPU`; `--moe-flash` no pool; M5 engine 2 / 4 GB, with and without overlap |
+
+Between the groups, and against stock CPU, the differences are ordinary
+float noise (`tracediff`, same 64-token runs; all produce the same text,
+and all 128-token prose-turn runs in this section print md5 `af43a996`, the
+same as stock CPU `--no-repack`):
+
+| comparison | same expert set | same top-1 | router weight max / mean abs diff |
+| --- | --- | --- | --- |
+| stock GPU vs stock GPU `-ot exps=CPU` | 97.98 % | 99.53 % | 1.4e-2 / 2.9e-4 |
+| stock GPU vs stock CPU | 94.48 % | 99.02 % | 4.4e-2 / 6.0e-4 |
+| stock GPU `-ot exps=CPU` vs stock CPU | 94.76 % | 99.08 % | 4.4e-2 / 5.8e-4 |
+
+On the phone the same bug is fatal rather than slow: the OpenCL backend's
+Q4_0 `set_tensor` path (sub-buffers for the SOA layout) fails on a copy into a
+compute-buffer tensor, which matches the orchestrator's probe of the M4
+engine (`CL_INVALID_MEM_OBJECT`, `ggml-opencl.cpp:15169`, first graph with
+the pool). On Metal the tensors copied before the fix were exactly
+`moe_flash.pool.blk.N.ffn_gate_up_exps` / `ffn_down_exps` (89 + 44 MB per
+layer at 4 GB), `moe_flash.pool_scale.*`, and for prompt ubatches
+`moe_flash.stage.blk.N.*` (272 + 136 MB).
+
+**Fix.** `ggml_backend_buffer_set_usage(pool_buf / stage_buf, WEIGHTS)`.
+Nothing else: the scheduler now runs the expert matmuls on the CPU backend
+(the GPU backends do not accept CPU buffers), like the model's own CPU
+weights. After it, no graph (prompt or decode, `-ngl 8` and `-ngl 99`,
+`--no-op-offload`) has a pool, staging or expert tensor among the GPU
+splits' inputs.
+
+**Correctness for GPU runs.** Byte-identical output text and routing trace
+against stock llama.cpp with the same `-ngl` and the experts on the CPU
+(`-ot exps=CPU --no-repack`), which is the computation the engine does.
+Holds for: Granite (`GPU=1 scripts/test-engine.sh`: pool 64 MiB with 1 / 4
+I/O threads, 1 GiB, no overlap, `-ub 1`, `-ngl 12` of 24, with and without
+op offload) and the 26B (`-ngl 99` 2 / 4 GB with and without overlap and op
+offload, `-ngl 16` with `--no-op-offload`). One exception: partial `-ngl`
+**with** Metal's op offload on the 26B. There the engine's graph order (shared
+expert between kick and join) makes the scheduler put the shared expert's
+input RMS norm of CPU layers on the CPU instead of the GPU; the trace then
+differs from stock by the float noise above (96.97 % same set, text
+identical). OpenCL has no op offload (`offload_op = NULL`), so this case does
+not exist on the phone. Stock GPU with the experts on the GPU is not a
+reference: it differs from stock with CPU experts as much as from stock CPU.
+
+**Where the time goes (Metal, M4 Pro, 26B, 4 GB pool, decode).** From
+`GGML_SCHED_DEBUG=1` (decode graph of a 3-token run) and timing differences:
+
+| | splits per token | copied between backends per token | decode tok/s |
+| --- | --- | --- | --- |
+| stock `-ot exps=CPU` | 62 (one CPU island per layer) | 3.1 MB | 37.7 |
+| M4 engine (before) | 122 | 4.18 GB (whole pool, every layer) | 8.0 |
+| M5 engine, overlap (default) | 122 | 3.1 MB | 21.4 |
+| M5 engine, `--moe-flash-no-overlap` | 62 | 3.1 MB | 18.5 |
+
+The per-layer hops after the fix: top-k ids and router weights GPU -> CPU
+(64 B each), `ffn_norm_2` GPU -> CPU (11 KB), expert outputs CPU -> GPU (88
+KB, 8 experts x 2816 floats; the weighted sum stays on the GPU). With overlap
+there are two CPU islands per layer (kick; join + expert matmuls) with the
+shared expert as a GPU split between them, so the reads run while the GPU
+computes it; without overlap kick, join and the matmuls are one island.
+Before the fix, 83 ms of the 125 ms per token was copying the pool (4.18 GB
+at ~50 GB/s). After it, of ~47 ms per token: ~26 ms is what stock with CPU
+experts needs (core on the GPU ~13 ms, fully in RAM 74 tok/s; experts on
+the CPU ~9 ms; split syncs the rest), join wait ~11-14 ms (1.4-1.8 s per
+run), the remainder the engine's kick and the I/O threads' copies competing
+for memory bandwidth (CPU-only M4 has the same ~8 ms overhead vs stock).
+
+**Results (Mac, M4 Pro, 8 threads, prose-turn, 128 tokens, LFU, direct,
+4 I/O threads; 2 runs each, the page cache state drifts between runs).**
+
+| | decode 2 GB | decode 4 GB | prompt 2 GB | prompt 4 GB |
+| --- | --- | --- | --- | --- |
+| CPU-only (M4 engine, `build/host-cpu`) | 19.5-25.0 | 30.2-31.5 | 40-55 | 46-55 |
+| Metal + pool before (pool copied to the GPU) | 10.3-11.0 | 8.0-8.1 | 52-62 | 50-55 |
+| Metal + pool after, op offload on | 16.5-17.9 | 21.4-21.8 | 36-40 | 35-39 |
+| Metal + pool after, `--no-op-offload` | 16.5-16.8 | 20.5-21.4 | 57-59 | 54-59 |
+| Metal + pool after, no overlap, `--no-op-offload` | 13.3-16.0 | 18.5 | 49-56 | 46-52 |
+| stock Metal, fully in RAM | 74.2 | | 283 | |
+| stock Metal `-ot exps=CPU` (no pool) | 37.7 | | 33 (35 with `--no-op-offload`, 93 at 64 tokens) | |
+
+On the Mac the GPU core does not pay: even stock loses ~28% going from
+CPU-only (52 tok/s) to GPU core + CPU experts (37.7), because the M4 Pro's
+CPU is fast and every split costs a GPU sync; the engine inherits that. The
+fix itself is a 2.7x decode gain over M4-on-Metal, and it is what makes the
+OpenCL build run at all. Whether the GPU core pays off is a phone question:
+there the CPU is compute-bound above a 4 GB pool (8.0-8.2 tok/s), the
+Adreno is faster than the CPU on the core (E4B 13.9 vs 11.3 tok/s), but each
+of the 122 hops costs a `clFinish` plus a blocking read or write.
+`bench/configs/26b-flash-gpu.json` measures `-ngl 99` and `-ngl 15` at 2 and
+4 GB, no overlap at 4 GB, and `-ngl 0` with the same binary as the control.
+
+Op offload (Metal only): for prompt ubatches the scheduler copies CPU weights
+to the GPU when the batch is >= 32 rows, i.e. each layer's whole staging
+copy (408 MB) per ubatch, which is why prompt speed drops with it on. Use
+`--no-op-offload` on the Mac; OpenCL never does this.
+
+**Choosing layers.** `-ngl N` already does it: the first `n_layer - N`
+layers run fully on the CPU (expert matmuls from the pool, like CPU-only),
+the rest have their core on the GPU. Tested for byte-identity at `-ngl 12`
+(Granite) and `-ngl 16` (26B). No new flag needed.
+
+**Pool on the GPU (upstream `llama_moe_cache`), not built.** It keeps device
+"banks" of expert slots and a slot map in host memory; the scheduler's copy
+callback (`llama_moe_cache::copy`, `llama-moe-cache.cpp:870-965`) fires when
+the slot map is copied to the device, reads the selected ids back
+(synchronously), plans fills and uploads missing experts with
+`ggml_backend_tensor_set_async` from the host expert tensors, and the matmul
+runs on the device with slot ids. For Adreno this is not a realistic next
+step yet: (1) the OpenCL Q4_0 `set_tensor` only accepts whole tensors
+(`offset == 0 && size == nbytes`, it converts to the SOA layout the Adreno
+kernels use), so per-slot uploads need a backend change; (2) a flash miss
+would be read into host memory and then copied again into the GPU buffer
+(the phone has no zero-copy path in ggml-opencl), adding ~3.3 MB of memcpy
+per miss; (3) the GPU buffer comes out of the same 12 GB of RAM, so a GPU
+pool competes with the CPU pool rather than adding to it. It becomes
+interesting only if the phone shows the CPU expert matmuls, not the hops,
+as the bottleneck after M5.
+
+**OpenCL risks (not testable on the Mac).** Compiles and links
+(`scripts/build-android.sh opencl`). Things that may differ on Adreno:
+ops of the Gemma 4 core that OpenCL rejects fall back to the CPU and add
+splits (candidates: `FLASH_ATTN_EXT` for Gemma 4's head sizes, `ARGSORT`
+needs `n_expert <= max work-group size`, `SUM_ROWS` needs contiguous input);
+check with `GGML_SCHED_DEBUG=1` (one run, count splits per token: expected
+122, or 62 with `--moe-flash-no-overlap`). Each hop is a `clFinish` and a
+blocking `clEnqueueRead/WriteBuffer`; at ~0.1-0.3 ms each, 122 hops would be
+12-36 ms per token. GPU buffers are separate allocations from the same RAM
+(core weights ~1.5 GB plus the compute buffer), which lowers the pool size
+that fits. Stock 26B with partial offload on OpenCL is not yet known to work
+on the phone.
+
+Open questions: phone numbers for the config above; whether overlap or one
+island wins on Adreno; whether `-ngl 15` (CPU and GPU both busy on the core)
+beats `-ngl 99`; the split count on OpenCL.
 
 ## Unknowns to settle in M0
 
