@@ -110,3 +110,73 @@ python3 tools/quality/sidebyside.py
 .venv/bin/python tools/quality/analyze.py               # table, summary.json, plots
 ```
 `wiki.test.raw` and the 1.6 GB k=8 logits file are not committed (`results/quality/wiki.test.raw` is the source text; logits go to `$KLD_BASE`).
+
+## Follow-up: task-level check of k = 6 and k = 4 (larger perplexity slice, scored tasks, executed code)
+
+The 9-prompt evidence above was thin, so k = 8 / 6 / 4 were re-measured on the Mac with scorable items. Same model (QAT Q4_0), same
+engine flags (4 GB pool, `--moe-flash-direct`, 6 threads), one 26B process at a time, greedy (temperature 0, seed 1). k = 2 was not re-run.
+
+Method:
+
+- **Perplexity**: `llama-perplexity -c 512 --chunks 40` on the start of `wiki.test.raw`: 20,480 tokens fed, 10,240 scored, same text
+  for every k, KL and same-top-1 against the k=8 logits (`tools/quality/ppl_big.py`). This is 2.5x the earlier slice and contains it.
+- **Tasks** (`tools/quality/tasks.py`, one `llama-server` from `build/host-cpu/bin` per k, raw `/completion`, Gemma turn format;
+  items sampled with a fixed seed through the Hugging Face datasets-server API by `tools/quality/build_tasks.py`):
+  - 200 four-choice questions: 120 MMLU test (24 subjects) + 80 ARC-Challenge test. The model's usual empty thinking channel is
+    prefilled and one token is generated under a grammar `[ABCD]`, so the score is the argmax over the four letters; no parse failures.
+  - 60 GSM8K test problems, free generation ("work through it briefly, last line `Answer: <number>`"), numeric match.
+  - 30 HumanEval problems, free generation of the full function; the reply's code block is run with the benchmark's unit test in a
+    subprocess (`python3 -I`, temp dir, 20 s timeout). Pass = exit code 0.
+  - Token limits 400 (GSM8K) / 640 (HumanEval). 13 replies hit the limit (4 / 3 / 6 at k = 8 / 6 / 4; the model sometimes rewrites its
+    answer several times); those were re-generated with a 1,536-token limit and the re-run is what is scored. One reply (HumanEval/99)
+    still hits 1,536 at every k and is scored as is.
+- Intervals: 95 % Wilson for each accuracy; for the comparison with k=8 the paired difference on the same items (normal approximation)
+  and an exact McNemar test on the discordant items (`tools/quality/tasks_report.py`, numbers in `results/quality/tasks_summary.json`).
+
+| k | wikitext PPL (10,240 scored) | PPL ratio vs k=8 | KLD | same top-1 | multiple choice (n=200) | GSM8K (n=60) | HumanEval pass (n=30) | all 290 items |
+|---|---|---|---|---|---|---|---|---|
+| 8 | 606 +/- 30 | 1 | 0 | 100 % | 175, 87.5 % [82.2, 91.4] | 56, 93.3 % [84.1, 97.4] | 29, 96.7 % [83.3, 99.4] | 260, 89.7 % [85.6, 92.7] |
+| 6 | 824 +/- 44 | 1.36 +/- 0.02 | 0.41 | 69.3 % | 177, 88.5 % [83.3, 92.2] | 55, 91.7 % [81.9, 96.4] | 28, 93.3 % [78.7, 98.2] | 260, 89.7 % [85.6, 92.7] |
+| 4 | 1072 +/- 58 | 1.77 +/- 0.04 | 0.88 | 55.9 % | 163, 81.5 % [75.5, 86.3] | 52, 86.7 % [75.8, 93.1] | 27, 90.0 % [74.4, 96.5] | 242, 83.4 % [78.7, 87.3] |
+
+(PPL columns are from the tool's KL mode so that all three rows use the same estimator; the plain perplexity mode reports 683 +/- 36 for
+k=8 on the same tokens. Multiple choice by source: MMLU 100 / 102 / 92 of 120, ARC 75 / 75 / 71 of 80.)
+
+Paired against k=8 on the same items (accuracy difference in points, discordant items "k=8 right only / k right only", McNemar p):
+
+| set | k=6 | k=4 |
+|---|---|---|
+| multiple choice, 200 | +1.0 [-1.8, +3.8], 3 / 5, p = 0.73 | -6.0 [-10.7, -1.3], 18 / 6, p = 0.02 |
+| GSM8K, 60 | -1.7 [-4.9, +1.6], 1 / 0, p = 1.0 | -6.7 [-13.0, -0.4], 4 / 0, p = 0.12 |
+| HumanEval, 30 | -3.3 [-9.8, +3.1], 1 / 0, p = 1.0 | -6.7 [-15.6, +2.3], 2 / 0, p = 0.50 |
+| all, 290 | 0.0 [-2.1, +2.1], 5 / 5, p = 1.0 | -6.2 [-9.8, -2.6], 24 / 6, p = 0.001 |
+
+Read-outs:
+
+- **k = 6 is indistinguishable from k = 8 on these tasks.** Same pooled score (260 / 290), 5 items lost and 5 gained; every per-set difference is
+  inside its interval. What this rules out is a pooled loss larger than about 2 points; a 1-point loss would not be visible at this n.
+- **k = 4 loses about 6 points, and that is not noise when pooled**: 24 items lost against 6 gained (p = 0.001), interval -9.8 to -2.6 points.
+  The multiple-choice drop on its own is significant (p = 0.02). GSM8K and HumanEval each move in the same direction by a similar amount
+  (-6.7 points, no item gained in either) but with n = 60 and n = 30 neither is significant alone; in particular "code pass rate 90 % vs 96.7 %" is
+  2 problems and must not be quoted as a measured code regression.
+- The k=4 failures are wrong answers, not broken output: all three HumanEval failures at k=4 are assertion failures in code that parses and runs
+  (the k=8 failure is too); no syntax errors after the truncation re-run, and every GSM8K reply at every k ends in an `Answer:` line. k=4 is also
+  wordier: mean reply length 217 vs 178 tokens on GSM8K and 375 vs 285 on HumanEval, which eats part of its speed advantage on such tasks.
+- Raw-wikitext perplexity agrees in direction and remains a poor absolute measure for this model (606 at k=8). The ratios (x1.36, x1.77) and
+  same-top-1 (69 %, 56 %) reproduce the earlier slice (x1.36, x1.70; 69 %, 56 %) with tighter errors, and again overstate the damage relative
+  to the task scores: k=6 changes the top token on 31 % of raw-text positions and no task score.
+
+Updated verdict: k = 6 is usable as a default on this evidence (no measurable task loss, -30 % I/O). k = 4 is usable only where a loss of roughly
+3 to 10 points of accuracy on knowledge and reasoning questions is acceptable for -57 % I/O; it is a quality/speed trade, not a free setting.
+
+Limits: one model file, one quantisation, greedy only, English only; 30 code problems is too few to say anything about code beyond "no collapse";
+HumanEval, MMLU, ARC and GSM8K are public and may be in the training data, which inflates absolute scores but applies equally to every k; the
+multiple-choice score reads one constrained token after a prefilled empty thinking channel, so it does not test long generation. Nothing was run on the phone.
+
+```
+python3 -I tools/quality/build_tasks.py                               # item sets -> results/quality/tasks/data/
+python3 tools/quality/tasks.py                                        # k = 8, 6, 4; about 70 min
+python3 tools/quality/tasks.py --sets gsm,code --retry-truncated 1536
+python3 tools/quality/ppl_big.py                                      # about 12 min, 5 GB of k=8 logits in $KLD_BIG
+python3 tools/quality/tasks_report.py
+```

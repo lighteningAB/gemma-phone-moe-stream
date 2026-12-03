@@ -42,6 +42,8 @@ every run so far (charging over USB, screen on).
 | 26B, engine M5, Adreno core (`-ngl 99`) + CPU experts, pool 2 / 4 GB | 5.6 / 6.1 tok/s decode (6.6 with `--moe-flash-no-overlap`); `-ngl 15`: 5.9 / 7.0; same binary `-ngl 0`: 7.8 at 4 GB. GPU core is slower than CPU. |
 | 26B, engine, experts per token k = 8 / 6 / 4 (`--override-kv gemma4.expert_used_count=int:K`), 2 GB pool | 6.2 / 7.6 / 9.2 tok/s decode; prompt 12.2 / 14.2 / 17.8 |
 | same, 4 GB pool | 7.8 / 9.1 / 10.3 tok/s decode. Quality: 95% / 89% same top-1 token as k=8 (Mac, small sample) |
+| Quality of k = 8 / 6 / 4 on 290 scored items (200 multiple choice, 60 GSM8K, 30 HumanEval executed), Mac | 89.7% / 89.7% / 83.4% correct. k=6: no measurable loss (rules out more than ~2 points). k=4: -6.2 points, p=0.001 |
+| same, raw-text perplexity ratio vs k=8 (10,240 tokens) | 1.36 (k=6), 1.77 (k=4); same top-1 token 69% / 56% on raw text |
 | 26B, M6 GPU hop timing (all layers on Adreno, per token) | CPU expert maths 77.5 ms, wait for GPU 46.4 ms, issuing GPU work 26.7 ms, all copies 0.7 ms. Copies and syncs are not the cost. |
 | 26B, engine, 4 GB pool, hot steady state (24 back-to-back 128-token runs, skin 52-55 C, big-core cap 1920 MHz) | 5.7-6.0 tok/s decode vs 8.0 cool: thermal costs about 25-28% |
 | 26B, engine, 10-minute continuous generation (context grows to ~2,700 tokens) | output rate falls ~40% from minute 1 to minute 10 (~3.5 tok/s at the end): heat plus context length |
@@ -89,5 +91,5 @@ first 20 seconds on a cooled phone: they are burst numbers, not sustained ones.
 2. Longer steady-state stock baseline (the same-prompt run still drifts, n=2).
 3. Wi-Fi adb, then unplugged energy and 10-minute thermal runs.
 4. Done: GPU core on Adreno, negative for decode (M5, M6). Done: experts per token (`docs/notebook/02-experts-per-token.md`).
-5. Quality evidence for k=6 / k=4 beyond 9 prompts; trim M6 patches (metrics optional, drop concurrent mode).
+5. Done: quality evidence for k=6 / k=4 (`docs/notebook/02-experts-per-token.md`). Trim M6 patches (metrics optional, drop concurrent mode).
 6. Write-up and README.

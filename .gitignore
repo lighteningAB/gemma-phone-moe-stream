@@ -10,3 +10,6 @@ __pycache__/
 *.perfetto-trace
 third_party/
 .impeccable/
+
+# raw benchmark text (fetched, not committed)
+results/quality/wiki.test.raw
