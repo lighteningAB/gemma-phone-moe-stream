@@ -43,15 +43,23 @@ every run so far (charging over USB, screen on).
 | 26B, engine, experts per token k = 8 / 6 / 4 (`--override-kv gemma4.expert_used_count=int:K`), 2 GB pool | 6.2 / 7.6 / 9.2 tok/s decode; prompt 12.2 / 14.2 / 17.8 |
 | same, 4 GB pool | 7.8 / 9.1 / 10.3 tok/s decode. Quality: 95% / 89% same top-1 token as k=8 (Mac, small sample) |
 | 26B, M6 GPU hop timing (all layers on Adreno, per token) | CPU expert maths 77.5 ms, wait for GPU 46.4 ms, issuing GPU work 26.7 ms, all copies 0.7 ms. Copies and syncs are not the cost. |
+| 26B, engine, 4 GB pool, hot steady state (24 back-to-back 128-token runs, skin 52-55 C, big-core cap 1920 MHz) | 5.7-6.0 tok/s decode vs 8.0 cool: thermal costs about 25-28% |
+| 26B, engine, 10-minute continuous generation (context grows to ~2,700 tokens) | output rate falls ~40% from minute 1 to minute 10 (~3.5 tok/s at the end): heat plus context length |
+| 26B, engine, decode right after a 2,674-token prompt | ~4.1 tok/s (long context, cold pool) |
+| 26B, prompt of 2,674 tokens, CPU vs all layers on Adreno | 18.2-19.4 vs 23.3-23.5 tok/s (+24%) |
 | 26B, stock llama.cpp default (repack) | hung the phone; needed a reboot |
 | 26B, stock `--repack 0`, 16-token run | ~3 tok/s warm, 1.6 cold |
 | 26B, stock `--no-repack`, same prompt as engine sweep (128 tokens) | 3.75 then 5.02 tok/s decode (page cache warming), 7.9 / 7.4 tok/s prompt, RSS ~11.5 GB |
 | Hottest CPU zone during runs | ~107 °C |
 | Simulated vs measured hit rate (Mac) | within 0.3 points (LRU) |
 
-All phone numbers are n ≤ 2, one prompt, short generations.
+All phone numbers are n ≤ 2, one prompt, short generations, and (unless stated) measured in the
+first 20 seconds on a cooled phone: they are burst numbers, not sustained ones.
 
 ## Known problems
+
+- Decode slows a lot with context length (8.0 tok/s at ~170 tokens, ~4 at ~2,700); not yet split into
+  attention cost vs cold pool after a staged prompt.
 
 - Text identity on the phone: engine default repacks the core (not the experts), so its text differs
   from stock `--no-repack` in the last bits (hash 4705 vs 160a). Engine + `--no-repack` gives stock's
