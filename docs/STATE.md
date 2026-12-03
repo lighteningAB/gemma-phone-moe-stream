@@ -47,6 +47,10 @@ every run so far (charging over USB, screen on).
 | 26B, engine, 10-minute continuous generation (context grows to ~2,700 tokens) | output rate falls ~40% from minute 1 to minute 10 (~3.5 tok/s at the end): heat plus context length |
 | 26B, engine, decode right after a 2,674-token prompt | ~4.1 tok/s (long context, cold pool) |
 | 26B, prompt of 2,674 tokens, CPU vs all layers on Adreno | 18.2-19.4 vs 23.3-23.5 tok/s (+24%) |
+| 26B, engine, 4 GB pool, 256 tokens after a 2,674-token prompt | 5.0-5.1 tok/s (196 ms/token vs 126 short); first 16 tokens 4.0 (cold pool); hit rate 0.82 vs 0.90; join wait 53 vs 42 ms/token |
+| 26B, engine, short prompt with `-c 4096`, big-core cap 2515 MHz | 7.9 tok/s: window size and that clock cap are not the cause |
+| E4B (dense, in RAM), decode at ~170 vs ~2,700 tokens of context | 11.1 vs 8.5 tok/s (90 vs 117 ms/token): stock llama.cpp attention cost grows with context too |
+| 26B, engine, 8 GB pool + 2,674-token prompt | watchdog kill (free memory under 2 GB), twice |
 | 26B, stock llama.cpp default (repack) | hung the phone; needed a reboot |
 | 26B, stock `--repack 0`, 16-token run | ~3 tok/s warm, 1.6 cold |
 | 26B, stock `--no-repack`, same prompt as engine sweep (128 tokens) | 3.75 then 5.02 tok/s decode (page cache warming), 7.9 / 7.4 tok/s prompt, RSS ~11.5 GB |
@@ -58,8 +62,10 @@ first 20 seconds on a cooled phone: they are burst numbers, not sustained ones.
 
 ## Known problems
 
-- Decode slows a lot with context length (8.0 tok/s at ~170 tokens, ~4 at ~2,700); not yet split into
-  attention cost vs cold pool after a staged prompt.
+- Decode slows with context length: 126 -> 196 ms/token from ~170 to ~2,700 tokens. About 11 ms of the
+  extra 70 is I/O (lower hit rate on that text), the rest is compute that grows with context; the dense
+  E4B shows the same effect without the engine, so it is llama.cpp attention cost, not the engine. The
+  cold pool after a staged prompt only costs the first few tokens.
 
 - Text identity on the phone: engine default repacks the core (not the experts), so its text differs
   from stock `--no-repack` in the last bits (hash 4705 vs 160a). Engine + `--no-repack` gives stock's
@@ -68,7 +74,6 @@ first 20 seconds on a cooled phone: they are burst numbers, not sustained ones.
 
 - At 4 GB the join still waits ~5 s per run for reads; the overlap window (shared expert) hides under 1 s.
 - ThreadSanitizer not run (Apple clang 17 TSan crashes on this Mac).
-- Decode right after a long prompt starts with a cold pool.
 - Energy cannot be measured while charging over USB; needs adb over Wi-Fi.
 - GPU core (M5): pool was being copied to the GPU every graph (4.18 GB per token); fixed, now 3.1 MB.
   On the Mac it is still a loss: 20.5-21.4 tok/s with Metal core + 4 GB pool vs 30-31.5 CPU-only.

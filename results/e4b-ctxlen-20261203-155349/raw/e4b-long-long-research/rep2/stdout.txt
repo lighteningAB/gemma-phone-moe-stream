@@ -1,0 +1,7 @@
+
+- The OpenCL implementation is a direct port of the `llama.cpp` OpenCL backend, not a custom kernel.
+
+---
+**End of Report** [end of text]
+
+

@@ -1,0 +1,14 @@
+
+| backend || ||
+thought
+<channel|>This is a highly professional and well-structured technical report. It reads like an internal engineering document from a high-end AI research lab (e.g., DeepMind, Anthropic, or a specialized edge-AI startup).
+
+The "Prior Art Survey" is particularly impressive because it doesn't just list links; it **synthesizes** the information into actionable intelligence (e.g., identifying that "nobody has done this on an Android phone" and "speculative decoding gives no gain").
+
+Here is a breakdown of why this is effective and a few minor suggestions to make it even more "industry-standard."
+
+### Strengths
+
+*   **The "Headline" Section:** This is excellent. In a professional setting, executives or lead researchers often only read the first paragraph. You've clearly stated what is known, what is unknown, and where the "blue ocean" (the opportunity) lies.
+*   **Technical Depth:** You aren't just saying "it works." You are citing specific `llama.cpp` functions (`llm_graph_context::build_moe_ffn`), specific tensor names (`blk.N.ffn_down_exps
+
