@@ -1,0 +1,54 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmphwp7uyvs/p.txt -n 300 -c 2048 --temp 0 --seed 1 -no-cnv --no-display-prompt -t 6 --moe-trace /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmphwp7uyvs/t.trace --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --override-kv gemma4.expert_used_count=int:4
+--- stdout
+<|channel><|channel><channel|>Think of sunlight as a giant bag of multicolored candy, where each color represents a different wavelength of light. When sunlight hits Earth’s atmosphere, it runs into all the tiny gas molecules floating around us. Blue light travels in shorter, smaller waves, which makes it very "bouncy" and prone to crashing into those molecules. Because it’s so scattered, the blue light splashes around in every direction, filling your entire field of vision and making the sky look like a bright, solid blue dome.
+
+As the sun begins to set, the light has to travel much further through the atmosphere to reach your eyes because it is coming from a lower angle. By the time that light reaches you, the blue light has been scattered away almost completely, leaving only the colors that can travel long, uninterrupted distances. Red and orange light travel in much longer, lazier waves that can "surf" through the thick atmosphere without crashing into as many molecules. This is why the sky shifts from a bright daytime blue to a deep, fiery red as the sun dips low.
+
+To understand this, imagine you are running through a crowded hallway filled with people (the gas molecules). If you are a small, frantic toddler (blue light), you are going to bump into everyone and bounce wildly from person to person, making a huge, chaotic mess. However, if you are a tall, calm adult (red light), you can easily step around the crowd and walk straight through to the other side
+
+
+--- stderr
+0.00.000.558 I llama_completion: llama backend init
+0.00.000.794 I llama_completion: load the model and apply lora adapter, if any
+0.00.291.306 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.291.331 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.292.831 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.707.666 I cmn          init: llama threadpool init, n_threads = 6
+0.00.899.315 I 
+0.00.899.339 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.00.899.340 I 
+0.00.899.486 I sampler seed: 4294967295
+0.00.899.491 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.00.899.496 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.00.899.497 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 300, n_keep = 1
+0.00.899.498 I 
+0.09.721.477 I common_perf_print:    sampling time =      41.10 ms
+0.09.721.477 I common_perf_print:    samplers time =      27.68 ms /   354 tokens
+0.09.721.478 I common_perf_print:        load time =     680.18 ms
+0.09.721.479 I common_perf_print: prompt eval time =    1205.68 ms /    54 tokens (   22.33 ms per token,    44.79 tokens per second)
+0.09.721.479 I common_perf_print:        eval time =    7570.78 ms /   299 runs   (   25.32 ms per token,    39.49 tokens per second)
+0.09.721.480 I common_perf_print:       total time =    8822.16 ms /   353 tokens
+0.09.721.480 I common_perf_print: unaccounted time =       4.59 ms /   0.1 %      (total - sampling - prompt eval - eval) / (total)
+0.09.721.480 I common_perf_print:    graphs reused =        297
+0.09.721.480 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=33142
+metric: misses=2978
+metric: hit_rate=0.9176
+metric: hit_rate_decode=0.9229
+metric: bytes_read=14248092672
+metric: read_ms_sum=4448.5
+metric: read_ms_p50=1.128
+metric: read_ms_p99=5.121
+metric: io_threads=4
+metric: io_busy_ms=12087.8
+metric: io_wall_ms=3768.2
+metric: join_wait_ms=3577.3
+metric: io_overlap_ms=190.9
+metric: kick_join_gap_ms=663.2
+metric: staged_ubatches=1
+metric: staged_experts=1482
+metric: n_slots_per_layer=42

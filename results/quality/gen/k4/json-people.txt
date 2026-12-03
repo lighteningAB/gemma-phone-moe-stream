@@ -1,0 +1,43 @@
+<channel|>```json
+[
+  {
+    "name": "Ada Lovelace",
+    "city": "London",
+    "year": 1843,
+    "tags": [
+      "mathematics",
+      "computing"
+    ]
+  },
+  {
+    "name": "Alan Turing",
+    "city": "Manchester",
+    "year": 1950,
+    "tags": [
+      "computing",
+      "ai",
+      "logic"
+    ]
+  },
+  {
+    "name": "Grace Hopper",
+    "city": "New York",
+    "year": 1952,
+    "tags": [
+      "compilers",
+      "navy"
+    ]
+  },
+  {
+    "name": "Katherine Johnson",
+    "city": "Hampton",
+    "year": 1961,
+    "tags": [
+      "orbital mechanics",
+      "nasa"
+    ]
+  }
+]
+``` [end of text]
+
+

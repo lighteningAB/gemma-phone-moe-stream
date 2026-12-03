@@ -1,0 +1,33 @@
+<channel|>To create a valid JSON Schema, we will define the structure with specific data types, required fields, and the `enum` constraint for the order status.
+
+Here is the schema and the corresponding examples.
+
+### JSON Schema (Draft 2020-12)
+
+```json
+schema.json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/order.schema.json",
+  "title": "CustomerOrder",
+  "type": "object",
+  "description": "A customer order object containing nested address, line items, and payment details.",
+  "properties": {
+      "order_id": {
+          "type": "string",
+          "description": "The unique identifier for the order."
+      },
+      "status": {
+          "type": "string",
+              "enum": ["pending", "processing", "shipped", "delivered", "cancelled"],
+          "description": "The current status of the order."
+      },
+      "customer_name": {
+          "type": "string"
+      },
+      "address": {
+          "type": "object",
+          "properties": {
+              "street": { "type": "string" },
+              "city": { "type": "string
+

@@ -1,0 +1,40 @@
+<channel|>Here is the Python implementation using the standard sorting approach to handle interval merging.
+
+```python
+from typing import List
+
+def merge_intervals(intervals: List[List[int]]) -> List[List[int]]:
+    """
+    Merges all overlapping intervals from the input list.
+    
+    Args:
+        intervals: A list of [start, end] pairs.
+        
+    Returns:
+        A list of merged [start, end] pairs, sorted by start time.
+    """
+    if not intervals:
+        return []
+
+    # 1. Sort intervals based on the start time
+    intervals.sort(key=lambda x: x[0])
+
+    merged = []
+    for interval in intervals:
+        # If the list of merged intervals is empty or the current 
+        # interval does not overlap with the previous, append it.
+        if not merged or merged[-1][1] < interval[0]:
+            merged.append(interval)
+        else:
+            # There is an overlap, so merge the current interval 
+            # with the last one in 'merged' by updating the end time.
+            merged[-1][1] = max(merged[-1][1], interval[1])
+
+    return merged
+
+# --- Test Cases ---
+
+def test_merge_intervals():
+    # Test Case 1: Standard overlapping intervals
+    assert merge
+

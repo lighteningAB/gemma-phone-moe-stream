@@ -1,0 +1,7 @@
+thought
+<channel|>```json
+[
+  "{\"id\": 1, \"name\": \"Quantum Headphones\", \"price\": 199.99, \"currency\": \"USD\", \"in_stock\": true, \"dimensions\": {\'width': 15, 'height': 20, 'depth': 10}, \"reviews\": [{'author': 'Alice', 'rating': 5, 'comment': 'Amazing sound!'}, {'author': 'Bob', 'rating': 4, 'comment': 'Great value for money.'}]}",
+  "{\"id\": 2, \"name\": \"Nebula Smartwatch\", \"price\": 250.00, \"currency\": \"USD\", \"in_stock\": true, \"dimensions\": {'width': 4, 'height': 4, 'depth': 4}, \"reviews\": [{'author': 'Charlie', 'rating': 5, 'comment': 'Perfect fit.'}, {'author': 'Diana', 'rating': 4, 'comment': 'Very intuitive.'}]}",
+  "{\"id\": 3, \"name\": \"Zenith Espresso Maker\", \"price\": 125.50, \"currency\": \"USD\", \"in_stock\": true, \"dimensions\": {'width': 25, 'height': 30, 'depth': 25}, \"reviews\": [{'author': 'Edward',
+

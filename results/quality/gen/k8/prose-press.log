@@ -1,0 +1,57 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmp_69bx3vm/p.txt -n 300 -c 2048 --temp 0 --seed 1 -no-cnv --no-display-prompt -t 6 --moe-trace /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmp_69bx3vm/t.trace --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4
+--- stdout
+<channel|># The Architect of Modernity: How the Printing Press Transformed Europe (1450–1600)
+
+In the mid-15th century, Johannes Gutenberg’s development of the movable-type printing press in Mainz, Germany, acted as a technological catalyst that fundamentally altered the trajectory of Western civilization. Before the press, books were hand-copied luxuries, tethered to the scriptoria of monasteries and the immense wealth of the nobility. By 1600, however, the printed word had become a mass-produced commodity. This shift did more than just increase the number of books; it restructured the economic landscape, fractured religious hegemony, fueled the Scientific Revolution, and democratized literacy, effectively bridging the gap between the Middle Ages and the Modern Era.
+
+### Economic Shifts: From Luxury to Commodity
+The introduction of the printing press transformed the book from a sacred, singular object into a commercial product. Prior to 1450, the production of a single Bible could take a scribe a year of labor, making books prohibitively expensive. The printing press introduced the concept of mass production to the intellectual world.
+
+This shift created an entirely new economic sector. Printing shops became early industrial hubs, requiring significant capital investment for metal type, ink, and paper. This necessitated the rise of a new class of entrepreneurs: printers, publishers, and international book merchants. Cities like Venice and Antwerp became economic powerhouses because they served as hubs for the book trade
+
+
+--- stderr
+0.00.000.607 I llama_completion: llama backend init
+0.00.000.848 I llama_completion: load the model and apply lora adapter, if any
+0.00.319.117 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.319.140 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.320.665 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.839.032 I cmn          init: llama threadpool init, n_threads = 6
+0.01.183.992 I 
+0.01.184.026 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.01.184.027 I 
+0.01.184.161 I sampler seed: 4294967295
+0.01.184.167 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.01.184.172 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.01.184.174 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 300, n_keep = 1
+0.01.184.174 I 
+0.16.443.364 I common_perf_print:    sampling time =      37.04 ms
+0.16.443.364 I common_perf_print:    samplers time =      25.30 ms /   347 tokens
+0.16.443.364 I common_perf_print:        load time =     942.78 ms
+0.16.443.367 I common_perf_print: prompt eval time =    1598.80 ms /    47 tokens (   34.02 ms per token,    29.40 tokens per second)
+0.16.443.368 I common_perf_print:        eval time =   13618.82 ms /   299 runs   (   45.55 ms per token,    21.95 tokens per second)
+0.16.443.370 I common_perf_print:       total time =   15259.37 ms /   346 tokens
+0.16.443.370 I common_perf_print: unaccounted time =       4.72 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.16.443.371 I common_perf_print:    graphs reused =        297
+0.16.443.371 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=62707
+metric: misses=9533
+metric: hit_rate=0.8680
+metric: hit_rate_decode=0.8729
+metric: bytes_read=37411697664
+metric: read_ms_sum=17328.0
+metric: read_ms_p50=1.421
+metric: read_ms_p99=8.116
+metric: io_threads=4
+metric: io_busy_ms=31812.2
+metric: io_wall_ms=9582.3
+metric: join_wait_ms=9197.0
+metric: io_overlap_ms=385.3
+metric: kick_join_gap_ms=654.2
+metric: staged_ubatches=1
+metric: staged_experts=2045
+metric: n_slots_per_layer=42

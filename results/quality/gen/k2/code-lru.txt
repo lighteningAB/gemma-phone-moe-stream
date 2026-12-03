@@ -1,0 +1,37 @@
+thought
+<channel|>To implement a thread-safe LRU (Least Recently Used) cache with TTL (Time To Live) support, we need to combine three components:
+1.  **A Doubly Linked List** (to maintain order of access).
+2.  **A Hash Map** (to store the nodes).
+3.  **A Threading Lock** (to ensure atomicity in a multi-threaded environment).
+
+Here is the complete implementation.
+
+```python
+import time
+import threading
+from typing import Any, Dict, Optional, TypeVar, Generic
+from collections import OrderedDict
+
+# Using generics for type safety
+T = TypeVar()
+
+class LRUCacheNode(Generic[T]):
+    """A node representing an item in the cache."""
+    def __init, key: T, value: T, expiry: float):
+    def __init__(self, key: T, value: T, expiry: float):
+        self.key = key
+        self.value = value
+        self.expiry = expiry
+        self.prev = None
+        self.next = None
+
+    def __repr__( = self ):
+        return f"Node({self.key}, {self.value})"
+
+class LRUCache(Generic[T]) :
+    """
+    A thread-safe LRU Cache with TTL support.
+    
+    Attributes:
+        capacity: Maximum number of items to keep
+

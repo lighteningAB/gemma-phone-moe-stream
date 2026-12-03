@@ -1,0 +1,7 @@
+thought
+<channel|>To understand why the sky changes color, you first have to realize that sunlight isn't actually "white"—it is a mixture of all the colors of the rainbow (red, orange, yellow, green, blue, indigo, and violet) traveling together in waves. Light travels in waves of different sizes: blue light travels in short, choppy, energetic waves, while red light travels in long, lazy, sweeping waves. Our atmosphere is filled with gas molecules and tiny particles that act like obstacles for these traveling light waves.
+
+Think of it like a crowded obstacle course filled with foam pits. When sunlight hits the atmosphere, the short, choppy blue waves are small and energetic enough to crash into the gas molecules and scatter in every single direction. Because this blue light is bouncing around everywhere like a pinball, when you look up anywhere during the day, your eyes are catching that scattered blue light coming from every corner of the sky. The red and yellow waves, however, are much longer and "taller," so they tend to glide right past the tiny gas molecules without hitting them, which is why the sky doesn't look red during the middle of the day.
+
+At sunset, the sun is much lower on the horizon, meaning the sunlight has to travel through a much thicker layer of the Earth's atmosphere to reach your eyes. Because the light has to travel a much longer distance through all that air and dust, the blue light gets scattered away completely before it ever
+

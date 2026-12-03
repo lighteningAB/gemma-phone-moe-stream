@@ -1,0 +1,42 @@
+thought
+<channel|>```json
+[
+  {
+    "id": 1,
+    "name": "Nebula Night Lamp",
+    "price": 45.99,
+    "currency": "USD",
+    "in_stock": true,
+    "dimensions": {
+      "width": 15.0,
+      "height": 20.0,
+      "depth": 15.0
+    },
+    "reviews": [
+      {
+        "author": "Alice Smith",
+        "rating": 5,
+        "comment": "Beautiful colors, changes the whole mood of the room!"
+      },
+      {
+        "author": "Bob Jones",
+        "rating": 4,
+        "comment": "Great lamp, but the remote is a bit small."
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Zenith Wireless Earbuds",
+    "price": 129.50,
+    "currency": "USD",
+    "in_stock": true,
+    "dimensions": {
+      "width": 6.0,
+      "height": 4.5,
+      "depth": 2.5
+    },
+    "reviews": [
+      {
+        "author": "Charlie Day",
+

@@ -1,0 +1,12 @@
+{'k': 8, 'rep': 0, 'tps': 25.17, 'hit': 0.9001, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 6, 'rep': 0, 'tps': 30.37, 'hit': 0.8997, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 4, 'rep': 0, 'tps': 37.27, 'hit': 0.8946, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 2, 'rep': 0, 'tps': 44.03, 'hit': 0.8442, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 8, 'rep': 1, 'tps': 24.88, 'hit': 0.9001, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 6, 'rep': 1, 'tps': 29.81, 'hit': 0.8997, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 4, 'rep': 1, 'tps': 36.8, 'hit': 0.8946, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 2, 'rep': 1, 'tps': 43.82, 'hit': 0.8442, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 8, 'rep': 2, 'tps': 25.05, 'hit': 0.9001, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 6, 'rep': 2, 'tps': 29.8, 'hit': 0.8997, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 4, 'rep': 2, 'tps': 36.77, 'hit': 0.8946, 'other_cpu_at_start': 0.0, 'noisy': False}
+{'k': 2, 'rep': 2, 'tps': 43.25, 'hit': 0.8442, 'other_cpu_at_start': 0.0, 'noisy': False}

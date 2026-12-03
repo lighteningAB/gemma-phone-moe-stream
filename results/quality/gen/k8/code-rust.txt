@@ -1,0 +1,35 @@
+<channel|>Here is the Rust implementation.
+
+```rust
+use std::collections::HashMap;
+use std::io::{self, BufRead};
+
+fn main() {
+    // A HashMap to store word -> count mapping
+    let mut counts: HashMap<String, usize> = HashMap::new();
+
+    // Use stdin().lock() for better performance when reading line by line
+    let stdin = io::stdin();
+    for line in stdin.lock().lines() {
+        // Handle potential IO errors during reading
+        let line = match line {
+            Ok(l) => l,
+            Err(_) => break,
+        };
+
+        // 1. Convert to lowercase for case-insensitivity
+        // 2. Split by non-alphanumeric characters to handle punctuation
+        // 3. Filter out empty strings resulting from consecutive punctuation
+        let words = line.to_lowercase();
+        let words = words.split(|c: char| !c.is_alphanumeric());
+
+        for word in words {
+            if !word.is_empty() {
+                *counts.entry(word.to_string()).or_insert(0) += 1;
+            }
+        }
+    }
+
+    // Convert HashMap to a Vec of tuples so we can sort it
+    let mut sorted_counts: Vec<(&String, &usize)> = counts.iter().collect
+

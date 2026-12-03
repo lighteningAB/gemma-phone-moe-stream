@@ -1,0 +1,35 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-perplexity -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/results/quality/selftext.txt -c 512 -t 6 --seed 1 --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --kl-divergence-base /private/tmp/claude-501/quality-k8-self.kld
+--- stdout
+0.68 minutes
+[1]2.5787,[2]2.3679,[3]2.4607,[4]3.0628,[5]2.6225,[6]2.6748,
+
+
+--- stderr
+0.00.300.071 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.300.099 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.301.610 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.721.086 I cmn          init: llama threadpool init, n_threads = 6
+0.01.068.070 I 
+0.01.068.110 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.01.068.420 I perplexity: saving all logits to /private/tmp/claude-501/quality-k8-self.kld
+0.01.068.426 I perplexity: tokenizing the input ..
+0.01.072.122 I perplexity: tokenization took 3.695 ms
+0.01.072.127 I perplexity: calculating perplexity over 6 chunks, n_ctx=512, batch_size=2048, n_seq=4
+0.28.547.923 I perplexity: 27.46 seconds per pass - ETA 0.42.842.568 I Final estimate: PPL = 2.6748 +/- 0.19630
+metric: hits=68
+metric: misses=404
+metric: hit_rate=0.1441
+metric: hit_rate_decode=0.0000
+metric: bytes_read=64539611136
+metric: read_ms_sum=2265.7
+metric: read_ms_p50=5.353
+metric: read_ms_p99=11.477
+metric: io_threads=4
+metric: io_busy_ms=55744.5
+metric: io_wall_ms=13997.3
+metric: join_wait_ms=11900.4
+metric: io_overlap_ms=2096.9
+metric: kick_join_gap_ms=2096.0
+metric: staged_ubatches=6
+metric: staged_experts=21235
+metric: n_slots_per_layer=42

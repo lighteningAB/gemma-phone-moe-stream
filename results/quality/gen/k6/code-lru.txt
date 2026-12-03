@@ -1,0 +1,40 @@
+<channel|>To implement a thread-safe LRU (Least Recently Used) cache with TTL (Time-To-Live) expiration, we can combine a `collections.OrderedDict` (to maintain access order) with a `threading.Lock` (for thread safety).
+
+Here is the complete implementation:
+
+```python
+import threading
+import time
+from collections import OrderedDict
+from typing import Any, Optional, Dict
+
+
+class LRUCacheWithTTL:
+    """
+    A thread-safe LRU Cache with Time-To-Live (TTL) support.
+    
+    Attributes:
+        capacity (int): Maximum number of items allowed in the cache.
+        ttl (float): Time in seconds before an item expires.
+    """
+
+    def __init__(self, capacity: int, ttl: float):
+        """
+        Initialize the cache.
+
+        Args:
+            capacity: Maximum number of items to store.
+            ttl: Time-to-live in seconds for each entry.
+        """
+        self.capacity = capacity
+        self.ttl = ttl
+        self.cache: OrderedDict[Any, tuple[Any, float]] = OrderedDict()
+        self.lock = threading.Lock()
+
+    def get(self, key: Any) -> Optional[Any]:
+        """
+        Retrieve an item from the cache. Returns None if key is missing or expired.
+
+        Args:
+            key: The
+

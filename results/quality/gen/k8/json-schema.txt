@@ -1,0 +1,42 @@
+<channel|>Here is the JSON Schema (Draft 2020-12) and two valid example documents.
+
+### JSON Schema
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/customer-order.schema.json",
+  "title": "Customer Order",
+  "description": "A schema representing a customer order with nested details.",
+  "type": "object",
+  "required": [
+    "orderId",
+    "customerName",
+    "status",
+    "shippingAddress",
+    "lineItems",
+    "paymentDetails"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "processing",
+        "shipped",
+        "delivered",
+        "cancelled"
+      ]
+    },
+    "shippingAddress": {
+      "type": "object",
+      "required": ["street", "city", "state", "zipCode", "country"],
+

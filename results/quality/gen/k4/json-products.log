@@ -1,0 +1,92 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmp1h83fkzm/p.txt -n 300 -c 2048 --temp 0 --seed 1 -no-cnv --no-display-prompt -t 6 --moe-trace /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmp1h83fkzm/t.trace --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --override-kv gemma4.expert_used_count=int:4
+--- stdout
+thought
+<channel|>```json
+[
+  {
+    "id": 1,
+    "name": "Nebula Night Lamp",
+    "price": 45.99,
+    "currency": "USD",
+    "in_stock": true,
+    "dimensions": {
+      "width": 12,
+      "height": 18,
+      "depth": 12
+    },
+    "reviews": [
+      {
+        "author": "Alice Smith",
+        "rating": 5,
+        "comment": "Beautiful glow, changed my room vibe!"
+      },
+      {
+        "author": "Bob Jones",
+        "rating": 4,
+        "comment": "Great lamp, but the cord is a bit short."
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Zenith Wireless Headphones",
+    "price": 129.50,
+    "currency": "USD",
+    "in_stock": true,
+    "dimensions": {
+      "width": 15,
+      "height": 20,
+      "depth": 8
+    },
+    "reviews": [
+      {
+        "author": "Charlie Day",
+        "rating": 5,
+        "comment": "
+
+
+--- stderr
+0.00.000.563 I llama_completion: llama backend init
+0.00.000.800 I llama_completion: load the model and apply lora adapter, if any
+0.00.291.897 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.291.922 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.293.438 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.708.206 I cmn          init: llama threadpool init, n_threads = 6
+0.00.903.662 I 
+0.00.903.688 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.00.903.689 I 
+0.00.903.866 I sampler seed: 4294967295
+0.00.903.872 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.00.903.877 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.00.903.877 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 300, n_keep = 1
+0.00.903.878 I 
+0.12.393.830 I common_perf_print:    sampling time =      37.18 ms
+0.12.393.830 I common_perf_print:    samplers time =      25.24 ms /   380 tokens
+0.12.393.831 I common_perf_print:        load time =     682.96 ms
+0.12.393.831 I common_perf_print: prompt eval time =    1557.21 ms /    80 tokens (   19.47 ms per token,    51.37 tokens per second)
+0.12.393.832 I common_perf_print:        eval time =    9891.20 ms /   299 runs   (   33.08 ms per token,    30.23 tokens per second)
+0.12.393.832 I common_perf_print:       total time =   11490.17 ms /   379 tokens
+0.12.393.833 I common_perf_print: unaccounted time =       4.58 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.12.393.833 I common_perf_print:    graphs reused =        297
+0.12.393.833 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=30388
+metric: misses=5732
+metric: hit_rate=0.8413
+metric: hit_rate_decode=0.8461
+metric: bytes_read=24558640128
+metric: read_ms_sum=8261.5
+metric: read_ms_p50=1.104
+metric: read_ms_p99=4.473
+metric: io_threads=4
+metric: io_busy_ms=20726.3
+metric: io_wall_ms=6493.5
+metric: join_wait_ms=6167.1
+metric: io_overlap_ms=326.4
+metric: kick_join_gap_ms=675.8
+metric: staged_ubatches=1
+metric: staged_experts=1811
+metric: n_slots_per_layer=42

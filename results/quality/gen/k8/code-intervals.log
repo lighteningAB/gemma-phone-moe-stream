@@ -1,0 +1,83 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmpwkfe2rc3/p.txt -n 300 -c 2048 --temp 0 --seed 1 -no-cnv --no-display-prompt -t 6 --moe-trace /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmpwkfe2rc3/t.trace --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4
+--- stdout
+<channel|>Here is the Python implementation of the `merge_intervals` function.
+
+```python
+from typing import List
+
+def merge_intervals(intervals: List[List[int]]) -> List[List[int]]:
+    """
+    Merges all overlapping intervals from a list of [start, end] pairs.
+    """
+    if not intervals:
+        return []
+
+    # 1. Sort the intervals based on the start time
+    intervals.sort(key=lambda x: x[0])
+
+    merged: List[List[int]] = []
+    
+    for current in intervals:
+        # If the list of merged intervals is empty or there is no overlap 
+        # with the last interval in 'merged', append the current interval.
+        if not merged or merged[-1][1] < current[0]:
+            merged.append(current)
+        else:
+            # There is an overlap, so merge the current interval with the 
+            # last interval in 'merged' by updating the end time.
+            merged[-1][1] = max(merged[-1][1], current[1])
+
+    return merged
+
+# --- Test Cases ---
+
+def test_merge_intervals():
+    # Test Case 1: Standard overlapping intervals
+    assert merge_intervals([[1, 3], [2, 6], [8, 10], [15,
+
+
+--- stderr
+0.00.000.529 I llama_completion: llama backend init
+0.00.000.767 I llama_completion: load the model and apply lora adapter, if any
+0.00.288.624 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.288.649 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.290.134 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.804.382 I cmn          init: llama threadpool init, n_threads = 6
+0.01.153.119 I 
+0.01.153.148 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.01.153.148 I 
+0.01.153.312 I sampler seed: 4294967295
+0.01.153.317 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.01.153.322 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.01.153.322 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 300, n_keep = 1
+0.01.153.326 I 
+0.19.884.381 I common_perf_print:    sampling time =      38.23 ms
+0.19.884.381 I common_perf_print:    samplers time =      26.06 ms /   361 tokens
+0.19.884.382 I common_perf_print:        load time =     934.67 ms
+0.19.884.382 I common_perf_print: prompt eval time =    1926.17 ms /    61 tokens (   31.58 ms per token,    31.67 tokens per second)
+0.19.884.383 I common_perf_print:        eval time =   16762.05 ms /   299 runs   (   56.06 ms per token,    17.84 tokens per second)
+0.19.884.383 I common_perf_print:       total time =   18731.26 ms /   360 tokens
+0.19.884.383 I common_perf_print: unaccounted time =       4.81 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.19.884.383 I common_perf_print:    graphs reused =        297
+0.19.884.384 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=58874
+metric: misses=13366
+metric: hit_rate=0.8150
+metric: hit_rate_decode=0.8195
+metric: bytes_read=50910418944
+metric: read_ms_sum=27071.2
+metric: read_ms_p50=1.687
+metric: read_ms_p99=7.479
+metric: io_threads=4
+metric: io_busy_ms=44062.3
+metric: io_wall_ms=12884.2
+metric: join_wait_ms=12430.0
+metric: io_overlap_ms=454.2
+metric: kick_join_gap_ms=672.3
+metric: staged_ubatches=1
+metric: staged_experts=2248
+metric: n_slots_per_layer=42

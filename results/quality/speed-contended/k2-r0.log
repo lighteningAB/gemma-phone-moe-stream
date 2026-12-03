@@ -1,0 +1,52 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/bench/prompts/prose-turn.txt -n 128 -c 2048 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt --moe-flash-policy lfu --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --override-kv gemma4.expert_used_count=int:2
+--- stdout
+<|channel><channel|>Actually, the sky isn't changing color; it's just the light changing. When the sun is high, the atmosphere acts like a filter that scatters blue light everywhere, making the sky look blue. But as the sun sets, the light has to travel through much more of the atmosphere to reach your eyes, which changes how the light behaves.
+
+Think of it like a **flashlight shining through a glass of water.** If the water is clear, the light passes straight through. But if you add a drop of dark ink, the light might look different or get blocked. In the sky, the atmosphere acts like
+
+
+--- stderr
+0.00.000.606 I llama_completion: llama backend init
+0.00.000.848 I llama_completion: load the model and apply lora adapter, if any
+0.00.358.699 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.358.723 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.360.856 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.834.023 I cmn          init: llama threadpool init, n_threads = 6
+0.01.168.396 I 
+0.01.168.420 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.01.168.420 I 
+0.01.168.553 I sampler seed: 4294967295
+0.01.168.561 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.01.168.565 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.01.168.569 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 128, n_keep = 1
+0.01.168.569 I 
+0.08.771.651 I common_perf_print:    sampling time =      16.84 ms
+0.08.771.652 I common_perf_print:    samplers time =      11.23 ms /   170 tokens
+0.08.771.652 I common_perf_print:        load time =     904.40 ms
+0.08.771.653 I common_perf_print: prompt eval time =    1567.59 ms /    42 tokens (   37.32 ms per token,    26.79 tokens per second)
+0.08.771.653 I common_perf_print:        eval time =    6016.49 ms /   127 runs   (   47.37 ms per token,    21.11 tokens per second)
+0.08.771.654 I common_perf_print:       total time =    7603.26 ms /   169 tokens
+0.08.771.654 I common_perf_print: unaccounted time =       2.34 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.08.771.654 I common_perf_print:    graphs reused =        126
+0.08.771.655 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=6446
+metric: misses=1294
+metric: hit_rate=0.8328
+metric: hit_rate_decode=0.8442
+metric: bytes_read=7122373632
+metric: read_ms_sum=2131.3
+metric: read_ms_p50=1.197
+metric: read_ms_p99=9.925
+metric: io_threads=4
+metric: io_busy_ms=7533.1
+metric: io_wall_ms=2387.0
+metric: join_wait_ms=2133.1
+metric: io_overlap_ms=253.9
+metric: kick_join_gap_ms=1088.1
+metric: staged_ubatches=1
+metric: staged_experts=937
+metric: n_slots_per_layer=42

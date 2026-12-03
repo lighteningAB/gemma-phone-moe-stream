@@ -1,0 +1,35 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-perplexity -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/results/quality/wiki.test.raw -c 512 --chunks 16 -t 6 --seed 1 --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --kl-divergence-base /private/tmp/claude-501/quality-k8.kld
+--- stdout
+1.47 minutes
+[1]1265.0913,[2]982.9430,[3]698.9786,[4]960.7395,[5]975.5453,[6]1141.6890,[7]1313.4874,[8]1415.3126,[9]1594.4418,[10]1661.5179,[11]1641.1562,[12]1561.9022,[13]1569.4401,[14]1505.0004,[15]1471.1095,[16]1527.0586,
+
+
+--- stderr
+0.00.301.175 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.301.199 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.302.749 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.911.716 I cmn          init: llama threadpool init, n_threads = 6
+0.01.307.733 I 
+0.01.307.777 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.01.307.867 I perplexity: saving all logits to /private/tmp/claude-501/quality-k8.kld
+0.01.307.875 I perplexity: tokenizing the input ..
+0.01.623.809 I perplexity: tokenization took 315.925 ms
+0.01.623.837 I perplexity: calculating perplexity over 16 chunks, n_ctx=512, batch_size=2048, n_seq=4
+0.23.752.201 I perplexity: 22.11 seconds per pass - ETA 2.14.440.126 I Final estimate: PPL = 1527.0586 +/- 129.09317
+metric: hits=68
+metric: misses=404
+metric: hit_rate=0.1441
+metric: hit_rate_decode=0.0000
+metric: bytes_read=143474512896
+metric: read_ms_sum=1470.5
+metric: read_ms_p50=2.386
+metric: read_ms_p99=16.091
+metric: io_threads=4
+metric: io_busy_ms=85241.7
+metric: io_wall_ms=21484.6
+metric: join_wait_ms=12160.9
+metric: io_overlap_ms=9323.7
+metric: kick_join_gap_ms=12105.7
+metric: staged_ubatches=16
+metric: staged_experts=48521
+metric: n_slots_per_layer=42

@@ -1,0 +1,58 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmpjpa9gml3/p.txt -n 300 -c 2048 --temp 0 --seed 1 -no-cnv --no-display-prompt -t 6 --moe-trace /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmpjpa9gml3/t.trace --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --override-kv gemma4.expert_used_count=int:2
+--- stdout
+<|channel>thought
+<channel|>**The Revolution of the Word: The Impact of the Printing Press on Europe (1450–1600)**
+
+Between 1450 and 1600, Europe underwent a transformation that modern historians describe as a bridge between the Middle Ages and the Modern era. At the heart of this transformation was a technological breakthrough: the invention of the movable-type printing press by Johannes Gutenberg. While the printing press did not create a new world from nothing, it provided the mechanism for ideas to spread with unprecedented speed. By revolutionizing economics, religion, science, and literacy, the printing press fundamentally restructured European society.
+
+### Religion and the Reformation**
+The most profound social shift caused by the printing press was the fragmentation of religious authority. Before the press, the Catholic Church maintained a monopoly on the interpretation of scripture because Bibles were hand-copied and rare. When Martin Luther, a German monk, proposed that salvation through faith was the only way to reconcile with God, his ideas were printed and distributed in massive numbers.
+
+The printing press acted as the "engine" of the Protestant Reformation. Luther’s *95s Theses* were not just written; they were printed in many editions, making him the first "media star" in history. This mass communication allowed his ideas to bypass the traditional hierarchies of the Church, making it impossible for the Papacy to simply "extinguish" the movement as they had failed with previous heres
+
+
+--- stderr
+0.00.000.573 I llama_completion: llama backend init
+0.00.000.820 I llama_completion: load the model and apply lora adapter, if any
+0.00.289.843 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.289.868 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.291.381 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.707.485 I cmn          init: llama threadpool init, n_threads = 6
+0.00.821.156 I 
+0.00.821.180 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.00.821.181 I 
+0.00.821.320 I sampler seed: 4294967295
+0.00.821.325 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.00.821.330 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.00.821.331 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 300, n_keep = 1
+0.00.821.332 I 
+0.08.575.391 I common_perf_print:    sampling time =      40.64 ms
+0.08.575.392 I common_perf_print:    samplers time =      28.14 ms /   347 tokens
+0.08.575.392 I common_perf_print:        load time =     601.58 ms
+0.08.575.393 I common_perf_print: prompt eval time =     787.94 ms /    47 tokens (   16.76 ms per token,    59.65 tokens per second)
+0.08.575.393 I common_perf_print:        eval time =    6921.21 ms /   299 runs   (   23.15 ms per token,    43.20 tokens per second)
+0.08.575.394 I common_perf_print:       total time =    7754.24 ms /   346 tokens
+0.08.575.394 I common_perf_print: unaccounted time =       4.44 ms /   0.1 %      (total - sampling - prompt eval - eval) / (total)
+0.08.575.394 I common_perf_print:    graphs reused =        297
+0.08.575.395 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=15602
+metric: misses=2458
+metric: hit_rate=0.8639
+metric: hit_rate_decode=0.8689
+metric: bytes_read=10989665280
+metric: read_ms_sum=3133.3
+metric: read_ms_p50=1.105
+metric: read_ms_p99=3.082
+metric: io_threads=4
+metric: io_busy_ms=9615.5
+metric: io_wall_ms=3231.2
+metric: join_wait_ms=3039.9
+metric: io_overlap_ms=191.3
+metric: kick_join_gap_ms=658.6
+metric: staged_ubatches=1
+metric: staged_experts=928
+metric: n_slots_per_layer=42

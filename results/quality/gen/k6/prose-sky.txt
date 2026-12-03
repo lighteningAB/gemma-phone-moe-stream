@@ -1,0 +1,7 @@
+<|channel>thought
+<channel|>To understand why the sky changes color, you first have to realize that sunlight isn't actually white; it is a mixture of all the colors of the rainbow (red, orange, yellow, green, blue, indigo, and violet) traveling together in waves. Light travels in waves of different sizes: red light travels in long, lazy, wide waves, while blue light travels in short, choppy, energetic waves. When sunlight hits Earth’s atmosphere, it bumps into the tiny gas molecules and particles that make up our air. Because blue light travels in those short, choppy waves, it crashes into these molecules and gets scattered in every direction, splashing the blue color all across the sky for your eyes to see.
+
+Think of it like a **pinball machine**. Imagine the sunlight is a bunch of different colored balls being launched at once. The long, red balls are heavy and smooth; they roll straight through the obstacles with very little trouble. But the small, blue balls are like tiny, high-speed bumpers; as soon as they hit a peg or a pin, they bounce wildly in every direction. When you look up during the day, you are seeing those "blue pinballs" bouncing all over the place, filling the entire sky with color.
+
+At sunset, the sun is much lower on the horizon, meaning the sunlight has to travel through a much thicker layer of atmosphere to reach your eyes. By the time the light gets to you, the blue
+

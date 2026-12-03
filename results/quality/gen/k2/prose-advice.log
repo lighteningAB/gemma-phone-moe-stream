@@ -1,0 +1,66 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmp6k6m3z3q/p.txt -n 300 -c 2048 --temp 0 --seed 1 -no-cnv --no-display-prompt -t 6 --moe-trace /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmp6k6m3z3q/t.trace --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --override-kv gemma4.expert_used_count=int:2
+--- stdout
+<channel|>Moving to a new city is a "superpower" moment—it is a blank slate, but it can also be incredibly lonely. The key to building a social life from scratch is understanding that **you are the architect, not the guest.** You cannot wait to be invited; you have to build the structure yourself.
+
+Here is your practical, phased roadmap.
+
+---
+
+### The Golden Rule: The "Propensity to Observe"
+Before you start, realize that most people in new cities are also looking for connection. Don't be afraid to be the one "making the first move."
+
+---
+
+### Phase 1: The First Week (The Survival Phase)
+*Goal: Settle in, find your "base," and establish a routine. Do not try to make friends this week; focus on orientation.*
+
+*   **Step 1: The "Home Base" Reconnaissance.** Spend your evenings in a local coffee shop or a quiet bookstore. This helps you get a "feel" for the city's vibe without the pressure of being a tourist.
+*   **Step 2: The Grocery Store Test.** When you go to the grocery store or pharmacy, pay attention to the staff. A simple "How's your day?" goes a long way in building your "friendly" muscle.
+*   **Step 3: Map your "Third Places."** Identify one coffee shop, one library, or one park. You don'
+
+
+--- stderr
+0.00.000.580 I llama_completion: llama backend init
+0.00.000.818 I llama_completion: load the model and apply lora adapter, if any
+0.00.315.738 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.315.765 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.317.931 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.751.115 I cmn          init: llama threadpool init, n_threads = 6
+0.00.867.039 I 
+0.00.867.064 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.00.867.065 I 
+0.00.867.213 I sampler seed: 4294967295
+0.00.867.218 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.00.867.222 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.00.867.223 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 300, n_keep = 1
+0.00.867.223 I 
+0.08.779.766 I common_perf_print:    sampling time =      40.31 ms
+0.08.779.768 I common_perf_print:    samplers time =      27.19 ms /   358 tokens
+0.08.779.768 I common_perf_print:        load time =     644.17 ms
+0.08.779.769 I common_perf_print: prompt eval time =     906.97 ms /    58 tokens (   15.64 ms per token,    63.95 tokens per second)
+0.08.779.770 I common_perf_print:        eval time =    6960.76 ms /   299 runs   (   23.28 ms per token,    42.96 tokens per second)
+0.08.779.770 I common_perf_print:       total time =    7912.73 ms /   357 tokens
+0.08.779.770 I common_perf_print: unaccounted time =       4.69 ms /   0.1 %      (total - sampling - prompt eval - eval) / (total)
+0.08.779.770 I common_perf_print:    graphs reused =        297
+0.08.779.771 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=15515
+metric: misses=2545
+metric: hit_rate=0.8591
+metric: hit_rate_decode=0.8641
+metric: bytes_read=11708928000
+metric: read_ms_sum=3138.8
+metric: read_ms_p50=1.103
+metric: read_ms_p99=2.527
+metric: io_threads=4
+metric: io_busy_ms=9820.6
+metric: io_wall_ms=3280.2
+metric: join_wait_ms=3077.2
+metric: io_overlap_ms=203.0
+metric: kick_join_gap_ms=671.0
+metric: staged_ubatches=1
+metric: staged_experts=1057
+metric: n_slots_per_layer=42
