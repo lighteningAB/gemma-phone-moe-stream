@@ -50,6 +50,11 @@ All phone numbers are n ≤ 2, one prompt, short generations.
 
 ## Known problems
 
+- Text identity on the phone: engine default repacks the core (not the experts), so its text differs
+  from stock `--no-repack` in the last bits (hash 4705 vs 160a). Engine + `--no-repack` gives stock's
+  text exactly (checked, 4 GB pool) at 7.3 tok/s vs 8.0 with the core repacked. Text also changes
+  with prompt batch size (`-ub 4`) on any build. Comparisons must state repack and batch settings.
+
 - At 4 GB the join still waits ~5 s per run for reads; the overlap window (shared expert) hides under 1 s.
 - ThreadSanitizer not run (Apple clang 17 TSan crashes on this Mac).
 - Decode right after a long prompt starts with a cold pool.
