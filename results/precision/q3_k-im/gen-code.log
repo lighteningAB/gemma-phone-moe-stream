@@ -1,0 +1,75 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m models/gemma-4-26b-precision/gemma-4-26B-core-q4_0-gate_up_exps-q3_k-im.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmpd19wom2z.txt -n 200 -c 2048 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4
+# exit 0, 11s
+--- stdout
+<channel|>Here is the Python implementation using the standard sorting approach to handle overlapping intervals.
+
+```python
+from typing import List
+
+def merge_intervals(intervals: List[List[int]]) -> List[List[int]]:
+    """
+    Merges overlapping intervals and returns a sorted list of merged intervals.
+    """
+    if not intervals:
+        return []
+
+    # 1. Sort intervals based on the start time
+    intervals.sort(key=lambda x: x[0])
+
+    merged: List[List[int]] = []
+    
+    for current in intervals:
+        # If the list of merged intervals is empty or the current 
+        # interval does not overlap with the previous, append it.
+        if not merged or merged[-1][1] < current[0]:
+            merged.append(current)
+        else:
+            # There is an overlap, so merge the current interval 
+            #
+
+
+--- stderr
+0.00.000.567 I llama_completion: llama backend init
+0.00.000.797 I llama_completion: load the model and apply lora adapter, if any
+0.00.299.135 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.299.161 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.301.022 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.705.311 I cmn          init: llama threadpool init, n_threads = 6
+0.00.992.955 I 
+0.00.992.981 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.00.992.982 I 
+0.00.993.171 I sampler seed: 4294967295
+0.00.993.176 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.00.993.182 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.00.993.183 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 200, n_keep = 1
+0.00.993.183 I 
+0.12.061.643 I common_perf_print:    sampling time =      24.69 ms
+0.12.061.643 I common_perf_print:    samplers time =      16.67 ms /   261 tokens
+0.12.061.643 I common_perf_print:        load time =     771.91 ms
+0.12.061.644 I common_perf_print: prompt eval time =    1682.83 ms /    61 tokens (   27.59 ms per token,    36.25 tokens per second)
+0.12.061.646 I common_perf_print:        eval time =    9357.73 ms /   199 runs   (   47.02 ms per token,    21.27 tokens per second)
+0.12.061.646 I common_perf_print:       total time =   11068.69 ms /   260 tokens
+0.12.061.647 I common_perf_print: unaccounted time =       3.44 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.12.061.647 I common_perf_print:    graphs reused =        197
+0.12.061.647 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=40620
+metric: misses=7620
+metric: hit_rate=0.8420
+metric: hit_rate_decode=0.8490
+metric: bytes_read=26702643968
+metric: read_ms_sum=13062.4
+metric: read_ms_p50=1.366
+metric: read_ms_p99=7.162
+metric: io_threads=4
+metric: io_busy_ms=22442.8
+metric: io_wall_ms=6758.4
+metric: join_wait_ms=6466.4
+metric: io_overlap_ms=291.9
+metric: kick_join_gap_ms=460.1
+metric: staged_ubatches=1
+metric: staged_experts=2247
+metric: n_slots_per_layer=50

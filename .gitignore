@@ -13,3 +13,4 @@ third_party/
 
 # raw benchmark text (fetched, not committed)
 results/quality/wiki.test.raw
+results/precision/*.imatrix.gguf

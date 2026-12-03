@@ -1,0 +1,111 @@
+{
+ "gguf": {
+  "file": "models/gemma-4-26b-precision/gemma-4-26B-core-q4_0-gate_up_exps-q2_k.gguf",
+  "file_bytes": 10870928384,
+  "groups": {
+   "core F32": {
+    "n": 392,
+    "bytes": 46057408,
+    "elems": 11514142,
+    "bpw": 32.0005836301133
+   },
+   "core Q6_K": {
+    "n": 1,
+    "bytes": 605552640,
+    "elems": 738197504,
+    "bpw": 6.5625
+   },
+   "core Q4_0": {
+    "n": 205,
+    "bytes": 925562880,
+    "elems": 1645445120,
+    "bpw": 4.5
+   },
+   "expert Q4_0": {
+    "n": 30,
+    "bytes": 4282122240,
+    "elems": 7612661760,
+    "bpw": 4.5
+   },
+   "expert Q2_K": {
+    "n": 30,
+    "bytes": 4995809280,
+    "elems": 15225323520,
+    "bpw": 2.625
+   }
+  },
+  "expert_bytes": 9277931520,
+  "core_bytes": 1592996864,
+  "expert_bpw": 3.25,
+  "n_expert": 128,
+  "expert_layers": 30,
+  "bytes_per_expert": 2416128.0,
+  "kv": {
+   "general.name": "Hf",
+   "gemma4.block_count": 30,
+   "gemma4.expert_count": 128,
+   "gemma4.expert_used_count": 8,
+   "gemma4.expert_feed_forward_length": 704,
+   "general.quantization_version": 2,
+   "general.file_type": 2
+  },
+  "experts_per_gib": 444.40601822420007
+ },
+ "ppl": {
+  "rc": 0,
+  "ppl": 1397.897713,
+  "ppl_base": 1312.705911,
+  "ppl_ratio": 1.064898,
+  "kld": 0.515888,
+  "kld_median": 0.354715,
+  "kld_99": 3.064487,
+  "same_top1": 65.98,
+  "same_top1_err": 0.742
+ },
+ "self": {
+  "rc": 0,
+  "ppl": 2.878223,
+  "ppl_base": 2.596129,
+  "ppl_ratio": 1.10866,
+  "kld": 0.104339,
+  "kld_median": 0.001862,
+  "kld_99": 1.366369,
+  "same_top1": 91.961,
+  "same_top1_err": 0.695
+ },
+ "engine": {
+  "ram": {
+   "rc": 0,
+   "bytes": 338,
+   "sha1": "af153b7d36efef78246c63a65ef75a8bda55a399",
+   "metrics": {},
+   "decode_tps": 44.18
+  },
+  "flash": {
+   "rc": 0,
+   "bytes": 338,
+   "sha1": "af153b7d36efef78246c63a65ef75a8bda55a399",
+   "metrics": {
+    "hits": "20654",
+    "misses": "2626",
+    "hit_rate": "0.8872",
+    "hit_rate_decode": "0.9029",
+    "bytes_read": "9978608640",
+    "read_ms_sum": "1839.9",
+    "read_ms_p50": "0.466",
+    "read_ms_p99": "3.696",
+    "io_threads": "4",
+    "io_busy_ms": "2369.8",
+    "io_wall_ms": "741.2",
+    "join_wait_ms": "494.7",
+    "io_overlap_ms": "246.4",
+    "kick_join_gap_ms": "487.5",
+    "staged_ubatches": "1",
+    "staged_experts": "1882",
+    "n_slots_per_layer": "59"
+   },
+   "decode_tps": 29.69
+  },
+  "identical": true
+ }
+}

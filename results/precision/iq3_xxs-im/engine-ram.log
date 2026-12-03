@@ -1,0 +1,36 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m models/gemma-4-26b-precision/gemma-4-26B-core-q4_0-gate_up_exps-iq3_xxs-im.gguf -f /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/bench/prompts/prose.txt -n 96 -c 2048 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt --no-repack
+# exit 0, 7s
+--- stdout
+
+
+<|channel>01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:01:0
+
+
+--- stderr
+0.00.003.053 I llama_completion: llama backend init
+0.00.003.451 I llama_completion: load the model and apply lora adapter, if any
+0.00.306.979 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.307.004 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.308.491 W load: '</s>' is a normal token here, removing it from EOG list
+0.03.888.873 I cmn          init: llama threadpool init, n_threads = 6
+0.04.003.158 I 
+0.04.003.182 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.04.003.183 I 
+0.04.003.295 I sampler seed: 4294967295
+0.04.003.301 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.04.003.328 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.04.003.329 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 96, n_keep = 1
+0.04.003.329 I 
+0.08.064.064 I common_perf_print:    sampling time =      11.33 ms
+0.08.064.065 I common_perf_print:    samplers time =       7.52 ms /   131 tokens
+0.08.064.066 I common_perf_print:        load time =    3765.73 ms
+0.08.064.066 I common_perf_print: prompt eval time =    1149.58 ms /    35 tokens (   32.85 ms per token,    30.45 tokens per second)
+0.08.064.066 I common_perf_print:        eval time =    2898.28 ms /    95 runs   (   30.51 ms per token,    32.78 tokens per second)
+0.08.064.067 I common_perf_print:       total time =    4060.91 ms /   130 tokens
+0.08.064.067 I common_perf_print: unaccounted time =       1.72 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.08.064.067 I common_perf_print:    graphs reused =         94
+0.08.064.067 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)

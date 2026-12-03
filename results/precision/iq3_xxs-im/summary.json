@@ -1,0 +1,115 @@
+{
+ "gguf": {
+  "file": "models/gemma-4-26b-precision/gemma-4-26B-core-q4_0-gate_up_exps-iq3_xxs-im.gguf",
+  "file_bytes": 11703563488,
+  "groups": {
+   "core F32": {
+    "n": 392,
+    "bytes": 46057408,
+    "elems": 11514142,
+    "bpw": 32.0005836301133
+   },
+   "core Q6_K": {
+    "n": 1,
+    "bytes": 605552640,
+    "elems": 738197504,
+    "bpw": 6.5625
+   },
+   "core Q4_0": {
+    "n": 205,
+    "bytes": 925562880,
+    "elems": 1645445120,
+    "bpw": 4.5
+   },
+   "expert Q4_0": {
+    "n": 30,
+    "bytes": 4282122240,
+    "elems": 7612661760,
+    "bpw": 4.5
+   },
+   "expert IQ3_XXS": {
+    "n": 30,
+    "bytes": 5828444160,
+    "elems": 15225323520,
+    "bpw": 3.0625
+   }
+  },
+  "expert_bytes": 10110566400,
+  "core_bytes": 1592997088,
+  "expert_bpw": 3.5416666666666665,
+  "n_expert": 128,
+  "expert_layers": 30,
+  "bytes_per_expert": 2632960.0,
+  "kv": {
+   "general.name": "Hf",
+   "gemma4.block_count": 30,
+   "gemma4.expert_count": 128,
+   "gemma4.expert_used_count": 8,
+   "gemma4.expert_feed_forward_length": 704,
+   "general.quantization_version": 2,
+   "general.file_type": 2,
+   "quantize.imatrix.file": "gate_up.imatrix.gguf",
+   "quantize.imatrix.dataset": "imatrix-text.txt",
+   "quantize.imatrix.entries_count": 295,
+   "quantize.imatrix.chunks_count": 64
+  },
+  "experts_per_gib": 407.80787554691295
+ },
+ "ppl": {
+  "rc": 0,
+  "ppl": 1551.055201,
+  "ppl_base": 1312.705911,
+  "ppl_ratio": 1.181571,
+  "kld": 0.318639,
+  "kld_median": 0.182903,
+  "kld_99": 2.291141,
+  "same_top1": 71.912,
+  "same_top1_err": 0.704
+ },
+ "self": {
+  "rc": 0,
+  "ppl": 2.795013,
+  "ppl_base": 2.596129,
+  "ppl_ratio": 1.076608,
+  "kld": 0.048067,
+  "kld_median": 0.000836,
+  "kld_99": 0.548314,
+  "same_top1": 94.641,
+  "same_top1_err": 0.576
+ },
+ "engine": {
+  "ram": {
+   "rc": 0,
+   "bytes": 108,
+   "sha1": "0b74b747d40869bd113d8100eb8ce53cfa476705",
+   "metrics": {},
+   "decode_tps": 32.78
+  },
+  "flash": {
+   "rc": 0,
+   "bytes": 108,
+   "sha1": "0b74b747d40869bd113d8100eb8ce53cfa476705",
+   "metrics": {
+    "hits": "20802",
+    "misses": "2478",
+    "hit_rate": "0.8936",
+    "hit_rate_decode": "0.9093",
+    "bytes_read": "10500244480",
+    "read_ms_sum": "1738.3",
+    "read_ms_p50": "0.480",
+    "read_ms_p99": "2.898",
+    "io_threads": "4",
+    "io_busy_ms": "2500.7",
+    "io_wall_ms": "788.6",
+    "join_wait_ms": "432.0",
+    "io_overlap_ms": "356.6",
+    "kick_join_gap_ms": "821.4",
+    "staged_ubatches": "1",
+    "staged_experts": "1884",
+    "n_slots_per_layer": "54"
+   },
+   "decode_tps": 27.69
+  },
+  "identical": true
+ }
+}

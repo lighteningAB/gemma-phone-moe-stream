@@ -1,0 +1,26 @@
+<channel|>Here is the Python implementation.
+
+```python
+from typing import List
+
+def merge_intervals(intervals: List[List[int]]) -> List[List[int]]:
+    """
+    Merges all overlapping intervals in a list of [start, end] pairs.
+    """
+    if not intervals:
+        return []
+
+    # Sort intervals by their start time
+    intervals.sort(key=lambda x: x[0])
+
+    merged: List[List[int]] = []
+    
+    for current in intervals:
+        # If merged list is empty or current interval does not overlap with the last,
+        # simply append the current interval.
+        if not merged or current[0] > merged[-1][1]:
+            merged.append(current)
+        else:
+            # There is an overlap, so merge the current interval with the last one
+            # by updating the end time of the last interval
+

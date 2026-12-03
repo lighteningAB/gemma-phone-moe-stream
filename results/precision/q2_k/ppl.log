@@ -1,0 +1,89 @@
+$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-perplexity -m models/gemma-4-26b-precision/gemma-4-26B-core-q4_0-gate_up_exps-q2_k.gguf -f /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/results/quality/wiki.test.raw -c 512 -t 6 --seed 1 --chunks 16 --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --kl-divergence --kl-divergence-base /private/tmp/claude-501/quality-k8.kld
+# exit 0, 90s
+--- stdout
+1.47 minutes
+
+chunk             PPL               ln(PPL(Q)/PPL(base))          KL Divergence              Δp RMS            Same top p
+   1    1280.1019 ±  492.4391       0.22937 ±    0.13324       0.54673 ±    0.04469    11.641 ±  1.726 %    67.843 ±  2.931 %
+   2     845.5938 ±  220.9802       0.05194 ±    0.08437       0.52548 ±    0.02889    11.016 ±  1.090 %    64.706 ±  2.118 %
+   3     708.0489 ±  143.1636       0.18098 ±    0.06657       0.51646 ±    0.02203    12.498 ±  0.875 %    65.621 ±  1.718 %
+   4     956.1112 ±  167.7457       0.17158 ±    0.05892       0.52554 ±    0.01982    11.501 ±  0.731 %    65.588 ±  1.488 %
+   5     869.6591 ±  131.6988       0.02700 ±    0.05135       0.56147 ±    0.01795    11.539 ±  0.656 %    63.373 ±  1.350 %
+   6    1024.2947 ±  143.6491       0.04871 ±    0.04828       0.53515 ±    0.01581    10.904 ±  0.588 %    64.248 ±  1.226 %
+   7    1198.1331 ±  155.2753       0.06196 ±    0.04388       0.52598 ±    0.01445    10.792 ±  0.544 %    64.762 ±  1.131 %
+   8    1307.1402 ±  157.7475       0.06970 ±    0.03994       0.51851 ±    0.01321    10.588 ±  0.510 %    65.294 ±  1.054 %
+   9    1482.2629 ±  169.5014       0.08250 ±    0.03782       0.51724 ±    0.01281    10.512 ±  0.487 %    65.185 ±  0.995 %
+  10    1515.0489 ±  163.4136       0.06051 ±    0.03580       0.52195 ±    0.01207    10.388 ±  0.458 %    65.059 ±  0.944 %
+  11    1509.1105 ±  154.8407       0.06513 ±    0.03384       0.52221 ±    0.01144    10.405 ±  0.434 %    65.455 ±  0.898 %
+  12    1424.6480 ±  139.4113       0.04934 ±    0.03254       0.52865 ±    0.01100    10.662 ±  0.416 %    65.327 ±  0.861 %
+  13    1439.5808 ±  134.5525       0.05252 ±    0.03141       0.52725 ±    0.01052    10.519 ±  0.398 %    65.249 ±  0.827 %
+  14    1374.4519 ±  123.8264       0.04965 ±    0.03013       0.52480 ±    0.01008    10.671 ±  0.384 %    65.350 ±  0.797 %
+  15    1333.5559 ±  115.6221       0.04061 ±    0.02897       0.52232 ±    0.00975    10.552 ±  0.369 %    65.490 ±  0.769 %
+  16    1397.8977 ±  118.5343       0.06288 ±    0.02835       0.51589 ±    0.00937    10.508 ±  0.361 %    65.980 ±  0.742 %
+
+====== Perplexity statistics ======
+Mean PPL(Q)                   : 1397.897713 ± 118.534340
+Mean PPL(base)                : 1312.705911 ± 103.870364
+Cor(ln(PPL(Q)), ln(PPL(base))):  94.25%
+Mean ln(PPL(Q)/PPL(base))     :   0.062879 ±   0.028354
+Mean PPL(Q)/PPL(base)         :   1.064898 ±   0.030194
+Mean PPL(Q)-PPL(base)         :  85.191802 ±  40.389796
+
+====== KL divergence statistics ======
+Mean    KLD:   0.515888 ±   0.009369
+Maximum KLD:   8.681459
+99.9%   KLD:   5.104287
+99.0%   KLD:   3.064487
+95.0%   KLD:   1.564598
+90.0%   KLD:   1.108538
+Median  KLD:   0.354715
+10.0%   KLD:   0.034872
+ 5.0%   KLD:   0.013080
+ 1.0%   KLD:   0.001659
+ 0.1%   KLD:   0.000200
+Minimum KLD:   0.000055
+
+====== Token probability statistics ======
+Mean    Δp: -0.188 ± 0.164 %
+Maximum Δp: 94.126%
+99.9%   Δp: 66.748%
+99.0%   Δp: 35.407%
+95.0%   Δp: 12.432%
+90.0%   Δp:  4.688%
+75.0%   Δp:  0.152%
+Median  Δp:  0.000%
+25.0%   Δp: -0.069%
+10.0%   Δp: -4.604%
+ 5.0%   Δp: -13.688%
+ 1.0%   Δp: -43.151%
+ 0.1%   Δp: -68.293%
+Minimum Δp: -86.152%
+RMS Δp    : 10.508 ± 0.361 %
+Same top p: 65.980 ± 0.742 %
+
+
+--- stderr
+0.00.309.961 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.309.983 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.311.498 W load: '</s>' is a normal token here, removing it from EOG list
+0.00.825.515 I cmn          init: llama threadpool init, n_threads = 6
+0.00.965.991 I 
+0.00.966.018 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
+0.00.972.025 I kl_divergence: computing over 16 chunks, n_ctx=512, batch_size=2048, n_seq=4
+0.23.012.239 I kl_divergence: 22.04 seconds per pass - ETA metric: hits=67
+metric: misses=405
+metric: hit_rate=0.1419
+metric: hit_rate_decode=0.0000
+metric: bytes_read=103760616960
+metric: read_ms_sum=849.3
+metric: read_ms_p50=1.935
+metric: read_ms_p99=6.649
+metric: io_threads=4
+metric: io_busy_ms=47836.8
+metric: io_wall_ms=12076.8
+metric: join_wait_ms=5772.8
+metric: io_overlap_ms=6304.0
+metric: kick_join_gap_ms=6307.2
+metric: staged_ubatches=16
+metric: staged_experts=48568
+metric: n_slots_per_layer=59

@@ -1,0 +1,7 @@
+<|channel>thought
+<channel|>When sunlight hits Earth’s atmosphere, it runs into gas molecules and tiny particles. Sunlight might look white, but it is actually a mix of all the colors of the rainbow. Each color travels in different waves: blue light travels in short, choppy waves, while red light travels in long, smooth waves.
+
+Because blue light is short and choppy, it crashes into the air molecules and gets scattered in every direction, like a ball bouncing off a wall. This is why, when you look up during the day, your eyes catch all that scattered blue light coming from every part of the sky.
+
+Think of it like a **pinball machine**. During the day, the blue light is like a fast-moving ball hitting many bumpers, bouncing all over the place so it fills the whole screen. But at sunset, the sunlight has to travel through much more atmosphere to reach you. By the time it gets to your eyes, the blue light has been scattered away completely,
+

@@ -1,0 +1,105 @@
+{
+ "gguf": {
+  "file": "models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf",
+  "file_bytes": 14439363584,
+  "groups": {
+   "core F32": {
+    "n": 392,
+    "bytes": 46057408,
+    "elems": 11514142,
+    "bpw": 32.0005836301133
+   },
+   "core Q6_K": {
+    "n": 1,
+    "bytes": 605552640,
+    "elems": 738197504,
+    "bpw": 6.5625
+   },
+   "core Q4_0": {
+    "n": 205,
+    "bytes": 925562880,
+    "elems": 1645445120,
+    "bpw": 4.5
+   },
+   "expert Q4_0": {
+    "n": 60,
+    "bytes": 12846366720,
+    "elems": 22837985280,
+    "bpw": 4.5
+   }
+  },
+  "expert_bytes": 12846366720,
+  "core_bytes": 1592996864,
+  "expert_bpw": 4.5,
+  "n_expert": 128,
+  "expert_layers": 30,
+  "bytes_per_expert": 3345408.0,
+  "kv": {
+   "general.name": "Hf",
+   "gemma4.block_count": 30,
+   "gemma4.expert_count": 128,
+   "gemma4.expert_used_count": 8,
+   "gemma4.expert_feed_forward_length": 704,
+   "general.quantization_version": 2,
+   "general.file_type": 2
+  },
+  "experts_per_gib": 320.95990205081114
+ },
+ "ppl": {
+  "rc": 0,
+  "ppl": 1527.058609,
+  "ppl_base": 1312.705911,
+  "ppl_ratio": 1.163291,
+  "kld": 0.0,
+  "kld_median": 0.0,
+  "kld_99": 3.4e-05,
+  "same_top1": 100.0,
+  "same_top1_err": 0.0
+ },
+ "self": {
+  "rc": 0,
+  "ppl": 2.674785,
+  "ppl_base": 2.596129,
+  "ppl_ratio": 1.030298,
+  "kld": null,
+  "kld_median": 0.0,
+  "kld_99": 3.5e-05,
+  "same_top1": 100.0,
+  "same_top1_err": 0.0
+ },
+ "engine": {
+  "ram": {
+   "rc": 0,
+   "bytes": 431,
+   "sha1": "77deaa9ceae42d7c3b30688061b2dacd44b2fa12",
+   "metrics": {},
+   "decode_tps": 38.44
+  },
+  "flash": {
+   "rc": 0,
+   "bytes": 431,
+   "sha1": "77deaa9ceae42d7c3b30688061b2dacd44b2fa12",
+   "metrics": {
+    "hits": "19667",
+    "misses": "3613",
+    "hit_rate": "0.8448",
+    "hit_rate_decode": "0.8596",
+    "bytes_read": "17151906816",
+    "read_ms_sum": "2887.6",
+    "read_ms_p50": "0.385",
+    "read_ms_p99": "4.843",
+    "io_threads": "4",
+    "io_busy_ms": "4080.6",
+    "io_wall_ms": "1210.7",
+    "join_wait_ms": "848.0",
+    "io_overlap_ms": "362.7",
+    "kick_join_gap_ms": "503.7",
+    "staged_ubatches": "1",
+    "staged_experts": "1888",
+    "n_slots_per_layer": "42"
+   },
+   "decode_tps": 31.6
+  },
+  "identical": true
+ }
+}

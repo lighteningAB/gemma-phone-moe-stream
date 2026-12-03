@@ -1,0 +1,3 @@
+628 tensors byte-identical, 30 differ
+   30 x ffn_gate_up_exps.weight: Q4_0 -> Q2_K
+metadata keys that differ: []
