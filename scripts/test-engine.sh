@@ -42,6 +42,7 @@ run direct-lfu stock     --moe-flash-mib 64 --moe-flash-direct --moe-flash-polic
 run pool-big   stock     --moe-flash-mib 1024
 run pool-ub1   stock-ub1 --moe-flash-mib 64 -ub 1
 run no-overlap stock     --moe-flash-mib 64 --moe-flash-no-overlap
+run concurrent stock     --moe-flash-mib 64 --moe-flash-concurrent
 [ "$fail" = 0 ] && echo "E2E PASS" || { echo "E2E FAIL" >&2; exit 1; }
 
 [ "${GPU:-0}" = 1 ] || exit 0
@@ -70,6 +71,7 @@ grun stock-gpu-l12  -ngl 12 -ot exps=CPU
 gcheck gpu-pool      stock-gpu     -ngl 99 --moe-flash-mib 64
 gcheck gpu-pool-io1  stock-gpu     -ngl 99 --moe-flash-mib 64 --moe-flash-io-threads 1
 gcheck gpu-no-ovl    stock-gpu     -ngl 99 --moe-flash-mib 64 --moe-flash-no-overlap
+gcheck gpu-conc      stock-gpu     -ngl 99 --moe-flash-mib 64 --moe-flash-concurrent
 gcheck gpu-big       stock-gpu     -ngl 99 --moe-flash-mib 1024
 gcheck gpu-pool-off  stock-gpu-off -ngl 99 --moe-flash-mib 64 --no-op-offload
 gcheck gpu-pool-ub1  stock-gpu-ub1 -ngl 99 --moe-flash-mib 64 -ub 1

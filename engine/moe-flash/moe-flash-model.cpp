@@ -39,6 +39,7 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
         p.direct     = cp.moe_flash_direct;
         p.io_threads = cp.moe_flash_io_threads > 0 ? cp.moe_flash_io_threads : 4;
         p.overlap    = !cp.moe_flash_no_overlap;
+        p.concurrent = cp.moe_flash_concurrent;
 
         gguf_init_params gp = { /*no_alloc =*/ true, /*ctx =*/ nullptr };
         gguf_context * g = gguf_init_from_file(p.model_path.c_str(), gp);

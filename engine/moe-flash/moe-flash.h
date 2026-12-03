@@ -40,6 +40,7 @@ struct moe_flash_params {
     bool        direct     = false;    // --moe-flash-direct
     int         io_threads = 4;        // --moe-flash-io-threads
     bool        overlap    = true;     // false (--moe-flash-no-overlap): kick, join and the expert matmuls run back to back
+    bool        concurrent = false;    // --moe-flash-concurrent: with a GPU core, the expert matmuls run while the GPU computes the overlap
 };
 
 // one expert tensor of a MoE layer, [ne0, ne1, n_expert]
@@ -77,6 +78,9 @@ public:
     // the copy of model tensor w the last build_route() of its layer chose (slot pool or staging),
     // and its scales in matching order (nullptr if w is not pooled / has no scale)
     ggml_tensor * pool_of(const ggml_tensor * w) const;
+
+    // flags for ggml_backend_sched_set_flags: hop timing with a pool, concurrent CPU splits with --moe-flash-concurrent
+    int sched_flags() const;
     ggml_tensor * pool_scale_of(const ggml_tensor * w) const;
 
     uint32_t n_slots() const { return n_slot; }
@@ -109,6 +113,9 @@ private:
     };
 
     static void route_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * weights, int ith, int nth, void * userdata);
+    static void kick_op(ggml_tensor * dst, const ggml_tensor * ids, int ith, int nth, void * userdata);
+    static void kick_in_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * in, int ith, int nth, void * userdata);
+    static void kick3_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * weights, const ggml_tensor * in, int ith, int nth, void * userdata);
     static void join_op(ggml_tensor * dst, const ggml_tensor * a, int ith, int nth, void * userdata);
     bool fits(int64_t n_rows) const; // whether a layer with n_rows rows runs from the pool
     void remap(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
@@ -136,6 +143,7 @@ private:
     uint32_t             ubatch = UINT32_MAX; // first begin_ubatch() makes it 0
     int64_t              kick_end_us = 0;
     bool                 overlap_on = true;  // moe_flash_params::overlap
+    bool                 concurrent = false; // moe_flash_params::concurrent
     ggml_tensor *        overlap    = nullptr; // see set_overlap()
     ggml_tensor *        overlap_in = nullptr;
     std::vector<int32_t> pos;

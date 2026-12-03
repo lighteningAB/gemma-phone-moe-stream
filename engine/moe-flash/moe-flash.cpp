@@ -13,7 +13,7 @@
 
 moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_expert, uint32_t n_expert_used,
                                    std::vector<std::vector<moe_flash_tensor>> in)
-    : n_expert(n_expert), n_used(n_expert_used), overlap_on(params.overlap) {
+    : n_expert(n_expert), n_used(n_expert_used), overlap_on(params.overlap), concurrent(params.concurrent && params.overlap) {
     layers.resize(in.size());
     size_t slot_bytes  = 0; // one expert of every layer
     size_t n_tensors   = 0;
@@ -232,7 +232,19 @@ ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf
         ovl = nullptr;
     }
     // kick: slot (or real) ids, reads queued; in the graph now, so it runs right after the top-k
-    ggml_tensor * kick = ggml_map_custom2(ctx, ids, weights, route_op, 1, &L);
+    // the router weights are only read for the trace: without it they stay on the GPU (one copy less per layer)
+    ggml_tensor * kick = nullptr;
+    if (concurrent && ovl && ovl_in) {
+        // the routed experts' input becomes an input of kick, so it is copied to the CPU together with the ids
+        // (one hop before the overlap); the join island then has no inputs from the GPU, and with
+        // GGML_SCHED_FLAG_CONCURRENT it runs while the GPU computes the overlap (the shared expert)
+        ggml_build_forward_expand(gf, ovl_in);
+        kick = trace ? ggml_map_custom3(ctx, ids, weights, ovl_in, kick3_op, 1, &L)
+                     : ggml_map_custom2(ctx, ids, ovl_in, kick_in_op, 1, &L);
+    } else {
+        kick = trace ? ggml_map_custom2(ctx, ids, weights, route_op, 1, &L)
+                     : ggml_map_custom1(ctx, ids, kick_op, 1, &L);
+    }
     ggml_build_forward_expand(gf, kick);
     if (ovl) {
         ggml_build_forward_expand(gf, ovl); // computed while the reads run
@@ -258,6 +270,27 @@ ggml_tensor * moe_flash_engine::pool_scale_of(const ggml_tensor * w) const {
     }
     const layer & L = layers[it->second.first];
     return L.staged ? L.stage_scale[it->second.second] : L.pool_scale[it->second.second];
+}
+
+void moe_flash_engine::kick_op(ggml_tensor * dst, const ggml_tensor * ids, int ith, int nth, void * userdata) {
+    route_op(dst, ids, nullptr, ith, nth, userdata);
+}
+
+void moe_flash_engine::kick_in_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * in, int ith, int nth, void * userdata) {
+    GGML_UNUSED(in); // only a dependency
+    route_op(dst, ids, nullptr, ith, nth, userdata);
+}
+
+void moe_flash_engine::kick3_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * weights, const ggml_tensor * in, int ith, int nth, void * userdata) {
+    GGML_UNUSED(in); // only a dependency
+    route_op(dst, ids, weights, ith, nth, userdata);
+}
+
+int moe_flash_engine::sched_flags() const {
+    if (!flash || layers.empty()) {
+        return 0;
+    }
+    return GGML_SCHED_FLAG_TIMING | (concurrent ? GGML_SCHED_FLAG_CONCURRENT : 0);
 }
 
 void moe_flash_engine::route_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * weights, int ith, int nth, void * userdata) {

@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Patrick MBookPro <fanpatrick8@gmail.com>
+Date: Thu, 3 Dec 2026 10:41:02 +0000
+Subject: [PATCH 6/6] ggml-opencl: flush the queue at the end of graph_compute
+
+Without a flush the driver may hold the enqueued kernels until the next
+blocking call, so a CPU split that the scheduler runs in the meantime
+does not overlap with them. Optional: only matters for mixed CPU/GPU
+graphs (moe-flash --moe-flash-concurrent).
+
+diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
+index 635dcc0..379862d 100644
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -12155,6 +12155,9 @@ static ggml_status ggml_backend_opencl_graph_compute(ggml_backend_t backend, ggm
+         GGML_ASSERT(ok);
+     }
+ 
++    // submit the graph now: the scheduler may run a CPU split before it synchronizes this backend
++    CL_CHECK(clFlush(backend_ctx->queue));
++
+     return GGML_STATUS_SUCCESS;
+ }
+ 

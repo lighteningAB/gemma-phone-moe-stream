@@ -1,6 +1,7 @@
 # Flash-to-RAM expert streaming engine — design
 
-Status: M0-M4 built and tested on the Mac, 2026-12-02; M5 (core on the GPU,
+Status: M6 (GPU scheduling, see "M6" at the end) built on the Mac 2026-12-03, waiting for phone data.
+M0-M4 built and tested on the Mac, 2026-12-02; M5 (core on the GPU,
 experts on the CPU) built and measured on the Mac (see "As built in
 M2/M3", "As built in M4" and "As built in M5 (GPU core)" below for where reality differs from the
 proposal). Line numbers
@@ -8,7 +9,8 @@ refer to llama.cpp commit `111f429`.
 
 ## Shape
 
-Our engine is a small patch to llama.cpp (82 added lines after M5) plus our own
+Our engine is a small patch to llama.cpp (82 added lines after M5, 167 after M6, of which ~70 are
+hop-timing metrics and 2 an optional OpenCL patch) plus our own
 files under `engine/moe-flash/` in this repo, compiled into libllama from
 `LLAMA_MOE_FLASH_DIR` (see `patches/`, `scripts/apply-patches.sh`).
 ggml keeps doing the maths.
@@ -576,6 +578,114 @@ on the phone.
 Open questions: phone numbers for the config above; whether overlap or one
 island wins on Adreno; whether `-ngl 15` (CPU and GPU both busy on the core)
 beats `-ngl 99`; the split count on OpenCL.
+
+## M6: can the GPU core win on the phone?
+
+Measured before M6 (phone, 26B, 4 GB pool, decode tok/s): CPU-only 7.8; core on the Adreno + experts
+on the CPU 6.1 (`--moe-flash-no-overlap` 6.6); `-ngl 15` 7.0. More GPU is slower.
+
+**Where the bytes are.** Per decode token the 26B reads ~2.38 GB of weights: attention 625 MB,
+output head 606 MB (tied to the token embedding, 262k x 2816 Q4_0, read in full every token),
+shared experts 301 MB, routers 44 MB, routed experts 803 MB (8 of 128 per layer). The core is
+two thirds of the traffic. With the GPU ~1.2x the CPU when nothing hops (E4B 13.9 vs 11.3) and
+time proportional to bytes, putting the core on the GPU with free hops saves at most ~14 ms of
+~128 ms per token (7.8 -> ~8.8 tok/s). Every hop has to be paid out of that. The M5 runs fit a
+hop cost of ~0.4 ms (164 ms at 122 splits, 151 ms at 62), which eats it several times over.
+
+**What a hop is (OpenCL, as built).** The OpenCL backend has no async copies and no events
+(`set/get_tensor_async`, `cpy_tensor_async`, `event_record/wait` are NULL), its buffers are not host
+buffers, so the scheduler takes the slow path in `ggml_backend_sched_copy_input` for every input
+of every split: `synchronize(input backend)` (barrier + `clWaitForEvents`), `synchronize(split
+backend)`, then a blocking `clEnqueueRead/WriteBuffer`. Per MoE layer in the M5 layout that was
+3 copies to the CPU (top-k ids, router weights, `ffn_norm_2`, 64 B / 64 B / 11 KB) and 1 back
+(8 expert outputs, 88 KB): 3 MB per token, so the bytes are not the cost; the round trips are.
+`graph_compute` also never flushed the queue, so the driver submits a GPU split only at the next
+blocking call: CPU and GPU never ran at the same time. (Metal has async copies, events and the
+scheduler's input prefetch, so on the Mac the M5 overlap layout already ran the CPU join island
+while the GPU computed the shared expert; this is why the Mac cannot show the M6 change.)
+
+**Built.**
+
+1. Hop metrics (`patches/0005`, `GGML_SCHED_FLAG_TIMING`, on whenever the engine has a pool):
+   per decode graph (= per token) `sched_splits`, `sched_hops_to_cpu/_dev`, `sched_hop_kib`,
+   `sched_wait_to_cpu_ms` (synchronize before a GPU->CPU copy: the GPU's remaining work plus one
+   round trip), `sched_copy_to_cpu_ms`, the same `_to_dev`, `sched_cpu_compute_ms` (CPU splits,
+   including join waits), `sched_dev_enqueue_ms`, `sched_idle_sync_ms`, and `sched_sync_rt_us`
+   (one synchronize of the idle GPU queue per token, i.e. the bare round trip). Prompt graphs
+   are left out (any copy > 128 KiB). One phone run now splits a hop into round trip vs copy vs
+   GPU compute.
+2. Router weights no longer cross: kick needs only the ids (the weights were read for the trace
+   only), so without `--moe-trace` it is `map_custom1(ids)`. 30 fewer copies per token, all modes.
+3. `--moe-flash-concurrent`: (a) the routed experts' input (`ffn_norm_2`) is put in the graph
+   before kick and made an input of kick, so it crosses with the ids in one hop; the join island
+   (join, expert matmuls) then has no GPU inputs. (b) `GGML_SCHED_FLAG_CONCURRENT`: a split without
+   inputs no longer waits for the previous split of another backend (safe: backends have separate
+   compute buffers, async host copies are synchronized right after they are queued, and every
+   input copy synchronizes the backend it reads from). (c) `patches/0006` (+2, optional, OpenCL
+   only): `clFlush` at the end of `graph_compute`. Together: per layer the GPU computes attention,
+   router and `ffn_norm_2`; one hop to the CPU (ids + norm, one real wait); the CPU kicks the
+   reads; the shared expert is enqueued on the GPU and the CPU immediately joins and runs the
+   expert matmuls while the GPU computes it; one hop back. The shared expert (301 MB/token,
+   ~13% of the traffic) leaves the critical path. Splits stay at 122 per token, the waits halve.
+4. `bench/configs/26b-flash-gpu2.json` and `-ngl 1` (see option 3).
+
+Correctness: `scripts/test-engine.sh` and `GPU=1` pass with the new `concurrent` / `gpu-conc`
+runs; 26B Metal `-ngl 99` 2 GB: text and routing trace byte-identical between M5 overlap and
+`--moe-flash-concurrent` (64 tokens).
+
+**Options ruled out.**
+
+- *Expert pool in GPU memory (zero hops).* Not zero: the host must know the routing to read
+  experts from flash, so every layer still needs one GPU->CPU readback of the ids and a write of
+  the slot ids (upstream `llama_moe_cache::copy` does the same synchronous read). The best case is
+  the no-overlap layout with the expert matmuls on the Adreno instead of the CPU (~1.2x on 34% of
+  the bytes, ~5 ms/token) minus an extra 3.3 MB copy per miss. OpenCL does accept `MUL_MAT_ID` on
+  contiguous Q4_0 (`kernel_mul_mv_id_q4_0_f32_8x_flat`), but Q4_0 uploads convert the whole tensor
+  to the SOA layout (`set_tensor` only for whole tensors; views of an SOA tensor are skipped), so
+  per-slot fills need a backend change; upstream's MoE cache does not support OpenCL. GPU memory
+  is not reclaimable by the low-memory killer (the stock `-ngl 8` run with 3.4 GB of experts on
+  the GPU panicked the kernel), so a GPU pool would have to replace, not add to, the CPU pool,
+  with a hard cap. Not built: the gain is bounded by ~5 ms/token and the risk is a reboot.
+- *Zero-copy hops.* Adreno shares RAM, and Qualcomm's documented zero-copy path is
+  `CL_MEM_ALLOC_HOST_PTR` + map/unmap (`cl_qcom_ext_host_ptr`, `cl_qcom_ion_host_ptr` also need
+  map/unmap as the sync point; no `cl_qcom_dmabuf`/`ahardwarebuffer` spec is in the Khronos
+  registry; `CL_MEM_USE_HOST_PTR` is not zero-copy on Adreno per the comment in
+  `ggml-opencl.cpp`). At 11-88 KB per copy the copy itself is not the cost; the synchronisation
+  is, and map/unmap is still a synchronisation. Wait for `sched_copy_*` vs `sched_wait_*` from the
+  phone before touching this.
+  Sources: https://registry.khronos.org/OpenCL/extensions/qcom/cl_qcom_ext_host_ptr.txt,
+  .../cl_qcom_ion_host_ptr.txt, .../cl_qcom_ext_host_ptr_iocoherent.txt,
+  https://registry.khronos.org/OpenCL/extensions/qcom/cl_qcom_perf_hint.html (HIGH is the default),
+  https://github.com/ggml-org/llama.cpp/pull/29887 and docs/moe-cache.md (MoE cache). No published
+  Adreno numbers for `clFinish` / small blocking reads were found; hence the metric.
+- *macOS OpenCL for functional tests.* Not possible: ggml-opencl requires OpenCL C 2.0
+  (`ggml-opencl.cpp:9869`) and only Adreno or Intel GPUs (`:5464`); macOS has OpenCL 1.2 on Apple GPUs.
+
+**Option 3 (coarser split).** With the experts on the CPU every GPU layer costs 2-4 hops, so
+`-ngl N` for any N in 2..30 only scales the M5 result (measured: each GPU layer +0.5 to +1.2 ms).
+The one layout with a fixed, tiny hop count is `-ngl 1`: in llama.cpp the output layer is
+"layer n_layer", so `-ngl 1` offloads only the output head (606 MB/token, the largest single
+matmul) and nothing else: 1 copy to the GPU (11 KB) and the logits back, checked on the Mac
+(`sched_splits` ~5 per graph instead of 122). Upper bound ~5 ms/token at 1.2x.
+
+**Option 4 (idle waits).** No GPU work can start before the CPU island ends (data dependency),
+except the shared expert, which `--moe-flash-concurrent` now overlaps. The other waste: ggml's CPU
+threadpool polls (`--poll` default 50 = 50 x 128k spin rounds) after each CPU split, so during
+every GPU segment 5 CPU workers spin while 4 I/O threads also want cores (10 threads, 8 cores);
+on a phone that is power and thermal budget taken from the GPU. `--poll 0` is in the phone config.
+
+**Mac numbers.** Not usable for timing during M6: another agent ran 26B quality jobs on the same
+machine, so decode fell to 3-5 tok/s in every mode (cold page cache, CPU contention), and on Metal
+the M5 overlap layout is already concurrent. Metric sanity on Metal (26B, `-ngl 99`): 122 splits,
+60 copies to the CPU (90 with `--moe-trace`), 31 to the GPU, 2.9 MB per token,
+`sched_sync_rt_us` 0.1-0.2, copies 0.06 ms per token in total.
+
+**Phone runs** (`bench/configs/26b-flash-gpu2.json`, all 4 GB, 2 repeats): M5 overlap with
+metrics, `--moe-flash-concurrent`, no-overlap, `-ngl 1` (head only), `-ngl 0` control, concurrent
++ `--poll 0`, `-ngl 15` concurrent. Decision rule: if `sched_sync_rt_us` x hops is most of the gap
+to CPU-only, the GPU core cannot win with ggml's per-split synchronisation and the remaining
+lever is fewer splits; if `sched_wait_to_cpu_ms` is large with a small round trip, the Adreno is
+simply slow on this core and the result is negative.
 
 ## Unknowns to settle in M0
 

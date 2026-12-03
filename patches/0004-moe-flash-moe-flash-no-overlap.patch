@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Patrick MBookPro <fanpatrick8@gmail.com>
 Date: Wed, 2 Dec 2026 23:48:25 +0000
-Subject: [PATCH 4/4] moe-flash: --moe-flash-no-overlap
+Subject: [PATCH 4/6] moe-flash: --moe-flash-no-overlap
 
 Adds --moe-flash-no-overlap: the engine puts the shared expert and the
 routed experts' input into the graph before its kick op, so kick, join
