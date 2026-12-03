@@ -39,6 +39,7 @@ every run so far (charging over USB, screen on).
 | 26B, engine M4, 4 I/O threads, pool 1 / 2 / 4 / 8 GB | 4.8 / 6.3 / 8.0 / 8.2 tok/s decode; prompt 11.5–13 tok/s; RSS 4.2 / 5.3 / 7.3 / 10.3 GB |
 | 26B, engine M4, 1 I/O thread, same pools | 3.1 / 4.3 / 6.0 / 6.5 tok/s decode; prompt 7.1–7.9 tok/s |
 | 26B, engine M4, buffered reads, 4 GB, 4 threads | 6.6 tok/s decode, 10.0 prompt |
+| 26B, engine M5, Adreno core (`-ngl 99`) + CPU experts, pool 2 / 4 GB | 5.6 / 6.1 tok/s decode (6.6 with `--moe-flash-no-overlap`); `-ngl 15`: 5.9 / 7.0; same binary `-ngl 0`: 7.8 at 4 GB. GPU core is slower than CPU. |
 | 26B, stock llama.cpp default (repack) | hung the phone; needed a reboot |
 | 26B, stock `--repack 0`, 16-token run | ~3 tok/s warm, 1.6 cold |
 | 26B, stock `--no-repack`, same prompt as engine sweep (128 tokens) | 3.75 then 5.02 tok/s decode (page cache warming), 7.9 / 7.4 tok/s prompt, RSS ~11.5 GB |
@@ -57,8 +58,8 @@ All phone numbers are n ≤ 2, one prompt, short generations.
   On the Mac it is still a loss: 20.5-21.4 tok/s with Metal core + 4 GB pool vs 30-31.5 CPU-only.
   The earlier "divergence" was float noise from GPU vs CPU matmuls, not a bug.
 - Adreno: the M4 engine crashed at first decode with OpenCL error -38 (the same pool copy, most likely).
-  M5 fix not yet run on the phone. A stock `-ngl 8` control run directly over adb (no watchdog)
-  ended with the phone dropping off USB; cause unknown. All phone workloads go through the harness.
+  M5 fix runs clean on the phone. A stock `-ngl 8` control run directly over adb (no watchdog)
+  ended in a kernel panic ("System is deadlocked on memory"): stock puts those layers' experts in GPU memory. All phone workloads go through the harness.
 - Commit `f3d3ad4` does not build on its own.
 
 ## Next
@@ -66,5 +67,5 @@ All phone numbers are n ≤ 2, one prompt, short generations.
 1. Done: M4; abliterated routing comparison (`results/analysis/compare-q4_0-qat-vs-abl-q4_k.json`).
 2. Longer steady-state stock baseline (the same-prompt run still drifts, n=2).
 3. Wi-Fi adb, then unplugged energy and 10-minute thermal runs.
-4. Run `bench/configs/26b-flash-gpu.json` on the phone (M5 fix), once the phone is back.
+4. Done: GPU core on Adreno, negative result (`results/26b-flash-gpu-20261203-083634`).
 6. Write-up and README.

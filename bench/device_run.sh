@@ -14,7 +14,7 @@ PID=$!
 # ourselves on a deadline or when free memory stays low (a thrashing phone
 # stops answering adb, so the host cannot be relied on to do this).
 echo 1000 > /proc/$PID/oom_score_adj 2>/dev/null
-WD_TIMEOUT=${WD_TIMEOUT:-600}; WD_MIN_AVAIL_KB=${WD_MIN_AVAIL_KB:-800000}
+WD_TIMEOUT=${WD_TIMEOUT:-600}; WD_MIN_AVAIL_KB=${WD_MIN_AVAIL_KB:-800000}; WD_LOW_N=${WD_LOW_N:-4}
 ABORT=; LOW=0
 {
   printf 't_up'
@@ -42,7 +42,7 @@ while [ -d /proc/$PID ]; do
   N=$((N+1))
   while read -r k v _; do [ "$k" = MemAvailable: ] && break; done < /proc/meminfo
   if [ "$v" -lt "$WD_MIN_AVAIL_KB" ]; then LOW=$((LOW+1)); else LOW=0; fi
-  [ $LOW -ge 4 ] && ABORT=low_memory
+  [ $LOW -ge $WD_LOW_N ] && ABORT=low_memory
   [ "${up%.*}" -ge $(( ${up0%.*} + WD_TIMEOUT )) ] && ABORT=timeout
   if [ -n "$ABORT" ]; then kill -9 $PID; break; fi
   sleep $IV

@@ -6,8 +6,8 @@
   "warmup": 0,
   "sample_interval_s": 0.5,
   "current": true,
-  "timeout_s": 420,
-  "min_avail_kb": 1000000,
+  "timeout_s": 300,
+  "min_avail_kb": 2000000,
   "cooldown": {
     "zone": "shell_max",
     "target_c": 38,
@@ -240,5 +240,6 @@
         "0"
       ]
     }
-  ]
+  ],
+  "low_samples": 2
 }

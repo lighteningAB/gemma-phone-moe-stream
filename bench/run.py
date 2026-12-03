@@ -212,7 +212,7 @@ def one_run(phone, cfg, run, rep, warm, outdir, ctx):
     phone.sh(f"rm -rf {dev_out}")
     t0, wall0 = datetime.datetime.now().astimezone().isoformat(timespec="seconds"), time.time()
     wd = run.get("timeout_s", cfg.get("timeout_s", 600))
-    phone.adb("shell", f"WD_TIMEOUT={wd} WD_MIN_AVAIL_KB={cfg.get('min_avail_kb', 800000)} "
+    phone.adb("shell", f"WD_TIMEOUT={wd} WD_MIN_AVAIL_KB={cfg.get('min_avail_kb', 800000)} WD_LOW_N={cfg.get('low_samples', 4)} "
               f"sh {DEV_BENCH}/device_run.sh {dev_out} {cfg['sample_interval_s']} {int(cfg.get('current', True))} "
               f"{vdir} {shlex.join(cmd)}", timeout=wd + 120)
     wall = time.time() - wall0
