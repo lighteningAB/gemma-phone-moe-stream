@@ -1,0 +1,57 @@
+{
+  "name": "26b-flash-back-to-back",
+  "serial": "23112152R000002",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 24,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 420,
+  "min_avail_kb": 2000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 0,
+    "poll_s": 10,
+    "min_wait_s": 0
+  },
+  "runs": [
+    {
+      "id": "b2b-4096-io4",
+      "variant": "cpu",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn"
+      ],
+      "args": [
+        "-m",
+        "{model}",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "2048",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--moe-flash-mib",
+        "4096",
+        "--moe-flash-policy",
+        "lfu",
+        "--moe-flash-direct",
+        "--moe-flash-io-threads",
+        "4"
+      ]
+    }
+  ],
+  "low_samples": 2
+}

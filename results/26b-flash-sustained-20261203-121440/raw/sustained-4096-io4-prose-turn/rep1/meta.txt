@@ -1,0 +1,1 @@
+rc=137 pid=7266 up_start=13338.96 up_end=13998.51 samples=619 sh_ticks=344 child_ticks=390390 abort=timeout

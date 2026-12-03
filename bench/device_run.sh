@@ -19,7 +19,7 @@ ABORT=; LOW=0
 {
   printf 't_up'
   for p in 0 2 5 7; do printf '\tfcur%s\tfmax%s' $p $p; done
-  printf '\thwm_kb\trssanon_kb\trssfile_kb\tcur_ua'
+  printf '\thwm_kb\trssanon_kb\trssfile_kb\tcur_ua\tout_b'
   while read -r n _; do printf '\t%s' "$n"; done < $Z
   echo
 } > "$OUT/samples.tsv"
@@ -36,7 +36,8 @@ while [ -d /proc/$PID ]; do
     case $k in VmHWM:) hwm=$v;; RssAnon:) an=$v;; RssFile:) fl=$v; break;; esac
   done < /proc/$PID/status 2>/dev/null
   c=; [ "$CUR" = 1 ] && c=$(cmd battery get -f current_now)
-  L="$L	$hwm	$an	$fl	$c"
+  ob=$(wc -c < "$OUT/stdout.txt")
+  L="$L	$hwm	$an	$fl	$c	$ob"
   while read -r _ p; do read -r t < $p; L="$L	$t"; done < $Z
   echo "$L" >> "$OUT/samples.tsv"
   N=$((N+1))
