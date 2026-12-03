@@ -44,6 +44,8 @@ every run so far (charging over USB, screen on).
 | same, 4 GB pool | 7.8 / 9.1 / 10.3 tok/s decode. Quality: 95% / 89% same top-1 token as k=8 (Mac, small sample) |
 | Quality of k = 8 / 6 / 4 on 290 scored items (200 multiple choice, 60 GSM8K, 30 HumanEval executed), Mac | 89.7% / 89.7% / 83.4% correct. k=6: no measurable loss (rules out more than ~2 points). k=4: -6.2 points, p=0.001 |
 | same, raw-text perplexity ratio vs k=8 (10,240 tokens) | 1.36 (k=6), 1.77 (k=4); same top-1 token 69% / 56% on raw text |
+| Expert precision: routed gate_up tensors Q4_0 -> Q3_K (importance matrix), down tensors stay Q4_0; expert 16% smaller (Q2_K: 28%) | Mac quality: chat text same top-1 95.4% (Q3_K), 92.2% (Q2_K) vs all-Q4_0. Requantized from Q4_0, so pessimistic |
+| same, phone decode, Q4_0 vs Q3_K experts, pool 2 / 4 GB | 6.2 vs 6.5 and 7.4 vs 7.8 tok/s (+5%); bytes read -25%, join wait -20 to -27%; slots per layer 21 -> 25 and 42 -> 50 |
 | 26B, M6 GPU hop timing (all layers on Adreno, per token) | CPU expert maths 77.5 ms, wait for GPU 46.4 ms, issuing GPU work 26.7 ms, all copies 0.7 ms. Copies and syncs are not the cost. |
 | 26B, engine, 4 GB pool, hot steady state (24 back-to-back 128-token runs, skin 52-55 C, big-core cap 1920 MHz) | 5.7-6.0 tok/s decode vs 8.0 cool: thermal costs about 25-28% |
 | 26B, engine, 10-minute continuous generation (context grows to ~2,700 tokens) | output rate falls ~40% from minute 1 to minute 10 (~3.5 tok/s at the end): heat plus context length |

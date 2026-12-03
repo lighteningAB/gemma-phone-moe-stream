@@ -1,0 +1,53 @@
+{
+  "name": "final-hot-stock",
+  "serial": "23112152R000002",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 12,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 420,
+  "min_avail_kb": 1000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 0,
+    "poll_s": 10,
+    "min_wait_s": 0
+  },
+  "runs": [
+    {
+      "id": "stock-norepack",
+      "variant": "opencl",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn"
+      ],
+      "args": [
+        "-m",
+        "{model}",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "-ngl",
+        "0",
+        "--no-repack"
+      ]
+    }
+  ],
+  "low_samples": 4
+}
