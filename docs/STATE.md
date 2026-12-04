@@ -64,6 +64,27 @@ every run so far (charging over USB, screen on).
 All phone numbers are n ≤ 2, one prompt, short generations, and (unless stated) measured in the
 first 20 seconds on a cooled phone: they are burst numbers, not sustained ones.
 
+## Final benchmark (2026-12-03/04)
+
+Phone, CPU 6 threads, 128 tokens, greedy, three prompts (`prose-turn`, `code-turn`, `json-turn`), 5 repeats
+each from a cooled start (skin <= 38 C); decode tok/s, median. Hot = 16 back-to-back repeats of the prose
+prompt, big-core cap 1920 MHz and skin 54-57 C throughout (stock: 12 repeats).
+
+| Config | Prose | Code | JSON | Hot, prose | Peak RSS |
+| --- | --- | --- | --- | --- | --- |
+| Stock `--no-repack` (CPU build, mmap) | 4.54 (3.86-5.19) | 3.45 (2.54-3.65) | 3.05 (2.30-3.95) | 3.23 (1.29-3.97, falling) | ~11.4 GB |
+| Engine, 2 GB pool, 8 experts | 6.18 | 5.68 | 5.28 | 4.6 | 4.5 GB |
+| Engine, 4 GB pool, 8 experts | 7.77 | 6.93 | 7.04 | 5.3 | 6.5 GB |
+| Engine, 4 GB pool, 6 experts | 8.94 | 7.79 | 8.36 | 6.0 | 6.5 GB |
+| Engine, 4 GB pool, 6 experts, Q3_K gate_up | 9.09 | 8.43 | 8.73 | 6.2 | 6.4 GB |
+
+Engine spread across repeats is under 1.5% (cool) and about 1% (hot). Stock ran on the CPU build with
+`-c 2048`, the engine on the OpenCL build with `-ngl 0 -c 4096`: stock on the OpenCL build loads the model
+into anonymous memory and the watchdog kills it. Results: `results/final-cool-engine-*`,
+`results/final-cool-stock-cpu-*`, `results/final-hot2-engine-*`, `results/final-hot-stock-cpu-*`.
+`results/final-hot-engine-*` is not a hot run (the Mac slept between repeats); `results/final-*-stock-2*`
+are the watchdog kills.
+
 ## Known problems
 
 - Decode slows with context length: 126 -> 196 ms/token from ~170 to ~2,700 tokens. About 11 ms of the

@@ -1,0 +1,24 @@
+<channel|>```json
+[
+  {
+    "name": "Ada Lovelace",
+    "city": "London",
+    "year": 1843,
+    "tags": [
+      "mathematics",
+      "computing"
+    ]
+  },
+  {
+    "name": "Alan Turing",
+    "city": "Manchester",
+    "year": 1950,
+    "tags": [
+      "computing",
+      "ai",
+      "logic"
+    ]
+  },
+  {
+    "name": "Grace
+

@@ -1,0 +1,53 @@
+{
+  "name": "final-cool-stock-cpu",
+  "serial": "23112152R000002",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 5,
+  "warmup": 1,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 420,
+  "min_avail_kb": 1000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 120,
+    "poll_s": 10,
+    "min_wait_s": 5
+  },
+  "runs": [
+    {
+      "id": "stock-norepack",
+      "variant": "cpu",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn",
+        "code-turn",
+        "json-turn"
+      ],
+      "args": [
+        "-m",
+        "{model}",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "2048",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--no-repack"
+      ]
+    }
+  ],
+  "low_samples": 4
+}

@@ -1,0 +1,28 @@
+0.00.002.776 I llama_completion: llama backend init
+0.00.004.836 I llama_completion: load the model and apply lora adapter, if any
+0.00.571.629 W common_fit_params: failed to fit params to free device memory: was unable to fit model into system memory by reducing context, abort
+0.00.981.749 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.981.815 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.994.102 W load: '</s>' is a normal token here, removing it from EOG list
+0.03.625.670 I cmn          init: llama threadpool init, n_threads = 6
+0.06.043.857 I 
+0.06.044.202 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.06.044.215 I 
+0.06.057.330 I sampler seed: 4294967295
+0.06.057.353 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.06.057.544 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.06.057.555 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 128, n_keep = 1
+0.06.057.555 I 
+1.02.066.176 I common_perf_print:    sampling time =      63.50 ms
+1.02.066.178 I common_perf_print:    samplers time =      27.59 ms /   189 tokens
+1.02.066.179 I common_perf_print:        load time =    5342.73 ms
+1.02.066.181 I common_perf_print: prompt eval time =    6002.27 ms /    61 tokens (   98.40 ms per token,    10.16 tokens per second)
+1.02.066.212 I common_perf_print:        eval time =   49928.66 ms /   127 runs   (  393.14 ms per token,     2.54 tokens per second)
+1.02.066.253 I common_perf_print:       total time =   56022.34 ms /   188 tokens
+1.02.066.266 I common_perf_print: unaccounted time =      27.91 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+1.02.066.266 I common_perf_print:    graphs reused =        126
+1.02.066.267 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)

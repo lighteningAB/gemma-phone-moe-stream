@@ -318,6 +318,8 @@ def main():
     ap.add_argument("--interval", type=float, default=0.5)
     ap.add_argument("--no-current", action="store_true")
     a = ap.parse_args()
+    if sys.platform == "darwin":  # a sleeping host stalls the run between repeats and lets the phone cool
+        subprocess.Popen(["caffeinate", "-i", "-s", "-w", str(os.getpid())])
     if a.calibrate_sampler:
         return calibrate(Phone(a.serial), a.calibrate_sampler, a.interval, 0 if a.no_current else 1)
     cfg = json.load(open(a.config))

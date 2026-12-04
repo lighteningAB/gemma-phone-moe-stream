@@ -1,0 +1,1 @@
+rc=137 pid=25125 up_start=45059.47 up_end=45077.15 samples=22 sh_ticks=53 child_ticks=1281 abort=low_memory

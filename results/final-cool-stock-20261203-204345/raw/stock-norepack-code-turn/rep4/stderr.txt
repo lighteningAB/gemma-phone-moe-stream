@@ -1,0 +1,5 @@
+0.00.160.973 I llama_completion: llama backend init
+0.00.161.009 I llama_completion: load the model and apply lora adapter, if any
+0.01.182.845 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.182.921 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.194.326 W load: '</s>' is a normal token here, removing it from EOG list
