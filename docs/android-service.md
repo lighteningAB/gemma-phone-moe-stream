@@ -10,7 +10,13 @@ clients go into one FIFO queue and run one at a time.
 | --- | --- | --- |
 | `engine-service` | `dev.moeflash.engine` | App with the native engine, the foreground service and a status/settings screen |
 | `client` | `dev.moeflash.client` | Android library: AIDL files and a coroutine wrapper. Other apps depend on this |
-| `demo-chat` | `dev.moeflash.demo.chat` | Small multi-turn chat on top of `client` |
+| `demo-chat` | `dev.moeflash.demo.chat` | Small multi-turn chat on top of `client` (plain views); also the adb test harness |
+| `demo-kit` | `dev.moeflash.demokit` | Android library for demo apps: `Engine` abstraction (service or fake), Compose building blocks |
+| `demo-template` | `dev.moeflash.demo.template` | Minimal Compose app on `demo-kit`; the starting point for new demo apps |
+
+`settings.gradle.kts` includes every directory `android/demo-*` that has a `build.gradle.kts`.
+Versions (AGP, Kotlin, Compose BOM, SDK levels) are in `android/gradle/libs.versions.toml`.
+`android/DEMO-GUIDE.md` is the guide for writing a demo app.
 
 ## Architecture
 
@@ -37,15 +43,25 @@ demo-chat / any app          engine-service process
   --moe-flash-io-threads 4`, plus `--override-kv gemma4.expert_used_count=int:k` when k is not 8)
   and passes them through llama.cpp's own argument parser and `common_init_from_params`, so the
   configuration path is the one the command-line tools use. It refuses to continue if the context
-  came up without the engine. Other entry points: tokenise, apply the model's chat template,
-  generate with a per-piece callback, a cancel flag checked before every token, engine statistics,
-  and a storage read benchmark. Pool statistics are read through
+  came up without the engine. A dense model (pool size 0) is loaded with `-m -c -t -ngl 0` only,
+  and the load is refused if the engine came up anyway. `nativeModelInfo` reads a file's GGUF
+  metadata without loading it; a model with `<architecture>.expert_count` above 0 is a MoE model.
+  Other entry points: tokenise, apply the model's chat template, generate with per-piece callbacks
+  for answer text and thought text, a cancel flag checked before every token, a load-abort flag
+  checked by llama.cpp's load progress callback, engine statistics, and a storage read benchmark. Pool statistics are read through
   `llama_context::get_cparams().moe_flash->get_stats()`, which needs llama.cpp's private headers
   but no change to the engine or the patches.
 - **EngineHost.** One worker thread owns the model and is the only thread that loads, unloads or
   generates. Binder threads only add to or mark entries in the queue. The model is loaded on the
   first job (or from the activity) and stays loaded; an idle-unload timeout can be set (default
-  off). A watchdog unloads the model if `MemAvailable` stays under 1.5 GB for about 6 s.
+  off). At most one model is in memory: a job that names another model makes the worker unload the
+  current one and load the requested one before the job starts.
+- **Memory guard** (thread in `EngineHost`). While a job runs, a model is loading or a model is in
+  memory, `MemAvailable` is read once a second (`MEM_GUARD_INTERVAL_MS`). Four consecutive samples
+  (`MEM_GUARD_SAMPLES`) under 1 GB (`MEM_GUARD_FLOOR_KB`) stop the running job, abort a load in
+  progress and unload the model. The stopped job ends with `onError("memory guard: ...")`, not with
+  `onDone`. A dense model is refused before loading if its file size plus 1.5 GB
+  (`DENSE_HEADROOM_KB`) exceeds `MemAvailable`.
 - **EngineService.** Exported, guarded by the permission
   `dev.moeflash.engine.permission.BIND_ENGINE`. On creation it starts itself as a foreground
   service of type `specialUse` with an ongoing notification, so the model outlives client
@@ -66,43 +82,81 @@ interface IEngineService {
     long submit(in Request req, IResultCallback cb);   // returns the job id
     void cancel(long jobId);                           // only jobs of the calling app
     EngineStatus status();
+    ModelInfo[] listModels();
 }
 oneway interface IResultCallback {
     void onQueued(long jobId, int position);  // jobs ahead, 0 = next; sent again when it changes
-    void onStart(long jobId);
-    void onToken(long jobId, String text);
+    void onStart(long jobId);                 // after the job's model is loaded
+    void onToken(long jobId, String text);    // answer text only
     void onDone(long jobId, in GenStats stats);
     void onError(long jobId, String message);
+    void onThought(long jobId, String text);  // only for requests with thinking = true
 }
 ```
 
 - `Request`: exactly one of `rawPrompt` (sent as is, special tokens parsed) and `messages`
   (role/content, formatted with the model's chat template); `maxTokens`, `temperature` (0 or less
   is greedy), `seed`, optional `stop` strings, optional `grammar` (GBNF) or `jsonSchema`
-  (converted to a grammar), `cachePrompt` (reuse the context memory where the token prefix matches
-  the previous job).
-- `GenStats`: prompt and generated token counts, prompt and decode tok/s (llama.cpp's own
-  timings, the same numbers the shell runs report), queue wait, run time, stop reason (`end`,
-  `length`, `stop`, `cancelled`), pool hit rate of the job's decode steps, process RSS.
-- `EngineStatus`: loaded/loading, model name and path, queue length, current job id, last tok/s,
-  pool hit rate, RSS and peak RSS, MemAvailable, the engine settings, battery temperature, thermal
-  status, last error.
+  (converted to a grammar; `grammar` wins), `cachePrompt` (reuse the context memory where the token
+  prefix matches the previous job), `model` (a `ModelInfo.name`; null = the default model),
+  `thinking` (default false).
+- `ModelInfo`: `name` (file name without `.gguf`), `path`, `moeFlash` (true: MoE model run through
+  the engine and its pool; false: dense model held in memory), `sizeBytes`, `isDefault`, `loaded`.
+  The service lists every `.gguf` in its `files/models/` directories and in
+  `/data/local/tmp/gemma/models/`. Only listed models can be requested.
+- `GenStats`: prompt and generated token counts, `thoughtTokens` (part of the generated count),
+  prompt and decode tok/s (llama.cpp's own timings, the same numbers the shell runs report),
+  `queueWaitMs` (submit until the worker took the job), `loadMs` (model unload/load done for this
+  job, 0 if the model was already in memory), `runMs` (generation only), stop reason (`end`,
+  `length`, `stop`, `cancelled`), pool hit rate of the job's decode steps (-1 for a dense model),
+  process RSS, `model`.
+- `EngineStatus`: loaded/loading, model name and path, `modelId` (the `ModelInfo.name`),
+  `moeFlash`, queue length, current job id, last tok/s, pool hit rate, RSS and peak RSS,
+  MemAvailable, the engine settings, battery temperature, thermal status, last error,
+  `memoryGuardTrips`.
 - Every job ends with exactly one `onDone` or `onError`. A cancelled job ends with
-  `onDone(stopReason = "cancelled")`. If the process that owns the callback dies, its running and
-  queued jobs are cancelled.
+  `onDone(stopReason = "cancelled")`. A job stopped by the memory guard ends with `onError`. If the
+  process that owns the callback dies, its running and queued jobs are cancelled.
+- `submit` throws (`IllegalArgumentException` / `IllegalStateException`) for a request with both or
+  neither of `rawPrompt` and `messages`, an unknown `model`, or a missing default model.
+
+### What the caller receives as text
+
+- `onToken` carries the answer only. Special tokens are never rendered. Gemma 4 puts reasoning
+  between the tokens `<|channel>` and `<channel|>` (the block starts with the line `thought`); the
+  JNI layer tracks those two tokens and keeps everything between them out of `onToken`. This holds
+  for `messages` and for `rawPrompt`.
+- `thinking = false` (default): the chat template is rendered with thinking disabled and any thought
+  text the model still writes is dropped. In the runs below the model wrote none with `messages`.
+  With a raw prompt that ends in `<|turn>model\n` it wrote an empty thought block (4 tokens), which
+  is removed.
+- `thinking = true`: the template enables thinking and the thought text arrives through
+  `onThought`, before the answer. Thought tokens count towards `maxTokens`, so a small limit can be
+  used up before the answer starts (128 tokens were not enough for one of the test questions).
+- With `messages`, whitespace before the first visible character of the answer is removed.
+- `grammar` / `jsonSchema`: the grammar applies from the first generated token, so the output is
+  the bare JSON value or grammar sentence: no code fence, no thought block (`thinking` is ignored).
+  The schema is not shown to the model; the prompt has to ask for the fields. If `maxTokens` ends
+  the job first (`stopReason = "length"`), the JSON is incomplete.
+- `stop`: generation ends before the first stop string; the string is not delivered
+  (`stopReason = "stop"`). Stop strings are matched against the answer text only.
 
 Client library:
 
 ```kotlin
 val client = MoeFlashClient(context)
-client.generate(chatRequest(listOf("user" to "Hello"))).collect { ev -> /* Queued, Started, Token, Done */ }
-client.generateText(request).collect { piece -> ... }   // Flow<String>
+client.generate(chatRequest(listOf("user" to "Hello"))).collect { ev -> /* Queued, Started, Thought, Token, Done */ }
+client.generateText(request).collect { piece -> ... }   // Flow<String>, answer text
 val text = client.complete(request)                      // suspend
 val status = client.status()
+val models = client.listModels()                         // then chatRequest(..., model = models[i].name)
 ```
 
-Cancelling the collecting coroutine cancels the job. The library's manifest adds the permission
-and the package-visibility `<queries>` entry to the app that uses it.
+Cancelling the collecting coroutine cancels the job. Errors (engine error, memory guard, rejected
+request, service process died) end the flow with `EngineException`. After the service app is
+reinstalled the old binding is dead; the client drops it and binds again on the next call. The
+library's manifest adds the permission and the package-visibility `<queries>` entry to the app that
+uses it.
 
 ## Build and install
 
@@ -113,12 +167,14 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools) and NDK 27.1.122970
 ```
 export ANDROID_HOME=...                      # SDK location
 android/build-native.sh                      # -> engine-service/src/main/jniLibs/arm64-v8a/
-cd android && ./gradlew :engine-service:assembleDebug :demo-chat:assembleDebug
+cd android && ./gradlew :engine-service:assembleDebug :demo-chat:assembleDebug :demo-template:assembleDebug
 adb install -r engine-service/build/outputs/apk/debug/engine-service-debug.apk   # first: it defines the permission
 adb install -r demo-chat/build/outputs/apk/debug/demo-chat-debug.apk
+adb install -r demo-template/build/outputs/apk/debug/demo-template-debug.apk
 ```
 
-Model file (14.4 GB, not in the APK). The service looks for `gemma-4-26B_q4_0-it.gguf` in this
+Model files are not in the APK. Every `.gguf` in the directories below can be requested by name
+(`Request.model`). The default model is `gemma-4-26B_q4_0-it.gguf` (14.4 GB), looked for in this
 order, unless a path is set in the settings:
 
 1. `files/models/` in the app's internal storage (the supported location),
@@ -135,9 +191,14 @@ adb shell "run-as dev.moeflash.engine sh -c 'mkdir -p files/models && cp /data/l
 adb hooks used for the measurements below (the phone must be awake and unlocked):
 
 ```
-adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage
+adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models
 adb shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < bench/prompts/prose-turn.txt | tr -d '\n')" \
     --ez raw true --ei max_tokens 128 --ef temperature 0 --es tag run1
+# more ChatActivity extras: --es model NAME, --es schema_b64 / grammar_b64 / stop_b64 (one stop string per line) /
+#   system_b64, --ez thinking true, --ez reset true (forget the conversation). Without reset, a second
+#   intent is the next turn of the same conversation. The answer is logged as "[tag] answer_b64=...".
+# memory guard test override (debuggable builds, not persisted; floor_kb 0 = back to the constants):
+adb shell am start -n dev.moeflash.engine/.MainActivity --es action mem_guard --el floor_kb 99000000 [--ei samples 1]
 adb shell am start -n dev.moeflash.demo.chat/.SecondClientActivity --es prompt_b64 ... --es tag B   # second client process
 adb logcat -s 'MoeEngine:*' 'MoeDemo:*'
 ```
@@ -212,6 +273,86 @@ process `:second`), chat requests through the model's template:
   killed both client processes. The service logged both binder deaths, stopped job 4 within
   300 ms and dropped job 5 before it started. The service stayed up with the model loaded.
 
+## Contract features on the phone (2026-12-04, second session)
+
+Same phone, on USB, screen on. Default settings (26B, pool 4096 MiB, 8 experts, 6 threads, context
+4096), greedy sampling, at most 128 tokens per job, all through `demo-chat` or `demo-template`.
+Battery temperature rose from 29 C to 38 C over the session; the jobs are short (6 to 128 tokens),
+so their tok/s are lower and noisier than the 128-token benchmark above: 26B decode was 5.6 to
+8.1 tok/s, prompt 9.0 to 16.8 tok/s.
+
+| Feature | Result | Evidence |
+| --- | --- | --- |
+| `messages` (chat template) | works | "What is the capital of France? Answer in one short sentence." -> `The capital of France is Paris.` 26 prompt tokens, 7 generated, 0 thought tokens, no markers in the text |
+| `jsonSchema` | works | Same prompt with and without a schema (object with `city`, `country`, `population_millions`, `landmarks` of 2-3 strings). Without: a fenced json code block, 72 tokens, 8.09 tok/s. With: bare JSON, 66 tokens, 8.11 tok/s, accepted by Python's `json.load`: `{"city": "Tokyo", "country": "Japan", "population_millions": 14.0, "landmarks": ["Tokyo Skytree", "Senso-ji Temple", "Shibuya Crossing"]}` |
+| `jsonSchema`, content quality | one odd value | A first run with a shorter prompt also parsed, but its third landmark was `"Shibuya Crossing de Crossing Shibuya"`. The grammar guarantees the shape, not the content |
+| `grammar` (GBNF) | works | Grammar `root ::= verdict " \| " score " \| " reason`, verdict one of three words, score `[1-5] "/5"`, reason `[a-z ]{10,60} "."`. Output: `POSITIVE \| 3/5 \| thoughtful.` (13 tokens, 6.07 tok/s). It fits the grammar; the reason is poor, the lower-case-only rule left the model little room |
+| `stop` | works | "Count from 1 to 20, separated by commas." with stop strings `, 8` and one that never matches -> `1, 2, 3, 4, 5, 6, 7`, `stopReason = stop`, 22 tokens |
+| `thinking = true` | works | "What is 17 + 25? Reply with just the number." -> answer `42`; 65 generated tokens of which 61 thought tokens, delivered through `onThought` only. A harder question used all 128 tokens for thinking and returned an empty answer with `stopReason = length` |
+| Raw prompt | works | Raw Gemma turn markers: the model wrote `<\|channel>`, 2 thought tokens, `<channel\|>`, then `Bonjour !`; only `Bonjour !` was delivered |
+| `cachePrompt`, two turns | works, partly | System message plus question: turn 1 had 84 prompt tokens. Turn 2 had 147, of which 67 were evaluated (16.2 tok/s, 4.1 s instead of about 9 s). The reused part ends at the previous question: the template's generation prompt ends with an empty thought block that the rendered history does not contain, so the previous answer is read again every turn |
+| Model per request | works | See below |
+| Queue across models | works | Client A (26B, 64 tokens) running, client B (other process) asks for E4B 2 s later: B got `onQueued(1)`, then `onQueued(0)` when A finished, the service switched models in 3.65 s and B ran (`queueWaitMs` 10366, `loadMs` 3654) |
+| Memory guard | works | See below |
+
+### Model selection
+
+`listModels()` on the phone (files in `/data/local/tmp/gemma/models/`, read in place):
+
+| Name | Kind | Size |
+| --- | --- | --- |
+| `gemma-4-26B_q4_0-it` (default) | MoE, moe-flash | 14.44 GB |
+| `gemma-4-26B-core-q4_0-gate_up_exps-q3_k-im` | MoE, moe-flash | 12.42 GB |
+| `gemma-4-E4B_q4_0-it` | dense | 5.15 GB |
+
+| Step | Time |
+| --- | --- |
+| Load 26B, nothing loaded before | 2.3, 2.4, 2.4, 2.7 s |
+| 26B -> E4B (unload 0.4-0.5 s, then load) | 4.6, 4.0, 3.7 s |
+| E4B -> 26B | 3.3, 2.8 s |
+| E4B -> 26B Q3_K-experts variant | 3.3 s |
+| 26B Q3_K variant -> 26B | 3.6 s |
+| Unload alone | 0.36-0.54 s |
+
+- E4B runs without the engine: `pool=0`, no pool statistics (`poolHitRate = -1`). Prompt 31.6 to
+  34.0 tok/s, decode 10.2 tok/s (81 tokens), 10.5 (64 tokens), 10.5 (45 tokens). RSS 7.53 GB, of
+  which 5.09 GB file-backed (the mapped model) and 2.43 GB anonymous; MemAvailable 8.4-8.6 GB while
+  it is loaded (5.0 GB with the 26B loaded, 10.7-11.2 GB with nothing loaded).
+- The Q3_K-experts variant loaded with 50 pool slots per layer (42 for Q4_0) and ran one 27-token
+  job at 5.24 tok/s with the battery at 38 C. That is one short run, not a speed comparison.
+- After every unload RSS fell to 0.22-0.28 GB, so the two models were never in memory together.
+
+### Memory guard
+
+Tested with the override hook (floor set to 99 GB so that every sample counts as low), not by
+exhausting memory.
+
+- During a job: 26B generating, override set while tokens were streaming. The guard tripped after
+  4 samples (3.4 s after the override), the job stopped 114 ms later after 25 tokens, the model was
+  unloaded in 544 ms (RSS 7.64 GB -> 0.28 GB) and the client received
+  `onError("memory guard: MemAvailable stayed under 99000 MB for 4 samples (5052 MB now); job stopped and model unloaded")`.
+- During a load: E4B load started, override with `samples 1`. The load was aborted 2.0 s after the
+  first trip: llama.cpp calls the progress callback only once the tensor data is being read. The
+  job ended with the same `onError`.
+- The service process kept its pid through both tests. With the override removed, the next job
+  loaded the 26B (2.4 s) and completed.
+- Not tested: a real low-memory situation, so the 1 GB / 4 s values themselves are untested.
+
+### demo-kit and demo-template
+
+- `demo-template` with `--ez fake true`: canned text streamed at 8.0 tok/s, status chip, status line
+  and stats footer shown; no service call.
+- `demo-template` against the service: 26B answer (53 tokens, 6.07 tok/s, load 2.7 s), then the same
+  prompt with `--es model gemma-4-E4B_q4_0-it` (45 tokens, 10.48 tok/s, load 4.0 s); the app showed
+  "Loading model" during the switch.
+- `Engine.completeJson` through the kit on the 26B returned a parsed object
+  (`name=Caprese Avocado Toast, minutes=10, vegetarian=true`, 29 tokens); `stop = ["\n"]` returned
+  `Red` for a three-line list.
+- Gradle: four `./gradlew :demo-x:assembleDebug` runs started together in the same checkout (four
+  copies of the template) all succeeded, in 13-18 s with `client` and `demo-kit` already built and
+  in 9-12 s in a second trial with their build directories deleted first. Each concurrent run gets
+  its own Gradle daemon (up to 2 GB heap each).
+
 ## Limitations
 
 - One phone, one short session, phone on USB with the screen on, cool. No hot steady-state runs,
@@ -220,18 +361,27 @@ process `:second`), chat requests through the model's template:
 - The cancel flag is checked between tokens and between prompt batches. A long prompt batch (up to
   2048 tokens) cannot be interrupted. llama.cpp's abort callback was left unused because its
   interaction with the engine's pending reads is untested.
-- Implemented but not exercised on the phone: the idle-unload timeout, the low-memory watchdog,
-  grammar and JSON-schema requests, stop strings, the unload button and the activity's own prompt
-  box (load from the activity and the storage test were run).
+- Implemented but not exercised on the phone: the idle-unload timeout, the memory guard under real
+  memory pressure (only the override test), the dense-model size check, the unload button and the
+  activity's own prompt box (load and unload through the adb hook and the storage test were run).
+- Not exercised: `seed` and sampling at temperature above 0 with a grammar, grammars that allow
+  special tokens, more than one stop string matching, `thinking` on the E4B, long conversations
+  near the 4096-token context, a model switch while several jobs for different models are queued
+  (each switch costs 3-5 s; jobs are not reordered to avoid switches).
+- JSON-schema support is llama.cpp's `json_schema_to_grammar`; schema features it does not support
+  fail the job with `onError("generate: bad JSON schema: ...")`. That error path was not triggered
+  on the phone.
 - If the first binding comes from an app that is not in the foreground, Android may refuse the
   foreground-service start; the service then runs as a plain bound service and can be killed when
   its clients go away.
-- `normal` permission, no per-caller limits, one model and one context of 4096 tokens. Settings
-  apply at the next model load and are not exposed over AIDL.
-- Chat requests disable the template's thinking mode. Raw prompts are not post-processed, so the
-  model's channel markers appear in the text.
+- `normal` permission, no per-caller limits, one model in memory and one context of 4096 tokens.
+  Any client can make the service switch models. Settings apply at the next model load and are not
+  exposed over AIDL.
 - `cachePrompt` only helps when consecutive jobs share a token prefix; interleaved clients evict
-  each other's context.
+  each other's context, a model switch clears it, and the last answer of a chat is always read
+  again (see the table above). `promptTps` is 0 when the whole prompt came from the cache.
+- A load cannot be interrupted before llama.cpp's first progress callback (2 s into a 4 s load in
+  the test).
 - Activities do not start while the phone is asleep or locked, so the adb hooks need an awake
   phone. Both activities keep the screen on while visible.
 - No unit or instrumented tests in the Gradle project; verification was the on-phone procedure

@@ -23,4 +23,10 @@ parcelable EngineStatus {
     /** PowerManager.THERMAL_STATUS_* */
     int thermalStatus;
     @nullable String lastError;
+    /** ModelInfo.name of the loaded (or loading) model */
+    @nullable String modelId;
+    /** the loaded model runs on the moe-flash engine (false: dense model or nothing loaded) */
+    boolean moeFlash;
+    /** times the memory guard has stopped a job or unloaded the model since the service started */
+    int memoryGuardTrips;
 }

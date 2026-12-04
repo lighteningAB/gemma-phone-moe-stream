@@ -28,17 +28,35 @@ class Settings(private val ctx: Context) {
         get() = p.getString("modelPath", "") ?: ""
         set(v) = p.edit().putString("modelPath", v.trim()).apply()
 
-    fun candidates(): List<File> = listOfNotNull(
-        File(ctx.filesDir, "models/$MODEL_FILE"),
-        ctx.getExternalFilesDir(null)?.let { File(it, "models/$MODEL_FILE") },
-        File("/data/local/tmp/gemma/models/$MODEL_FILE"),
+    /** searched in this order; the first directory that has a given file name wins */
+    fun modelDirs(): List<File> = listOfNotNull(
+        File(ctx.filesDir, "models"),
+        ctx.getExternalFilesDir(null)?.let { File(it, "models") },
+        File(DEV_MODEL_DIR),
     )
 
+    fun candidates(): List<File> = modelDirs().map { File(it, MODEL_FILE) }
+
+    /** the default model: the configured path, else [MODEL_FILE] in the first directory that has it */
     fun resolveModel(): File? =
         if (modelPath.isNotEmpty()) File(modelPath).takeIf { it.canRead() } else candidates().firstOrNull { it.canRead() }
 
+    /** every readable .gguf in [modelDirs] plus the configured path, one per file name */
+    fun modelFiles(): List<File> {
+        val out = LinkedHashMap<String, File>()
+        if (modelPath.isNotEmpty()) File(modelPath).takeIf { it.canRead() }?.let { out[it.name] = it }
+        for (dir in modelDirs()) {
+            // a directory the app may read files in but not list falls back to the known names
+            val files = dir.listFiles { f -> f.name.endsWith(".gguf") }?.sortedBy { it.name } ?: KNOWN_FILES.map { File(dir, it) }
+            for (f in files) if (f.isFile && f.canRead()) out.putIfAbsent(f.name, f)
+        }
+        return out.values.toList()
+    }
+
     companion object {
         const val MODEL_FILE = "gemma-4-26B_q4_0-it.gguf"
+        const val DEV_MODEL_DIR = "/data/local/tmp/gemma/models"
+        val KNOWN_FILES = listOf(MODEL_FILE, "gemma-4-E4B_q4_0-it.gguf", "gemma-4-26B-core-q4_0-gate_up_exps-q3_k-im.gguf")
         const val MAX_POOL_MIB = 4096
     }
 }

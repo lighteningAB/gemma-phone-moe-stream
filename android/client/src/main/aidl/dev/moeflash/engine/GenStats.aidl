@@ -7,9 +7,9 @@ parcelable GenStats {
     int generatedTokens;
     double promptTps;
     double decodeTps;
-    /** time between submit and start */
+    /** time between submit and the moment the worker picked the job up (excludes loadMs) */
     long queueWaitMs;
-    /** time between start and done */
+    /** generation time: onStart to done (excludes loadMs) */
     long runMs;
     /** "end", "length", "stop" or "cancelled" */
     String stopReason;
@@ -17,4 +17,10 @@ parcelable GenStats {
     double poolHitRate = -1.0;
     /** resident set of the service process after the job, kB */
     long rssKb;
+    /** generated tokens that were inside a thought channel (included in generatedTokens) */
+    int thoughtTokens;
+    /** time this job spent unloading/loading a model before it started; 0 if its model was already loaded */
+    long loadMs;
+    /** ModelInfo.name of the model that ran the job */
+    @nullable String model;
 }

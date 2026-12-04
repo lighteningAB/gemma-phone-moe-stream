@@ -20,12 +20,27 @@ import kotlin.concurrent.thread
  */
 object EngineHost {
     const val TAG = "MoeEngine"
-    /** the job is stopped and the model unloaded when MemAvailable stays below this */
-    private const val MEM_FLOOR_KB = 1_500_000L
 
-    private class Job(val id: Long, val req: Request, val cb: IResultCallback, val uid: Int) {
+    // Memory guard: while a job runs, a model is loading or a model sits in memory, MemAvailable is
+    // sampled every MEM_GUARD_INTERVAL_MS. MEM_GUARD_SAMPLES consecutive samples under
+    // MEM_GUARD_FLOOR_KB stop the job (onError), abort a load in progress and unload the model.
+    const val MEM_GUARD_FLOOR_KB = 1_000_000L
+    const val MEM_GUARD_SAMPLES = 4
+    const val MEM_GUARD_INTERVAL_MS = 1000L
+    /** a dense model is refused if its file would leave less than this much MemAvailable */
+    const val DENSE_HEADROOM_KB = 1_500_000L
+
+    /** test overrides of the guard (debuggable builds, set from MainActivity's adb hook); 0 = use the constants */
+    @Volatile var debugMemFloorKb = 0L
+    @Volatile var debugMemSamples = 0
+
+    class Model(val name: String, val file: File, val moeFlash: Boolean)
+
+    private class Job(val id: Long, val req: Request, val cb: IResultCallback, val uid: Int, val model: Model) {
         val submittedAt = SystemClock.elapsedRealtime()
         @Volatile var cancelled = false
+        /** set by the memory guard: the job ends with onError(this) */
+        @Volatile var memAbort: String? = null
         var death: IBinder.DeathRecipient? = null
     }
 
@@ -40,6 +55,10 @@ object EngineHost {
     @Volatile private var loading = false
     @Volatile private var modelName: String? = null
     @Volatile private var modelPath: String? = null
+    @Volatile private var modelId: String? = null
+    @Volatile private var loadedFlash = false
+    @Volatile private var guardTrips = 0
+    private val modelKind = HashMap<String, Boolean>() // "path|size|mtime" -> is a MoE model
     @Volatile private var lastError: String? = null
     @Volatile private var lastDecodeTps = 0.0
     @Volatile private var lastPromptTps = 0.0
@@ -59,14 +78,14 @@ object EngineHost {
         app = context.applicationContext
         settings = Settings(app)
         thread(name = "moe-engine-worker", isDaemon = true) { workerLoop() }
-        thread(name = "moe-engine-watchdog", isDaemon = true) { watchdogLoop() }
+        thread(name = "moe-engine-memguard", isDaemon = true) { memoryGuardLoop() }
     }
 
     // ---- binder / UI side ----
 
     fun submit(req: Request, cb: IResultCallback, uid: Int): Long {
         require((req.rawPrompt != null) != (req.messages != null)) { "set exactly one of rawPrompt and messages" }
-        val job = Job(nextId.getAndIncrement(), req, cb, uid)
+        val job = Job(nextId.getAndIncrement(), req, cb, uid, resolveModel(req.model))
         val death = IBinder.DeathRecipient {
             Log.i(TAG, "client of job ${job.id} died, cancelling")
             cancelJob(job)
@@ -80,7 +99,7 @@ object EngineHost {
             queue.addLast(job)
             lock.notifyAll()
         }
-        Log.i(TAG, "job ${job.id} queued at position $position (uid $uid)")
+        Log.i(TAG, "job ${job.id} queued at position $position (uid $uid, model ${job.model.name})")
         changed()
         return job.id
     }
@@ -97,7 +116,45 @@ object EngineHost {
         if (current === job && handle != 0L) NativeEngine.nativeSetCancel(handle, true)
     }
 
-    fun requestLoad() = control { loadNow() }
+    fun requestLoad() = control { loadNow(resolveModel(null)) }
+
+    // ---- models ----
+
+    /** Models the service can load. Reads GGUF metadata (cached per file) to tell MoE from dense. */
+    fun models(): List<Model> = settings.modelFiles().map { f ->
+        val key = "${f.path}|${f.length()}|${f.lastModified()}"
+        val moe = synchronized(modelKind) { modelKind[key] } ?: run {
+            val info = runCatching { NativeEngine.nativeModelInfo(f.path) }.getOrNull()
+            ((info?.get(0) ?: 0) > 0).also { if (info != null) synchronized(modelKind) { modelKind[key] = it } }
+        }
+        Model(f.name.removeSuffix(".gguf"), f, moe)
+    }
+
+    /** null = default model; otherwise a name from [models] (".gguf" optional) or the path of one of them */
+    private fun resolveModel(name: String?): Model {
+        val all = models()
+        if (name.isNullOrEmpty()) {
+            val def = settings.resolveModel()
+            return all.firstOrNull { it.file.path == def?.path }
+                ?: throw IllegalStateException("default model not found; looked in " +
+                    (if (settings.modelPath.isNotEmpty()) settings.modelPath else settings.candidates().joinToString()))
+        }
+        val key = name.removeSuffix(".gguf")
+        return all.firstOrNull { it.name == key || it.file.path == name }
+            ?: throw IllegalArgumentException("unknown model '$name'; available: ${all.joinToString { it.name }}")
+    }
+
+    fun listModels(): Array<ModelInfo> {
+        val def = settings.resolveModel()?.path
+        val loadedPath = if (synchronized(lock) { handle != 0L }) modelPath else null
+        return models().map { m ->
+            ModelInfo().apply {
+                name = m.name; path = m.file.path; moeFlash = m.moeFlash; sizeBytes = m.file.length()
+                isDefault = m.file.path == def; loaded = m.file.path == loadedPath
+            }
+        }.toTypedArray()
+    }
+
     fun requestUnload() = control { unloadNow("requested") }
 
     private fun control(block: () -> Unit) = synchronized(lock) { controls.addLast(block); lock.notifyAll() }
@@ -111,6 +168,9 @@ object EngineHost {
         s.loading = loading
         s.modelName = modelName
         s.modelPath = modelPath
+        s.modelId = modelId
+        s.moeFlash = s.loaded && loadedFlash
+        s.memoryGuardTrips = guardTrips
         s.lastDecodeTps = lastDecodeTps
         s.lastPromptTps = lastPromptTps
         s.poolHitRate = hitRate
@@ -156,29 +216,35 @@ object EngineHost {
         }
     }
 
-    private fun loadNow() {
-        if (handle != 0L) return
-        val s = settings
-        val file = s.resolveModel()
-        if (file == null) {
-            val msg = "model file not found; looked in " + (if (s.modelPath.isNotEmpty()) s.modelPath else s.candidates().joinToString())
-            lastError = msg
-            throw IllegalStateException(msg)
-        }
-        loading = true
-        changed()
+    /** Makes [m] the model in memory, unloading another one first. Returns the time it took (0 if already loaded). */
+    private fun loadNow(m: Model): Long {
+        if (handle != 0L && modelPath == m.file.path) return 0
         val t0 = SystemClock.elapsedRealtime()
+        if (handle != 0L) unloadNow("switching to ${m.name}")
+        val s = settings
+        loading = true
+        modelId = m.name
+        changed()
         try {
-            val h = NativeEngine.nativeLoad(file.path, s.poolMib, s.expertsPerToken, s.threads, s.contextTokens)
+            if (!m.moeFlash && m.file.length() / 1024 + DENSE_HEADROOM_KB > memAvailableKb()) {
+                throw IllegalStateException("dense model ${m.name} (${m.file.length() / 1_000_000} MB) does not fit: MemAvailable ${memAvailableKb() / 1000} MB")
+            }
+            // pool 0 = dense load without the engine
+            val pool = if (m.moeFlash) s.poolMib else 0
+            val h = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens)
             modelName = NativeEngine.nativeModelDesc(h)
-            modelPath = file.path
-            loadedPool = s.poolMib; loadedK = s.expertsPerToken; loadedThreads = s.threads
+            modelPath = m.file.path
+            loadedFlash = m.moeFlash
+            loadedPool = pool; loadedK = s.expertsPerToken; loadedThreads = s.threads
             lastError = null
             hitRate = -1.0
             synchronized(lock) { handle = h; lastActive = SystemClock.elapsedRealtime() }
-            Log.i(TAG, "model loaded in ${SystemClock.elapsedRealtime() - t0} ms: ${file.path} pool=${s.poolMib} k=${s.expertsPerToken} threads=${s.threads} rss=${procStatusKb("VmRSS")} kB")
+            val ms = SystemClock.elapsedRealtime() - t0
+            Log.i(TAG, "model loaded in $ms ms (including any unload): ${m.file.path} ${if (m.moeFlash) "moe-flash pool=$pool k=${s.expertsPerToken}" else "dense"} threads=${s.threads} rss=${procStatusKb("VmRSS")} kB memavail=${memAvailableKb()} kB")
+            return ms
         } catch (t: Throwable) {
             lastError = t.message
+            modelId = null
             throw t
         } finally {
             loading = false
@@ -188,25 +254,28 @@ object EngineHost {
     private fun unloadNow(why: String) {
         val h = synchronized(lock) { handle.also { handle = 0L } }
         if (h == 0L) return
+        val t0 = SystemClock.elapsedRealtime()
         NativeEngine.nativeUnload(h)
-        modelName = null
-        Log.i(TAG, "model unloaded ($why), rss=${procStatusKb("VmRSS")} kB")
+        modelName = null; modelPath = null; modelId = null
+        Log.i(TAG, "model unloaded ($why) in ${SystemClock.elapsedRealtime() - t0} ms, rss=${procStatusKb("VmRSS")} kB memavail=${memAvailableKb()} kB")
     }
 
     private fun runJob(job: Job) {
         val req = job.req
-        val started = SystemClock.elapsedRealtime()
+        val picked = SystemClock.elapsedRealtime()
         try {
-            if (!job.cancelled) loadNow()
+            val loadMs = if (job.cancelled) 0 else loadNow(job.model)
             val h = synchronized(lock) {
                 if (job.cancelled) 0L else handle.also { NativeEngine.nativeSetCancel(it, false) }
             }
             if (h == 0L) {
-                safe { job.cb.onDone(job.id, GenStats().apply { stopReason = "cancelled"; queueWaitMs = started - job.submittedAt; rssKb = procStatusKb("VmRSS") }) }
+                if (failOnMemory(job)) return
+                safe { job.cb.onDone(job.id, GenStats().apply { stopReason = "cancelled"; queueWaitMs = picked - job.submittedAt; this.loadMs = loadMs; model = job.model.name; rssKb = procStatusKb("VmRSS") }) }
                 Log.i(TAG, "job ${job.id} cancelled before start")
                 return
             }
-            Log.i(TAG, "job ${job.id} start (waited ${started - job.submittedAt} ms)")
+            val started = SystemClock.elapsedRealtime()
+            Log.i(TAG, "job ${job.id} start (waited ${picked - job.submittedAt} ms, load $loadMs ms, model ${job.model.name})")
             safe { job.cb.onStart(job.id) }
             val msgs = req.messages
             val out = NativeEngine.nativeGenerate(
@@ -216,8 +285,12 @@ object EngineHost {
                 msgs?.map { it.content.toByteArray() }?.toTypedArray(),
                 req.maxTokens, req.temperature, req.seed,
                 req.stop?.map { it.toByteArray() }?.toTypedArray(),
-                req.grammar?.toByteArray(), req.jsonSchema?.toByteArray(), req.cachePrompt,
-            ) { bytes -> safe { job.cb.onToken(job.id, String(bytes)) } }
+                req.grammar?.toByteArray(), req.jsonSchema?.toByteArray(), req.cachePrompt, req.thinking,
+                object : NativeEngine.TokenSink {
+                    override fun onToken(utf8: ByteArray) = safe { job.cb.onToken(job.id, String(utf8)) }
+                    override fun onThought(utf8: ByteArray) = safe { job.cb.onThought(job.id, String(utf8)) }
+                },
+            )
             val stats = GenStats().apply {
                 promptTokens = out[0].toInt()
                 promptTokensEvaluated = out[1].toInt()
@@ -226,20 +299,24 @@ object EngineHost {
                 generatedTokens = out[5].toInt()
                 stopReason = arrayOf("end", "length", "stop", "cancelled")[out[6].toInt()]
                 poolHitRate = if (out[7] + out[8] > 0) out[7] / (out[7] + out[8]) else -1.0
-                queueWaitMs = started - job.submittedAt
+                thoughtTokens = out[9].toInt()
+                queueWaitMs = picked - job.submittedAt
+                this.loadMs = loadMs
                 runMs = SystemClock.elapsedRealtime() - started
+                model = job.model.name
                 rssKb = procStatusKb("VmRSS")
             }
             if (stats.decodeTps > 0) lastDecodeTps = stats.decodeTps
             if (stats.promptTps > 0) lastPromptTps = stats.promptTps
             NativeEngine.nativeEngineStats(h).let { if (it[2] + it[3] > 0) hitRate = it[2] / (it[2] + it[3]) }
-            Log.i(TAG, "job ${job.id} done: reason=${stats.stopReason} prompt=${stats.promptTokensEvaluated}/${stats.promptTokens} tok " +
-                "%.2f t/s, decode=${stats.generatedTokens} tok %.2f t/s, hit=%.3f, rss=${stats.rssKb} kB (anon ${procStatusKb("RssAnon")}, file ${procStatusKb("RssFile")}, peak ${procStatusKb("VmHWM")}), memavail=${memAvailableKb()} kB, batt=%.1f C"
+            Log.i(TAG, "job ${job.id} done: model=${stats.model} reason=${stats.stopReason} prompt=${stats.promptTokensEvaluated}/${stats.promptTokens} tok " +
+                "%.2f t/s, decode=${stats.generatedTokens} tok (${stats.thoughtTokens} thought) %.2f t/s, hit=%.3f, rss=${stats.rssKb} kB (anon ${procStatusKb("RssAnon")}, file ${procStatusKb("RssFile")}, peak ${procStatusKb("VmHWM")}), memavail=${memAvailableKb()} kB, batt=%.1f C"
                     .format(stats.promptTps, stats.decodeTps, stats.poolHitRate, batteryTempC()))
+            if (failOnMemory(job)) return
             safe { job.cb.onDone(job.id, stats) }
         } catch (t: Throwable) {
             Log.e(TAG, "job ${job.id} failed", t)
-            safe { job.cb.onError(job.id, t.message ?: t.toString()) }
+            if (!failOnMemory(job)) safe { job.cb.onError(job.id, t.message ?: t.toString()) }
         } finally {
             val waiting: List<Job>
             synchronized(lock) {
@@ -252,26 +329,41 @@ object EngineHost {
         }
     }
 
-    // ---- memory watchdog ----
+    // ---- memory guard ----
 
-    private fun watchdogLoop() {
+    /** Worker thread: if the guard stopped this job, unload the model and end the job with onError. */
+    private fun failOnMemory(job: Job): Boolean {
+        val msg = job.memAbort ?: return false
+        unloadNow("memory guard")
+        Log.e(TAG, "job ${job.id} failed: $msg")
+        safe { job.cb.onError(job.id, msg) }
+        return true
+    }
+
+    private fun memoryGuardLoop() {
         var low = 0
         while (true) {
-            Thread.sleep(2000)
-            val busy = synchronized(lock) { handle != 0L } || loading
-            if (!busy) { low = 0; continue }
+            Thread.sleep(MEM_GUARD_INTERVAL_MS)
+            val active = synchronized(lock) { handle != 0L || current != null } || loading
+            if (!active) { low = 0; continue }
+            val floor = debugMemFloorKb.takeIf { it > 0 } ?: MEM_GUARD_FLOOR_KB
+            val samples = debugMemSamples.takeIf { it > 0 } ?: MEM_GUARD_SAMPLES
             val avail = memAvailableKb()
-            low = if (avail in 1 until MEM_FLOOR_KB) low + 1 else 0
-            if (low >= 3) {
-                low = 0
-                lastError = "stopped: MemAvailable stayed below ${MEM_FLOOR_KB / 1000} MB ($avail kB)"
-                Log.e(TAG, lastError!!)
-                synchronized(lock) {
-                    current?.let { cancelJob(it) }
-                    controls.addFirst { unloadNow("low memory") }
-                    lock.notifyAll()
-                }
+            low = if (avail in 1 until floor) low + 1 else 0
+            if (low < samples) continue
+            low = 0
+            guardTrips++
+            val msg = "memory guard: MemAvailable stayed under ${floor / 1000} MB for $samples samples (${avail / 1000} MB now); job stopped and model unloaded"
+            lastError = msg
+            Log.e(TAG, msg)
+            synchronized(lock) {
+                current?.let { it.memAbort = msg; cancelJob(it) }
+                if (loading) NativeEngine.nativeAbortLoad()
+                // also covers a model that is loaded but idle; a no-op after failOnMemory
+                controls.addFirst { unloadNow("memory guard") }
+                lock.notifyAll()
             }
+            changed()
         }
     }
 

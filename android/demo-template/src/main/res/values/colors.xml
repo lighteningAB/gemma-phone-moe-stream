@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon: swap these two colours and the glyph path in drawable/ic_launcher_glyph.xml. -->
+    <color name="ic_launcher_background">#2F4B7C</color>
+    <color name="ic_launcher_glyph">#FFFFFF</color>
+</resources>

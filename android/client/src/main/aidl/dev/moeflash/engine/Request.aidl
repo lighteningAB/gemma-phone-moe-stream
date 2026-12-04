@@ -20,4 +20,11 @@ parcelable Request {
     @nullable String jsonSchema;
     /** Keep the context memory of the previous job where the token prefix matches (multi-turn chat). */
     boolean cachePrompt = false;
+    /** ModelInfo.name of the model to run this job on; null = the service's default model. If another
+     *  model is loaded, the service unloads it and loads this one first (one model in memory at a time). */
+    @nullable String model;
+    /** Let the model reason before it answers and deliver that text through onThought. Thought tokens
+     *  count towards maxTokens. Ignored when grammar or jsonSchema is set. Default: no thinking; onToken
+     *  carries only the answer in both cases. */
+    boolean thinking = false;
 }

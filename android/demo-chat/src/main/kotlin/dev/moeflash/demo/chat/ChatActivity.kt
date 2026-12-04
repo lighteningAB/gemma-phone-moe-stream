@@ -30,8 +30,10 @@ import kotlinx.coroutines.launch
  * Minimal multi-turn chat on top of the client library.
  *
  * adb hooks (extras): prompt_b64 (base64 UTF-8 text), raw (send as raw prompt instead of a chat
- * turn), max_tokens, temperature, cancel_after_ms (cancel that long after submitting), tag (log label).
- * Events are logged under the logcat tag MoeDemo.
+ * turn), max_tokens, temperature, cancel_after_ms (cancel that long after submitting), tag (log label),
+ * model (ModelInfo.name), schema_b64 (JSON schema), grammar_b64 (GBNF), stop_b64 (stop strings, one per
+ * line), thinking (boolean), system_b64 (system message), reset (boolean: forget the conversation first).
+ * Events are logged under the logcat tag MoeDemo; the full answer as base64 in the "done" line.
  */
 open class ChatActivity : Activity() {
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -77,12 +79,22 @@ open class ChatActivity : Activity() {
         val temp = intent.getFloatExtra("temperature", 0f)
         val cancelAfter = intent.getIntExtra("cancel_after_ms", 0)
         val tag = intent.getStringExtra("tag") ?: "auto"
+        fun b64(key: String) = intent.getStringExtra(key)?.let { String(Base64.decode(it, Base64.DEFAULT)) }
+        val extra: Request.() -> Unit = {
+            model = intent.getStringExtra("model")
+            jsonSchema = b64("schema_b64")
+            grammar = b64("grammar_b64")
+            stop = b64("stop_b64")?.lines()?.filter { it.isNotEmpty() }?.toTypedArray()
+            thinking = intent.getBooleanExtra("thinking", false)
+        }
         running?.cancel()
+        if (intent.getBooleanExtra("reset", false)) history.clear()
         if (intent.getBooleanExtra("raw", false)) {
             transcript.append("[raw prompt, ${text.length} chars]\n\nModel: ")
-            run(rawRequest(text, maxTokens, temp), tag, null)
+            run(rawRequest(text, maxTokens, temp).apply(extra), tag, null)
         } else {
-            sendChat(text, maxTokens, temp, tag)
+            b64("system_b64")?.let { if (history.isEmpty()) history += "system" to it }
+            sendChat(text, maxTokens, temp, tag, extra)
         }
         if (cancelAfter > 0) {
             val job = running
@@ -90,15 +102,16 @@ open class ChatActivity : Activity() {
         }
     }
 
-    private fun sendChat(text: String, maxTokens: Int, temp: Float, tag: String = "chat") {
+    private fun sendChat(text: String, maxTokens: Int, temp: Float, tag: String = "chat", extra: Request.() -> Unit = {}) {
         history += "user" to text
         transcript.append("You: $text\n\nModel: ")
-        run(chatRequest(history, maxTokens, temp), tag, history.size)
+        run(chatRequest(history, maxTokens, temp).apply(extra), tag, history.size)
     }
 
     private fun run(req: Request, tag: String, historyAt: Int?) {
         running = scope.launch {
             val answer = StringBuilder()
+            val thought = StringBuilder()
             var tokens = 0
             var startedAt = 0L
             try {
@@ -120,12 +133,18 @@ open class ChatActivity : Activity() {
                             info.text = "Generating, %.1f s".format((System.nanoTime() - startedAt) / 1e9)
                             scroll.post { scroll.fullScroll(ScrollView.FOCUS_DOWN) }
                         }
+                        is GenEvent.Thought -> {
+                            thought.append(ev.text)
+                            info.text = "Thinking, %.1f s".format((System.nanoTime() - startedAt) / 1e9)
+                        }
                         is GenEvent.Done -> {
                             val s = ev.stats
                             info.text = "%.2f tok/s (%d tokens, prompt %.1f tok/s, waited %.1f s, %s)".format(
                                 s.decodeTps, s.generatedTokens, s.promptTps, s.queueWaitMs / 1000.0, s.stopReason)
-                            Log.i(TAG, "[$tag] done reason=${s.stopReason} gen=${s.generatedTokens} decode_tps=%.2f prompt_tps=%.2f prompt_tokens=${s.promptTokensEvaluated}/${s.promptTokens} wait_ms=${s.queueWaitMs} run_ms=${s.runMs} hit=%.3f rss_kb=${s.rssKb} text=${answer.toString().take(60).replace('\n', ' ')}"
+                            Log.i(TAG, "[$tag] done reason=${s.stopReason} gen=${s.generatedTokens} decode_tps=%.2f prompt_tps=%.2f prompt_tokens=${s.promptTokensEvaluated}/${s.promptTokens} wait_ms=${s.queueWaitMs} run_ms=${s.runMs} hit=%.3f rss_kb=${s.rssKb} model=${s.model} load_ms=${s.loadMs} thought_tokens=${s.thoughtTokens} text=${answer.toString().take(60).replace('\n', ' ')}"
                                 .format(s.decodeTps, s.promptTps, s.poolHitRate))
+                            Log.i(TAG, "[$tag] answer_b64=${Base64.encodeToString(answer.toString().toByteArray(), Base64.NO_WRAP)}")
+                            if (thought.isNotEmpty()) Log.i(TAG, "[$tag] thought_b64=${Base64.encodeToString(thought.toString().toByteArray(), Base64.NO_WRAP)}")
                         }
                     }
                 }

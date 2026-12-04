@@ -17,6 +17,7 @@ class EngineService : Service() {
         override fun submit(req: Request, cb: IResultCallback): Long = EngineHost.submit(req, cb, Binder.getCallingUid())
         override fun cancel(jobId: Long) = EngineHost.cancel(jobId, Binder.getCallingUid())
         override fun status(): EngineStatus = EngineHost.status()
+        override fun listModels(): Array<ModelInfo> = EngineHost.listModels()
     }
     private val onChange: () -> Unit = { if (foreground) getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification()) }
     private var foreground = false

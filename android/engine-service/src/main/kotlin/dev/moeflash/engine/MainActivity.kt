@@ -3,6 +3,7 @@ package dev.moeflash.engine
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -101,9 +102,19 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleAction(intent) }
 
-    /** adb hooks: am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage */
+    /** adb hooks: am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models
+     *  Debuggable builds only, to test the memory guard without starving the phone:
+     *    --es action mem_guard --el floor_kb N [--ei samples M]   (0 = back to the constants; not persisted) */
     private fun handleAction(intent: Intent?) {
         when (intent?.getStringExtra("action")) {
+            "models" -> thread { EngineHost.listModels().forEach {
+                Log.i(EngineHost.TAG, "model ${it.name} moeFlash=${it.moeFlash} default=${it.isDefault} loaded=${it.loaded} ${it.sizeBytes} bytes ${it.path}")
+            } }
+            "mem_guard" -> if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                EngineHost.debugMemFloorKb = intent.getLongExtra("floor_kb", 0)
+                EngineHost.debugMemSamples = intent.getIntExtra("samples", 0)
+                Log.i(EngineHost.TAG, "memory guard test override: floor ${EngineHost.debugMemFloorKb} kB, samples ${EngineHost.debugMemSamples} (0 = default)")
+            }
             "load" -> EngineHost.requestLoad()
             "unload" -> EngineHost.requestUnload()
             "bench_storage" -> storageBench()
@@ -130,6 +141,7 @@ class MainActivity : Activity() {
                         is GenEvent.Queued -> output.text = "queued, ${ev.position} ahead\n"
                         is GenEvent.Started -> output.text = ""
                         is GenEvent.Token -> output.append(ev.text)
+                        is GenEvent.Thought -> {}
                         is GenEvent.Done -> output.append("\n\n[${ev.stats.stopReason}: ${ev.stats.generatedTokens} tokens, %.2f tok/s decode, %.1f tok/s prompt]"
                             .format(ev.stats.decodeTps, ev.stats.promptTps))
                     }
@@ -143,7 +155,7 @@ class MainActivity : Activity() {
     private fun showStatus() {
         val s = EngineHost.status()
         status.text = buildString {
-            append(if (s.loading) "LOADING" else if (s.loaded) "LOADED  ${s.modelName}" else "NOT LOADED")
+            append(if (s.loading) "LOADING ${s.modelId}" else if (s.loaded) "LOADED  ${s.modelId} (${if (s.moeFlash) "moe-flash" else "dense"})" else "NOT LOADED")
             append("\npool ${s.poolMib} MiB, k=${s.expertsPerToken}, ${s.threads} threads")
             append("\njob: ${if (s.currentJobId == 0L) "idle" else "#${s.currentJobId} running"}, ${s.queueLength} queued")
             append("\nlast: %.2f tok/s decode, %.1f tok/s prompt, pool hit rate %s".format(

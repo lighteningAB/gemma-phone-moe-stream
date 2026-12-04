@@ -14,5 +14,5 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
-    api("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    api(libs.coroutines.android)
 }
