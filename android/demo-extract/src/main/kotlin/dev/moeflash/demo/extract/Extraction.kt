@@ -66,7 +66,15 @@ fun extractRequest(type: DocType, text: String, today: LocalDate, fakeJson: Stri
     fakeResponse = fakeJson,
 )
 
-private fun DocType.task(today: LocalDate): String = when (this) {
+/**
+ * On the phone both models indent the JSON unless told otherwise (the grammar allows any whitespace):
+ * an event took 94-107 tokens and a five-line receipt ran into the 220-token limit ("cut off").
+ */
+private const val ONE_LINE = " Write the JSON on one line, without line breaks or indentation."
+
+private fun DocType.task(today: LocalDate): String = taskBody(today) + ONE_LINE
+
+private fun DocType.taskBody(today: LocalDate): String = when (this) {
     DocType.RECEIPT -> "Extract the receipt as JSON with: merchant, date (YYYY-MM-DD), currency (3-letter code), " +
         "items (up to 8, each with name, qty as an integer, price = the line amount as printed), tax (0 if none), " +
         "total, payment (how it was paid). ${todayLine(today)}"
@@ -83,11 +91,11 @@ private fun DocType.task(today: LocalDate): String = when (this) {
 }
 
 private val DocType.maxTokens: Int get() = when (this) {
-    DocType.RECEIPT -> 220
+    DocType.RECEIPT -> 300   // was 220: a receipt with four items was cut when the model indented
     DocType.EVENT -> 150
     DocType.CONTACT -> 140
     DocType.SHIPMENT -> 130
-    DocType.RECIPE -> 320
+    DocType.RECIPE -> 400    // was 320, same reason
 }
 
 private fun str(vararg names: String) = names.joinToString(",") { "\"$it\":{\"type\":\"string\"}" }
@@ -309,7 +317,10 @@ private class Checks(private val text: String, private val today: LocalDate) {
             reasons += "The text says \"${written(it)}\", but ${prettyDate(v)} is a ${dayName(d.dayOfWeek)}."
         }
         here.firstOrNull { it.numeric && it.a <= 12 && it.b <= 12 && it.a != it.b && it.weekday == null }?.let { m ->
-            val other = if (m.a == d.dayOfMonth && m.b == d.monthValue) upcoming(m.b, m.a) else upcoming(m.a, m.b)
+            // a past date (a receipt's "03/12/26") keeps its year in the other reading: 12 Mar 2026, not the next 12 March
+            fun inYear(day: Int, month: Int) =
+                (if (d.isBefore(today)) runCatching { LocalDate.of(d.year, month, day) }.getOrNull() else null) ?: upcoming(day, month)
+            val other = if (m.a == d.dayOfMonth && m.b == d.monthValue) inYear(m.b, m.a) else inYear(m.a, m.b)
             reasons += "The text says \"${written(m)}\": that could also be ${other?.let { short(it) } ?: "another date"}. Day and month may be swapped."
         }
         if (reasons.isEmpty()) {

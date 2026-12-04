@@ -440,13 +440,14 @@ private fun ViewToggle(json: Boolean, onChange: (Boolean) -> Unit) {
                     activeContainerColor = cs.primaryContainer, activeContentColor = cs.onPrimaryContainer, activeBorderColor = cs.outline,
                     inactiveContainerColor = cs.surfaceContainerLowest, inactiveContentColor = cs.onSurfaceVariant, inactiveBorderColor = cs.outline,
                 ),
-                contentPadding = PaddingValues(horizontal = 14.dp),
-                modifier = Modifier.width(76.dp),
+                // 88 dp with 8 dp padding: at 76 / 14 the labels were cut to "Fiel" and "JSO" on a 360 dp phone
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier.width(88.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (isJson) Glyphs.Braces else Glyphs.Card, null, Modifier.size(15.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Spacer(Modifier.width(4.dp))
+                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                 }
             }
         }

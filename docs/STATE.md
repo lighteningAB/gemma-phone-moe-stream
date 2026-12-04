@@ -102,8 +102,13 @@ did not finish (147 s, 45 C). In-app decode was 4.7-6.5 tok/s with the phone at 
 E4B vs 26B on the Mac (`docs/notebook/04-small-vs-big.md`): 290-item set 77.9% vs 89.7% (p = 2e-08);
 agent plans 78% vs 90% (n = 60, p = 0.065; gap is in time/date and 3-4 step items); extraction whole record
 82% vs 94% (p = 0.07); notification triage, translation and summarising: no measurable gap.
-Open: closing a screen mid-generation may leak a queued job; batch keeps its wake lock after a natural
-finish; theme switch drops work in agent, digest and share; client has no connect timeout.
+Round 2 (agent and extract only, `results/demos/*/v2/`): leaked-job, connect-timeout and theme-switch faults
+fixed in client and kit and checked on the phone. Agent: 6 of 7 real plans right (27-37 s each, 16-20 s of it
+prompt reading); extract: 8 of 8 after raising the token limit (22-34 s). The small-model comparison
+reproduced on the phone: E4B 19:30 vs 26B 23:30 for "half past eleven tonight"; E4B past date and
+order-number-as-tracking in extract. Agent prompt reordered afterwards so the fixed part stays cached:
+not yet measured on the phone. Open: no "nothing to do" outcome in agent; timer intent starts without
+confirmation; JSON-schema grammar lets models indent (20-40% more tokens); Home keeps a job running.
 
 ## Known problems
 

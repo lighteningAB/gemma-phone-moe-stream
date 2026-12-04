@@ -189,13 +189,14 @@ private fun Sheet(vm: ExtractState, engine: Engine, source: String?, onClose: ()
                             Box(Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally).size(36.dp, 4.dp).background(cs.outlineVariant, CircleShape))
                             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Turn into JSON", style = MaterialTheme.typography.titleLarge)
+                                    Text("Turn into JSON", style = MaterialTheme.typography.titleLarge, maxLines = 1)
                                     Text(listOfNotNull(source, "on this phone").joinToString(" · "),
-                                        style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                                        style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, maxLines = 1)
                                 }
-                                EngineBadge(engineState)
                                 IconButton(onClick = ::close) { Icon(Glyphs.Close, "Close", tint = cs.onSurfaceVariant) }
                             }
+                            // on its own line: beside the title, "Ready · 7.1 tok/s · warm" squeezed the title onto two lines
+                            EngineBadge(engineState, Modifier.padding(start = 20.dp, top = 6.dp))
                         }
                         Column(
                             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 12.dp),

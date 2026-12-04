@@ -17,6 +17,14 @@ data class Sample(
 /** Where the recorded pairs come from (shown in fake mode next to them). */
 const val RECORDED_SOURCE = "Recorded example: real 26B and E4B answers from the demo-gap run (results/demo-gap/examples.md, run with today = 25 Nov 2026)"
 
+// The dentist and parcel samples carry dates made at start-up (next Tuesday that is at least two
+// days away; today), so they never lie in the past. The recorded pairs keep their own fixed text.
+private val TODAY: java.time.LocalDate = java.time.LocalDate.now()
+private val DENTIST_DAY: java.time.LocalDate =
+    generateSequence(TODAY.plusDays(2)) { it.plusDays(1) }.first { it.dayOfWeek == java.time.DayOfWeek.TUESDAY }
+private fun fmt(d: java.time.LocalDate, pattern: String): String =
+    d.format(java.time.format.DateTimeFormatter.ofPattern(pattern, java.util.Locale.UK))
+
 val SAMPLES = listOf(
     Sample(
         "Party invite", DocType.EVENT,
@@ -72,9 +80,9 @@ val SAMPLES = listOf(
     ),
     Sample(
         "Dentist text", DocType.EVENT,
-        "BRIGHTSMILE DENTAL: Reminder of your appt with Dr Okonjo on Tue 08/12 at 3:40pm. Pls arrive 10 min " +
+        "BRIGHTSMILE DENTAL: Reminder of your appt with Dr Okonjo on Tue ${fmt(DENTIST_DAY, "dd/MM")} at 3:40pm. Pls arrive 10 min " +
             "early. Reply Y to confirm or call 0117 496 0321 to rebook. Txt STOP to opt out",
-        """{"title": "Dentist with Dr Okonjo", "date": "2026-12-08", "start_time": "15:40", "end_time": "", "location": "Brightsmile Dental", "organizer": "Brightsmile Dental", "notes": "Arrive 10 min early; to rebook call 0117 496 0321."}""",
+        """{"title": "Dentist with Dr Okonjo", "date": "$DENTIST_DAY", "start_time": "15:40", "end_time": "", "location": "Brightsmile Dental", "organizer": "Brightsmile Dental", "notes": "Arrive 10 min early; to rebook call 0117 496 0321."}""",
     ),
     Sample(
         "Parcel email", DocType.SHIPMENT,
@@ -84,11 +92,11 @@ val SAMPLES = listOf(
         Hi there, good news — order #48-2209-117 from Fernleaf Home is out for delivery today.
         Courier: DPD
         Tracking: 1550 8823 4410 76
-        Expected: Fri 4 Dec, 13:14–14:14
+        Expected: ${fmt(TODAY, "EEE d MMM")}, 13:14–14:14
         Contents: 1 x Linen duvet cover (double), 2 x pillowcases
         Not home? Choose a neighbour or safe place in the app.
         """.trimIndent(),
-        """{"carrier": "DPD", "tracking_number": "1550 8823 4410 76", "status": "out_for_delivery", "eta": "2026-12-04", "contents": "Linen duvet cover (double), 2 pillowcases", "sender": "Fernleaf Home"}""",
+        """{"carrier": "DPD", "tracking_number": "1550 8823 4410 76", "status": "out_for_delivery", "eta": "$TODAY", "contents": "Linen duvet cover (double), 2 pillowcases", "sender": "Fernleaf Home"}""",
     ),
     Sample(
         "Nan's soup", DocType.RECIPE,

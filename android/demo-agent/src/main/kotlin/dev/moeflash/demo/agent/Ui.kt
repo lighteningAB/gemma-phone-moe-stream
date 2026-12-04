@@ -187,8 +187,9 @@ fun AgentScreen(holder: EngineHolder, autorun: MainActivity.AutoRun?, onAutorunT
 
     val r = run
     val itemCount = listState.layoutInfo.totalItemsCount
-    // phase keys: scroll once more when a generation ends, so the last lines are in view
-    LaunchedEffect(itemCount, r?.steps?.size, r?.outcomes?.size, planGen.text.length / 60, planGen.phase, smallGen.phase, r?.small?.steps?.size) {
+    // phase keys: scroll once more when a generation ends, so the last lines are in view.
+    // `settled`, not the number of decided cards: deciding one card must not jump away from the cards still waiting
+    LaunchedEffect(itemCount, r?.steps?.size, r?.settled, planGen.text.length / 60, planGen.phase, smallGen.phase, r?.small?.steps?.size) {
         if (r != null && itemCount > 0) listState.animateScrollToItem(itemCount - 1, 100_000)
     }
 

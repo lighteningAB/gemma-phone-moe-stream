@@ -18,3 +18,21 @@ Common findings
 - Heat limits everything: about one minute of generation adds 2-3 C, cooling on the charger is about 1 C per 1-3 minutes. Runs longer than about 2.5 minutes from 38 C pass 44-45 C (Android thermal status 3).
 - Four of the eight apps had no root `Surface`, so text without an explicit colour was black in dark theme (fixed in arena, agent, digest, tutor; share, batch, extract and interpreter were already correct).
 - Three apps put the status-bar inset on a scrolling item, so content scrolled under the status bar (fixed in arena, batch, digest).
+
+## Round 2 (2026-12-04, evening): reworked demo-agent and demo-extract
+
+Same phone, engine service reinstalled from the current build, one tester. Details, quoted outputs and screenshots:
+`demo-agent/v2/test-notes.md`, `demo-extract/v2/test-notes.md`. Round 1 above is unchanged.
+
+| App | Fake mode OK? | Real mode OK? | Wall time, main scenario | Decode tok/s (26B) | Output quality | Small-model comparison on the phone | Faults remaining | Fixes made |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| demo-agent (Errand) | Yes, light and dark, incl. skeletons, comparison and theme switch mid-plan | Yes, 7 plans | 36.6 s (load 2.7, read 17.9, plan 15.4); 20-35 s for own requests; 11 s when the prompt was still cached | 4.1-5.7 (6.9 once) | 6 of 7 plans right, incl. "half past eleven tonight", Wednesday, Tuesday, Saturday and "Friday" said on a Friday. No false "Check this" flags. The request that needs no tool still produced a note with an answer from the model's memory | Real difference on 1 of 2 requests: E4B wrote 19:30 for "half past eleven tonight" (26B 23:30), shaded and flagged twice, correctly. The three-step request was the same on both. Switch 4.8-5.0 s, E4B 17-26 s, both models 38-58 s | No "nothing to do" outcome; the clock time at the top of the prompt defeats the prompt cache (16-20 s of reading per request); a made-up alarm label once; small cosmetic items | List no longer jumps to the end after each card decision (`Ui.kt`) |
+| demo-extract (Anything to JSON) | Yes, light and dark, incl. the sheet, comparison, shelf | Yes after one fix: receipts were cut off at the token limit | 34.2 s (no detect call, no load); 22-27 s for shorter texts; receipt 31 s | 5.1-5.9 | Invite, book club, order email, own receipt (with "%"), own event without a year, own business card and own parcel text all correct after the fix; flags only where the text is really ambiguous | Both recorded differences reproduce: Book club (E4B year 2026 instead of 2027) and Order email (E4B gives the order number as tracking number), each flagged correctly. Switch 3.7-4.4 s, E4B 17-21 s, both models 43-48 s | Contact hand-off stops at Google Contacts' account chooser; stray dot in the stats line; one start time only for an event with two | Sample dates relative to today; Fields / JSON labels no longer cut; sheet header no longer wraps; one-line JSON instruction and higher receipt / recipe limits; year in the "day and month may be swapped" message |
+
+Round 2 findings
+- The app-written summary in Errand is truthful: after a rehearsal "Rehearsal only. Nothing was set or sent."; after real taps "2 opened in other apps, not confirmed, 1 skipped." The Clock timer does start without a confirmation screen; Calendar opens its pre-filled new-event sheet (no account dialog this time).
+- Theme switches in the middle of a job keep the job in both apps (one job in the service log each time). Home keeps the job running; finishing the activity cancels it (`reason=cancelled`, 4.9 s after the request).
+- Extract's keyword rules skipped the model's detect call for 6 of 7 real texts and were right each time. The call costs 5.7 s when it runs; skipping it saves about 3-5 s, not 11 s.
+- Both models indent schema-constrained JSON on the phone unless told not to: 20-40 % more tokens, and a four-item receipt hit the 220-token limit. Fixed in demo-extract by the prompt and the limits; other apps that use `jsonSchema` may have the same cost.
+- Service: the stats line after a cancelled job reported more prompt tokens evaluated than the prompt has (549/243).
+- Heat again set the pace: 38 -> 42-43 C after two or three runs, then about five minutes on the charger back to 38 C.

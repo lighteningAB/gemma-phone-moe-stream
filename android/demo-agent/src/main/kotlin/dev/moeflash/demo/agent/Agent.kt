@@ -55,14 +55,15 @@ object Agent {
      * counted with the Gemma 4 tokenizer; the old prompt without the table was 249-281 (269 on the phone). The schema constrains the shape but is not
      * shown to the model, so every field is named here in the order the schema wants it.
      */
+    // The parts that change (day table daily, clock every minute) come last so the service's prompt
+    // cache keeps the fixed tool list: on the phone the clock in line one cost 16-20 s of re-reading per request.
     fun systemPrompt(now: LocalDateTime): String {
         val today = now.toLocalDate()
         // MM-DD costs 61 tokens for the week against 96 for full dates (Gemma splits digits); a day past New Year gets its year
         val days = (1..7L).joinToString(", ") { val d = today.plusDays(it)
             "${short(d.dayOfWeek)} " + if (d.year == today.year) "%02d-%02d".format(d.monthValue, d.dayOfMonth) else d.toString() }
         return """
-You are an offline phone assistant. Now: ${Checks.weekday(today.dayOfWeek)} $today ${now.format(HM)}.
-Next 7 days (${today.year}): $days.
+You are an offline phone assistant.
 Turn the request into 1-4 tool steps. Tools and fields:
 alarm: time (HH:MM, 24h), label
 timer: minutes, label
@@ -73,6 +74,8 @@ map: query
 note: text
 Reply as JSON {"steps":[{"tool":"alarm","time":"06:40","label":"Wake up"}, ...]}.
 Rules: a weekday means its date in the 7-day list; "lunch" is 12:30, "tonight" 19:00; a reminder at a time is an alarm with that label; event length 60 unless said; place "" if none. Use only facts in the request. Write message bodies in the user's voice, short.
+Next 7 days (${today.year}): $days.
+Now: ${Checks.weekday(today.dayOfWeek)} $today ${now.format(HM)}.
 """.trim()
     }
 
