@@ -94,6 +94,17 @@ Model must sit in app-internal storage or `/data/local/tmp`; app-specific extern
 FUSE and `O_DIRECT` reads come from the page cache there. Not exercised: hot runs, idle unload, grammar
 output, stop strings. Details in `docs/android-service.md`.
 
+## Demo apps and small-vs-big study (2026-12-04)
+
+Eight demo apps in `android/demo-*` (arena, agent, batch, digest, share, extract, interpreter, tutor), each
+run once on the phone: `results/demos/SUMMARY.md`. Seven work on the real model; the tutor's thinking path
+did not finish (147 s, 45 C). In-app decode was 4.7-6.5 tok/s with the phone at 38-45 C.
+E4B vs 26B on the Mac (`docs/notebook/04-small-vs-big.md`): 290-item set 77.9% vs 89.7% (p = 2e-08);
+agent plans 78% vs 90% (n = 60, p = 0.065; gap is in time/date and 3-4 step items); extraction whole record
+82% vs 94% (p = 0.07); notification triage, translation and summarising: no measurable gap.
+Open: closing a screen mid-generation may leak a queued job; batch keeps its wake lock after a natural
+finish; theme switch drops work in agent, digest and share; client has no connect timeout.
+
 ## Known problems
 
 - Decode slows with context length: 126 -> 196 ms/token from ~170 to ~2,700 tokens. About 11 ms of the
