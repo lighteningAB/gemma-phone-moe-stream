@@ -210,7 +210,7 @@ cold pool after a staged prompt costs only the first tokens (4.0 tokens/s over t
 
 ## Limitations and threats to validity
 
-- The engine runs as shell binaries over adb, not as an APK.
+- The benchmark numbers come from shell binaries over adb. A later Android service app (`docs/android-service.md`) matched shell decode speed in one short cool session (7.75-8.03 tok/s, n=3) with about 1.1 GB higher RSS; hot and memory-contended runs inside an app are not measured.
 - The phone charged over USB with the screen on throughout. There are no energy numbers.
 - Stock ran on the CPU build with `-c 2048`, the engine on the OpenCL build with `-ngl 0
   -c 4096`. The stock comparison is not like for like in build or context size.
@@ -237,4 +237,4 @@ cold pool after a staged prompt costs only the first tokens (4.0 tokens/s over t
 - Store the `down` tensor so it can go below 4 bits, and requantize from the unquantized QAT
   checkpoint.
 - Drop experts by router weight threshold rather than a fixed k.
-- Package as an APK, and run ThreadSanitizer on a Linux host.
+- Measure the Android service app hot and under memory contention, and run ThreadSanitizer on a Linux host.

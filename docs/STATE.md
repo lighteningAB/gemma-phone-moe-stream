@@ -85,6 +85,15 @@ into anonymous memory and the watchdog kills it. Results: `results/final-cool-en
 `results/final-hot-engine-*` is not a hot run (the Mac slept between repeats); `results/final-*-stock-2*`
 are the watchdog kills.
 
+## Android service app (2026-12-04)
+
+`android/`: `engine-service` (foreground service, AIDL, one FIFO queue), `client` library, `demo-chat`.
+Gate on the phone, prose prompt, 128 tokens, 4 GB pool, 8 experts, cool: decode 7.80 / 8.03 / 7.75 tok/s,
+RSS 7.66 GB (shell: 6.48 GB), no kills of the service. Queue, cancel and client-death handling work.
+Model must sit in app-internal storage or `/data/local/tmp`; app-specific external storage goes through
+FUSE and `O_DIRECT` reads come from the page cache there. Not exercised: hot runs, idle unload, grammar
+output, stop strings. Details in `docs/android-service.md`.
+
 ## Known problems
 
 - Decode slows with context length: 126 -> 196 ms/token from ~170 to ~2,700 tokens. About 11 ms of the

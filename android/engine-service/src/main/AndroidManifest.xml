@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Demo only: "normal" means any app that declares the permission gets it at install time.
+         A real deployment would use "signature" or an allow-list of caller signatures. -->
+    <permission
+        android:name="dev.moeflash.engine.permission.BIND_ENGINE"
+        android:label="Use the moe-flash inference engine"
+        android:protectionLevel="normal" />
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".EngineApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="moe-flash engine"
+        android:theme="@android:style/Theme.DeviceDefault.Light">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".EngineService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse"
+            android:permission="dev.moeflash.engine.permission.BIND_ENGINE">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="On-device language model inference shared with other apps over a bound interface" />
+            <intent-filter>
+                <action android:name="dev.moeflash.engine.BIND" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

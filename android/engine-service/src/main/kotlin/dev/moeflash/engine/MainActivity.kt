@@ -1,0 +1,160 @@
+package dev.moeflash.engine
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.InputType
+import android.util.Log
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import dev.moeflash.client.GenEvent
+import dev.moeflash.client.MoeFlashClient
+import dev.moeflash.client.chatRequest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlin.concurrent.thread
+
+/** Status, settings, load/unload and a local test prompt. The prompt goes through the AIDL client like any other app's. */
+class MainActivity : Activity() {
+    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private val ui = Handler(Looper.getMainLooper())
+    private lateinit var client: MoeFlashClient
+    private lateinit var status: TextView
+    private lateinit var output: TextView
+    private var running: Job? = null
+    private val tick = object : Runnable {
+        override fun run() { showStatus(); ui.postDelayed(this, 1000) }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        client = MoeFlashClient(this)
+        val s = EngineHost.settings
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 32, 32, 32) }
+        status = TextView(this).apply { textSize = 13f; setTextIsSelectable(true) }
+        root.addView(status)
+
+        fun field(label: String, value: String, number: Boolean = true): EditText {
+            val row = LinearLayout(this)
+            row.addView(TextView(this).apply { text = label }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            val e = EditText(this).apply {
+                setText(value); textSize = 14f
+                inputType = if (number) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT
+            }
+            row.addView(e, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            root.addView(row)
+            return e
+        }
+        val pool = field("Pool MiB (256-4096)", s.poolMib.toString())
+        val k = field("Experts per token (1-8)", s.expertsPerToken.toString())
+        val threads = field("Threads", s.threads.toString())
+        val idle = field("Idle unload, minutes (0 = off)", s.idleUnloadMinutes.toString())
+        val path = field("Model path (empty = auto)", s.modelPath, number = false)
+
+        fun button(label: String, onClick: () -> Unit) = Button(this).apply { text = label; setOnClickListener { onClick() } }
+        val buttons = LinearLayout(this)
+        buttons.addView(button("Save") {
+            s.poolMib = pool.text.toString().toIntOrNull() ?: 4096
+            s.expertsPerToken = k.text.toString().toIntOrNull() ?: 8
+            s.threads = threads.text.toString().toIntOrNull() ?: 6
+            s.idleUnloadMinutes = idle.text.toString().toIntOrNull() ?: 0
+            s.modelPath = path.text.toString()
+            output.text = "Saved. Settings apply at the next model load."
+        })
+        buttons.addView(button("Load") { EngineHost.requestLoad() })
+        buttons.addView(button("Unload") { EngineHost.requestUnload() })
+        root.addView(buttons)
+        val more = LinearLayout(this)
+        more.addView(button("Storage test") { storageBench() })
+        // the service runs in the foreground without it; the permission only makes its notification visible
+        more.addView(button("Show notification") { requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) })
+        root.addView(more)
+
+        val prompt = EditText(this).apply { hint = "Test prompt"; minLines = 2 }
+        root.addView(prompt)
+        val run = LinearLayout(this)
+        run.addView(button("Generate") { generate(prompt.text.toString()) })
+        run.addView(button("Cancel") { running?.cancel() })
+        root.addView(run)
+        output = TextView(this).apply { textSize = 14f; setTextIsSelectable(true) }
+        root.addView(output)
+        setContentView(ScrollView(this).apply { addView(root, MATCH_PARENT, WRAP_CONTENT) })
+
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // binding creates the service, which then keeps itself in the foreground
+        scope.launch { runCatching { client.connect() } }
+        handleAction(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleAction(intent) }
+
+    /** adb hooks: am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage */
+    private fun handleAction(intent: Intent?) {
+        when (intent?.getStringExtra("action")) {
+            "load" -> EngineHost.requestLoad()
+            "unload" -> EngineHost.requestUnload()
+            "bench_storage" -> storageBench()
+        }
+    }
+
+    private fun storageBench() {
+        output.text = "Storage test running (writes and deletes 2 GiB scratch files)\n"
+        thread(name = "storage-bench") {
+            StorageBench.run(this) { line ->
+                Log.i(EngineHost.TAG, "storage: $line")
+                ui.post { output.append(line + "\n") }
+            }
+        }
+    }
+
+    private fun generate(text: String) {
+        if (text.isBlank() || running?.isActive == true) return
+        output.text = ""
+        running = scope.launch {
+            try {
+                client.generate(chatRequest(listOf("user" to text), maxTokens = 256)).collect { ev ->
+                    when (ev) {
+                        is GenEvent.Queued -> output.text = "queued, ${ev.position} ahead\n"
+                        is GenEvent.Started -> output.text = ""
+                        is GenEvent.Token -> output.append(ev.text)
+                        is GenEvent.Done -> output.append("\n\n[${ev.stats.stopReason}: ${ev.stats.generatedTokens} tokens, %.2f tok/s decode, %.1f tok/s prompt]"
+                            .format(ev.stats.decodeTps, ev.stats.promptTps))
+                    }
+                }
+            } catch (e: Exception) {
+                output.append("\n[${e.message}]")
+            }
+        }
+    }
+
+    private fun showStatus() {
+        val s = EngineHost.status()
+        status.text = buildString {
+            append(if (s.loading) "LOADING" else if (s.loaded) "LOADED  ${s.modelName}" else "NOT LOADED")
+            append("\npool ${s.poolMib} MiB, k=${s.expertsPerToken}, ${s.threads} threads")
+            append("\njob: ${if (s.currentJobId == 0L) "idle" else "#${s.currentJobId} running"}, ${s.queueLength} queued")
+            append("\nlast: %.2f tok/s decode, %.1f tok/s prompt, pool hit rate %s".format(
+                s.lastDecodeTps, s.lastPromptTps, if (s.poolHitRate < 0) "n/a" else "%.3f".format(s.poolHitRate)))
+            append("\nRSS %.2f GB (peak %.2f), MemAvailable %.2f GB".format(s.rssKb / 1048576.0, s.peakRssKb / 1048576.0, s.memAvailableKb / 1048576.0))
+            append("\nbattery %.1f C, thermal status ${s.thermalStatus}".format(s.batteryTempC))
+            s.lastError?.let { append("\nerror: $it") }
+        }
+    }
+
+    override fun onResume() { super.onResume(); ui.post(tick) }
+    override fun onPause() { ui.removeCallbacks(tick); super.onPause() }
+    override fun onDestroy() { scope.cancel(); client.close(); super.onDestroy() }
+}

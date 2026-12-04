@@ -111,7 +111,7 @@ The Q3_K row needs a second model file made with `KEEP=1 tools/quality/precision
 
 ## Limitations
 
-- These are shell binaries run over adb, not an Android app.
+- All benchmark numbers come from shell binaries run over adb. An Android service app now exists (`android/`, [docs/android-service.md](docs/android-service.md)); in one short cool session it matched shell decode speed (7.75-8.03 tok/s, 4 GB pool, 8 experts) with about 1.1 GB higher RSS. It has not been run hot or under memory contention.
 - The phone was charging over USB with the screen on in every run, so there are no energy numbers.
 - Stock ran on the CPU build with `-c 2048`; the engine ran on the OpenCL build with `-ngl 0 -c 4096`.
   Stock on the OpenCL build loads the model into anonymous memory and the watchdog kills it.
