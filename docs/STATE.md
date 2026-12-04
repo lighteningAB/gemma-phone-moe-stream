@@ -1,7 +1,7 @@
 # Project state
 
 Working notes for whoever picks this up next (human or agent). Updated
-2026-12-02, end of day 1.
+2026-12-04.
 
 ## What exists
 
@@ -12,7 +12,7 @@ Working notes for whoever picks this up next (human or agent). Updated
 | Benchmark harness | `bench/` | works; on-device watchdog added |
 | Storage micro-benchmark | `tools/flash-bench/` | run on Mac and phone |
 | Engine design | `docs/design.md` | kept in sync with code |
-| Engine (M1–M4) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging buffer for prompts, direct I/O |
+| Engine (M1–M6) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging buffer for prompts, direct I/O |
 | Routing analysis | `docs/notebook/01-routing-analysis.md`, `tools/trace/` | done for the original model |
 
 ## Decisions
@@ -98,7 +98,7 @@ are the watchdog kills.
   with prompt batch size (`-ub 4`) on any build. Comparisons must state repack and batch settings.
 
 - At 4 GB the join still waits ~5 s per run for reads; the overlap window (shared expert) hides under 1 s.
-- ThreadSanitizer not run (Apple clang 17 TSan crashes on this Mac).
+- ThreadSanitizer not run (Apple clang 17 TSan crashes on this Mac). `scripts/test-engine.sh` passes in CPU and `GPU=1` mode after M6 (2026-12-04).
 - Energy cannot be measured while charging over USB; needs adb over Wi-Fi.
 - GPU core (M5): pool was being copied to the GPU every graph (4.18 GB per token); fixed, now 3.1 MB.
   On the Mac it is still a loss: 20.5-21.4 tok/s with Metal core + 4 GB pool vs 30-31.5 CPU-only.
@@ -115,4 +115,5 @@ are the watchdog kills.
 3. Wi-Fi adb, then unplugged energy and 10-minute thermal runs.
 4. Done: GPU core on Adreno, negative for decode (M5, M6). Done: experts per token (`docs/notebook/02-experts-per-token.md`).
 5. Done: quality evidence for k=6 / k=4 (`docs/notebook/02-experts-per-token.md`). Trim M6 patches (metrics optional, drop concurrent mode).
-6. Write-up and README.
+6. Done: write-up (`docs/writeup.md`) and README.
+7. Before public: scrub personal email from patch headers and git history, remove the adb serial from bench configs, add a LICENSE.

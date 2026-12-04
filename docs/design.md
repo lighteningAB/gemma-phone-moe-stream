@@ -1,6 +1,6 @@
 # Flash-to-RAM expert streaming engine — design
 
-Status: M6 (GPU scheduling, see "M6" at the end) built on the Mac 2026-12-03, waiting for phone data.
+Status: M6 (GPU scheduling, see "M6" at the end) built 2026-12-03 and measured on the phone (negative for decode; see docs/STATE.md).
 M0-M4 built and tested on the Mac, 2026-12-02; M5 (core on the GPU,
 experts on the CPU) built and measured on the Mac (see "As built in
 M2/M3", "As built in M4" and "As built in M5 (GPU core)" below for where reality differs from the
@@ -557,7 +557,7 @@ step yet: (1) the OpenCL Q4_0 `set_tensor` only accepts whole tensors
 kernels use), so per-slot uploads need a backend change; (2) a flash miss
 would be read into host memory and then copied again into the GPU buffer
 (the phone has no zero-copy path in ggml-opencl), adding ~3.3 MB of memcpy
-per miss; (3) the GPU buffer comes out of the same 12 GB of RAM, so a GPU
+per miss; (3) the GPU buffer comes out of the same 15.5 GB of RAM, so a GPU
 pool competes with the CPU pool rather than adding to it. It becomes
 interesting only if the phone shows the CPU expert matmuls, not the hops,
 as the bottleneck after M5.

@@ -1,18 +1,127 @@
 # gemma-phone-moe-stream
 
-Running Gemma 4 26B A4B on a Nothing Phone (3) by keeping the model's shared
-core in RAM and streaming its routed experts from flash storage.
+Gemma 4 26B A4B is a mixture-of-experts model: 30 layers, 128 experts per layer, and for
+every token each layer uses 8 routed experts plus 1 shared expert. The Q4_0 file is 14.4 GB,
+of which 12.85 GB is routed experts. This repository runs it on a Nothing Phone (3) by keeping
+the shared core (1.59 GB) in RAM and reading routed experts from flash storage into a
+fixed-size pool as the router asks for them. The engine is a six-patch series on a pinned
+llama.cpp commit plus the files in `engine/moe-flash/`.
 
-Status: work in progress. Numbers and write-up land here as each gate passes.
+Full write-up: [docs/writeup.md](docs/writeup.md).
 
-## Layout
+## Result
 
-- `docs/` — write-up, notebook posts, research notes
-- `engine/moe-flash/` — our expert-streaming engine, built into llama.cpp
-- `patches/` — llama.cpp patch series on the commit in `patches/BASE`
-  (`scripts/apply-patches.sh`, then `scripts/build-host.sh` or `scripts/build-android.sh`;
-  edit in `third_party/llama.cpp` on branch `moe-flash`, commit, `scripts/export-patches.sh`)
-- `scripts/` — build and device scripts
-- `tools/trace/` — reader for `--moe-trace` routing traces
-- `bench/` — benchmark harness
-- `results/` — raw CSVs from runs
+Decode speed in tokens per second, median of 5 runs per prompt. Phone CPU, 6 threads,
+128 generated tokens, greedy, each run started from a cooled phone (skin temperature
+38 C or lower). "Hot" is the prose prompt run back to back without cooling (16 repeats,
+12 for stock; skin 54-57 C, big-core clock capped at 1920 MHz). RSS is peak resident memory.
+
+| Config | Prose | Code | JSON | Hot, prose | Peak RSS |
+| --- | --- | --- | --- | --- | --- |
+| Stock llama.cpp `--no-repack` (mmap) | 4.54 (3.86-5.19) | 3.45 (2.54-3.65) | 3.05 (2.30-3.95) | 3.23 (1.29-3.97, falling) | ~11.4 GB |
+| Engine, 2 GB pool, 8 experts | 6.18 | 5.68 | 5.28 | 4.6 | 4.5 GB |
+| Engine, 4 GB pool, 8 experts | 7.77 | 6.93 | 7.04 | 5.3 | 6.5 GB |
+| Engine, 4 GB pool, 6 experts | 8.94 | 7.79 | 8.36 | 6.0 | 6.5 GB |
+| Engine, 4 GB pool, 6 experts, Q3_K `gate_up` | 9.09 | 8.43 | 8.73 | 6.2 | 6.4 GB |
+
+Engine spread across repeats is under 1.5% (cool) and about 1% (hot); stock ranges are in
+parentheses. The stock and engine rows differ in build and context size, see Limitations.
+Using 6 experts instead of 8 showed no measurable loss on 290 scored task items on the Mac
+(89.7% correct for both); 4 experts lost 6.2 points. Stock llama.cpp with its default
+settings (weights repacked into anonymous memory) hung the phone and needed a reboot.
+
+## How it works
+
+A routed expert is one of the 128 per-layer feed-forward blocks that the router picks per
+token; the shared expert is a dense block every token uses. Each layer gets a slot pool: a
+tensor shaped like the layer's expert tensor but holding only `n_slots` experts (21 per
+layer for a 2 GB pool, 42 for 4 GB). A small custom graph operation sits between the
+router's top-k and llama.cpp's expert matmul. It takes the real expert ids, reads any
+missing expert from the GGUF file into a slot (evicting by LRU or LFU), and hands slot ids
+to the unmodified matmul. Reads use `O_DIRECT` on four I/O threads, because on this phone
+direct 3 MiB random reads reach 1.6-3.9 GB/s while the same reads through mmap page faults
+reach 0.03-0.14 GB/s. The reads are started as soon as the router has decided and joined
+just before the expert matmul, so they overlap the shared expert's computation. Prompt
+batches, which touch more experts than the pool has slots, run on a separate one-layer
+staging buffer (428 MB) and do not disturb the pool. The hit rate is the fraction of
+selected experts already in the pool; with a 4 GB pool it was about 0.90 on a short prompt.
+
+## Build and reproduce
+
+Requirements: macOS host with CMake, Ninja and Python 3; Android NDK 27.1.12297006; `adb`;
+the model file `gemma-4-26B_q4_0-it.gguf` from `google/gemma-4-26B-A4B-it-qat-q4_0-gguf`.
+`third_party/` is not committed: `scripts/apply-patches.sh` clones llama.cpp, and the
+OpenCL build expects the Khronos `OpenCL-Headers` and `OpenCL-ICD-Loader` repositories
+cloned by hand into `third_party/opencl/`.
+
+Host (Mac):
+
+```
+scripts/apply-patches.sh                 # clone llama.cpp at patches/BASE, apply patches/*.patch
+METAL=OFF scripts/build-host.sh          # CPU build -> build/host-cpu (default: Metal -> build/host)
+E2E=0 scripts/test-engine.sh             # slot remap unit test; without E2E=0 it also needs the Granite MoE model
+build/host-cpu/bin/llama-completion -m MODEL.gguf -f bench/prompts/prose-turn.txt \
+  -n 128 -c 4096 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt \
+  --moe-flash-mib 4096 --moe-flash-policy lfu --moe-flash-direct --moe-flash-io-threads 4
+```
+
+Android:
+
+```
+scripts/build-android.sh cpu             # -> build/android-cpu/bin
+scripts/build-android.sh opencl          # -> build/android-opencl/bin
+scripts/push.sh cpu
+scripts/push.sh opencl                   # -> /data/local/tmp/gemma/<variant>/
+adb push MODEL.gguf /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf
+```
+
+Benchmark (one job at a time; the harness pushes its own runner and prompts):
+
+```
+python3 bench/run.py --serial YOUR_SERIAL --config bench/configs/final-cool-engine.json
+python3 bench/run.py --serial YOUR_SERIAL --config bench/configs/final-cool-stock-cpu.json
+python3 bench/run.py --serial YOUR_SERIAL --config bench/configs/final-hot2-engine.json
+python3 bench/run.py --serial YOUR_SERIAL --config bench/configs/final-hot-stock-cpu.json
+```
+
+Results go to `results/<config>-<timestamp>/` (`runs.csv`, `summary.csv`). Always run phone
+workloads through the harness: its on-device watchdog kills the process when free memory
+stays low or a deadline passes. A stock run started directly over adb ended in a kernel
+panic. Useful engine options: `--moe-flash-mib N` (pool size), `--moe-flash-policy lru|lfu`,
+`--moe-flash-direct`, `--moe-flash-io-threads N`, `--moe-flash-no-overlap`, `--moe-trace FILE`,
+and `--override-kv gemma4.expert_used_count=int:6` for 6 experts per token.
+
+The Q3_K row needs a second model file made with `KEEP=1 tools/quality/precision_all.sh q3_k-im`
+(requires `llama-quantize` in `build/precision/bin` and an importance matrix; see
+`docs/notebook/03-expert-precision.md`) and pushed to the phone under the name in the config.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `engine/moe-flash/` | The engine: slot pool, eviction policies, I/O threads, routing trace, unit test |
+| `patches/` | Patch series for llama.cpp at the commit in `patches/BASE` |
+| `scripts/` | Apply/export patches, host and Android builds, push, engine tests |
+| `bench/` | Phone benchmark harness, configs and prompts ([bench/README.md](bench/README.md)) |
+| `tools/flash-bench/` | Storage micro-benchmark (direct, buffered and mmap reads) |
+| `tools/trace/` | Routing trace collection, cache simulator, analysis |
+| `tools/quality/` | Perplexity, task scoring and expert-precision experiments |
+| `results/` | Raw CSVs and logs from every run cited in the docs |
+| `docs/` | Write-up, engine design, notebook entries, prior-art notes |
+
+## Limitations
+
+- These are shell binaries run over adb, not an Android app.
+- The phone was charging over USB with the screen on in every run, so there are no energy numbers.
+- Stock ran on the CPU build with `-c 2048`; the engine ran on the OpenCL build with `-ngl 0 -c 4096`.
+  Stock on the OpenCL build loads the model into anonymous memory and the watchdog kills it.
+- One phone, three short prompts, 128-token generations. Speed falls with heat (about 30% at the
+  hot steady state) and with context length (126 to 196 ms per token from about 170 to 2,700 tokens).
+- An 8 GB pool with a 2,674-token prompt is killed by the watchdog.
+- Quality of 6 and 4 experts per token was measured on the Mac, on public benchmarks that may be in
+  the training data. The Q3_K variant was requantized from Q4_0 and has no task-level score.
+- Output text matches stock `--no-repack` exactly only when the engine also runs with `--no-repack`;
+  text also changes with prompt batch size.
+- ThreadSanitizer was not run.
+
+The write-up gives the conditions behind each of these and lists the negative results.

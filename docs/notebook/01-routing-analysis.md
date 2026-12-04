@@ -193,7 +193,9 @@ that wants to hide miss latency by prefetch needs information the traces do not 
 current hidden state (a layer-ahead lookahead), which this data cannot evaluate. Treat prefetch from history as not viable; treat lookahead as the open question for a later experiment.
 Unmeasured: predictors trained on prompts and applied to the same kind (a "code" model for code) might do better than the leave-one-kind-out numbers; the data here is too small to check.
 
-## 6. Abliterated variant: not run yet
+## 6. Abliterated variant (run later; result in `results/analysis/compare-q4_0-qat-vs-abl-q4_k.json`, summary in `docs/writeup.md`)
+
+The text below was written before the run.
 
 Disk allowed it (46 GB free, 29 GB after the 16.8 GB `...abliterated-Q4_K.gguf`), but the download is the blocker: the link delivered about
 1 MB/s whether single-stream (`hf`, `curl`) or 12 parallel ranged connections, an ETA of roughly 5 hours, so the comparison was not run. The download was left
