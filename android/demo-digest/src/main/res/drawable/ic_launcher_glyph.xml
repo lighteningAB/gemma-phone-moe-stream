@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A sorted stack: the top line, marked with a dot, needs you now; the shorter ones can wait.
+     Canvas 108 x 108, drawing inside 21..87. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="@color/ic_launcher_accent"
+        android:pathData="M38,40 m-5,0 a5,5 0 1 0 10,0 a5,5 0 1 0 -10,0 Z" />
+    <path android:fillColor="@color/ic_launcher_accent"
+        android:pathData="M50,35 h22 a5,5 0 0 1 0,10 h-22 a5,5 0 0 1 0,-10 Z" />
+    <path android:fillColor="@color/ic_launcher_glyph"
+        android:pathData="M37,51 h28 a4,4 0 0 1 0,8 h-28 a4,4 0 0 1 0,-8 Z" />
+    <path android:fillColor="@color/ic_launcher_glyph"
+        android:fillAlpha="0.55"
+        android:pathData="M37,65 h16 a4,4 0 0 1 0,8 h-16 a4,4 0 0 1 0,-8 Z" />
+</vector>

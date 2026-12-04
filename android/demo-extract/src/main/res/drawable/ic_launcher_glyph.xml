@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A torn receipt slip (zigzag bottom) with { } stamped on it: messy paper in, JSON out.
+     Canvas 108 x 108, drawing inside 21..87. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ic_launcher_glyph"
+        android:pathData="M34,26 h40 v52 l-5,4 l-5,-4 l-5,4 l-5,-4 l-5,4 l-5,-4 l-5,4 l-5,-4 Z" />
+    <path
+        android:strokeColor="@color/ic_launcher_background" android:strokeWidth="4"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M50,38 c-4,0 -5,2 -5,5 v5 c0,3 -1,4 -4,4 c3,0 4,1 4,4 v5 c0,3 1,5 5,5" />
+    <path
+        android:strokeColor="@color/ic_launcher_background" android:strokeWidth="4"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M58,38 c4,0 5,2 5,5 v5 c0,3 1,4 4,4 c-3,0 -4,1 -4,4 v5 c0,3 -1,5 -5,5" />
+</vector>

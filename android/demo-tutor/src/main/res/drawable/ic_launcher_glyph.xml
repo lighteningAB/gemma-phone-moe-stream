@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Step tutor: a three-step staircase climbing to a goal dot. Canvas 108 x 108, drawing inside 30..80. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path
+        android:fillColor="@color/ic_launcher_glyph"
+        android:pathData="M30,78 V65 H46 V52 H62 V39 H78 V78 Z" />
+    <path
+        android:fillColor="@color/ic_launcher_accent"
+        android:pathData="M70,31 m-6.5,0 a6.5,6.5 0 1 0 13,0 a6.5,6.5 0 1 0 -13,0 Z" />
+</vector>

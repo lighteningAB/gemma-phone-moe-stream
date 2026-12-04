@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon: chalkboard green, chalk-white staircase, chalk-yellow goal dot. -->
+    <color name="ic_launcher_background">#2C5A4C</color>
+    <color name="ic_launcher_glyph">#F3EBD3</color>
+    <color name="ic_launcher_accent">#F2C14E</color>
+</resources>

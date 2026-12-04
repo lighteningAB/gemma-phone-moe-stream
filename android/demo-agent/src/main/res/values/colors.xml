@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon: a cream docket ticket with a tick, on signal tangerine. -->
+    <color name="ic_launcher_background">#D9530F</color>
+    <color name="ic_launcher_glyph">#FFF3E4</color>
+</resources>

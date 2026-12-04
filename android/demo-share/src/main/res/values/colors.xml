@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon: proofreader's vermilion with a paper-coloured insertion caret. -->
+    <color name="ic_launcher_background">#C2381F</color>
+    <color name="ic_launcher_glyph">#FFF4E6</color>
+    <!-- window background before Compose draws (avoids a white flash in dark mode) -->
+    <color name="window_paper">#FBF7F0</color>
+</resources>

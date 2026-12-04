@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon: ink background, paper bars, vermilion top bar (the item that needs you now). -->
+    <color name="ic_launcher_background">#1F2A2C</color>
+    <color name="ic_launcher_glyph">#F1EADD</color>
+    <color name="ic_launcher_accent">#E8603C</color>
+</resources>

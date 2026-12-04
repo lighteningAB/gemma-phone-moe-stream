@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon: a light weight and a heavy weight on one beam, on dark ink. -->
+    <color name="ic_launcher_background">#211D18</color>
+    <color name="ic_launcher_glyph">#F3EDE2</color>
+    <color name="ic_launcher_small">#4FC1B8</color>
+    <color name="ic_launcher_big">#F0803C</color>
+</resources>

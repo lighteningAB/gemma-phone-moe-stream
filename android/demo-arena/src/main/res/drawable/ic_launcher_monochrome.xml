@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon layer: one colour, shape by alpha. Same beam and two weights as the glyph,
+     with a gap between each weight and the beam so the parts stay readable. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M28,72 h52 a2.5,2.5 0 0 1 0,5 h-52 a2.5,2.5 0 0 1 0,-5 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M38,68 m-7,-7 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M65,68 m-18,-18 a18,18 0 1 0 36,0 a18,18 0 1 0 -36,0 Z" />
+</vector>

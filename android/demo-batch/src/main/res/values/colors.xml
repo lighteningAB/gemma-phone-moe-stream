@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon: midnight ink with a lamp-amber glyph -->
+    <color name="ic_launcher_background">#151935</color>
+    <color name="ic_launcher_glyph">#F2B45A</color>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification small icon: crescent over two bars, white on transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+        android:pathData="M11.48,2.03 A5,5 0 1 0 16.8,8.41 A4.3,4.3 0 0 1 11.48,2.03 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M4,14 h12 v2.5 h-12 Z M4,19 h16 v2.5 h-16 Z" />
+</vector>

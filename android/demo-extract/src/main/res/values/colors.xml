@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launcher icon: ledger green with a paper receipt slip carrying a pair of braces. -->
+    <color name="ic_launcher_background">#0E5E4E</color>
+    <color name="ic_launcher_glyph">#F3EFE6</color>
+</resources>

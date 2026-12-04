@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Margin</string>
+    <!-- shown in the share sheet and in the text-selection menu -->
+    <string name="share_label">Margin</string>
+</resources>

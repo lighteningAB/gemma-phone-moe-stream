@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small vs Big: a small teal weight and a large ember weight resting on one beam.
+     Canvas 108 x 108, drawing kept inside 21..87. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- beam -->
+    <path android:fillColor="@color/ic_launcher_glyph"
+        android:pathData="M28,70 h52 a2.5,2.5 0 0 1 0,5 h-52 a2.5,2.5 0 0 1 0,-5 Z" />
+    <!-- small weight, r = 7 -->
+    <path android:fillColor="@color/ic_launcher_small"
+        android:pathData="M38,70 m-7,-7 a7,7 0 1 0 14,0 a7,7 0 1 0 -14,0 Z" />
+    <!-- big weight, r = 18 -->
+    <path android:fillColor="@color/ic_launcher_big"
+        android:pathData="M65,70 m-18,-18 a18,18 0 1 0 36,0 a18,18 0 1 0 -36,0 Z" />
+</vector>

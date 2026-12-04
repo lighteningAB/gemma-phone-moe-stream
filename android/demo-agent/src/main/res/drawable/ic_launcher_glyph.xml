@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Docket ticket (notched like a tear-off stub) with a tick cut out: "planned, then confirmed". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="@color/ic_launcher_glyph" android:pathData="M32,34 h44 a4,4 0 0 1 4,4 v11 a5,5 0 0 0 0,10 v11 a4,4 0 0 1 -4,4 h-44 a4,4 0 0 1 -4,-4 v-11 a5,5 0 0 0 0,-10 v-11 a4,4 0 0 1 4,-4 Z" />
+    <path android:fillColor="@color/ic_launcher_background" android:pathData="M41.2,53.4 L45.2,49.4 L50.4,54.6 L62.8,42.2 L66.8,46.2 L50.4,62.6 Z" />
+</vector>
