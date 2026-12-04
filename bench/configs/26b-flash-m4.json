@@ -1,6 +1,5 @@
 {
   "name": "26b-flash-m4",
-  "serial": "23112152R000002",
   "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
   "repeats": 2,
   "warmup": 0,

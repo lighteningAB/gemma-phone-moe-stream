@@ -21,7 +21,7 @@ import precision_gguf  # noqa: E402
 BIN = os.path.join(ROOT, "build/quality-bin")
 WIKI = os.path.join(ROOT, "results/quality/wiki.test.raw")
 SELF = os.path.join(ROOT, "results/quality/selftext.txt")
-KLD_BASE = os.environ.get("KLD_BASE", "/private/tmp/claude-501/quality-k8.kld")
+KLD_BASE = os.environ.get("KLD_BASE", "/tmp/scratch
 POOL = ["--moe-flash-mib", "4096", "--moe-flash-direct", "--moe-flash-io-threads", "4"]
 BINARIES = "llama-(server|completion|perplexity|cli|bench|imatrix)"
 DRIVERS = "tools/quality/(tasks|ppl_big|run_all|speed)\\.py"

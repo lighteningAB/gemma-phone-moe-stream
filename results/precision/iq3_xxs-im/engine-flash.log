@@ -1,4 +1,4 @@
-$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m models/gemma-4-26b-precision/gemma-4-26B-core-q4_0-gate_up_exps-iq3_xxs-im.gguf -f /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/bench/prompts/prose.txt -n 96 -c 2048 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt --no-repack --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4
+$ /Users/USER/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m models/gemma-4-26b-precision/gemma-4-26B-core-q4_0-gate_up_exps-iq3_xxs-im.gguf -f /Users/USER/Documents/GitHub/gemma-phone-moe-stream/bench/prompts/prose.txt -n 96 -c 2048 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt --no-repack --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4
 # exit 0, 5s
 --- stdout
 

@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Patrick MBookPro <fanpatrick8@gmail.com>
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
 Date: Thu, 3 Dec 2026 10:41:02 +0000
 Subject: [PATCH 6/6] ggml-opencl: flush the queue at the end of graph_compute
 

@@ -20,6 +20,12 @@ KEY_TEMPS = {"shell_max": "shell_max", "shell_front": "shell_front", "shell_back
 # ---------------------------------------------------------------- adb
 class Phone:
     def __init__(self, serial):
+        if not serial:  # no --serial, $ANDROID_SERIAL or config "serial": use the only attached device
+            out = subprocess.run(["adb", "devices"], capture_output=True, text=True).stdout.splitlines()[1:]
+            devs = [l.split()[0] for l in out if l.strip().endswith("device")]
+            if len(devs) != 1:
+                sys.exit(f"need exactly one attached device or --serial (found {len(devs)})")
+            serial = devs[0]
         self.serial = serial
 
     def adb(self, *a, timeout=None):

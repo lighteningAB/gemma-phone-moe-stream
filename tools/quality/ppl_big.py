@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_all as R
 import tasks as T
 
-KLD = os.environ.get("KLD_BIG", "/private/tmp/claude-501/quality-k8-big.kld")
+KLD = os.environ.get("KLD_BIG", "/tmp/scratch
 
 
 def main():

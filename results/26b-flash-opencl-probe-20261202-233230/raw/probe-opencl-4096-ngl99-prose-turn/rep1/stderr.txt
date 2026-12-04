@@ -16,8 +16,8 @@
 0.16.888.889 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
 0.16.888.890 I generate: n_ctx = 2048, n_batch = 2048, n_predict = 128, n_keep = 1
 0.16.888.890 I 
-/Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/third_party/llama.cpp/ggml/src/ggml-opencl/ggml-opencl.cpp:15169: GGML_ASSERT(0) failed
-0.30.888.697 E ggml_opencl: err error -38 at /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/third_party/llama.cpp/ggml/src/ggml-opencl/ggml-opencl.cpp:15169
+/Users/USER/Documents/GitHub/gemma-phone-moe-stream/third_party/llama.cpp/ggml/src/ggml-opencl/ggml-opencl.cpp:15169: GGML_ASSERT(0) failed
+0.30.888.697 E ggml_opencl: err error -38 at /Users/USER/Documents/GitHub/gemma-phone-moe-stream/third_party/llama.cpp/ggml/src/ggml-opencl/ggml-opencl.cpp:15169
 0: 0x56b1bb61d4 
 1: 0x56b1bb60e0 
 2: 0x56b1bb63b8 

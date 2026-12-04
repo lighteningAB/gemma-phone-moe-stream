@@ -1,4 +1,4 @@
-$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-perplexity -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/results/quality/selftext.txt -c 512 -t 6 --seed 1 --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --kl-divergence-base /private/tmp/claude-501/quality-k8-self.kld
+$ /Users/USER/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-perplexity -m /Users/USER/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /Users/USER/Documents/GitHub/gemma-phone-moe-stream/results/quality/selftext.txt -c 512 -t 6 --seed 1 --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --kl-divergence-base /tmp/scratch
 --- stdout
 0.68 minutes
 [1]2.5787,[2]2.3679,[3]2.4607,[4]3.0628,[5]2.6225,[6]2.6748,
@@ -11,7 +11,7 @@ $ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/ll
 0.00.721.086 I cmn          init: llama threadpool init, n_threads = 6
 0.01.068.070 I 
 0.01.068.110 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
-0.01.068.420 I perplexity: saving all logits to /private/tmp/claude-501/quality-k8-self.kld
+0.01.068.420 I perplexity: saving all logits to /tmp/scratch
 0.01.068.426 I perplexity: tokenizing the input ..
 0.01.072.122 I perplexity: tokenization took 3.695 ms
 0.01.072.127 I perplexity: calculating perplexity over 6 chunks, n_ctx=512, batch_size=2048, n_seq=4

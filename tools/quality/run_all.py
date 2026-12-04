@@ -35,7 +35,7 @@ def sh(cmd, log):
     return r
 
 
-KLD_BASE = os.environ.get("KLD_BASE", "/private/tmp/claude-501/quality-k8.kld")  # large; not committed
+KLD_BASE = os.environ.get("KLD_BASE", "/tmp/scratch  # large; not committed
 
 
 def ppl(k):

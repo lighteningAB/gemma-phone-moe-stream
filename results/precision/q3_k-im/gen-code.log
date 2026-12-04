@@ -1,4 +1,4 @@
-$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m models/gemma-4-26b-precision/gemma-4-26B-core-q4_0-gate_up_exps-q3_k-im.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmpd19wom2z.txt -n 200 -c 2048 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4
+$ /Users/USER/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m models/gemma-4-26b-precision/gemma-4-26B-core-q4_0-gate_up_exps-q3_k-im.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmpd19wom2z.txt -n 200 -c 2048 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4
 # exit 0, 11s
 --- stdout
 <channel|>Here is the Python implementation using the standard sorting approach to handle overlapping intervals.

@@ -1,4 +1,4 @@
-$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-perplexity -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/results/quality/wiki.test.raw -c 512 --chunks 16 -t 6 --seed 1 --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --override-kv gemma4.expert_used_count=int:6 --kl-divergence --kl-divergence-base /private/tmp/claude-501/quality-k8.kld
+$ /Users/USER/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-perplexity -m /Users/USER/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /Users/USER/Documents/GitHub/gemma-phone-moe-stream/results/quality/wiki.test.raw -c 512 --chunks 16 -t 6 --seed 1 --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --override-kv gemma4.expert_used_count=int:6 --kl-divergence --kl-divergence-base /tmp/scratch
 --- stdout
 1.63 minutes
 

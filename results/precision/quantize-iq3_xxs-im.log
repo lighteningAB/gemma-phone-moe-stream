@@ -105,7 +105,7 @@ llama_tensor_get_type: blk.29.ffn_gate_up_exps.weight       - applying manual ov
 [  14/ 658] blk.0.ffn_gate.weight                - [  2816,   2112,      1,      1], type =   q4_0, size = 3.19 MiB
 [  15/ 658] blk.0.ffn_gate_inp.scale             - [  2816,      1,      1,      1], type =    f32, size = 0.01 MiB
 [  16/ 658] blk.0.ffn_gate_inp.weight            - [  2816,    128,      1,      1], type =    f32, size = 1.38 MiB
-[  17/ 658] blk.0.ffn_gate_up_exps.weight        - [  2816,   1408,    128,      1], type =   q4_0, converting to iq3_xxs load_imatrix: imatrix datasets=['/Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/results/precision/imatrix-text.txt']
+[  17/ 658] blk.0.ffn_gate_up_exps.weight        - [  2816,   1408,    128,      1], type =   q4_0, converting to iq3_xxs load_imatrix: imatrix datasets=['/Users/USER/Documents/GitHub/gemma-phone-moe-stream/results/precision/imatrix-text.txt']
 load_imatrix: loaded 295 importance matrix entries from results/precision/gate_up.imatrix.gguf computed on 64 chunks
 size = 272.25 MiB -> 185.28 MiB
 [  18/ 658] blk.0.ffn_norm.weight                - [  2816,      1,      1,      1], type =    f32, size = 0.01 MiB

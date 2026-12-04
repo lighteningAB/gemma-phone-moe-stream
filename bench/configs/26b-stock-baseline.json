@@ -33,11 +33,11 @@
         "1",
         "-o",
         "json",
-        "--repack", "0"
+        "--repack",
+        "0"
       ]
     }
   ],
-  "serial": "23112152R000002",
   "timeout_s": 420,
   "min_avail_kb": 1000000
 }

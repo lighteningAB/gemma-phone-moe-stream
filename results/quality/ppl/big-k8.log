@@ -1,4 +1,4 @@
-$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-perplexity -m /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/results/quality/wiki.test.raw -c 512 --chunks 40 -t 6 --seed 1 --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --kl-divergence-base /private/tmp/claude-501/-Users-patrickfan-Documents-GitHub/d6288560-04d7-45bc-b279-1d6114b05969/scratchpad/quality-k8-big.kld
+$ /Users/USER/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-perplexity -m /Users/USER/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /Users/USER/Documents/GitHub/gemma-phone-moe-stream/results/quality/wiki.test.raw -c 512 --chunks 40 -t 6 --seed 1 --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4 --kl-divergence-base /tmp/scratch/quality-k8-big.kld
 --- stdout
 4.38 minutes
 [1]1265.0913,[2]982.9430,[3]698.9786,[4]960.7395,[5]975.5453,[6]1141.6890,[7]1313.4874,[8]1415.3126,[9]1594.4418,[10]1661.5179,[11]1641.1562,[12]1561.9022,[13]1569.4401,[14]1505.0004,[15]1471.1095,[16]1527.0586,[17]1378.1151,[18]1380.2483,[19]1230.0098,[20]1228.5263,[21]1162.8210,[22]1106.4457,[23]988.1585,[24]890.4453,[25]818.5056,[26]769.6936,[27]711.7402,[28]668.6940,[29]653.4350,[30]655.9823,[31]634.5981,[32]638.1429,[33]631.5087,[34]635.3501,[35]658.4799,[36]669.3334,[37]686.8638,[38]689.2238,[39]685.1227,[40]683.0946,
@@ -11,7 +11,7 @@ $ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/ll
 0.01.223.468 I cmn          init: llama threadpool init, n_threads = 6
 0.01.556.298 I 
 0.01.556.325 I system_info: n_threads = 6 (n_threads_batch = 6) / 12 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | SME = 1 | ACCELERATE = 1 | REPACK = 1 | 
-0.01.556.962 I perplexity: saving all logits to /private/tmp/claude-501/-Users-patrickfan-Documents-GitHub/d6288560-04d7-45bc-b279-1d6114b05969/scratchpad/quality-k8-big.kld
+0.01.556.962 I perplexity: saving all logits to /tmp/scratch/quality-k8-big.kld
 0.01.556.968 I perplexity: tokenizing the input ..
 0.01.830.191 I perplexity: tokenization took 273.218 ms
 0.01.830.272 I perplexity: calculating perplexity over 40 chunks, n_ctx=512, batch_size=2048, n_seq=4

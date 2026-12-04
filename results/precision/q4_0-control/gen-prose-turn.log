@@ -1,4 +1,4 @@
-$ /Users/patrickfan/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmpsj4k7w0g.txt -n 200 -c 2048 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4
+$ /Users/USER/Documents/GitHub/gemma-phone-moe-stream/build/quality-bin/llama-completion -m models/gemma-4-26b-qat-q4_0/gemma-4-26B_q4_0-it.gguf -f /var/folders/84/rn9qzcr573v3x4tpfjkktzwh0000gn/T/tmpsj4k7w0g.txt -n 200 -c 2048 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt --moe-flash-mib 4096 --moe-flash-direct --moe-flash-io-threads 4
 # exit 0, 10s
 --- stdout
 <channel|>Think of sunlight as a big bag of colorful marbles—red, orange, yellow, green, blue, and violet—all traveling together in a single white beam. Even though they look like one color, they are actually all different wavelengths of light. Blue light travels in shorter, smaller waves, while red light travels in long, lazy waves.
