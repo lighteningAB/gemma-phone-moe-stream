@@ -8,6 +8,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -23,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.SpanStyle
@@ -33,6 +37,42 @@ import androidx.compose.ui.unit.dp
 
 // Building blocks. They take colours, shapes and type from the app's MaterialTheme (or from
 // parameters), so each app keeps its own look. None of them holds state of its own.
+
+/**
+ * Root of a demo screen: fills the window with the theme's background and sets the default content
+ * colour, so plain `Text` is readable in light and dark. Put it directly inside your theme:
+ * `AppTheme { DemoSurface { Screen() } }`. Without a Surface (or Scaffold) at the root, text is
+ * drawn black whatever the theme says.
+ */
+@Composable
+fun DemoSurface(
+    modifier: Modifier = Modifier.fillMaxSize(),
+    color: Color = MaterialTheme.colorScheme.background,
+    contentColor: Color = MaterialTheme.colorScheme.onBackground,
+    content: @Composable () -> Unit,
+) {
+    Surface(modifier = modifier, color = color, contentColor = contentColor, content = content)
+}
+
+/**
+ * Short display name of a model: "gemma-4-26B_q4_0-it" -> "Gemma 4 26B", "gemma-4-E4B_q4_0-it" ->
+ * "Gemma 4 E4B". Takes the parts of the file name before the quantisation / variant suffix.
+ * null (the service's default model) gives [default].
+ */
+fun modelLabel(name: String?, default: String = "Default model"): String {
+    if (name.isNullOrBlank()) return default
+    val suffix = Regex("(?i)^(q\\d.*|f16|f32|bf16|it|gguf|core|instruct|chat)$")
+    val parts = name.removeSuffix(".gguf").split('-', '_', ' ').filter { it.isNotEmpty() }.takeWhile { !suffix.matches(it) }
+    if (parts.isEmpty()) return name
+    return parts.joinToString(" ").replaceFirstChar { it.uppercase() }
+}
+
+/** [modelLabel] of a [ModelChoice]. */
+val ModelChoice.label: String get() = modelLabel(name)
+
+/** Two or three words about a model for a subtitle: "14.4 GB · from flash" or "5.2 GB · in memory". */
+fun modelDetail(m: ModelChoice): String =
+    "${DemoLog.num(m.sizeBytes / 1e9, 1)} GB · ${if (m.moeFlash) "from flash" else "in memory"}"
 
 /** Short status text for an engine state: "Ready · 7.4 tok/s", "Loading model", "Busy · 2 waiting", ... */
 fun engineLabel(s: EngineState): String = when {
@@ -148,15 +188,94 @@ fun statsLabel(s: Stats): String = buildList {
     if (s.stopReason == "cancelled") add("stopped")
 }.joinToString(" · ")
 
-/** Footer under a finished answer: decode tok/s, tokens, prompt tok/s, queue wait. Nothing while [stats] is null. */
+/** The main numbers of a finished job as separate short items: "7.4 tok/s", "86 tokens", "11.6 s". */
+fun statsItems(s: Stats): List<String> = buildList {
+    add("${DemoLog.num(s.decodeTps, 1)} tok/s")
+    add("${s.generatedTokens} tokens")
+    if (s.runMs > 0) add("${DemoLog.num(s.runMs / 1000.0, 1)} s")
+}
+
+/** Secondary details, only those that say something: "prompt 14.8 tok/s", "waited 3.2 s", "load 2.7 s", "cut at limit", "stopped". */
+fun statsDetailItems(s: Stats): List<String> = buildList {
+    if (s.promptTps > 0) add("prompt ${DemoLog.num(s.promptTps, 1)} tok/s")
+    if (s.queueWaitMs >= 100) add("waited ${DemoLog.num(s.queueWaitMs / 1000.0, 1)} s")
+    if (s.loadMs > 0) add("load ${DemoLog.num(s.loadMs / 1000.0, 1)} s")
+    if (s.stopReason == "length") add("cut at limit")
+    if (s.stopReason == "cancelled") add("stopped")
+}
+
+/**
+ * Short texts in a row, joined by [separator], that wrap as whole items: an item is never cut or
+ * broken in the middle, and no separator is left at the end or the start of a line.
+ */
+@Composable
+fun WrapItems(
+    items: List<String>,
+    modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.labelSmall,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    separator: String = "·",
+    gap: Dp = 5.dp,
+    lineGap: Dp = 2.dp,
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            // children: item, (separator, item)*
+            items.forEachIndexed { i, t ->
+                if (i > 0) Text(separator, style = style, color = color, maxLines = 1, softWrap = false)
+                Text(t, style = style, color = color, maxLines = 1, softWrap = false)
+            }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val p = measurables.map { it.measure(loose) }
+        val g = gap.roundToPx()
+        val lg = lineGap.roundToPx()
+        val xs = IntArray(p.size) { -1 } // -1 = not placed (a separator dropped at a line break)
+        val ys = IntArray(p.size)
+        var x = 0; var y = 0; var lineH = 0; var width = 0
+        var i = 0
+        while (i < p.size) {
+            val item = if (i == 0) p[0] else p[i + 1]
+            val sep = if (i == 0) null else p[i]
+            val need = (if (sep != null) g + sep.width + g else 0) + item.width
+            if (sep != null && x + need > constraints.maxWidth) {
+                y += lineH + lg; x = 0; lineH = 0
+            } else if (sep != null) {
+                xs[i] = x + g; ys[i] = y; x += g + sep.width + g
+            }
+            val at = if (i == 0) 0 else i + 1
+            xs[at] = x; ys[at] = y
+            x += item.width; lineH = maxOf(lineH, item.height); width = maxOf(width, x)
+            i = at + 1
+        }
+        layout(width.coerceIn(constraints.minWidth, constraints.maxWidth), (y + lineH).coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            p.forEachIndexed { k, pl -> if (xs[k] >= 0) pl.place(xs[k], ys[k]) }
+        }
+    }
+}
+
+/**
+ * Footer under a finished answer. First line: decode tok/s, tokens, time. Second line (with
+ * [showDetails]): prompt tok/s, queue wait, model load time, "cut at limit" / "stopped", each only
+ * when it applies. Both lines wrap as whole items on a narrow screen. Nothing while [stats] is null.
+ */
 @Composable
 fun GenStatsFooter(
     stats: Stats?,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.labelSmall,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    showDetails: Boolean = true,
+    detailColor: Color = color.copy(alpha = 0.75f),
 ) {
-    if (stats != null) Text(statsLabel(stats), modifier, style = style, color = color)
+    if (stats == null) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        WrapItems(statsItems(stats), style = style, color = color)
+        val details = if (showDetails) statsDetailItems(stats) else emptyList()
+        if (details.isNotEmpty()) WrapItems(details, style = style, color = detailColor)
+    }
 }
 
 /** Cancel control: enabled while the generation runs. Replace with your own button and call [Generation.cancel]. */

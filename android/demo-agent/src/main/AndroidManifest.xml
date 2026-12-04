@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The permission and package visibility for the engine service come from the :client manifest.
-         SET_ALARM is a normal (install-time) permission needed for AlarmClock intents. No INTERNET. -->
+         SET_ALARM is a normal (install-time) permission needed for AlarmClock intents. No INTERNET.
+         configChanges: rotation and light/dark switches are handled in place (Compose re-reads the
+         configuration), so a run in progress is not dropped. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <application
         android:allowBackup="false"
@@ -13,6 +15,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

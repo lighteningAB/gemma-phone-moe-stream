@@ -52,8 +52,11 @@ adb shell am start -n dev.moeflash.demo.foo/.MainActivity                      #
 - The fake/real choice is read when the activity is created. To switch, stop the app first:
   `adb shell am force-stop dev.moeflash.demo.foo`.
 - The template also takes `--es prompt_b64 "$(printf 'your prompt' | base64)"` (submitted at once),
-  `--es model <name>` and `--ei max_tokens N`. `--es prompt` works only for a single word, because
-  the device shell splits the argument at spaces.
+  `--es model <name>`, `--ei max_tokens N` and `--es fake_response_b64 ...` (the fake engine's
+  answer). `--es prompt` works only for a single word, because the device shell splits the argument
+  at spaces. Test hooks: `--ei finish_after_ms N` closes the activity after N ms and
+  `--ei cancel_after_ms N` stops the generation N ms after the submit; in both cases the service log
+  (`adb logcat -s MoeEngine`) must show the job ending with `reason=cancelled`.
 - Real mode needs the `engine-service` app installed. It does not need `build-native.sh` unless you
   rebuild the service itself.
 - Several agents can run `./gradlew :demo-<own>:assembleDebug` at the same time in the same
@@ -87,7 +90,9 @@ Package `dev.moeflash.demokit`.
 
 | | |
 | --- | --- |
-| `engineFor(activity)` | `FakeEngine` if the activity was started with `--ez fake true`, else `ServiceEngine`. Call `close()` in `onDestroy` |
+| `retainedEngine()` (on a `ComponentActivity`) | an `EngineHolder` that survives rotation and theme switches: `engine`, `scope`, `generation(key)`, `retained(key) { }`, `awaitCoolEnough()`. It closes the engine when the activity finishes. Use this in new apps (see "Keeping work across rotation and theme switches") |
+| `engineFor(activity)` | `FakeEngine` if the activity was started with `--ez fake true`, else `ServiceEngine`. You own it: call `close()` in `onDestroy`. `close()` cancels the engine's unfinished jobs in the service |
+| `DemoSurface { }` | root of the screen, directly inside your theme: background and default text colour from `MaterialTheme`. Without it (or a `Scaffold` / `Surface`) text is black in dark theme |
 | `Engine.generate(req): Flow<GenUpdate>` | `Queued(position)`, `Loading(model)`, `Started`, `Thought(text)`, `Token(text)`, `Done(stats)`. Cancel the collection to cancel the job. Fails with `EngineException` |
 | `Engine.complete(req): String` | the whole answer |
 | `Engine.completeJson(req, schema) { json -> T }` | answer constrained to a JSON schema, parsed with `org.json.JSONObject` |
@@ -98,9 +103,13 @@ Package `dev.moeflash.demokit`.
 | `EngineStatusChip(state)` | dot plus "Ready · 7.4 tok/s", "Loading model", "Generating", "Busy · 2 waiting"; adds "warm" / "hot" when the phone heats up |
 | `StreamingText(text, streaming)` | text with a blinking cursor while it is being written |
 | `GenerationStatusLine(gen)` | "Waiting · 2 ahead", "Loading model", "Reading the prompt", "Thinking", "Writing · 7.1 tok/s", or the error |
-| `GenStatsFooter(stats)` | "7.4 tok/s · 86 tokens · prompt 14.8 tok/s · waited 0.3 s" |
+| `GenStatsFooter(stats)` | line 1: "7.4 tok/s · 86 tokens · 11.6 s"; line 2, only the parts that apply: "prompt 14.8 tok/s · waited 3.2 s · load 2.7 s · cut at limit". Items wrap whole, never cut. `showDetails = false` drops line 2 |
+| `WrapItems(listOf(...))` | the footer's row for your own short items: joined by "·", wraps item by item |
+| `modelLabel(name)`, `ModelChoice.label`, `modelDetail(choice)` | "Gemma 4 26B" / "Gemma 4 E4B" from the file name; "14.4 GB · from flash" / "5.2 GB · in memory". Use these instead of the raw model name where space is tight |
+| `rememberThermalState()`, `thermalState(context)`, `awaitCoolEnough(context, maxStatus)` | thermal status and battery temperature of the phone; suspend until it is cool enough for the next job |
+| `DemoLog.i / w / e`, `DemoLog.oneLine(text)`, `DemoLog.num(x)` | logging under the tag `MoeDemo` that cannot throw |
 | `CancelButton(gen)` | enabled while the generation runs |
-| `engineLabel`, `generationLabel`, `statsLabel`, `heatLabel` | the same texts as plain strings, for your own widgets |
+| `engineLabel`, `generationLabel`, `statsLabel`, `statsItems`, `statsDetailItems`, `heatLabel` | the same texts as plain strings, for your own widgets |
 
 The composables take colours, shapes and text styles as parameters with defaults from
 `MaterialTheme`. They hold no state.
@@ -110,7 +119,67 @@ reasoning. With `thinking = true` the reasoning arrives separately as `Thought` 
 `maxTokens`). Markdown such as `**bold**` is common in answers; ask for plain text in the prompt if
 you do not render it.
 
+### Keeping work across rotation and theme switches
+
+Android recreates the activity when the phone is rotated or the system theme changes. Everything in
+`remember { }` and everything owned by the activity is lost, including a running generation. Keep
+the engine, the generation and your state in the retained holder instead:
+
+```kotlin
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val holder = retainedEngine()          // same instance after rotation; closed when the activity finishes
+        setContent { AppTheme { DemoSurface { Screen(holder) } } }
+    }                                          // no onDestroy: the holder closes the engine
+}
+
+@Composable
+fun Screen(holder: EngineHolder) {
+    val gen = holder.generation()                                             // keeps streaming
+    val history = holder.retained("history") { mutableStateListOf<Msg>() }    // instead of remember { }
+    var input by holder.retained("input") { mutableStateOf("") }
+    // ... holder.engine, holder.scope.launch { } for your own calls
+}
+```
+
+- `holder.scope` lives until the activity really finishes; then it is cancelled and every job of
+  the engine that is still running or queued in the service is cancelled with it. Launch engine
+  calls there, not in `rememberCoroutineScope()` or `LaunchedEffect`, which end at every recreation.
+- Do not put the activity, a view or a composable lambda that captures them into `retained`.
+- A callback passed to `gen.start(req) { answer, stats -> }` belongs to the screen that started it.
+  Let it write to retained state (`history += assistant(answer)`), not to `remember` state.
+- Read launch intent extras only when `savedInstanceState == null`, or a recreation submits the
+  prompt a second time.
+- The back gesture on the first screen does not finish the activity on current Android; the app
+  goes to the background and its job keeps running. Jobs end when the activity finishes, when the
+  process dies, or when you cancel them.
+
+### Pausing while the phone is hot
+
+```kotlin
+holder.scope.launch {
+    for (page in pages) {
+        holder.awaitCoolEnough(onWaiting = { status = "Cooling down · ${it.label}" })   // thermal status <= light, battery <= 42 C
+        results += holder.engine.complete(GenRequest(listOf(user(page)), maxTokens = 120))
+    }
+}
+```
+
+`rememberThermalState()` gives the same reading as Compose state (`status`, `batteryTempC`, `heat`,
+`label`), refreshed every 5 s.
+
+### Logging
+
+`DemoLog.i("[foo] done gen=${stats.generatedTokens} text=${DemoLog.oneLine(answer)}")`. Build log
+lines with string templates. Never call `String.format` (or `"...".format(...)`) on a string that
+contains model output: a `%` in the answer throws. `DemoLog.num(x, decimals)` formats a number.
+An exception thrown inside the `onDone` callback of `Generation.start` is logged and does not turn
+a finished generation into an error.
+
 ### Streaming chat
+
+The short form, with state in `remember` (lost on rotation; see above for the retained form):
 
 ```kotlin
 class MainActivity : ComponentActivity() {
@@ -118,7 +187,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         engine = engineFor(this)
-        setContent { AppTheme { Chat(engine) } }
+        setContent { AppTheme { DemoSurface { Chat(engine) } } }
     }
     override fun onDestroy() { engine.close(); super.onDestroy() }
 }
@@ -197,6 +266,9 @@ genB.start(GenRequest(listOf(user(q)), model = small))   // waits for A, then th
   message, and anything else gets a default paragraph. Set `fakeResponse` on every request so that
   screenshots show realistic content. `fakeThought` is the reasoning shown for `thinking = true`.
 - `stop` and `maxTokens` are honoured; `engine.models()` returns the 26B and the E4B.
+- Token counts are estimates: a quarter of the characters, one per Chinese / Japanese / Korean
+  character. The prompt is "read" at 15 tokens/s (prompt characters / 4 / 15 seconds, at most 6 s),
+  so a long prompt shows a realistic "Reading the prompt" phase.
 - `engine.isFake` is available if a screen needs to know.
 
 ## Errors to handle
@@ -204,6 +276,8 @@ genB.start(GenRequest(listOf(user(q)), model = small))   // waits for A, then th
 - `EngineException` from `generate` / `complete` (`Generation` turns it into `Phase.ERROR` and
   `error`): engine service not installed, unknown model, prompt plus `maxTokens` over the context,
   a bad schema or grammar, the service's memory guard stopping the job ("memory guard: ..."), the
-  service process dying.
+  service process dying ("engine service died"), the service not answering within 10 s ("engine
+  service did not answer within 10 s ..."). After the last two the next call binds again, so
+  "try again" is a valid button.
 - `Stats.stopReason == "length"`: the answer was cut at `maxTokens`.
 - A job that waits in the queue has no time limit; show `queuePosition` and offer cancel.

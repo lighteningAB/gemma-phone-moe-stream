@@ -1,36 +1,43 @@
 # Anything to JSON (demo-extract)
 
-Paste or share messy text: a receipt, a party invite, a business card, a parcel email, a recipe.
-Gemma 4 26B, running on the phone, names the type, fills a schema-constrained JSON record, and the
-app shows it as a typed card (with a Card / JSON toggle). Every value is checked against the source
-text and the calendar; doubtful ones get a yellow highlighter and a reason instead of being trusted.
-Next step through other apps' insert screens, no dangerous permissions: add to calendar, add
-contact, share an expense line, copy a tracking number, share a shopping list; plus share / copy JSON
-and save to an in-app shelf (kept in app-private storage).
+Messy text in (an invite, a receipt, a business card, a parcel email, a recipe), a typed record out.
+Gemma 4 26B, on the phone, fills a schema-constrained JSON record shown as a card (Fields / JSON).
+Code checks every value against the text and the calendar; doubtful ones get a yellow highlighter
+and a reason in plain words. Next steps go through other apps' insert screens, no dangerous
+permissions, no INTERNET: add to calendar, add contact, share an expense line, copy a tracking
+number, share a shopping list; plus share / copy JSON and save to an in-app shelf.
 
-Main scenario: the built-in "Party invite" sample. Call 1 (grammar = the five type names, 4 tokens)
-answers `event`; call 2 fills title, date, times, place, organiser, notes. The invite says
-"Thursday 15th January" but 15 Jan 2027 is a Friday, so the date is flagged. Six samples ship in
-the app (invite, café receipt, business card, dentist SMS with an ambiguous 08/12, parcel email,
-recipe); all names, numbers and domains are invented (.example, UK drama phone ranges).
+- **Two entry points.** The launcher opens the full app (samples, input slip, shelf). Sharing text
+  (ACTION_SEND) or picking "Turn into JSON" in the text-selection menu (ACTION_PROCESS_TEXT) opens
+  `SheetActivity`, a compact sheet over the calling app that starts at once.
+- **Type.** Keyword rules (`Detect.kt`) decide when one type clearly leads; only then is the model's
+  detect call (about 11 s measured) skipped. Unsure text still goes to the model. "Change" re-fills as another type.
+- **Waiting.** Stage 1 (type) and stage 2 (fields) with queue position, elapsed seconds and live
+  tok/s; the card's fields fill in as the JSON streams (`Partial.kt`); the source text sits below.
+- **Checks.** Weekday written next to that date, day/month order left open by "08/12" (unless a
+  weekday settles it), no-year dates against the next occurrence, past dates for future events,
+  overnight events, an order number given as tracking number, totals, phones, emails, grounding.
+- **Same text on the small model.** After a record, runs the text on the E4B (first non-MoE model
+  the engine lists, fallback `gemma-4-E4B_q4_0-it`) and lines the fields up: differences shaded,
+  each side's flags, time and tok/s, the model-switch cost. In fake mode the "Book club" and
+  "Order email" samples use real recorded 26B / E4B answers (results/demo-gap/examples.md), labelled
+  so; other samples show a canned copy, labelled so.
 
 ```
 ./gradlew :demo-extract:assembleDebug
 adb install -r demo-extract/build/outputs/apk/debug/demo-extract-debug.apk
-adb shell am start -n dev.moeflash.demo.extract/.MainActivity --ez fake true                    # canned engine
-adb shell am start -n dev.moeflash.demo.extract/.MainActivity --ez fake true --ez autorun true  # runs the invite at once
-adb shell am start -n dev.moeflash.demo.extract/.MainActivity --ez autorun true                 # real engine
-adb shell am start -n dev.moeflash.demo.extract/.MainActivity --ez autorun true --ei sample 3 --es type event
-adb shell am start -n dev.moeflash.demo.extract/.MainActivity --ez autorun true --es text_b64 "$(printf 'text' | base64)"
+adb shell am start -n dev.moeflash.demo.extract/.MainActivity --ez fake true --ez autorun true
+adb shell am start -n dev.moeflash.demo.extract/.MainActivity --ez autorun true --ei sample 6 --ez compare true
+adb shell am start -n dev.moeflash.demo.extract/.SheetActivity --ez fake true --ei sample 7
 ```
 
-Extras: `fake` (bool), `autorun` (bool), `sample` (0-5), `type` (receipt|event|contact|shipment|recipe;
-skips detection), `text_b64`. Switching fake/real needs `am force-stop dev.moeflash.demo.extract`.
-Shared text (ACTION_SEND text/plain) lands in the input box. Results are logged under tag `MoeDemo`.
+Extras: `fake`, `autorun`, `sample` (0-7), `type` (receipt|event|contact|shipment|recipe; skips
+detection), `text_b64`, `compare` (run the small model once the record is in). The sheet always
+starts. State lives in the kit's retained holder: rotation and theme switches keep the record and
+do not re-run autorun. Logs: tag `MoeDemo`; JSON only for samples and adb text, never shared text.
 
-Both calls share the system message and the quoted text, so with `cachePrompt` the fill call should
-only read its task line. Input is capped at 1400 characters (about 350 tokens).
-
-Not verified: this app was only compiled. It was never run on a phone or emulator, in fake or real
-mode, so layout, dark theme, keyboard insets, the calendar / contacts intents and the real model's
-output quality and timings are untested. Fonts are the system serif and monospace (no bundled fonts).
+Not verified (compiled only, never run after these changes): every layout, both themes, the sheet
+over another app and its two intent filters, styled shared text, the segmented toggle, the
+streaming card, the rules' hit rate on real texts (no measurement; the samples were checked by
+hand), the real saving from skipping detect (the fill must now read the whole prompt itself, so it
+may be nearer 5 s than 11 s), the E4B comparison on the phone, the calendar / contacts hand-offs.

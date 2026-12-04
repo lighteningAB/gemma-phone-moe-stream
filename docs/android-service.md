@@ -152,11 +152,22 @@ val status = client.status()
 val models = client.listModels()                         // then chatRequest(..., model = models[i].name)
 ```
 
-Cancelling the collecting coroutine cancels the job. Errors (engine error, memory guard, rejected
-request, service process died) end the flow with `EngineException`. After the service app is
-reinstalled the old binding is dead; the client drops it and binds again on the next call. The
-library's manifest adds the permission and the package-visibility `<queries>` entry to the app that
-uses it.
+- Cancelling the collecting coroutine cancels the job, also when the cancellation arrives while
+  the `submit` binder call is still in flight (the call is finished, then the job is cancelled).
+- `close()` cancels every job submitted through this client that has not ended, then unbinds. The
+  order relative to cancelling the app's coroutines does not matter. `outstandingJobs()` lists the
+  ids. The client can be used again after `close()`. A job that is not cancelled keeps the queue
+  busy for every other app, and the service only cleans up by itself when the client process dies,
+  which closing an activity does not cause.
+- Errors (engine error, memory guard, rejected request, service process died) end the flow with
+  `EngineException`; `status()`, `listModels()` and `cancel()` throw it too when the service is dead.
+- `connect()` (used by every call) waits at most 10 s (`CONNECT_TIMEOUT_MS`) for the service and
+  then throws `EngineException("engine service did not answer within 10 s ...")`. The binding is
+  dropped at that point, so the next call binds again from scratch. After the service app is
+  reinstalled or force-stopped the old binding is dead; the client drops it and binds again on the
+  next call, which starts the service again.
+- The library's manifest adds the permission and the package-visibility `<queries>` entry to the
+  app that uses it.
 
 ## Build and install
 
@@ -352,6 +363,23 @@ exhausting memory.
   copies of the template) all succeeded, in 13-18 s with `client` and `demo-kit` already built and
   in 9-12 s in a second trial with their build directories deleted first. Each concurrent run gets
   its own Gradle daemon (up to 2 GB heap each).
+
+## Cancellation and reconnect on the phone (2026-12-04, third session)
+
+`demo-template` (retained `EngineHolder`) and `demo-chat` as second client, 26B, battery 30-36 C.
+The template's test hooks `finish_after_ms` and `cancel_after_ms` were used; times are from the
+service log.
+
+| Case | Result |
+| --- | --- |
+| Activity finished 6-9 s into a 128-token job (process stays alive) | `cancel requested` at the finish, job ended `cancelled` 40-130 ms later (3 runs) |
+| Activity finished 0-300 ms after the intent, 10 starts | 10 jobs, each cancelled 0.4-0.7 s after its submit (the activity is destroyed about 0.4 s after `finish()`), none left |
+| Collection cancelled 0-50 ms after the submit, 10 starts | 9 jobs submitted (the first cancel came before the service was bound), each cancelled before it produced a token (4-16 ms after `queued` where measured). With the submit call only wrapped in `NonCancellable`, a first attempt at the fix, the same test left every job in the queue: `withContext` still throws on return, so the id has to be taken out of the block and cancelled in a `finally` |
+| Template job running, demo-chat job queued behind it, template finished | template job cancelled, the chat job started 4 ms later and completed |
+| `am force-stop dev.moeflash.engine` while idle, then a prompt | the next call bound again and restarted the service; the job ran (load 2.4 s). No error is shown in this case |
+| `am force-stop` of the service during a job | "engine service died" on screen within 1.5 s; the next prompt worked |
+| Service process killed twice in a row (the system then postpones its restart by 30 minutes) | status and prompt failed with "engine service did not answer within 10 s" 10 s after the kill; the client dropped the binding, the next status poll bound again and started the service; the following prompt completed |
+| Light -> dark switch 6 s into a 90-token job | the activity was recreated, the same job kept streaming into the new screen and finished (one job in the service log) |
 
 ## Limitations
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- No permissions of its own: calendar and contacts are reached through insert intents, which the
+    <!-- No permissions of its own (no INTERNET): calendar and contacts are reached through insert intents, which the
          calendar / contacts app confirms. The engine-service permission comes from the :client manifest. -->
     <application
         android:allowBackup="false"
@@ -17,9 +17,22 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- share any text into the app -->
-            <intent-filter android:label="@string/share_label">
+        </activity>
+        <!-- The compact sheet over the calling app: the share sheet and the text-selection menu. -->
+        <activity
+            android:name=".SheetActivity"
+            android:exported="true"
+            android:label="@string/share_label"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Extract.Sheet"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>

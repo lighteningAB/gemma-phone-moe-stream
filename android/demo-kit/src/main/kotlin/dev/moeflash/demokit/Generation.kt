@@ -57,7 +57,11 @@ class Generation(private val engine: Engine, private val scope: CoroutineScope) 
     val isRunning get() = phase.running
     private var job: Job? = null
 
-    /** Cancels a running generation and starts [req]. [onDone] gets the full answer when it ends normally. */
+    /**
+     * Cancels a running generation and starts [req]. [onDone] gets the full answer when it ends
+     * normally. An exception thrown by [onDone] is logged (tag MoeDemo) and does not change the
+     * phase: a finished generation stays [Phase.DONE].
+     */
     fun start(req: GenRequest, onDone: (text: String, stats: Stats) -> Unit = { _, _ -> }) {
         job?.cancel()
         phase = Phase.QUEUED; text = ""; thought = ""; queuePosition = 0; stats = null; error = null; pieces = 0; liveTps = 0.0
@@ -78,7 +82,17 @@ class Generation(private val engine: Engine, private val scope: CoroutineScope) 
                         is GenUpdate.Done -> {
                             stats = u.stats
                             phase = if (u.stats.stopReason == "cancelled") Phase.CANCELLED else Phase.DONE
-                            if (phase == Phase.DONE) onDone(text, u.stats)
+                            // The answer is complete whatever the app's callback does with it:
+                            // a failure in there is the app's bug, not a failed generation.
+                            if (phase == Phase.DONE) {
+                                try {
+                                    onDone(text, u.stats)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    DemoLog.e("Generation: the onDone callback threw; the generation stays DONE", e)
+                                }
+                            }
                         }
                     }
                 }

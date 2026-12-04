@@ -12,14 +12,20 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** What happened to a card. [forModel] is the line fed back to the model in turn 2. */
+/**
+ * What happened to a card, as far as this app can know. Only a note saved here is known to be done;
+ * everything handed to another app (Clock, Calendar, Messages, Mail, Maps) is "opened, not confirmed":
+ * the other app may show a dialog, ask for an account, or wait for Save, and nothing reports back.
+ */
 sealed interface Outcome {
-    val forModel: String
-    data class Done(val shown: String, override val forModel: String) : Outcome
-    data class Skipped(override val forModel: String = "skipped by the user") : Outcome
-    data class Failed(val shown: String, override val forModel: String) : Outcome
-    data class Rehearsed(override val forModel: String = "rehearsal only, not executed") : Outcome
-    data class Rejected(val reason: String, override val forModel: String = "not usable: $reason") : Outcome
+    /** finished inside this app */
+    data class Saved(val shown: String) : Outcome
+    /** opened in another app; [app] is where the person finishes it, [todo] what is left there */
+    data class Opened(val app: String, val shown: String, val todo: String) : Outcome
+    data object Skipped : Outcome
+    data object Rehearsed : Outcome
+    data class Failed(val shown: String) : Outcome
+    data class Rejected(val reason: String) : Outcome
 }
 
 /**
@@ -59,30 +65,38 @@ object Executor {
             is Action.MapSearch -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(a.query)))
             is Action.Note -> return try {
                 Notes.add(context, a.text)
-                Outcome.Done("Saved in Errand", "note saved")
+                Outcome.Saved("Saved in Errand")
             } catch (e: Exception) {
-                Outcome.Failed("Could not save the note", "failed: could not save")
+                Outcome.Failed("Could not save the note")
             }
         }
         return try {
             context.startActivity(intent)
             when (a) {
-                is Action.Alarm -> Outcome.Done("Sent to Clock", "alarm ${hm(a.time)} \"${a.label}\" set")
-                is Action.Timer -> Outcome.Done("Sent to Clock", "${a.minutes} min timer started")
-                is Action.Event -> Outcome.Done("Opened in Calendar · save it there", "calendar screen opened, user must tap Save")
-                is Action.Sms -> Outcome.Done("Draft open in Messages", "text draft opened" + if (a.to.isNotBlank()) ", user must pick ${a.to} and send" else ", user must send")
-                is Action.Email -> Outcome.Done("Draft open in Mail", "email draft opened, user must add the address and send")
-                is Action.MapSearch -> Outcome.Done("Opened in Maps", "map search opened")
-                is Action.Note -> Outcome.Done("Saved", "note saved")
+                is Action.Alarm -> Outcome.Opened("Clock", "Sent to Clock: check it there", "check the alarm in Clock")
+                is Action.Timer -> Outcome.Opened("Clock", "Sent to Clock: check it there", "check the timer in Clock")
+                is Action.Event -> Outcome.Opened("Calendar", "Opened in Calendar: finish there", "tap Save in Calendar")
+                is Action.Sms -> Outcome.Opened("Messages", "Draft open in Messages: you send it",
+                    if (a.to.isNotBlank()) "pick ${a.to} and send" else "send it")
+                is Action.Email -> Outcome.Opened("Mail", "Draft open in Mail: you send it", "add the address and send")
+                is Action.MapSearch -> Outcome.Opened("Maps", "Opened in Maps", "")
+                is Action.Note -> Outcome.Saved("Saved in Errand")
             }
         } catch (e: ActivityNotFoundException) {
-            Outcome.Failed("No app on this phone handles this", "failed: no app installed for it")
+            Outcome.Failed("No app on this phone handles this")
         } catch (e: SecurityException) {
-            Outcome.Failed("Android blocked this", "failed: blocked by Android")
+            Outcome.Failed("Android blocked this")
         }
     }
 
     fun hm(t: java.time.LocalTime): String = "%02d:%02d".format(t.hour, t.minute)
+
+    /** "11 min", "1 h", "1 h 30 min": a length never reads like a clock time. */
+    fun duration(minutes: Int): String = when {
+        minutes < 60 -> "$minutes min"
+        minutes % 60 == 0 -> "${minutes / 60} h"
+        else -> "${minutes / 60} h ${minutes % 60} min"
+    }
 }
 
 /** Notes live in app storage as one line each: ISO time, tab, text. */

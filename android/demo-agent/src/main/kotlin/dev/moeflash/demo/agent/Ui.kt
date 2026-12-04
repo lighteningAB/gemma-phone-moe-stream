@@ -1,41 +1,13 @@
 package dev.moeflash.demo.agent
 
-import android.util.Log
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -45,38 +17,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -84,105 +35,134 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.moeflash.demokit.Engine
+import dev.moeflash.demokit.DemoLog
+import dev.moeflash.demokit.EngineHolder
+import dev.moeflash.demokit.WrapItems
+import dev.moeflash.demokit.modelLabel
+import dev.moeflash.demokit.statsDetailItems
+import dev.moeflash.demokit.statsItems
 import dev.moeflash.demokit.EngineState
 import dev.moeflash.demokit.EngineStatusChip
 import dev.moeflash.demokit.GenRequest
 import dev.moeflash.demokit.Generation
 import dev.moeflash.demokit.Phase
 import dev.moeflash.demokit.Stats
-import dev.moeflash.demokit.StreamingText
-import dev.moeflash.demokit.assistant
 import dev.moeflash.demokit.rememberEngineState
-import dev.moeflash.demokit.rememberGeneration
-import dev.moeflash.demokit.statsLabel
 import dev.moeflash.demokit.system
 import dev.moeflash.demokit.user
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-private const val TAG = "MoeDemo"
+/** Kit logger: splits long lines, never uses the text as a format string, never throws. Tag MoeDemo. */
+internal fun logInfo(msg: String) = DemoLog.i(msg)
 
-/** One request and everything that followed from it. */
+/** Screen state kept in the kit's [EngineHolder], so it outlives the activity on a configuration change. */
 @Stable
-class AgentRun(val request: String, val sample: Int?, val rehearse: Boolean, val now: LocalDateTime) {
-    val system = Agent.systemPrompt(now)
-    var steps by mutableStateOf<List<PlannedStep>>(emptyList())
-    val outcomes = mutableStateMapOf<Int, Outcome>()
-    var planRaw by mutableStateOf("")
-    var planStats by mutableStateOf<Stats?>(null)
-    var planProblem by mutableStateOf<String?>(null)
-    var replyStarted by mutableStateOf(false)
-    val askedAt: String = now.format(DateTimeFormatter.ofPattern("HH:mm"))
+class ScreenState {
+    var run by mutableStateOf<AgentRun?>(null)
+    var input by mutableStateOf("")
+    var notesVersion by mutableIntStateOf(0)
+    var smallModel by mutableStateOf(Agent.SMALL_MODEL)
+}
 
+/** A plan from one model: the 26B's own, or the E4B's for the comparison. */
+@Stable
+class PlanState(val model: String?) {
+    val startedNs = System.nanoTime()
+    var steps by mutableStateOf<List<PlannedStep>>(emptyList())
+    var raw by mutableStateOf("")
+    var stats by mutableStateOf<Stats?>(null)
+    var problem by mutableStateOf<String?>(null)
+    /** submit to last token, as the person waited for it (queue and model switch included) */
+    var wallMs by mutableLongStateOf(0L)
+    val finished get() = stats != null || problem != null
+}
+
+/** One request and everything that followed from it. Kept in the [EngineHolder] (via [ScreenState]). */
+@Stable
+class AgentRun(val request: String, val sample: Int?, val rehearse: Boolean, val autoCompare: Boolean, val now: LocalDateTime) {
+    val system = Agent.systemPrompt(now)
+    val plan = PlanState(null)
+    val outcomes = mutableStateMapOf<Int, Outcome>()
+    var small by mutableStateOf<PlanState?>(null)
+    val askedAt: String = now.format(DateTimeFormatter.ofPattern("HH:mm"))
+    val steps get() = plan.steps
     val settled get() = steps.isNotEmpty() && steps.indices.all { outcomes.containsKey(it) }
 }
 
+private fun parseInto(p: PlanState, text: String, stats: Stats, request: String, now: LocalDateTime) {
+    p.wallMs = (System.nanoTime() - p.startedNs) / 1_000_000
+    p.raw = text; p.stats = stats
+    logInfo("[agent] plan model=${stats.model ?: p.model ?: "default"} reason=${stats.stopReason} gen=${stats.generatedTokens} " +
+        "prompt=${stats.promptTokens} load_ms=${stats.loadMs} wall_ms=${p.wallMs} decode_tps=${DemoLog.num(stats.decodeTps)} " +
+        "prompt_tps=${DemoLog.num(stats.promptTps)} json=${DemoLog.oneLine(text, 2000)}")
+    try {
+        p.steps = Agent.parse(text, request, now)
+        p.steps.forEachIndexed { i, s -> if (s.doubts.isNotEmpty()) logInfo("[agent] check step ${i + 1}: " + s.doubts.joinToString(" | ") { it.message }) }
+    } catch (e: IllegalStateException) {
+        p.problem = (e.message ?: "The plan could not be read.") +
+            if (stats.stopReason == "length") " It ran out of room before it finished." else ""
+    }
+}
+
 @Composable
-fun AgentScreen(engine: Engine, autorun: MainActivity.AutoRun?, onAutorunTaken: () -> Unit) {
+fun AgentScreen(holder: EngineHolder, autorun: MainActivity.AutoRun?, onAutorunTaken: () -> Unit) {
     val context = LocalContext.current
+    val engine = holder.engine
     val engineState by rememberEngineState(engine)
-    val planGen = rememberGeneration(engine)
-    val replyGen = rememberGeneration(engine)
-    val scope = rememberCoroutineScope()
+    // generations, the run and the input live in the holder: a rotation or theme switch keeps them
+    val planGen = holder.generation("plan")
+    val smallGen = holder.generation("small")
+    val scope = holder.scope
+    val st = holder.retained("errand.screen") { ScreenState() }
     val keyboard = LocalSoftwareKeyboardController.current
-    var run by remember { mutableStateOf<AgentRun?>(null) }
-    var input by remember { mutableStateOf("") }
-    var notesVersion by remember { mutableIntStateOf(0) }
+    var run by st::run
+    var input by st::input
+    var notesVersion by st::notesVersion
+    val smallModel = st.smallModel
     val listState = rememberLazyListState()
 
-    fun startPlan(request: String, sample: Int?, rehearse: Boolean) {
+    LaunchedEffect(engine) {
+        try {
+            engine.models().firstOrNull { !it.moeFlash && !it.isDefault }?.name?.let { st.smallModel = it }
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { /* keep the fallback name */ }
+    }
+
+    fun startSmall(r: AgentRun) {
+        if (r.small != null || smallGen.isRunning) return
+        val p = PlanState(smallModel); r.small = p
+        val fake = r.sample?.let { Agent.samples[it].small(r.now.toLocalDate()) } ?: Agent.fakePlanFor(r.request)
+        smallGen.start(
+            GenRequest(
+                messages = listOf(system(r.system), user(r.request)),
+                // the E4B indents its JSON (1.8x the tokens on the scored set): more room so a 4-step plan is not cut
+                maxTokens = 400, temperature = 0f, jsonSchema = Agent.schema, model = smallModel, fakeResponse = fake,
+            ),
+        ) { text, stats -> parseInto(p, text, stats, r.request, r.now) }
+    }
+
+    fun startPlan(request: String, sample: Int?, rehearse: Boolean, compare: Boolean = false) {
         val now = LocalDateTime.now().withSecond(0).withNano(0)
-        val r = AgentRun(request, sample, rehearse, now)
+        val r = AgentRun(request, sample, rehearse, compare, now)
         run = r
-        replyGen.reset()
-        val fake = sample?.let { Agent.samples[it].fakePlan(now) } ?: Agent.fakePlanFor(request)
+        smallGen.reset()
+        val fake = sample?.let { Agent.samples[it].big(now.toLocalDate()) } ?: Agent.fakePlanFor(request)
         planGen.start(
             GenRequest(
                 messages = listOf(system(r.system), user(request)),
                 maxTokens = 280, temperature = 0f, jsonSchema = Agent.schema, fakeResponse = fake,
             ),
         ) { text, stats ->
-            r.planRaw = text; r.planStats = stats
-            Log.i(TAG, "[agent] plan reason=${stats.stopReason} gen=${stats.generatedTokens} prompt=${stats.promptTokens} " +
-                "decode_tps=%.2f prompt_tps=%.2f json=%s".format(stats.decodeTps, stats.promptTps, text.replace('\n', ' ')))
-            try {
-                val steps = Agent.parse(text, now)
-                r.steps = steps
-                steps.forEachIndexed { i, s -> if (s.action == null) r.outcomes[i] = Outcome.Rejected(s.problem ?: "unusable") }
-                if (rehearse) scope.launch {
-                    delay(1400)
-                    steps.indices.forEach { i -> if (!r.outcomes.containsKey(i)) { r.outcomes[i] = Outcome.Rehearsed(); delay(450) } }
-                }
-            } catch (e: IllegalStateException) {
-                r.planProblem = (e.message ?: "The plan could not be read.") +
-                    if (stats.stopReason == "length") " It ran out of room before it finished." else ""
+            parseInto(r.plan, text, stats, request, now)
+            r.steps.forEachIndexed { i, s -> if (s.action == null) r.outcomes[i] = Outcome.Rejected(s.problem ?: "unusable") }
+            if (rehearse && r.steps.isNotEmpty()) scope.launch {
+                delay(1400)
+                r.steps.indices.forEach { i -> if (!r.outcomes.containsKey(i)) { r.outcomes[i] = Outcome.Rehearsed; delay(450) } }
             }
-        }
-    }
-
-    fun startReply(r: AgentRun) {
-        if (r.replyStarted) return
-        r.replyStarted = true
-        val lines = r.steps.mapIndexed { i, s -> describe(s) + ": " + (r.outcomes[i]?.forModel ?: "pending") }
-        val allRehearsed = r.outcomes.values.all { it is Outcome.Rehearsed || it is Outcome.Rejected }
-        val fake = when {
-            allRehearsed && r.sample == 0 -> Agent.FAKE_REPLY_REHEARSAL
-            allRehearsed -> "This was a rehearsal, so nothing ran yet. Tap each card to do it for real."
-            r.outcomes.values.all { it is Outcome.Done } && r.sample != null -> Agent.samples[r.sample].fakeReply
-            else -> fakeSummary(r)
-        }
-        replyGen.start(
-            GenRequest(
-                messages = listOf(system(r.system), user(r.request), assistant(r.planRaw), user(Agent.resultsPrompt(lines))),
-                maxTokens = 90, temperature = 0.3f, fakeResponse = fake,
-            ),
-        ) { text, stats ->
-            Log.i(TAG, "[agent] reply gen=${stats.generatedTokens} decode_tps=%.2f text=%s".format(stats.decodeTps, text.replace('\n', ' ')))
+            if (compare && r.steps.isNotEmpty()) startSmall(r)
         }
     }
 
@@ -194,20 +174,21 @@ fun AgentScreen(engine: Engine, autorun: MainActivity.AutoRun?, onAutorunTaken: 
     }
 
     LaunchedEffect(autorun) {
-        autorun?.let { startPlan(it.request, it.sample, it.rehearse); onAutorunTaken() }
+        autorun?.let { startPlan(it.request, it.sample, it.rehearse, it.compare); onAutorunTaken() }
     }
-    // turn 2 starts by itself once every card is decided
+    // report the final state once, in the log, when every card is decided
     LaunchedEffect(run) {
         val r = run ?: return@LaunchedEffect
-        snapshotFlow { r.settled && r.steps.any { it.action != null } }.first { it }
-        delay(500)
-        startReply(r)
+        snapshotFlow { r.settled }.collect { if (it) {
+            val rep = Summary.build(r.steps, r.outcomes)
+            logInfo("[agent] report ${rep.headline} " + rep.lines.joinToString(" | ") { "${it.what}: ${it.status}" })
+        } }
     }
 
     val r = run
     val itemCount = listState.layoutInfo.totalItemsCount
-    // phase keys: scroll once more when a generation ends, so the last lines and the stats row are in view
-    LaunchedEffect(itemCount, r?.steps?.size, r?.outcomes?.size, replyGen.text.length / 48, planGen.text.length / 60, replyGen.phase, planGen.phase) {
+    // phase keys: scroll once more when a generation ends, so the last lines are in view
+    LaunchedEffect(itemCount, r?.steps?.size, r?.outcomes?.size, planGen.text.length / 60, planGen.phase, smallGen.phase, r?.small?.steps?.size) {
         if (r != null && itemCount > 0) listState.animateScrollToItem(itemCount - 1, 100_000)
     }
 
@@ -218,8 +199,8 @@ fun AgentScreen(engine: Engine, autorun: MainActivity.AutoRun?, onAutorunTaken: 
         TopBar(engineState)
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().fadeTopEdge(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (r == null) {
@@ -227,11 +208,16 @@ fun AgentScreen(engine: Engine, autorun: MainActivity.AutoRun?, onAutorunTaken: 
                 item(key = "notes$notesVersion") { SavedNotes(remember(notesVersion) { Notes.all(context) }) }
             } else {
                 item { RequestBlock(r) }
-                item { PlanStatus(planGen, r) }
-                if (r.steps.isEmpty() && planGen.isRunning) {
-                    val tools = Agent.toolsSoFar(planGen.text)
-                    itemsIndexed(tools) { i, t -> GhostCard(t, i, writing = i == tools.lastIndex) }
+                val waiting = r.steps.isEmpty() && r.plan.problem == null && planGen.phase != Phase.ERROR && planGen.phase != Phase.CANCELLED
+                if (waiting) {
+                    item { WaitPanel(planGen, r.plan, estPromptTokens(r), promptTps = 15.0, modelName = "Gemma 4 26B") }
+                    val partial = Agent.partialSteps(planGen.text)
+                    itemsIndexed(partial) { i, ps -> GhostCard(ps, i, writing = i == partial.lastIndex) }
+                    if (planGen.isRunning) item { SkeletonCard(if (partial.isEmpty()) null else "Next step, if there is one") }
+                    if (partial.isEmpty() && planGen.isRunning) item { SkeletonCard(null, faint = true) }
                     if (planGen.text.isNotEmpty()) item { JsonTail(planGen.text) }
+                } else if (r.steps.isNotEmpty()) {
+                    item { PlanReady(r) }
                 }
                 if (r.rehearse && r.steps.isNotEmpty()) item { RehearsalNote() }
                 itemsIndexed(r.steps, key = { i, _ -> "step$i" }) { i, s ->
@@ -241,59 +227,63 @@ fun AgentScreen(engine: Engine, autorun: MainActivity.AutoRun?, onAutorunTaken: 
                             val o = Executor.run(context, a)
                             r.outcomes[i] = o
                             if (a is Action.Note) notesVersion++
-                            Log.i(TAG, "[agent] step ${i + 1} ${a.tool.key} -> ${o.forModel}")
+                            logInfo("[agent] step ${i + 1} ${a.tool.key} -> $o")
                         },
-                        onSkip = { r.outcomes[i] = Outcome.Skipped() },
+                        onSkip = { r.outcomes[i] = Outcome.Skipped },
                     )
                 }
-                r.planProblem?.let { p -> item { ProblemBlock(p, r.planRaw) { startPlan(r.request, r.sample, r.rehearse) } } }
+                r.plan.problem?.let { p -> item { ProblemBlock(p, r.plan.raw) { startPlan(r.request, r.sample, r.rehearse) } } }
                 if (planGen.phase == Phase.ERROR) item {
                     ProblemBlock(planGen.error ?: "The engine stopped.", null) { startPlan(r.request, r.sample, r.rehearse) }
                 }
-                r.planStats?.let { s -> item { StatsLine("Plan", s) } }
-                if (r.steps.isNotEmpty() && !r.replyStarted && !r.settled) item { WaitingForYou(r) }
-                if (r.replyStarted) item { ReplyBlock(replyGen) }
+                if (planGen.phase == Phase.CANCELLED && r.steps.isEmpty()) item {
+                    ProblemBlock("Stopped before the plan was finished.", null) { startPlan(r.request, r.sample, r.rehearse) }
+                }
+                r.plan.stats?.let { s -> item { StatsLine("Plan", s, r.plan.wallMs) } }
+                if (r.steps.isNotEmpty() && !r.settled) item { WaitingForYou(r) }
+                if (r.settled) item { ReportBlock(Summary.build(r.steps, r.outcomes)) }
+                if (r.steps.isNotEmpty()) item {
+                    CompareSection(
+                        run = r, gen = smallGen, smallModel = smallModel, fake = engineState.fake,
+                        canStart = !planGen.isRunning, onStart = { startSmall(r) },
+                    )
+                }
+                if (!planGen.isRunning && !smallGen.isRunning && (r.settled || r.plan.finished)) item {
+                    TextButton(onClick = { run = null; planGen.reset(); smallGen.reset() }) { Text("New request") }
+                }
             }
         }
         Composer(
             input = input, onInput = { input = it },
-            running = planGen.isRunning || replyGen.isRunning,
-            showSamples = r == null || !(planGen.isRunning || replyGen.isRunning),
+            running = planGen.isRunning || smallGen.isRunning,
+            // the chips only show on the idle screen, so they never cover the end of a run
+            showSamples = r == null,
             onSend = { submit(input) },
             onSample = { i -> submit(Agent.samples[i].request, i) },
-            onStop = { planGen.cancel(); replyGen.cancel() },
+            onStop = { planGen.cancel(); smallGen.cancel() },
         )
     }
 }
 
-private fun describe(s: PlannedStep): String = when (val a = s.action) {
-    is Action.Alarm -> "alarm ${Executor.hm(a.time)} ${a.label}"
-    is Action.Timer -> "timer ${a.minutes} min ${a.label}"
-    is Action.Event -> "event ${a.title} ${a.start.toLocalDate()} ${Executor.hm(a.start.toLocalTime())}"
-    is Action.Sms -> "text to ${a.to.ifBlank { "someone" }}"
-    is Action.Email -> "email to ${a.to.ifBlank { "someone" }}"
-    is Action.MapSearch -> "map search ${a.query}"
-    is Action.Note -> "note"
-    null -> (s.tool?.key ?: "step")
-}
+/** Gemma's tokenizer splits digits: the dated prompt plus chat template measured about 2.6 characters a token. */
+internal fun estPromptTokens(r: AgentRun) = (r.system.length + r.request.length) / 2.6
 
-private fun fakeSummary(r: AgentRun): String {
-    val done = mutableListOf<String>(); val open = mutableListOf<String>()
-    r.steps.forEachIndexed { i, s ->
-        val what = describe(s).replaceFirstChar { it.uppercase() }
-        when (r.outcomes[i]) { is Outcome.Done -> done += what; else -> open += what }
+/** Scrolled content fades out under the header instead of showing a clipped sliver. */
+private fun Modifier.fadeTopEdge(): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            Brush.verticalGradient(0f to Color.Transparent, 18.dp.toPx() to Color.Black, startY = 0f, endY = 18.dp.toPx()),
+            size = size.copy(height = 18.dp.toPx()), blendMode = BlendMode.DstIn,
+        )
     }
-    return buildString {
-        if (done.isNotEmpty()) append("Done: ${done.joinToString("; ")}. ")
-        if (open.isNotEmpty()) append("Still open: ${open.joinToString("; ")}.")
-    }.trim()
-}
 
 // ------------------------------------------------------------------------------------------ chrome
 
 @Composable
 private fun TopBar(state: EngineState) {
-    Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 8.dp)) {
+    Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Errand", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             EngineStatusChip(
@@ -316,19 +306,13 @@ private fun TopBar(state: EngineState) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
-private fun modelLine(s: EngineState): String {
-    val id = s.modelId ?: "gemma-4-26B_q4_0-it"
-    val name = when {
-        id.contains("26B", true) -> "Gemma 4 26B MoE"
-        id.contains("E4B", true) -> "Gemma 4 E4B"
-        else -> id.substringAfterLast('/')
-    }
-    val how = if (s.moeFlash || id.contains("26B", true)) "experts streamed from flash" else "in memory"
-    return "$name · $how · no network"
-}
+/** Short enough for a 360 dp phone: "Gemma 4 26B · on this phone · no network". */
+private fun modelLine(s: EngineState): String = "${modelName(s.modelId)} · on this phone · no network"
+
+fun modelName(id: String?): String = modelLabel(id, default = "Gemma 4 26B")
 
 @Composable
-private fun ToolBadge(tool: Tool?, size: Int = 36) {
+internal fun ToolBadge(tool: Tool?, size: Int = 36) {
     val hue = tool?.let { hueFor(it) }
     Box(
         Modifier.size(size.dp).background(hue?.tint ?: MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape((size * 0.3f).dp)),
@@ -350,7 +334,7 @@ private fun Intro() {
         Text("Say what you need set up.\nI'll plan it here, on the phone.", style = MaterialTheme.typography.titleLarge)
         Text(
             "A 26-billion-parameter model turns your words into steps. You see every step first: " +
-                "nothing runs until you tap it, and nothing leaves this phone.",
+                "nothing runs until you tap it, and nothing leaves this phone. Then you can run the same words on the 4B model and compare.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -398,78 +382,168 @@ private fun RequestBlock(r: AgentRun) {
     }
 }
 
+/** Seconds since [startedNs], ticking while [running]; frozen at [finalMs] afterwards. */
 @Composable
-private fun PlanStatus(g: Generation, r: AgentRun) {
-    val running = g.isRunning
-    // estimated prompt-reading time: ~4 characters a token, ~15 tokens a second on the phone
-    val estS = ((r.system.length + r.request.length) / 4 / 15.0).coerceAtLeast(2.0)
-    val elapsed by produceState(0.0, g.phase) {
-        val t0 = System.nanoTime()
-        while (g.phase == Phase.PROMPT) { value = (System.nanoTime() - t0) / 1e9; delay(200) }
+internal fun elapsedSeconds(startedNs: Long, running: Boolean, finalMs: Long): Double {
+    val v by produceState((System.nanoTime() - startedNs) / 1e9, startedNs, running) {
+        while (running) { value = (System.nanoTime() - startedNs) / 1e9; delay(250) }
     }
+    return if (!running && finalMs > 0) finalMs / 1000.0 else v
+}
+
+private enum class Stage(val label: String) { WAIT("Engine"), READ("Read"), PLAN("Plan"), CHECK("Check") }
+
+/**
+ * The wait, told honestly: which stage the job is in (queue, model load, reading the prompt, writing
+ * the plan), how long it has taken, and for the reading stage an estimate from the measured phone
+ * speed. Real planning on the 26B takes about 30 s, mostly reading.
+ */
+@Composable
+internal fun WaitPanel(g: Generation, p: PlanState, estTokens: Double, promptTps: Double, modelName: String, compact: Boolean = false) {
+    val elapsed = elapsedSeconds(p.startedNs, g.isRunning, p.wallMs)
+    // time spent in the reading stage, for the estimate
+    var promptStart by remember(p) { mutableLongStateOf(0L) }
+    LaunchedEffect(g.phase) { if (g.phase == Phase.PROMPT && promptStart == 0L) promptStart = System.nanoTime() }
+    val readS = if (promptStart > 0) elapsedSeconds(promptStart, g.phase == Phase.PROMPT, 0) else 0.0
+    val estS = (estTokens / promptTps).coerceAtLeast(2.0)
+    val stage = when (g.phase) {
+        Phase.QUEUED, Phase.LOADING, Phase.IDLE -> Stage.WAIT
+        Phase.PROMPT -> Stage.READ
+        Phase.THINKING, Phase.ANSWERING -> Stage.PLAN
+        else -> Stage.CHECK
+    }
+    val step = Agent.partialSteps(g.text).size
     val label = when (g.phase) {
-        Phase.QUEUED -> if (g.queuePosition > 0) "Waiting for the engine · ${g.queuePosition} ahead" else "Handing it to the engine"
-        Phase.LOADING -> "Loading the model into memory"
-        Phase.PROMPT -> "Reading your request · %.0f s of about %.0f s".format(elapsed, estS)
+        Phase.QUEUED -> if (g.queuePosition > 0) "Queued behind ${g.queuePosition} other job${if (g.queuePosition == 1) "" else "s"}" else "Handing it to the engine"
+        Phase.LOADING -> "Loading $modelName into memory · 3-5 s when switching models"
+        Phase.PROMPT -> "Reading your request · %.0f s of about %.0f s".format(readS, estS)
         Phase.THINKING -> "Thinking"
-        Phase.ANSWERING -> "Planning · ${g.pieces} tokens" + if (g.liveTps > 0) " · %.1f tok/s".format(g.liveTps) else ""
-        Phase.DONE -> if (r.steps.isNotEmpty()) "Plan ready · ${r.steps.size} step${if (r.steps.size == 1) "" else "s"} · check each one" else "Plan finished"
+        Phase.ANSWERING -> "Writing step ${step.coerceAtLeast(1)} · ${g.pieces} tokens" + if (g.liveTps > 0) " · %.1f tok/s".format(g.liveTps) else ""
+        Phase.DONE -> "Plan written · checking dates and times"
         Phase.CANCELLED -> "Stopped"
-        Phase.ERROR -> "The engine could not plan this"
-        Phase.IDLE -> ""
+        Phase.ERROR -> g.error ?: "The engine stopped"
+        Phase.IDLE -> "Starting"
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = if (compact) 0.dp else 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (running) PulseDot() else Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.outline, CircleShape))
-            Spacer(Modifier.width(8.dp))
-            Text(label, style = TabularLabel, color = if (g.phase == Phase.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (running) {
-            val track = MaterialTheme.colorScheme.surfaceVariant
-            when (g.phase) {
-                Phase.PROMPT -> LinearProgressIndicator(
-                    progress = { (elapsed / estS).toFloat().coerceIn(0.02f, 0.95f) },
-                    modifier = Modifier.fillMaxWidth().height(3.dp), trackColor = track, drawStopIndicator = {},
-                )
-                Phase.ANSWERING -> LinearProgressIndicator(
-                    // a plan step is ~35 tokens; the bar fills per step as it is written
-                    progress = { ((g.pieces % 35) / 35f).coerceIn(0.05f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(3.dp), trackColor = track, drawStopIndicator = {},
-                )
-                else -> LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp), trackColor = track)
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Stage.entries.forEachIndexed { i, s ->
+                    if (i > 0) Box(Modifier.width(10.dp).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                    StagePill(s.label, done = s.ordinal < stage.ordinal, active = s == stage && g.isRunning)
+                }
             }
+            Text("%.0f s".format(elapsed), style = TabularLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Text(label, style = TabularLabel, color = if (g.phase == Phase.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        if (g.phase == Phase.PROMPT) LinearProgressIndicator(
+            progress = { (readS / estS).toFloat().coerceIn(0.02f, 0.95f) },
+            modifier = Modifier.fillMaxWidth().height(4.dp), trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round, drawStopIndicator = {},
+        )
+        if (!compact && g.phase == Phase.ANSWERING) Text(
+            "A step is about 30 tokens; most plans are 1-4 steps.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
-private fun PulseDot() {
+private fun StagePill(label: String, done: Boolean, active: Boolean) {
+    val c = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        when {
+            active -> PulseDot()
+            done -> Icon(painterResource(R.drawable.ic_check), null, Modifier.size(12.dp), tint = c.primary)
+            else -> Box(Modifier.size(7.dp).background(c.outlineVariant, CircleShape))
+        }
+        Text(label, style = TabularLabel, color = when { active -> c.primary; done -> c.onSurface; else -> c.onSurfaceVariant.copy(alpha = 0.7f) })
+    }
+}
+
+@Composable
+internal fun PulseDot() {
     val a by rememberInfiniteTransition(label = "pulse").animateFloat(1f, 0.25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "a")
     Box(Modifier.size(8.dp).alpha(a).background(MaterialTheme.colorScheme.primary, CircleShape))
 }
 
 @Composable
-private fun CardFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun PlanReady(r: AgentRun) {
+    val n = r.steps.size
+    val doubts = r.steps.count { it.doubts.isNotEmpty() }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+        Icon(painterResource(R.drawable.ic_check), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            "Plan ready · $n step${if (n == 1) "" else "s"}" +
+                (if (doubts > 0) " · $doubts to check" else "") + " · %.0f s".format(r.plan.wallMs / 1000.0),
+            style = TabularLabel, color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+internal fun CardFrame(modifier: Modifier = Modifier, padding: Int = 16, border: Color = MaterialTheme.colorScheme.outlineVariant, content: @Composable () -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) { Box(Modifier.padding(16.dp)) { content() } }
+        border = BorderStroke(1.dp, border),
+    ) { Box(Modifier.padding(padding.dp)) { content() } }
+}
+
+/** Placeholder bar that breathes while the model works. */
+@Composable
+internal fun SkeletonBar(width: Float, height: Int = 12, alpha: Float) {
+    Box(
+        Modifier.fillMaxWidth(width).height(height.dp).alpha(alpha)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(height.dp / 2)),
+    )
 }
 
 @Composable
-private fun GhostCard(tool: Tool?, index: Int, writing: Boolean) {
-    val a by rememberInfiniteTransition(label = "ghost").animateFloat(0.55f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "g")
-    CardFrame(Modifier.alpha(if (writing) a else 1f)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ToolBadge(tool)
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(tool?.label ?: "Step", style = MaterialTheme.typography.labelLarge, color = tool?.let { hueFor(it).ink } ?: MaterialTheme.colorScheme.onSurface)
-                Text(if (writing) "Step ${index + 1} · being written" else "Step ${index + 1} · written",
-                    style = TabularLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun breathing(): Float =
+    rememberInfiniteTransition(label = "skeleton").animateFloat(0.45f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "s").value
+
+/** A step that has not been written yet. */
+@Composable
+private fun SkeletonCard(caption: String?, faint: Boolean = false) {
+    val a = breathing()
+    CardFrame(Modifier.alpha(if (faint) 0.5f else 1f)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).alpha(a).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp)))
+                Spacer(Modifier.width(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SkeletonBar(0.32f, 12, a)
+                    SkeletonBar(0.2f, 10, a)
+                }
             }
+            SkeletonBar(0.55f, 26, a)
+            if (caption != null) Text(caption, style = TabularLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** A step being written: its tool and the values streamed so far. */
+@Composable
+private fun GhostCard(ps: Agent.PartialStep, index: Int, writing: Boolean) {
+    val a = breathing()
+    CardFrame {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ToolBadge(ps.tool)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(ps.tool?.label ?: "Step", style = MaterialTheme.typography.labelLarge, color = ps.tool?.let { hueFor(it).ink } ?: MaterialTheme.colorScheme.onSurface)
+                    Text(if (writing) "Step ${index + 1} · being written" else "Step ${index + 1} · written, checked when the plan is done",
+                        style = TabularLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (writing) PulseDot()
+            }
+            if (ps.values.isNotEmpty()) Text(
+                ps.values.joinToString("  ·  "), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (writing) 0.85f else 1f),
+            ) else SkeletonBar(0.5f, 20, a)
         }
     }
 }
@@ -486,147 +560,18 @@ private fun JsonTail(text: String) {
 
 @Composable
 private fun RehearsalNote() {
-    Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small).padding(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text(
-            "Rehearsal. Started without a tap, so nothing was set and nothing was sent. Tap “Do it now” on a card to run it for real.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-    }
-}
-
-private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
-
-@Composable
-private fun StepCard(
-    step: PlannedStep, index: Int, total: Int, now: LocalDateTime, outcome: Outcome?,
-    onRun: (Action) -> Unit, onSkip: () -> Unit,
-) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
-    AnimatedVisibility(shown, enter = fadeIn(tween(260)) + slideInVertically(tween(320)) { it / 6 }) {
-        CardFrame(Modifier.animateContentSize()) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ToolBadge(step.tool.takeIf { step.action != null })
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(step.tool?.label ?: "Unknown step", style = MaterialTheme.typography.labelLarge,
-                            color = step.tool?.takeIf { step.action != null }?.let { hueFor(it).ink } ?: MaterialTheme.colorScheme.error)
-                        Text("Step ${index + 1} of $total", style = TabularLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                val a = step.action
-                if (a == null) Rejected(step) else ActionBody(a, now)
-                if (a != null) when (outcome) {
-                    null -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Button(onClick = { onRun(a) }, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)) {
-                            Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp)); Text(a.tool.verb)
-                        }
-                        TextButton(onClick = onSkip) { Text("Skip") }
-                    }
-                    is Outcome.Rehearsed -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutcomeLine(R.drawable.ic_check, "Rehearsed · not run", MaterialTheme.colorScheme.onSurfaceVariant, Modifier.weight(1f))
-                        OutlinedButton(onClick = { onRun(a) }, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) { Text("Do it now") }
-                    }
-                    is Outcome.Done -> OutcomeLine(R.drawable.ic_check, outcome.shown, hueFor(a.tool).ink)
-                    is Outcome.Skipped -> OutcomeLine(R.drawable.ic_skip, "Skipped", MaterialTheme.colorScheme.onSurfaceVariant)
-                    is Outcome.Failed -> OutcomeLine(R.drawable.ic_warn, outcome.shown, MaterialTheme.colorScheme.error)
-                    is Outcome.Rejected -> Unit
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OutcomeLine(icon: Int, text: String, color: Color, modifier: Modifier = Modifier) {
-    Row(modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(icon), null, Modifier.size(18.dp), tint = color)
-        Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = color)
-    }
-}
-
-@Composable
-private fun ActionBody(a: Action, now: LocalDateTime) {
-    val sub = MaterialTheme.colorScheme.onSurfaceVariant
-    when (a) {
-        is Action.Alarm -> Row(verticalAlignment = Alignment.Bottom) {
-            Text(Executor.hm(a.time), style = ClockStyle)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.padding(bottom = 3.dp)) {
-                Text(a.label, style = MaterialTheme.typography.titleMedium)
-                Text(if (a.time.isAfter(now.toLocalTime())) "Today" else "Tomorrow, ${now.toLocalDate().plusDays(1).format(DAY)}",
-                    style = TabularLabel, color = sub)
-            }
-        }
-        is Action.Timer -> Row(verticalAlignment = Alignment.Bottom) {
-            Text("%d:00".format(a.minutes), style = ClockStyle)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.padding(bottom = 3.dp)) {
-                Text(a.label.ifBlank { "Timer" }, style = MaterialTheme.typography.titleMedium)
-                Text("${a.minutes} min countdown", style = TabularLabel, color = sub)
-            }
-        }
-        is Action.Event -> Column {
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(Executor.hm(a.start.toLocalTime()), style = ClockStyle)
-                Spacer(Modifier.width(12.dp))
-                Text(a.start.toLocalDate().format(DAY), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 3.dp))
-            }
-            Spacer(Modifier.height(6.dp))
-            Text(a.title, style = MaterialTheme.typography.titleMedium)
-            val len = if (a.minutes % 60 == 0) "${a.minutes / 60} h" else "${a.minutes} min"
-            Text(listOf(len, a.place).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = sub)
-        }
-        is Action.Sms -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("To ${a.to.ifBlank { "(choose in Messages)" }}", style = MaterialTheme.typography.titleMedium)
-            Quote(a.body)
-            Text("Opens as a draft. You press send.", style = TabularLabel, color = sub)
-        }
-        is Action.Email -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("To ${a.to.ifBlank { "(add in Mail)" }}", style = MaterialTheme.typography.titleMedium)
-            Quote((if (a.subject.isNotBlank()) a.subject + "\n\n" else "") + a.body)
-            Text("Opens as a draft. You press send.", style = TabularLabel, color = sub)
-        }
-        is Action.MapSearch -> Column {
-            Text(a.query, style = MaterialTheme.typography.titleMedium)
-            Text("Search in your maps app", style = TabularLabel, color = sub)
-        }
-        is Action.Note -> Column {
-            Text(a.text, style = MaterialTheme.typography.bodyLarge)
-            Text("Kept in this app, on this phone", style = TabularLabel, color = sub)
-        }
-    }
-}
-
-@Composable
-private fun Quote(text: String) {
     Text(
-        text, style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(4.dp, 14.dp, 14.dp, 14.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        "Rehearsal. Started without a tap, so nothing was set and nothing was sent. Tap “Do it now” on a card to run it for real.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small).padding(12.dp),
     )
-}
-
-@Composable
-private fun Rejected(step: PlannedStep) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Left out: ${step.problem}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-        Text(step.raw.toString().take(200), style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
 }
 
 @Composable
 private fun ProblemBlock(message: String, raw: String?, onRetry: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f), MaterialTheme.shapes.medium).padding(16.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest, MaterialTheme.shapes.medium)
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -640,43 +585,22 @@ private fun ProblemBlock(message: String, raw: String?, onRetry: () -> Unit) {
     }
 }
 
+/** Metrics as unbreakable pieces that wrap whole ("load 3.4 s" never splits across lines). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StatsLine(what: String, s: Stats) {
-    Text("$what · ${statsLabel(s)}", style = TabularLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun StatsLine(what: String, s: Stats, wallMs: Long) {
+    // kit WrapItems: items wrap whole, no separator left dangling at a line end
+    val items = listOf(what, "${DemoLog.num(wallMs / 1000.0, 0)} s in all") + statsItems(s).filterNot { it.endsWith(" s") } + statsDetailItems(s)
+    WrapItems(items, style = TabularLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
 private fun WaitingForYou(r: AgentRun) {
     val left = r.steps.indices.count { !r.outcomes.containsKey(it) }
     Text(
-        "$left step${if (left == 1) "" else "s"} waiting for you. When every card is done or skipped, Errand reports back.",
+        "$left step${if (left == 1) "" else "s"} waiting for you. When every card is done or skipped, Errand lists what happened.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-@Composable
-private fun ReplyBlock(g: Generation) {
-    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Spacer(Modifier.height(6.dp))
-        Text("Errand", style = TabularLabel, color = MaterialTheme.colorScheme.primary)
-        val status = when (g.phase) {
-            Phase.QUEUED -> if (g.queuePosition > 0) "Waiting for the engine · ${g.queuePosition} ahead" else "Handing the results back"
-            Phase.LOADING -> "Loading the model into memory"
-            Phase.PROMPT -> "Reading the results"
-            Phase.ERROR -> g.error ?: "The engine stopped"
-            Phase.CANCELLED -> "Stopped"
-            else -> null
-        }
-        if (g.text.isNotEmpty()) {
-            StreamingText(g.text.replace("**", ""), streaming = g.isRunning, style = MaterialTheme.typography.titleLarge)
-        }
-        if (status != null) Row(verticalAlignment = Alignment.CenterVertically) {
-            if (g.isRunning) { PulseDot(); Spacer(Modifier.width(8.dp)) }
-            Text(status, style = TabularLabel, color = if (g.phase == Phase.ERROR) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        g.stats?.let { StatsLine("Reply", it) }
-    }
 }
 
 // ------------------------------------------------------------------------------------------ composer

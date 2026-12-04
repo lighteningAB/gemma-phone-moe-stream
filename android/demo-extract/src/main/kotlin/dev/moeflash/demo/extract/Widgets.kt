@@ -136,3 +136,13 @@ fun Paper(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
     ) { content() }
 }
+
+/** The raw text's paper: torn bottom edge, with a hairline so the edge still shows on a dark desk. */
+@Composable
+fun Slip(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val shape = TornSlipShape()
+    androidx.compose.material3.Surface(
+        shape = shape, color = LocalDesk.current.slip, modifier = modifier,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) { content() }
+}

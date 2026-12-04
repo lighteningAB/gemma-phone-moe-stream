@@ -36,22 +36,33 @@ sealed interface Action {
 }
 
 /** A step as the model wrote it: either usable, or rejected with a reason the person can read. */
-data class PlannedStep(val raw: JSONObject, val action: Action?, val problem: String?, val tool: Tool?)
+data class PlannedStep(
+    val raw: JSONObject, val action: Action?, val problem: String?, val tool: Tool?,
+    /** what the app's own date and time checks could not confirm ("Check this" on the card) */
+    val doubts: List<Doubt> = emptyList(),
+)
 
 object Agent {
     const val MAX_STEPS = 4
     private val HM = DateTimeFormatter.ofPattern("HH:mm")
 
-    // ---------------------------------------------------------------- turn 1: plan
+    // ---------------------------------------------------------------- the plan prompt
 
     /**
-     * Compact on purpose: about 190 tokens with the date line. The schema constrains the shape but is
-     * not shown to the model, so every field is named here in the order the schema wants it.
+     * Today's date and weekday plus a table of the next seven days, so the model looks a weekday up
+     * instead of counting (the 26B was a day off on two scored items). 320-352 prompt tokens with the
+     * chat template for a one-line to a three-step request (up to 372 when the week crosses New Year),
+     * counted with the Gemma 4 tokenizer; the old prompt without the table was 249-281 (269 on the phone). The schema constrains the shape but is not
+     * shown to the model, so every field is named here in the order the schema wants it.
      */
     fun systemPrompt(now: LocalDateTime): String {
-        val day = now.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH)
+        val today = now.toLocalDate()
+        // MM-DD costs 61 tokens for the week against 96 for full dates (Gemma splits digits); a day past New Year gets its year
+        val days = (1..7L).joinToString(", ") { val d = today.plusDays(it)
+            "${short(d.dayOfWeek)} " + if (d.year == today.year) "%02d-%02d".format(d.monthValue, d.dayOfMonth) else d.toString() }
         return """
-You are an offline phone assistant. Now: $day ${now.toLocalDate()} ${now.format(HM)}.
+You are an offline phone assistant. Now: ${Checks.weekday(today.dayOfWeek)} $today ${now.format(HM)}.
+Next 7 days (${today.year}): $days.
 Turn the request into 1-4 tool steps. Tools and fields:
 alarm: time (HH:MM, 24h), label
 timer: minutes, label
@@ -61,9 +72,11 @@ email: to, subject, body
 map: query
 note: text
 Reply as JSON {"steps":[{"tool":"alarm","time":"06:40","label":"Wake up"}, ...]}.
-Rules: a weekday means its next date after today; "lunch" is 12:30, "tonight" 19:00; a reminder at a time is an alarm with that label; event length 60 unless said; place "" if none. Use only facts in the request. Write message bodies in the user's voice, short.
+Rules: a weekday means its date in the 7-day list; "lunch" is 12:30, "tonight" 19:00; a reminder at a time is an alarm with that label; event length 60 unless said; place "" if none. Use only facts in the request. Write message bodies in the user's voice, short.
 """.trim()
     }
+
+    private fun short(d: DayOfWeek) = d.getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH)
 
     private fun str(maxLen: Int) = """{"type":"string","maxLength":$maxLen}"""
     private fun obj(tool: String, vararg fields: Pair<String, String>): String {
@@ -89,12 +102,30 @@ Rules: a weekday means its next date after today; "lunch" is 12:30, "tonight" 19
         """{"type":"object","properties":{"steps":{"type":"array","minItems":1,"maxItems":$MAX_STEPS,"items":{"anyOf":[$items]}}},"required":["steps"],"additionalProperties":false}"""
     }
 
-    /** Tools named so far in a plan that is still streaming, for placeholder cards. */
-    fun toolsSoFar(partial: String): List<Tool?> =
-        Regex("\"tool\"\\s*:\\s*\"(\\w+)\"").findAll(partial).map { Tool.of(it.groupValues[1]) }.toList()
+    /** A step of a plan that is still streaming: its tool and the values written so far. */
+    data class PartialStep(val tool: Tool?, val values: List<String>)
+
+    /** Splits a streaming plan at each "tool" key, so a card can fill in while the model writes it. */
+    fun partialSteps(partial: String): List<PartialStep> {
+        val starts = Regex("\"tool\"\\s*:\\s*\"(\\w*)").findAll(partial).toList()
+        return starts.mapIndexed { i, m ->
+            val end = if (i + 1 < starts.size) starts[i + 1].range.first else partial.length
+            val body = partial.substring(m.range.last + 1, end)
+            val values = Regex("\"(\\w+)\"\\s*:\\s*(\"([^\"]*)\"?|(\\d+))").findAll(body).mapNotNull { v ->
+                val key = v.groupValues[1]
+                val text = v.groupValues[3].ifEmpty { v.groupValues[4] }.trim()
+                when {
+                    text.isEmpty() -> null
+                    key == "minutes" -> Executor.duration(text.toIntOrNull() ?: return@mapNotNull null)
+                    else -> text
+                }
+            }.toList()
+            PartialStep(Tool.of(m.groupValues[1]), values)
+        }
+    }
 
     /** Parses and validates the plan. Throws with a readable message if the overall shape is wrong. */
-    fun parse(text: String, now: LocalDateTime): List<PlannedStep> {
+    fun parse(text: String, request: String, now: LocalDateTime): List<PlannedStep> {
         val root = try { JSONObject(text) } catch (e: Exception) {
             throw IllegalStateException("The plan was not complete JSON.")
         }
@@ -104,7 +135,8 @@ Rules: a weekday means its next date after today; "lunch" is 12:30, "tonight" 19
             val o = arr.optJSONObject(i) ?: JSONObject()
             val tool = Tool.of(o.optString("tool"))
             try {
-                PlannedStep(o, validate(o, tool, now), null, tool)
+                val a = validate(o, tool)
+                PlannedStep(o, a, null, tool, Checks.review(a, request, now))
             } catch (e: IllegalArgumentException) {
                 PlannedStep(o, null, e.message, tool)
             }
@@ -113,7 +145,7 @@ Rules: a weekday means its next date after today; "lunch" is 12:30, "tonight" 19
 
     private fun JSONObject.text(k: String) = optString(k, "").trim()
 
-    private fun validate(o: JSONObject, tool: Tool?, now: LocalDateTime): Action = when (tool) {
+    private fun validate(o: JSONObject, tool: Tool?): Action = when (tool) {
         null -> throw IllegalArgumentException("Unknown tool \"${o.optString("tool")}\".")
         Tool.ALARM -> Action.Alarm(clock(o.text("time")), o.text("label").ifEmpty { "Alarm" })
         Tool.TIMER -> {
@@ -126,7 +158,6 @@ Rules: a weekday means its next date after today; "lunch" is 12:30, "tonight" 19
             val date = try { LocalDate.parse(o.text("date")) } catch (e: Exception) {
                 throw IllegalArgumentException("\"${o.text("date")}\" is not a date.")
             }
-            require(!date.isBefore(now.toLocalDate())) { "The date ${o.text("date")} is in the past." }
             val minutes = o.optInt("minutes", 60).let { if (it in 5..1440) it else 60 }
             Action.Event(title, LocalDateTime.of(date, clock(o.text("time"))), minutes, o.text("place"))
         }
@@ -151,67 +182,94 @@ Rules: a weekday means its next date after today; "lunch" is 12:30, "tonight" 19
         return LocalTime.of(h, min)
     }
 
-    // ---------------------------------------------------------------- turn 2: report back
 
-    /** One line per step with what really happened; about 15 tokens a line. */
-    fun resultsPrompt(lines: List<String>): String =
-        "Results:\n" + lines.mapIndexed { i, l -> "${i + 1}. $l" }.joinToString("\n") +
-            "\nIn at most two short sentences of plain text, tell me what is done and what I still need to do. " +
-            "No JSON, no markdown."
+    // ---------------------------------------------------------------- the small model
 
-    // ---------------------------------------------------------------- built-in sample requests and fake answers
+    /** Fallback when the engine cannot list its models. */
+    const val SMALL_MODEL = "gemma-4-E4B_q4_0-it"
 
-    data class Sample(val chip: String, val request: String, val fakePlan: (LocalDateTime) -> String, val fakeReply: String)
+    // ---------------------------------------------------------------- built-in requests and fake answers
 
-    private fun nextDow(now: LocalDateTime, d: DayOfWeek) = now.toLocalDate().with(TemporalAdjusters.next(d))
+    /**
+     * A chip request with the plans the fake engine streams for the 26B ([big]) and the E4B ([small]).
+     * [recorded] names the scored item (tools/demo-gap/items_agent.py) whose real Mac outputs the two
+     * fake plans copy, with dates moved from the reference day (Wed 2026-11-25) to today; null means
+     * the fake plans are written for this app, not measured.
+     */
+    data class Sample(
+        val chip: String, val request: String,
+        val big: (LocalDate) -> String, val small: (LocalDate) -> String,
+        val recorded: String? = null,
+    )
+
+    private fun next(d: LocalDate, w: DayOfWeek) = d.with(TemporalAdjusters.next(w))
+    private fun steps(vararg s: String) = """{"steps":[${s.joinToString(",")}]}"""
+    private fun alarm(t: String, l: String) = """{"tool":"alarm","time":"$t","label":"$l"}"""
+    private fun timer(m: Int, l: String) = """{"tool":"timer","minutes":$m,"label":"$l"}"""
+    private fun event(title: String, d: LocalDate, t: String, m: Int, place: String = "") =
+        """{"tool":"event","title":"$title","date":"$d","time":"$t","minutes":$m,"place":"$place"}"""
+    private fun sms(to: String, body: String) = """{"tool":"sms","to":"$to","body":"$body"}"""
+    private fun email(to: String, subj: String, body: String) = """{"tool":"email","to":"$to","subject":"$subj","body":"$body"}"""
+    private fun map(q: String) = """{"tool":"map","query":"$q"}"""
+    private fun note(t: String) = """{"tool":"note","text":"$t"}"""
+
+    /** The E4B writes indented JSON (1.8 times the tokens on the scored set); the fake copies that. */
+    private fun indented(json: String) = JSONObject(json).toString(2)
 
     val samples = listOf(
         Sample(
             "Alarm, dentist, dinner",
             "Wake me at 6:40 and remind me to call the dentist at lunch. Also add dinner with Sam on Friday 7pm at Dishoom.",
-            { now ->
-                """{"steps":[{"tool":"alarm","time":"06:40","label":"Wake up"},""" +
-                    """{"tool":"alarm","time":"12:30","label":"Call the dentist"},""" +
-                    """{"tool":"event","title":"Dinner with Sam","date":"${nextDow(now, DayOfWeek.FRIDAY)}","time":"19:00","minutes":120,"place":"Dishoom"}]}"""
-            },
-            "Your 6:40 wake-up and the 12:30 reminder to call the dentist are set. Dinner with Sam at Dishoom is open in Calendar; tap Save there to keep it.",
+            { d -> steps(alarm("06:40", "Wake up"), alarm("12:30", "Call the dentist"), event("Dinner with Sam", next(d, DayOfWeek.FRIDAY), "19:00", 120, "Dishoom")) },
+            { d -> indented(steps(alarm("06:40", "Wake up"), alarm("12:30", "Call the dentist"), event("Dinner with Sam", next(d, DayOfWeek.FRIDAY), "19:00", 60, "Dishoom"))) },
         ),
         Sample(
-            "Tell Sam it's booked",
-            "Text Sam that dinner on Friday at 7 is booked and show me how to get to Dishoom King's Cross.",
-            { _ ->
-                """{"steps":[{"tool":"sms","to":"Sam","body":"Dinner's booked for Friday at 7 at Dishoom King's Cross. See you there!"},""" +
-                    """{"tool":"map","query":"Dishoom King's Cross"}]}"""
-            },
-            "Your message to Sam is drafted; pick Sam and press send in Messages. The map to Dishoom King's Cross is open.",
+            "Bins at half nine",
+            "Remind me at half past nine tonight to put the bins out.",
+            { _ -> steps(alarm("21:30", "put the bins out")) },
+            { _ -> indented(steps(alarm("19:30", "Put the bins out"))) },
+            recorded = "a14",
+        ),
+        Sample(
+            "Boiler: note, email, reminder",
+            "Note that the boiler pressure was 1.2 bar, email the landlord about it, and set a reminder for 9am tomorrow to check it again.",
+            { _ -> steps(note("Boiler pressure was 1.2 bar"), email("landlord", "Boiler pressure update", "The boiler pressure was 1.2 bar."), alarm("09:00", "Check boiler pressure")) },
+            { _ -> indented(steps(email("landlord", "Boiler Pressure", "The boiler pressure was 1.2 bar."), alarm("09:00", "Check boiler pressure"))) },
+            recorded = "a36",
+        ),
+        Sample(
+            "Stand-up, planning, retro",
+            "Put a 30 minute stand-up on Monday at 9:15, a 2 hour planning session on Tuesday at 1pm, and the retro on the Friday after next at 3:30.",
+            { d -> steps(event("stand-up", next(d, DayOfWeek.MONDAY), "09:15", 30), event("planning session", next(d, DayOfWeek.TUESDAY), "13:00", 120), event("retro", next(d, DayOfWeek.FRIDAY).plusDays(7), "15:30", 60)) },
+            // recorded: "Tuesday" became the next day's date (a Thursday on the reference day), the retro a week later than the 26B's
+            { d -> indented(steps(event("Stand-up", next(d, DayOfWeek.MONDAY), "09:15", 30), event("Planning session", d.plusDays(1), "13:00", 120), event("Retro", next(d, DayOfWeek.FRIDAY).plusDays(14), "15:30", 60))) },
+            recorded = "a43",
+        ),
+        Sample(
+            "Lunch with Noor, Thursday",
+            "Put lunch with Noor in my calendar for Thursday.",
+            // recorded: here the 26B is the one a day off (Friday for Thursday)
+            { d -> steps(event("Lunch with Noor", next(d, DayOfWeek.THURSDAY).plusDays(1), "12:30", 60)) },
+            { d -> indented(steps(event("lunch with Noor", next(d, DayOfWeek.THURSDAY), "12:30", 60))) },
+            recorded = "a10",
         ),
         Sample(
             "Pasta timer + note",
             "Pasta's on, set an 11 minute timer, and note that we're out of parmesan.",
-            { _ ->
-                """{"steps":[{"tool":"timer","minutes":11,"label":"Pasta"},{"tool":"note","text":"Out of parmesan, buy more"}]}"""
-            },
-            "An 11-minute pasta timer is running, and I noted that you're out of parmesan.",
+            { _ -> steps(timer(11, "Pasta"), note("Out of parmesan")) },
+            { _ -> indented(steps(timer(11, "Pasta"), note("We're out of parmesan"))) },
         ),
         Sample(
-            "Running late",
-            "Email Alex that I'll be 20 minutes late to the 3pm review, and find a coffee place near Old Street.",
-            { _ ->
-                """{"steps":[{"tool":"email","to":"Alex","subject":"Running 20 minutes late","body":"Hi Alex, I'll be about 20 minutes late to the 3pm review. Sorry, see you soon."},""" +
-                    """{"tool":"map","query":"coffee near Old Street"}]}"""
-            },
-            "The email to Alex is drafted; add the address and send it. Coffee places near Old Street are on the map.",
+            "Text Sam, map",
+            "Text Sam that dinner on Friday at 7 is booked and show me how to get to Dishoom King's Cross.",
+            { _ -> steps(sms("Sam", "Dinner's booked for Friday at 7 at Dishoom King's Cross. See you there!"), map("Dishoom King's Cross")) },
+            { _ -> indented(steps(sms("Sam", "Dinner on Friday at 7 is booked."), map("Dishoom King's Cross"))) },
         ),
     )
 
-    /** Fake plan for a request typed in fake mode that is not one of the samples. */
+    /** Fake plan for a typed request that is not one of the samples (both models). */
     fun fakePlanFor(request: String): String {
         val note = JSONObject().put("tool", "note").put("text", request.take(180))
         return JSONObject().put("steps", JSONArray().put(note)).toString()
     }
-    const val FAKE_REPLY_GENERIC = "I saved that as a note in this app. The fake engine only knows the sample requests; the real model plans any of them."
-
-    /** The reply the fake engine gives when steps were only rehearsed (autorun). */
-    const val FAKE_REPLY_REHEARSAL =
-        "This was a rehearsal, so nothing was set yet. Tap each card to set the 6:40 alarm, the 12:30 dentist reminder and add dinner with Sam on Friday."
 }

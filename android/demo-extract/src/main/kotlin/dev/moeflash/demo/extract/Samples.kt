@@ -5,7 +5,17 @@ package dev.moeflash.demo.extract
 // engine "writes" for the sample; it is what the 26B model is expected to produce, including the
 // two places where the app should raise a doubt (the invite's weekday, the dentist's 08/12).
 
-data class Sample(val label: String, val type: DocType, val text: String, val fakeJson: String)
+data class Sample(
+    val label: String, val type: DocType, val text: String, val fakeJson: String,
+    /**
+     * A recorded real answer from the small model (E4B) for the same text, used by "Same text on the
+     * small model" in fake mode. Only set where one was recorded; never made up.
+     */
+    val smallJson: String? = null,
+)
+
+/** Where the recorded pairs come from (shown in fake mode next to them). */
+const val RECORDED_SOURCE = "Recorded example: real 26B and E4B answers from the demo-gap run (results/demo-gap/examples.md, run with today = 25 Nov 2026)"
 
 val SAMPLES = listOf(
     Sample(
@@ -94,6 +104,20 @@ val SAMPLES = listOf(
         Takes about 45 min all in
         """.trimIndent(),
         """{"title": "Nan's lentil soup", "servings": 4, "total_minutes": 45, "ingredients": [{"amount": "1", "item": "onion, chopped small"}, {"amount": "2", "item": "carrots, chopped small"}, {"amount": "2 sticks", "item": "celery, chopped small"}, {"amount": "a glug", "item": "olive oil"}, {"amount": "250 g", "item": "red lentils, rinsed"}, {"amount": "1.2 L", "item": "vegetable stock"}, {"amount": "1 tin", "item": "chopped tomatoes"}, {"amount": "1 tsp", "item": "cumin"}, {"amount": "a pinch", "item": "chilli"}], "steps": ["Soften the onion, carrots and celery in oil for about 10 minutes.", "Add the cumin and chilli and cook for 1 minute.", "Add lentils, stock and tomatoes; simmer 25 minutes until the lentils collapse.", "Blend half the soup, then season with salt and lemon."]}""",
+    ),
+    // The two texts below are from the demo-gap set (tools/demo-gap/items_extract.py, e02 and s06).
+    // fakeJson is the 26B's recorded answer and smallJson the E4B's, both verbatim.
+    Sample(
+        "Book club", DocType.EVENT,
+        "Book club!! We're doing 'Piranesi' this time. Sunday 10th Jan, 4pm at Imogen's (Flat 3, 22 Harcourt Rd). Bring snacks. - Imogen",
+        """{"title": "Book club: Piranesi", "date": "2027-01-10", "start_time": "16:00", "end_time": "", "location": "Imogen's (Flat 3, 22 Harcourt Rd)", "organizer": "Imogen", "notes": "Bring snacks."}""",
+        smallJson = """{"title": "Book club: Piranesi", "date": "2026-01-10", "start_time": "16:00", "end_time": "", "location": "Imogen's (Flat 3, 22 Harcourt Rd)", "organizer": "Imogen", "notes": "Bring snacks."}""",
+    ),
+    Sample(
+        "Order email", DocType.SHIPMENT,
+        "Thanks for your order, Leila! Order no. 5520-7718. We're getting it ready — you'll get another email with a tracking link once it ships. 1 × ceramic pour-over set Kiln & Clay Studio",
+        """{"carrier": "", "tracking_number": "", "status": "ordered", "eta": "", "contents": "1 × ceramic pour-over set", "sender": "Kiln & Clay Studio"}""",
+        smallJson = """{"carrier": "", "tracking_number": "5520-7718", "status": "ordered", "eta": "", "contents": "1 × ceramic pour-over set", "sender": "Kiln & Clay Studio"}""",
     ),
 )
 

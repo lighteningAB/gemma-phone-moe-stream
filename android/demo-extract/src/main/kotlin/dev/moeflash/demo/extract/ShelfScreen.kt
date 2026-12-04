@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.Instant
@@ -55,16 +56,16 @@ fun ShelfScreen(shelf: Shelf, onBack: () -> Unit, onOpen: (Saved) -> Unit) {
                     ) {
                         TypeTile(s.type, size = 36)
                         Column(Modifier.padding(start = 14.dp).weight(1f)) {
-                            Text(r?.title ?: s.type.label, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(
-                                listOfNotNull(r?.subtitle?.takeIf { it.isNotBlank() }, "saved " + when0(s.savedAt)).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1,
-                            )
+                            Text(r?.title ?: s.type.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            r?.subtitle?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text("Saved " + when0(s.savedAt), style = MaterialTheme.typography.labelSmall, color = cs.outline, maxLines = 1)
                         }
                         if ((r?.doubts ?: 0) > 0) Icon(Glyphs.Flag, "Has fields to check", Modifier.padding(end = 4.dp), tint = LocalDesk.current.onHighlightNote)
                         IconButton(onClick = { shelf.remove(s) }) { Icon(Glyphs.Trash, "Remove", tint = cs.onSurfaceVariant) }
                     }
-                    HorizontalDivider(Modifier.padding(start = 70.dp), color = cs.outlineVariant)
+                    HorizontalDivider(Modifier.padding(start = 70.dp, end = 20.dp), color = cs.outlineVariant)
                 }
             }
         }
@@ -72,4 +73,4 @@ fun ShelfScreen(shelf: Shelf, onBack: () -> Unit, onOpen: (Saved) -> Unit) {
 }
 
 private fun when0(ms: Long): String =
-    Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.ENGLISH))
+    Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM 'at' HH:mm", Locale.ENGLISH))

@@ -98,6 +98,7 @@ fun DeskScreen(
                 // ---- the slip
                 Surface(
                     shape = TornSlipShape(), color = desk.slip,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant),
                     modifier = Modifier.padding(start = gutter, end = gutter, top = 16.dp).fillMaxWidth()
                         .shadow(3.dp, TornSlipShape(), ambientColor = cs.onBackground.copy(alpha = 0.2f), spotColor = cs.onBackground.copy(alpha = 0.25f)),
                 ) {
@@ -111,7 +112,7 @@ fun DeskScreen(
                         HorizontalDivider(Modifier.padding(vertical = 8.dp), color = cs.outlineVariant)
                         Box(Modifier.heightIn(min = 180.dp)) {
                             if (input.isEmpty()) Text(
-                                "Paste a receipt, an invite, a business card, a parcel email or a recipe. Or share text here from any app.",
+                                "Paste a receipt, an invite, a business card, a parcel email or a recipe. Or share or select text in any app and pick Turn into JSON.",
                                 style = MonoBody, color = cs.onSurfaceVariant.copy(alpha = 0.8f),
                             )
                             BasicTextField(
@@ -136,7 +137,7 @@ fun DeskScreen(
                     DocType.entries.forEach { t -> TypeChip(t.label, Glyphs.of(t), chosen == t) { onChoose(t) } }
                 }
                 Text(
-                    if (chosen == null) "Detect adds a quick first call that names the type, then fills its fields."
+                    if (chosen == null) "Detect reads keywords first and only asks the model when they are unclear. You can change the type later."
                     else "Skips detection and fills the ${chosen.label.lowercase()} fields straight away.",
                     style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
                     modifier = Modifier.padding(start = gutter, end = gutter, top = 6.dp, bottom = 16.dp),

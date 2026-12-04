@@ -14,7 +14,9 @@ import kotlin.math.roundToLong
  * model. It behaves like the real one from the app's side: one job at a time (later jobs get
  * Queued positions), Queued -> Loading (on a model switch) -> Started -> Thought* -> Token* -> Done,
  * about 8 tokens/s for the big model and 12 for a dense one, stop strings and maxTokens honoured,
- * cancellation by cancelling the collection.
+ * cancellation by cancelling the collection. Token counts are estimates ([estimateTokens]: a
+ * quarter of the characters, one per CJK character), and the prompt is "read" at 15 tokens/s for
+ * at most 6 s, so waits and the stats footer look like the real thing for long and non-Latin text.
  *
  * The answer is [GenRequest.fakeResponse]. Without one: a JSON-schema request gets a placeholder
  * object built from the schema, a grammar request fails (the fake cannot follow a grammar), and
@@ -67,9 +69,10 @@ class FakeEngine(
             }
             val started = System.nanoTime()
             emit(GenUpdate.Started)
-            val promptTokens = ((req.rawPrompt?.length ?: req.messages.sumOf { it.content.length + 12 }) / 4).coerceAtLeast(8)
+            // 3 tokens per message for the turn markers of the chat template
+            val promptTokens = (req.rawPrompt?.let { estimateTokens(it) } ?: req.messages.sumOf { estimateTokens(it.content) + 3 }).coerceAtLeast(8)
             val promptMs = (promptTokens * 1000 / promptTokensPerSecond).roundToLong()
-            delay(promptMs.coerceAtMost(4000))
+            delay(promptMs.coerceAtMost(MAX_PROMPT_MS))
 
             val tps = if (model.moeFlash) tokensPerSecond else denseTokensPerSecond
             val stepMs = (1000 / tps).roundToLong()
@@ -127,12 +130,52 @@ class FakeEngine(
                 "Pass GenRequest.fakeResponse to choose what appears here."
         const val DEFAULT_THOUGHT = "The request is simple. I will answer directly and keep it short."
 
-        /** token-sized pieces: words with their leading space, long words split in two */
-        fun pieces(text: String): List<String> =
-            Regex("\\s*\\S+|\\s+$").findAll(text).flatMap { m ->
-                val w = m.value
-                if (w.trim().length > 8) listOf(w.substring(0, w.length / 2), w.substring(w.length / 2)) else listOf(w)
-            }.toList()
+        /** the fake prompt-reading phase never lasts longer than this */
+        const val MAX_PROMPT_MS = 6000L
+
+        /** Chinese, Japanese and Korean characters (and their punctuation): about one token each */
+        fun isCjk(c: Char): Boolean = c.code in 0x2E80..0x9FFF || c.code in 0xAC00..0xD7AF || c.code in 0xF900..0xFAFF || c.code in 0xFF00..0xFFEF
+
+        /** Rough token count: one per CJK character, one per four other characters. */
+        fun estimateTokens(text: String): Int {
+            val cjk = text.count { isCjk(it) }
+            return cjk + (text.length - cjk + 3) / 4
+        }
+
+        /**
+         * Token-sized pieces whose count is close to [estimateTokens]: a word (with its leading
+         * space) is cut into chunks of about four characters, a CJK character is a piece of its own.
+         */
+        fun pieces(text: String): List<String> {
+            val out = ArrayList<String>()
+            val word = StringBuilder() // pending whitespace + non-CJK word
+            fun flushWord() {
+                if (word.isEmpty()) return
+                val w = word.toString(); word.setLength(0)
+                val n = ((w.trim().length + 2) / 4).coerceAtLeast(1)
+                val size = (w.length + n - 1) / n
+                var i = 0
+                while (i < w.length) {
+                    var end = (i + size).coerceAtMost(w.length)
+                    if (end < w.length && Character.isLowSurrogate(w[end])) end++ // keep emoji whole
+                    out += w.substring(i, end); i = end
+                }
+            }
+            for (c in text) {
+                when {
+                    isCjk(c) -> {
+                        // whitespace before a CJK character travels with it
+                        if (word.isNotBlank()) { flushWord(); out += c.toString() } else { out += word.toString() + c; word.setLength(0) }
+                    }
+                    c.isWhitespace() -> { if (word.isNotBlank()) flushWord(); word.append(c) }
+                    else -> word.append(c)
+                }
+            }
+            if (word.isNotBlank()) flushWord() else if (word.isNotEmpty()) {
+                if (out.isEmpty()) out += word.toString() else out[out.size - 1] = out.last() + word
+            }
+            return out
+        }
 
         /** a placeholder value that fits a JSON schema (objects, arrays, enums, basic types) */
         fun sample(schema: JSONObject, name: String = "value"): Any {

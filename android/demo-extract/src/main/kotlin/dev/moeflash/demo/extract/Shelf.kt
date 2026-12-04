@@ -8,7 +8,13 @@ import org.json.JSONObject
 /** A record saved on the in-app shelf. Kept in app-private preferences on this phone only. */
 data class Saved(val type: DocType, val json: String, val source: String, val savedAt: Long)
 
-class Shelf(context: Context) {
+class Shelf private constructor(context: Context) {
+    companion object {
+        @Volatile private var one: Shelf? = null
+        /** One shelf per process, so the sheet and the full app see the same records. */
+        fun get(context: Context): Shelf = one ?: synchronized(this) { one ?: Shelf(context.applicationContext).also { one = it } }
+    }
+
     private val prefs = context.getSharedPreferences("shelf", Context.MODE_PRIVATE)
     val items = mutableStateListOf<Saved>()
 
