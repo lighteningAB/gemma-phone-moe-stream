@@ -123,8 +123,8 @@ fun ShareSheet(
         val req = buildRequest(a, tone, lang, clipped.text, incoming.isSample)
         gen.start(req) { text, stats ->
             Log.i("MoeDemo", "[share] done action=${a.id} model=${stats.model} reason=${stats.stopReason} gen=${stats.generatedTokens} " +
-                "prompt=${stats.promptTokens} decode_tps=%.2f prompt_tps=%.2f wait_ms=${stats.queueWaitMs} text=${text.take(80).replace('\n', ' ')}"
-                    .format(stats.decodeTps, stats.promptTps))
+                "prompt=${stats.promptTokens} decode_tps=%.2f prompt_tps=%.2f wait_ms=${stats.queueWaitMs} text=%s"
+                    .format(stats.decodeTps, stats.promptTps, text.take(80).replace('\n', ' ')))
         }
     }
 

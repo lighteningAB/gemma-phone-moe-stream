@@ -119,8 +119,8 @@ class Extraction(val classify: Generation, val fill: Generation) {
                 problem = e.message
             }
             Log.i("MoeDemo", "[extract] fill type=${t.key} reason=${stats.stopReason} gen=${stats.generatedTokens} " +
-                "prompt=${stats.promptTokens} evaluated=${stats.promptTokensEvaluated} decode_tps=%.2f doubts=${record?.doubts} json=${answer.replace('\n', ' ').take(300)}"
-                    .format(stats.decodeTps))
+                "prompt=${stats.promptTokens} evaluated=${stats.promptTokensEvaluated} decode_tps=%.2f doubts=%s json=%s"
+                    .format(stats.decodeTps, record?.doubts.toString(), answer.replace('\n', ' ').take(300)))
         }
     }
 

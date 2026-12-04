@@ -135,8 +135,8 @@ fun ArenaScreen(engine: Engine, tally: Tally, autoRun: MainActivity.AutoRun?, on
     fun log(corner: Corner, text: String, s: Stats) = Log.i(
         "MoeDemo",
         "[arena] ${corner.name.lowercase()} model=${s.model} reason=${s.stopReason} gen=${s.generatedTokens} " +
-            "decode_tps=%.2f prompt_tps=%.2f wait_ms=${s.queueWaitMs} load_ms=${s.loadMs} run_ms=${s.runMs} text=${text.take(80).replace('\n', ' ')}"
-                .format(s.decodeTps, s.promptTps),
+            "decode_tps=%.2f prompt_tps=%.2f wait_ms=${s.queueWaitMs} load_ms=${s.loadMs} run_ms=${s.runMs} text=%s"
+                .format(s.decodeTps, s.promptTps, text.take(80).replace('\n', ' ')),
     )
 
     fun run(ch: Challenge) {

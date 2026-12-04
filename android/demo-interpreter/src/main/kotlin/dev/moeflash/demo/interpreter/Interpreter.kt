@@ -185,7 +185,7 @@ class Interpreter(val engine: Engine, private val scope: CoroutineScope) {
         u.result = clean
         val s = u.translation.stats
         Log.i(TAG, "[interpreter] translated ${u.from.code}->${u.to.code} tone=${u.tone.name.lowercase()} " +
-            "gen=${s?.generatedTokens} decode_tps=%.2f prompt=${s?.promptTokens} text=${clean.take(80)}".format(s?.decodeTps ?: 0.0))
+            "gen=${s?.generatedTokens} decode_tps=%.2f prompt=${s?.promptTokens} text=%s".format(s?.decodeTps ?: 0.0, clean.take(80)))
     }
 
     fun cancel(u: Utterance) {
