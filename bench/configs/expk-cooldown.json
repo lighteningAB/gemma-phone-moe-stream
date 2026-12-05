@@ -1,0 +1,31 @@
+{
+  "name": "expk-cooldown",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 1,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 120,
+  "min_avail_kb": 2000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 1500,
+    "poll_s": 10,
+    "min_wait_s": 5
+  },
+  "runs": [
+    {
+      "id": "cooldown-gate",
+      "variant": "opencl-a86",
+      "binary": "membw",
+      "parser": "generic",
+      "args": [
+        "64",
+        "1",
+        "1"
+      ]
+    }
+  ]
+}

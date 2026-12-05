@@ -1,0 +1,1 @@
+metric: membw_t1_gbps=24.72

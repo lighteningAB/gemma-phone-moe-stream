@@ -1,6 +1,7 @@
 # 05 — Where a decoded token's time goes, and the expert kernel question
 
-Branch `expert-kernel`, 2026-12-04/05. Status: **gate 1 (profile) done; steps 2 and 3 not started.**
+Branch `expert-kernel`, 2026-12-04/05. Status: gate 1 (profile) done; then, at the owner's request, both directions run as experiments (see
+"Experiments after gate 1"). Step 3 (custom kernel) not started.
 
 ## Question
 
@@ -149,9 +150,104 @@ OpenMP barrier: heat with no work done.
      scalar loop); the 606 MB head itself is memory-bound.
   3. Heat: workers spinning during the join; thread 0 landing on slow cores.
 
+## Experiments after gate 1
+
+All on the phone, new build, 4 GB pool, 8 experts, 6 threads, 128 tokens, cooled start (skin <= 38 C,
+big-core cap 2515 MHz unless noted). Configs `bench/configs/expk-x*.json`, results `results/expk-x*`.
+
+### Thread and wait settings (prose, n = 3 each; no code change)
+
+| Variant | Decode tok/s | Read wait, ms/token | Hottest CPU zone |
+| --- | --- | --- | --- |
+| control | 9.18-9.25 | 27.7 | 107 C |
+| `KMP_BLOCKTIME=0` (OpenMP workers sleep instead of spinning) | 2.89-2.94 | 15.6 | 69-77 C |
+| `KMP_BLOCKTIME=1` (spin 1 ms, then sleep) | 8.16-8.78 | 29.4 | 107 C |
+| `taskset fc` (process on cores 2-7) | 9.21-9.35 | 24.3 | 107 C |
+| `taskset fc` + `KMP_BLOCKTIME=0` | 3.76-3.78 | 16.8 | 78-80 C |
+| 8 I/O threads instead of 4 | 9.14-9.24 | 26.9 | 107 C |
+
+Sleeping workers pay a wake-up at each of the ~1,500 graph nodes per token: every slice gets 2-4 times
+slower. With the core mask the reads are 3.4 ms faster (the I/O threads get a fast core) and the shared
+expert 2.9 ms slower (they compete with it): no net change. Not tried: sleeping only during the join.
+
+### Threaded soft-cap `tanh` (patch `0008`)
+
+Unary ops split work by rows and `tanh` ran with one task; the 262,144 logits are one row. Now split by
+element across all threads; same scalar `tanhf`, text byte-identical on the Mac and the phone.
+The node: 6.8 -> 1.3 ms per token on the phone (0.63 -> 0.12 ms on the Mac).
+
+### Experts in the repacked layout
+
+- Engine: `MOE_FLASH_REPACK=1` puts the pool and the staging copy of every repackable expert tensor into
+  `CPU_REPACK` buffers and repacks each expert in place after it is read (groups of 8 rows, through ggml's
+  own repack function, so no layout knowledge in the engine). The matmuls then go through
+  `forward_mul_mat_id` and the `q4_0_4x8` kernel like the core. Decided per tensor, as the model loader does.
+- `tools/moe-repack` converts a GGUF in place to that layout. Same file size, same offsets, same slot size,
+  so slots per layer and `O_DIRECT` alignment do not change: `block_q4_0x4` is 4 x 18 bytes and the
+  conversion only moves bytes inside groups of rows and flips a bit per nibble. `MOE_FLASH_PREPACKED=1` tells
+  the engine the file is converted; a read then lands ready to use. The 26B copy on the phone: 60 tensors,
+  12.85 GB, 18 s.
+- Identity: with repacked experts the engine is byte-identical to stock llama.cpp with repack on (Granite,
+  Mac; repack-at-read: 3 configurations, converted file: 4; in `scripts/test-engine.sh`). It is not identical
+  to the engine with plain experts: different kernel, last-bit differences, the same kind as core repack
+  (`docs/STATE.md`, text identity). On the phone the 26B text differs between plain and repacked experts
+  (hit rate 0.9025 vs 0.9000 on the prose prompt); repack-at-read and the converted file give the same text.
+  The size of the difference was not quantified on a quality set.
+- Q3_K gate_up variant: no repacked layout for Q3_K at this commit; those tensors stay plain (the Q4_0 down
+  tensors would still convert). Not run.
+
+Per token, prose, n = 3 (both with the threaded `tanh`):
+
+| Slice, ms | Plain experts | Repack at read | Converted file |
+| --- | --- | --- | --- |
+| Expert gate_up | 15.9 | 13.1 | 12.9 |
+| Expert down | 8.5 | 7.2 | 7.0 |
+| Kick + join | 29.7 | 45.4 | 28.3 |
+| Total | 105.4 | 116.5 | 98.1 |
+
+The expert matmuls go from 24.4 to 19.9 ms (-4.5 ms, the predicted ceiling was 18.9). Repack at read costs
+17 ms per token in the join and is only an experiment; the converted file has no such cost.
+
+Decode tok/s, median (min-max), n = 5 per prompt:
+
+| Config | Prose | Code | JSON | Prompt tok/s (prose) | Peak RSS |
+| --- | --- | --- | --- | --- | --- |
+| old build | 7.77 | 6.93 | 7.04 | 12.2 | 6.49 GB |
+| new build | 9.22 (9.20-9.24) | 8.06 (8.02-8.07) | 8.30 (8.29-8.34) | 16.5 | 7.07 GB |
+| + threaded tanh | 9.61 (9.57-9.71) | 8.36 (8.15-8.42) | 8.64 (8.55-8.69) | 16.3 | 7.06 GB |
+| + converted expert file | 10.14 (9.93-10.18) | 8.77 (8.75-8.81) | 9.05 (9.04-9.11) | 18.2 | 7.06 GB |
+
+Tanh: +4%. Converted file on top: +5.5 / +4.9 / +4.7%, and +12 to +18% prompt speed. No memory change.
+
+Hot, prose prompt, matched pair: each config cooled to skin 37.9 C first, then 40 back-to-back repeats
+(`results/expk-x3-hot-tanh-20261205-155640`, `results/expk-x3-hot-prepacked-20261205-162425`). Big-core cap
+falls 2515 -> 1920 MHz within the first 9-10 repeats in both. Decode tok/s, median of 10 repeats (skin at
+the start of the first and last of them):
+
+| Repeats | Threaded tanh, plain experts | + converted expert file | Change |
+| --- | --- | --- | --- |
+| 1-10 | 8.38 (37.9-46.5 C) | 9.04 (37.9-46.0 C) | +7.9% |
+| 11-20 | 7.94 (47.1-49.5 C) | 8.61 (47.2-49.9 C) | +8.4% |
+| 21-30 | 7.67 (49.6-51.0 C) | 8.25 (50.2-52.3 C) | +7.6% |
+| 31-40 | 7.47 (51.1-52.0 C) | 8.00 (52.7-53.8 C) | +7.1% |
+
+The converted-file run ends 1-2 C warmer and is still ahead. Neither run reached the 56-58 C of the old
+hot benchmark in 40 repeats (the room was cooler than on 2026-12-04), so there is no like-for-like number
+against the old 5.3 tok/s for these two configs. Other hot data, not matched: threaded tanh with plain
+experts at 55.5-56.7 C: 6.78 (6.63-6.96, n = 16, a run that started hot); converted file after 56 repeats
+from 28 C: 8.0 at 52 C. Both runs were still drifting down by 0.01-0.02 tok/s per repeat.
+
+Costs of the converted file: a second on-flash format that is not marked in the file (stock llama.cpp and
+the engine without the variable read garbage from it), tied to the CPU feature set of the machine that
+converted it, and it needs a slot pool. Before it is more than an experiment: a GGUF key that names the
+layout, a refusal to load on mismatch, an undo mode in the tool.
+
 ## What did not work / negative results
 
-- Pre-repack and custom kernel: not built, because the measured ceiling is under 5%.
+- OpenMP wait policy, core mask, more I/O threads: see the table above.
+- Custom kernel (step 3): not built. After the converted file the expert matmuls are at 40 GB/s of weights,
+  inside the range of the best core tensors; nothing specific left to name.
+
 - `simpleperf` not tried (needs `security.perf_harden` changed on the phone); the op timer and the
   bandwidth comparison answered the question.
 

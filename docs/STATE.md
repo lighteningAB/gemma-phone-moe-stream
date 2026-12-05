@@ -87,8 +87,7 @@ are the watchdog kills.
 
 ## Expert-kernel profile, gate 1 (2026-12-05, branch `expert-kernel`)
 
-Details and method: `docs/notebook/05-expert-kernel.md`. Steps 2 (pre-repacked experts) and 3 (custom
-kernel) not started: the profile does not support them.
+Details and method: `docs/notebook/05-expert-kernel.md`.
 
 - **Every phone number above this section came from a binary with no dotprod and no i8mm.**
   `scripts/build-android.sh` passed no `-march`; the NDK default is `armv8-a` and llama.cpp picks kernels at
@@ -108,6 +107,18 @@ kernel) not started: the profile does not support them.
   the token.
 - Threads: the five OpenMP workers spin on the fast cores while thread 0 waits for reads (26% of decode);
   thread 0 wakes on any core, the 2.0 GHz ones included.
+- Experiments after gate 1 (same notebook), new build, 4 GB pool, 8 experts, cool, n = 5 per prompt:
+  threaded soft-cap `tanh` (patch 0008, text unchanged): **9.61 / 8.36 / 8.64**; plus routed experts stored
+  on flash in the repacked `q4_0_4x8` layout (`tools/moe-repack` converts a GGUF copy in place, same size;
+  engine with `MOE_FLASH_PREPACKED=1`): **10.14 / 8.77 / 9.05**, prompt 18.2 tok/s, RSS unchanged (7.06 GB).
+  Expert matmuls 24.4 -> 19.9 ms per token; total 105 -> 98 ms. Hot, matched pair of 40 back-to-back runs
+  from 37.9 C: converted file +7 to +8% throughout (8.00 vs 7.47 tok/s over repeats 31-40 at 51-54 C).
+  The converted file is an experiment: not marked in the file, CPU-specific layout, text differs in the
+  last bits from plain experts (byte-identical to stock llama.cpp with repack on Granite), quality not
+  re-measured. On the phone: `models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf` (14.4 GB copy), binaries in
+  `opencl-a86b`.
+- Negative: OpenMP workers sleeping instead of spinning (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8),
+  core mask to cores 2-7 (no change), 8 I/O threads (no change). Custom expert kernel not built.
 - Not done: stock llama.cpp with the new flags; `android/` JNI library with the new flags; quality or text
   comparison of the new build (hit rate moved 0.8996 -> 0.9025, so the text differs); k = 6 and Q3_K rows.
 
