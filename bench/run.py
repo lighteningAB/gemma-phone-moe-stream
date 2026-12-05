@@ -212,6 +212,7 @@ def one_run(phone, cfg, run, rep, warm, outdir, ctx):
     if "prompt" in run:
         args = [a.replace("{prompt}", f"{DEV_BENCH}/prompts/{run['prompt']}.txt") for a in args]
     cmd = ["./" + run["binary"], *args]
+    cmd = [*run.get("wrap", []), *cmd]  # e.g. ["taskset", "fc"]
     if run.get("env"):  # e.g. {"GGML_OP_PROFILE": "1"}
         cmd = ["env", *(f"{k}={v}" for k, v in run["env"].items()), *cmd]
     cd = cooldown(phone, ctx, cfg["cooldown"])

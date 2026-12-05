@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -27,6 +28,8 @@ public:
     void read(int fill, void * dst, size_t offs, size_t size);
     // stages a memcpy (an expert already resident in the pool)
     void copy(int fill, void * dst, const void * src, size_t size);
+    // stages a function to run on an I/O thread (e.g. repacking a range of rows that a finished read brought in)
+    void call(int fill, std::function<void()> fn);
     // hands the staged jobs to the threads (all at once, so a fill is only done when all its jobs are)
     void submit();
     // submits, then waits until every job is done; returns the time spent blocked, in microseconds
@@ -48,6 +51,7 @@ private:
         const uint8_t * src;  // memcpy source, or nullptr for a file read
         size_t          offs; // file offset of dst[0]
         size_t          size;
+        std::function<void()> fn; // if set, the job only runs fn
     };
     struct fill_state {
         int64_t t0;

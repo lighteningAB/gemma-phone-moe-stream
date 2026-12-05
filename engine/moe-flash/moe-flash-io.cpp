@@ -79,13 +79,17 @@ void moe_flash_io::read(int fill, void * dst, size_t offs, size_t size) {
     // pieces end at multiples of CHUNK, so a piece's aligned range fits a CHUNK-sized bounce buffer
     for (size_t a = offs; a < offs + size; ) {
         const size_t b = std::min(offs + size, (a / CHUNK + 1) * CHUNK);
-        staged.push_back({ fill, (uint8_t *) dst + (a - offs), nullptr, a, b - a });
+        staged.push_back({ fill, (uint8_t *) dst + (a - offs), nullptr, a, b - a, nullptr });
         a = b;
     }
 }
 
 void moe_flash_io::copy(int fill, void * dst, const void * src, size_t size) {
-    staged.push_back({ fill, (uint8_t *) dst, (const uint8_t *) src, 0, size });
+    staged.push_back({ fill, (uint8_t *) dst, (const uint8_t *) src, 0, size, nullptr });
+}
+
+void moe_flash_io::call(int fill, std::function<void()> fn) {
+    staged.push_back({ fill, nullptr, nullptr, 0, 0, std::move(fn) });
 }
 
 void moe_flash_io::submit() {
@@ -143,7 +147,7 @@ void moe_flash_io::worker(int ith) {
 
         lock.lock();
         busy_ms += (t1 - t0) / 1000.0;
-        bytes   += j.src ? 0 : j.size;
+        bytes   += j.src || j.fn ? 0 : j.size;
         fill_state & f = fills[j.fill];
         if (--f.remaining == 0 && f.record) {
             fill_ms.push_back((t1 - f.t0) / 1000.0f);
@@ -178,6 +182,10 @@ static void pread_all(int fd, uint8_t * dst, size_t size, size_t offs, size_t mi
 }
 
 void moe_flash_io::run(const job & j, uint8_t * bounce) {
+    if (j.fn) {
+        j.fn();
+        return;
+    }
     if (j.src) {
         std::memcpy(j.dst, j.src, j.size);
         return;

@@ -11,12 +11,52 @@
 #include <cstring>
 #include <stdexcept>
 
+// the CPU backend's buffer type for repacked weights (ggml/src/ggml-cpu/repack.h)
+ggml_backend_buffer_type_t ggml_backend_cpu_repack_buffer_type(void);
+
+// rows are repacked in groups of 8 (every interleaved layout packs 4 or 8 rows), each group in place
+static constexpr int64_t REPACK_ROWS = 8;
+
+// whether the CPU backend has a repacked layout for a weight of this type and row length on this CPU
+static bool repackable(const ggml_tensor * w) {
+    if (w->ne[1] % REPACK_ROWS != 0) {
+        return false;
+    }
+    ggml_init_params ip = { ggml_tensor_overhead(), nullptr, /*no_alloc =*/ true };
+    ggml_context * ctx = ggml_init(ip);
+    ggml_tensor * probe = ggml_new_tensor_2d(ctx, w->type, w->ne[0], REPACK_ROWS);
+    ggml_backend_buffer_t buf = ggml_backend_alloc_ctx_tensors_from_buft(ctx, ggml_backend_cpu_repack_buffer_type());
+    const bool ok = buf && probe->extra != nullptr;
+    if (buf) {
+        ggml_backend_buffer_free(buf);
+    }
+    ggml_free(ctx);
+    return ok;
+}
+
+// repacks rows [row0, row1) of one expert of pool tensor t, stored at data in the model file's layout
+static void repack_rows(const ggml_tensor * t, uint8_t * data, int64_t row0, int64_t row1) {
+    const size_t nb = t->nb[1] * REPACK_ROWS;
+    ggml_tensor group = *t; // same type, row length, buffer and repack traits; REPACK_ROWS rows
+    group.ne[1] = REPACK_ROWS;
+    group.ne[2] = 1;
+    group.nb[2] = nb;
+    group.nb[3] = nb;
+    std::vector<uint8_t> tmp(nb);
+    for (int64_t r = row0; r < row1; r += REPACK_ROWS) {
+        group.data = data + r * t->nb[1];
+        std::memcpy(tmp.data(), group.data, nb);
+        ggml_backend_tensor_set(&group, tmp.data(), 0, nb); // the repack buffer's set_tensor converts the layout
+    }
+}
+
 moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_expert, uint32_t n_expert_used,
                                    std::vector<std::vector<moe_flash_tensor>> in)
     : n_expert(n_expert), n_used(n_expert_used), overlap_on(params.overlap), concurrent(params.concurrent && params.overlap) {
     layers.resize(in.size());
     size_t slot_bytes  = 0; // one expert of every layer
     size_t n_tensors   = 0;
+    size_t n_tensors_w = 0; // expert tensors, without their scales
     for (uint32_t il = 0; il < in.size(); ++il) {
         layer & L  = layers[il];
         L.engine   = this;
@@ -27,6 +67,7 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
             GGML_ASSERT(t.scale.empty() || t.scale.size() == n_expert);
             slot_bytes += t.w->nb[2];
             n_tensors  += t.scale.empty() ? 1 : 2;
+            n_tensors_w++;
         }
     }
 
@@ -44,20 +85,36 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
 
     io = std::make_unique<moe_flash_io>(params.model_path, params.direct, params.io_threads);
 
-    ggml_init_params ip = { ggml_tensor_overhead() * 2 * n_tensors, nullptr, /*no_alloc =*/ true };
-    pool_ctx = ggml_init(ip);
+    // experiment (docs/notebook/05-expert-kernel.md): keep the experts in the CPU backend's repacked layout, so
+    // the expert matmuls take the same kernels as the core. Experts are repacked after each read, which costs
+    // time in the join; a file that stores them repacked would not need that.
+    const char * rp_env = getenv("MOE_FLASH_REPACK");
+    const bool want_repack = rp_env && atoi(rp_env) != 0;
+    for (auto & L : layers) {
+        for (const auto & t : L.tensors) {
+            L.rp.push_back(want_repack && repackable(t.w)); // as the model loader does: per tensor
+            n_repacked += L.rp.back();
+        }
+    }
+
+    ggml_init_params ip = { ggml_tensor_overhead() * n_tensors, nullptr, /*no_alloc =*/ true };
+    pool_ctx  = ggml_init(ip);
+    rpool_ctx = ggml_init(ip);
+    scale_ctx = ggml_init(ip);
+    bool any_scale = false;
     for (auto & L : layers) {
         for (uint32_t ti = 0; ti < L.tensors.size(); ++ti) {
             const ggml_tensor * w = L.tensors[ti].w;
-            ggml_tensor * p = ggml_new_tensor_3d(pool_ctx, w->type, w->ne[0], w->ne[1], n_slot);
+            ggml_tensor * p = ggml_new_tensor_3d(L.rp[ti] ? rpool_ctx : pool_ctx, w->type, w->ne[0], w->ne[1], n_slot);
             ggml_format_name(p, "moe_flash.pool.%s", ggml_get_name(w));
             ggml_tensor * s  = nullptr;
             ggml_tensor * ss = nullptr;
             if (!L.tensors[ti].scale.empty()) {
-                s = ggml_new_tensor_1d(pool_ctx, GGML_TYPE_F32, n_slot);
+                any_scale = true;
+                s = ggml_new_tensor_1d(scale_ctx, GGML_TYPE_F32, n_slot);
                 ggml_format_name(s, "moe_flash.pool_scale.%s", ggml_get_name(w));
                 if (staging) {
-                    ss = ggml_new_tensor_1d(pool_ctx, GGML_TYPE_F32, n_expert);
+                    ss = ggml_new_tensor_1d(scale_ctx, GGML_TYPE_F32, n_expert);
                     ggml_format_name(ss, "moe_flash.stage_scale.%s", ggml_get_name(w));
                 }
             }
@@ -76,14 +133,33 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
             }
         }
     }
-    // plain CPU buffer, not CPU_REPACK: slots are filled straight from the file (see docs/design.md)
-    pool_buf = ggml_backend_alloc_ctx_tensors_from_buft(pool_ctx, ggml_backend_cpu_buffer_type());
-    if (!pool_buf) {
-        throw std::runtime_error("moe-flash: cannot allocate the slot pool");
+    // plain CPU buffer by default, not CPU_REPACK: slots are filled straight from the file (see docs/design.md)
+    if (n_repacked < n_tensors_w) {
+        pool_buf = ggml_backend_alloc_ctx_tensors_from_buft(pool_ctx, ggml_backend_cpu_buffer_type());
+        if (!pool_buf) {
+            throw std::runtime_error("moe-flash: cannot allocate the slot pool");
+        }
+    }
+    if (n_repacked > 0) {
+        rpool_buf = ggml_backend_alloc_ctx_tensors_from_buft(rpool_ctx, ggml_backend_cpu_repack_buffer_type());
+        if (!rpool_buf) {
+            throw std::runtime_error("moe-flash: cannot allocate the repacked slot pool");
+        }
+    }
+    if (any_scale) {
+        scale_buf = ggml_backend_alloc_ctx_tensors_from_buft(scale_ctx, ggml_backend_cpu_buffer_type());
+        if (!scale_buf) {
+            throw std::runtime_error("moe-flash: cannot allocate the slot scales");
+        }
+        ggml_backend_buffer_set_usage(scale_buf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
     }
     // like the model's expert tensors, the pool is a weight: the scheduler then runs the expert matmuls
     // on the CPU backend that owns it, instead of copying the whole pool to a GPU backend for every graph
-    ggml_backend_buffer_set_usage(pool_buf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+    for (ggml_backend_buffer * b : { pool_buf, rpool_buf }) {
+        if (b) {
+            ggml_backend_buffer_set_usage(b, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+        }
+    }
     for (auto & L : layers) {
         for (uint32_t ti = 0; ti < L.tensors.size(); ++ti) {
             if (L.stage_scale[ti]) {
@@ -96,30 +172,44 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
         // one layer's experts; layers run one after another, so they all share it
         ggml_init_params sp = { ggml_tensor_overhead() * n_tensors, nullptr, /*no_alloc =*/ true };
         stage_ctx = ggml_init(sp);
-        ggml_backend_buffer_type_t buft = ggml_backend_cpu_buffer_type();
-        const size_t align = ggml_backend_buft_get_alignment(buft);
-        size_t stage_bytes = 0;
-        for (const auto & L : layers) {
-            size_t n = 0;
-            for (const auto & t : L.tensors) {
-                n = GGML_PAD(n + ggml_nbytes(t.w), align);
+        // two buffers: plain and repacked tensors
+        for (int rpk = 0; rpk < 2; ++rpk) {
+            ggml_backend_buffer_type_t buft = rpk ? ggml_backend_cpu_repack_buffer_type() : ggml_backend_cpu_buffer_type();
+            const size_t align = ggml_backend_buft_get_alignment(buft);
+            size_t stage_bytes = 0;
+            for (const auto & L : layers) {
+                size_t n = 0;
+                for (size_t ti = 0; ti < L.tensors.size(); ++ti) {
+                    if (L.rp[ti] == rpk) {
+                        n = GGML_PAD(n + ggml_nbytes(L.tensors[ti].w), align);
+                    }
+                }
+                stage_bytes = std::max(stage_bytes, n);
             }
-            stage_bytes = std::max(stage_bytes, n);
-        }
-        stage_buf = ggml_backend_buft_alloc_buffer(buft, stage_bytes);
-        if (!stage_buf) {
-            throw std::runtime_error("moe-flash: cannot allocate the staging buffer");
-        }
-        ggml_backend_buffer_set_usage(stage_buf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS); // see the pool above
-        uint8_t * base = (uint8_t *) ggml_backend_buffer_get_base(stage_buf);
-        for (auto & L : layers) {
-            size_t offs = 0;
-            for (const auto & t : L.tensors) {
-                ggml_tensor * st_ = ggml_new_tensor_3d(stage_ctx, t.w->type, t.w->ne[0], t.w->ne[1], n_expert);
-                ggml_format_name(st_, "moe_flash.stage.%s", ggml_get_name(t.w));
-                ggml_backend_tensor_alloc(stage_buf, st_, base + offs);
-                L.stage.push_back(st_);
-                offs = GGML_PAD(offs + ggml_nbytes(t.w), align);
+            if (stage_bytes == 0) {
+                continue;
+            }
+            ggml_backend_buffer * buf = ggml_backend_buft_alloc_buffer(buft, stage_bytes);
+            if (!buf) {
+                throw std::runtime_error("moe-flash: cannot allocate the staging buffer");
+            }
+            (rpk ? rstage_buf : stage_buf) = buf;
+            ggml_backend_buffer_set_usage(buf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS); // see the pool above
+            uint8_t * base = (uint8_t *) ggml_backend_buffer_get_base(buf);
+            for (auto & L : layers) {
+                size_t offs = 0;
+                L.stage.resize(L.tensors.size());
+                for (size_t ti = 0; ti < L.tensors.size(); ++ti) {
+                    const moe_flash_tensor & t = L.tensors[ti];
+                    if (L.rp[ti] != rpk) {
+                        continue;
+                    }
+                    ggml_tensor * st_ = ggml_new_tensor_3d(stage_ctx, t.w->type, t.w->ne[0], t.w->ne[1], n_expert);
+                    ggml_format_name(st_, "moe_flash.stage.%s", ggml_get_name(t.w));
+                    ggml_backend_tensor_alloc(buf, st_, base + offs);
+                    L.stage[ti] = st_;
+                    offs = GGML_PAD(offs + ggml_nbytes(t.w), align);
+                }
             }
         }
     }
@@ -154,16 +244,29 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: staged_ubatches=%llu\n",   (unsigned long long) st.staged_ubatches);
         fprintf(stderr, "metric: staged_experts=%llu\n",    (unsigned long long) st.staged_experts);
         fprintf(stderr, "metric: n_slots_per_layer=%u\n",   n_slot);
+        fprintf(stderr, "metric: pool_repacked=%u\n",       n_repacked);
+        fprintf(stderr, "metric: repack_ms=%.1f\n",         st.repack_ms);
     }
     io.reset(); // waits for and stops the reads before their destinations go away
-    if (stage_buf) {
-        ggml_backend_buffer_free(stage_buf);
+    for (ggml_backend_buffer * b : { stage_buf, rstage_buf, rpool_buf }) {
+        if (b) {
+            ggml_backend_buffer_free(b);
+        }
+    }
+    if (rpool_ctx) {
+        ggml_free(rpool_ctx);
     }
     if (stage_ctx) {
         ggml_free(stage_ctx);
     }
     if (pool_buf) {
         ggml_backend_buffer_free(pool_buf);
+    }
+    if (scale_buf) {
+        ggml_backend_buffer_free(scale_buf);
+    }
+    if (scale_ctx) {
+        ggml_free(scale_ctx);
     }
     if (pool_ctx) {
         ggml_free(pool_ctx);
@@ -335,6 +438,26 @@ void moe_flash_engine::join_op(ggml_tensor * dst, const ggml_tensor * a, int ith
     moe_flash_engine & E = *L.engine;
     E.st.gap_ms       += (ggml_time_us() - E.kick_end_us) / 1000.0; // compute the reads could overlap
     E.st.join_wait_ms += E.io->wait() / 1000.0;
+    if (!E.repacks.empty()) {
+        E.queue_repacks();
+        const double ms = E.io->wait() / 1000.0;
+        E.st.join_wait_ms += ms;
+        E.st.repack_ms    += ms;
+    }
+}
+
+void moe_flash_engine::queue_repacks() {
+    const int fill = io->begin_fill(false);
+    for (const repack_job & j : repacks) {
+        const int64_t step = 32 * REPACK_ROWS; // a few pieces per expert, so every I/O thread gets work
+        for (int64_t r = 0; r < j.t->ne[1]; r += step) {
+            const int64_t r1 = std::min<int64_t>(j.t->ne[1], r + step);
+            const ggml_tensor * t = j.t;
+            uint8_t * data = j.data;
+            io->call(fill, [t, data, r, r1] { repack_rows(t, data, r, r1); });
+        }
+    }
+    repacks.clear();
 }
 
 static int32_t get_id(const ggml_tensor * ids, int64_t j, int64_t r) {
@@ -399,9 +522,12 @@ void moe_flash_engine::stage(layer & L, const ggml_tensor * ids, ggml_tensor * d
                 const size_t nb = t.w->nb[2];
                 uint8_t * to = (uint8_t *) L.stage[ti]->data + e*nb;
                 if (L.slot_of[e] >= 0) {
-                    io->copy(fill, to, (const uint8_t *) L.pool[ti]->data + L.slot_of[e]*nb, nb);
+                    io->copy(fill, to, (const uint8_t *) L.pool[ti]->data + L.slot_of[e]*nb, nb); // same layout as the pool
                 } else {
                     io->read(fill, to, t.offs + e*nb, nb);
+                    if (L.rp[ti]) {
+                        repacks.push_back({ L.stage[ti], to });
+                    }
                 }
             }
         }
@@ -433,6 +559,9 @@ void moe_flash_engine::fill_slot(layer & L, int slot, int expert) {
         ggml_tensor * p = L.pool[ti];
         GGML_ASSERT(p->nb[2] == t.w->nb[2]);
         io->read(fill, (char *) p->data + slot*p->nb[2], t.offs + expert*t.w->nb[2], t.w->nb[2]);
+        if (L.rp[ti]) {
+            repacks.push_back({ p, (uint8_t *) p->data + slot*p->nb[2] });
+        }
         if (L.pool_scale[ti]) {
             ((float *) L.pool_scale[ti]->data)[slot] = t.scale[expert];
         }

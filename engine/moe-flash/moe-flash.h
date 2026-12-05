@@ -93,6 +93,7 @@ public:
         double io_wall_ms   = 0; // summed time from a layer's kick to its last read done
         double join_wait_ms = 0; // summed time the joins blocked compute
         double gap_ms       = 0; // summed compute time between kick and join (the most the reads can hide behind)
+        double repack_ms    = 0; // part of join_wait_ms: repacking freshly read experts (MOE_FLASH_REPACK=1)
     };
     const stats & get_stats(); // waits for pending reads
 
@@ -105,6 +106,7 @@ private:
         std::vector<ggml_tensor *>    pool_scale; // per tensor: [n_slot] or nullptr
         std::vector<ggml_tensor *>    stage;      // per tensor: [ne0, ne1, n_expert], shared memory for all layers
         std::vector<ggml_tensor *>    stage_scale;// per tensor: [n_expert] or nullptr
+        std::vector<uint8_t>          rp;         // per tensor: pool and staging copy are in the repacked layout
         bool                          staged = false; // the last built graph runs this layer on the staging copy
         std::vector<int32_t>          slot_of;    // [n_expert], -1 = not resident
         std::vector<int32_t>          expert_of;  // [n_slot], -1 = free
@@ -123,6 +125,7 @@ private:
     int  take_slot(layer & L);
     void fill_slot(layer & L, int slot, int expert);
     void trace_rows(uint32_t il, const ggml_tensor * ids, const ggml_tensor * weights);
+    void queue_repacks(); // called by join after the reads: repack what they brought in, on the I/O threads
 
     uint32_t n_expert;
     uint32_t n_used;
@@ -133,6 +136,14 @@ private:
     std::unordered_map<const ggml_tensor *, std::pair<uint32_t, uint32_t>> pooled; // model tensor -> (layer, tensor index)
     ggml_context *                                     pool_ctx = nullptr;
     ggml_backend_buffer *                              pool_buf = nullptr;
+    ggml_context *                                     scale_ctx = nullptr; // scales live in a plain CPU buffer
+    ggml_backend_buffer *                              scale_buf = nullptr;
+    ggml_context *                                     rpool_ctx = nullptr; // pool tensors kept in the CPU backend's repacked layout
+    ggml_backend_buffer *                              rpool_buf = nullptr;
+    ggml_backend_buffer *                              rstage_buf = nullptr; // their staging copies
+    uint32_t                                           n_repacked = 0; // expert tensors kept repacked (MOE_FLASH_REPACK=1)
+    struct repack_job { const ggml_tensor * t; uint8_t * data; };
+    std::vector<repack_job>                            repacks; // experts read since the last join
     ggml_context *                                     stage_ctx = nullptr;
     ggml_backend_buffer *                              stage_buf = nullptr;
     std::unique_ptr<moe_trace_writer>                  trace;
