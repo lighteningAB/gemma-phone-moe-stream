@@ -8,6 +8,7 @@
 #      same -ngl and the experts on the CPU (-ot exps=CPU), which is where the engine runs them; output
 #      text and routing trace (--moe-trace: expert ids and fp32 router weights) must be byte-identical.
 #      Stock GPU with the experts on the GPU differs from that in the last bits (docs/design.md, M5).
+#   2b. repacked experts (MOE_FLASH_REPACK, and MOE_FLASH_PREPACKED on a converted copy) against stock with repack,
 # Run scripts/apply-patches.sh first. Env: E2E=0 skips steps 2-3; GPU=1 adds step 3; MODEL overrides the model.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -43,6 +44,30 @@ run pool-big   stock     --moe-flash-mib 1024
 run pool-ub1   stock-ub1 --moe-flash-mib 64 -ub 1
 run no-overlap stock     --moe-flash-mib 64 --moe-flash-no-overlap
 run concurrent stock     --moe-flash-mib 64 --moe-flash-concurrent
+# repacked experts: stock WITH repack is the reference (the engine then runs the same kernels on the same layout).
+#   MOE_FLASH_REPACK=1    experts repacked after each read
+#   MOE_FLASH_PREPACKED=1 on a copy of the model converted in place by tools/moe-repack
+COMMON=("${COMMON[@]:0:${#COMMON[@]}-1}") # drop --no-repack
+"$BUILD/bin/llama-completion" "${COMMON[@]}" > "$OUT/stock-rp.txt" 2> "$OUT/stock-rp.err"
+"$BUILD/bin/llama-completion" "${COMMON[@]}" -ub 1 > "$OUT/stock-rp-ub1.txt" 2> "$OUT/stock-rp-ub1.err"
+cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target moe-repack
+cp "$MODEL" "$OUT/prepacked.gguf"
+"$BUILD/bin/moe-repack" "$OUT/prepacked.gguf" | grep metric: | tr '\n' ' '; echo
+export MOE_FLASH_REPACK=1
+run rp-pool    stock-rp     --moe-flash-mib 64
+run rp-direct  stock-rp     --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
+run rp-ub1     stock-rp-ub1 --moe-flash-mib 64 -ub 1
+unset MOE_FLASH_REPACK
+export MOE_FLASH_PREPACKED=1
+COMMON[1]="$OUT/prepacked.gguf"
+run pp-pool    stock-rp     --moe-flash-mib 64
+run pp-direct  stock-rp     --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
+run pp-big     stock-rp     --moe-flash-mib 1024
+run pp-ub1     stock-rp-ub1 --moe-flash-mib 64 -ub 1
+unset MOE_FLASH_PREPACKED
+COMMON[1]="$MODEL"
+COMMON+=(--no-repack)
+rm -f "$OUT/prepacked.gguf"
 [ "$fail" = 0 ] && echo "E2E PASS" || { echo "E2E FAIL" >&2; exit 1; }
 
 [ "${GPU:-0}" = 1 ] || exit 0

@@ -142,6 +142,7 @@ private:
     ggml_backend_buffer *                              rpool_buf = nullptr;
     ggml_backend_buffer *                              rstage_buf = nullptr; // their staging copies
     uint32_t                                           n_repacked = 0; // expert tensors kept repacked (MOE_FLASH_REPACK=1)
+    bool                                               prepacked = false; // the file already stores them repacked (MOE_FLASH_PREPACKED=1)
     struct repack_job { const ggml_tensor * t; uint8_t * data; };
     std::vector<repack_job>                            repacks; // experts read since the last join
     ggml_context *                                     stage_ctx = nullptr;
@@ -162,6 +163,20 @@ private:
 
     stats st;
 };
+
+// Repacked expert layout (docs/notebook/05-expert-kernel.md), shared with tools/moe-repack.
+// Rows are repacked in place in groups of MOE_FLASH_REPACK_ROWS; the result has the same size.
+constexpr int64_t MOE_FLASH_REPACK_ROWS = 8;
+// whether the CPU backend has a repacked layout for a weight of this type and shape on this CPU
+bool moe_flash_repackable(const ggml_tensor * w);
+// repack_probe: a tensor of w's type and row length in a repack buffer, to pass to moe_flash_repack_rows
+// when there is no pool tensor (the tool). Free with moe_flash_repack_probe_free.
+struct moe_flash_repack_probe { ggml_context * ctx; ggml_backend_buffer * buf; ggml_tensor * t; };
+moe_flash_repack_probe moe_flash_repack_probe_init(const ggml_tensor * w);
+void moe_flash_repack_probe_free(moe_flash_repack_probe & p);
+// repacks rows [row0, row1) (multiples of MOE_FLASH_REPACK_ROWS) of one expert stored at data in the model
+// file's layout; t gives the type, row length and repack traits (a pool tensor or a probe's t)
+void moe_flash_repack_rows(const ggml_tensor * t, uint8_t * data, int64_t row0, int64_t row1);
 
 // creates the engine for a context (see moe-flash-model.cpp); nullptr when neither --moe-trace nor --moe-flash is on
 std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, const llama_context_params & params);

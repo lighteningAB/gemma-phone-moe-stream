@@ -13,3 +13,8 @@ target_include_directories(llama PRIVATE ${LLAMA_MOE_FLASH_DIR})
 add_executable(test-moe-flash-remap EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/tests/test-remap.cpp)
 target_link_libraries(test-moe-flash-remap PRIVATE llama ggml)
 target_include_directories(test-moe-flash-remap PRIVATE ${LLAMA_MOE_FLASH_DIR})
+
+# converts a GGUF's routed-expert tensors to the CPU backend's repacked layout (tools/moe-repack)
+add_executable(moe-repack EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-repack/moe-repack.cpp)
+target_link_libraries(moe-repack PRIVATE llama ggml)
+target_include_directories(moe-repack PRIVATE ${LLAMA_MOE_FLASH_DIR})
