@@ -1,7 +1,7 @@
 # Project state
 
 Working notes for whoever picks this up next (human or agent). Updated
-2026-12-04.
+2026-12-05.
 
 ## What exists
 
@@ -85,6 +85,32 @@ into anonymous memory and the watchdog kills it. Results: `results/final-cool-en
 `results/final-hot-engine-*` is not a hot run (the Mac slept between repeats); `results/final-*-stock-2*`
 are the watchdog kills.
 
+## Expert-kernel profile, gate 1 (2026-12-05, branch `expert-kernel`)
+
+Details and method: `docs/notebook/05-expert-kernel.md`. Steps 2 (pre-repacked experts) and 3 (custom
+kernel) not started: the profile does not support them.
+
+- **Every phone number above this section came from a binary with no dotprod and no i8mm.**
+  `scripts/build-android.sh` passed no `-march`; the NDK default is `armv8-a` and llama.cpp picks kernels at
+  compile time. Build with `ARM_ARCH=armv8.6-a+dotprod+i8mm+fp16` (new option; `SUFFIX` keeps builds side by
+  side). On the phone: `/data/local/tmp/gemma/opencl-a86` (new flags), `opencl-p0` (old flags, this branch);
+  `opencl` and `cpu` are untouched.
+- Engine, 4 GB pool, 8 experts, CPU 6 threads, cool (skin <= 38 C, big-core cap 2515 MHz), n = 5 per prompt:
+  **9.22 / 8.06 / 8.30 tok/s** (prose / code / JSON; spread under 1%) against 7.77 / 6.93 / 7.04. Prompt
+  16.5 vs 12.2 tok/s. Hot (last 16 of 32 back-to-back, skin 54-56 C, cap 1920 MHz): **6.85** (6.71-7.00,
+  still drifting down) against 5.3 at 56-58 C: about +27%. Peak RSS 7.07 GB against 6.49 GB.
+- Per decoded token on the new build (108 ms): read wait (kick + join) 28 ms, routed-expert matmuls 24 ms
+  (gate_up 15.6, down 8.5), output head 17 ms plus 7 ms for its scalar `tanh` soft-cap, attention 18 ms,
+  shared expert 9 ms, router 1.4 ms, rest 4 ms. Old build (127 ms): experts 38 ms, read wait 28 ms.
+  Mac (39.5 ms): read wait 22 ms, experts 5.8 ms.
+- All matmuls on the new build get through 32-42 GB/s of weights (experts 32-34, repacked core 33-42); six
+  threads reading and doing nothing else reach 45-48 GB/s. Ceiling for any expert-kernel work: under 5% of
+  the token.
+- Threads: the five OpenMP workers spin on the fast cores while thread 0 waits for reads (26% of decode);
+  thread 0 wakes on any core, the 2.0 GHz ones included.
+- Not done: stock llama.cpp with the new flags; `android/` JNI library with the new flags; quality or text
+  comparison of the new build (hit rate moved 0.8996 -> 0.9025, so the text differs); k = 6 and Q3_K rows.
+
 ## Android service app (2026-12-04)
 
 `android/`: `engine-service` (foreground service, AIDL, one FIFO queue), `client` library, `demo-chat`.
@@ -132,6 +158,10 @@ confirmation; JSON-schema grammar lets models indent (20-40% more tokens); Home 
   M5 fix runs clean on the phone. A stock `-ngl 8` control run directly over adb (no watchdog)
   ended in a kernel panic ("System is deadlocked on memory"): stock puts those layers' experts in GPU memory. All phone workloads go through the harness.
 - Commit `f3d3ad4` does not build on its own.
+- New build (dotprod + i8mm) uses 0.58 GB more anonymous memory. Likely the tied `token_embd` / output head
+  (Q6_K, 606 MB) held twice once the head is repackable; `-ot token_embd\.weight=CPU` did not undo it. Open.
+- `patches/*.patch` carry a neutral author but the commits in the local `third_party/llama.cpp` clone do not:
+  `scripts/export-patches.sh` would write the clone's author into every patch. Patch 0007 was exported by hand.
 
 ## Next
 
@@ -141,4 +171,7 @@ confirmation; JSON-schema grammar lets models indent (20-40% more tokens); Home 
 4. Done: GPU core on Adreno, negative for decode (M5, M6). Done: experts per token (`docs/notebook/02-experts-per-token.md`).
 5. Done: quality evidence for k=6 / k=4 (`docs/notebook/02-experts-per-token.md`). Trim M6 patches (metrics optional, drop concurrent mode).
 6. Done: write-up (`docs/writeup.md`) and README.
+8. From the gate-1 profile, largest first: read wait (28 ms/token); output head and its `tanh` (24 ms);
+   workers spinning during the join and thread 0 on slow cores (heat). Re-measure stock and the k = 6 / Q3_K
+   rows with the new build flags; rebuild the Android service library with them.
 7. Before public: scrub personal email from patch headers and git history, remove the adb serial from bench configs, add a LICENSE.

@@ -24,7 +24,9 @@ phone (CPU freq cur/max for the 4 cpufreq policies, VmHWM/RssAnon/RssFile of the
 `llama-bench` is run with `-r 1` so each row is a separate process (its own internal warm-up pass is kept).
 
 Config fields: `model`, `repeats`, `warmup`, `sample_interval_s`, `current`, `cooldown{zone,target_c,cpu_target_c,timeout_s,poll_s,min_wait_s}`,
-`runs[{id,variant,binary,args,parser,threads?,prompts?}]`. `{model}` and `{prompt}` are substituted in `args`;
+`runs[{id,variant,binary,args,parser,threads?,prompts?,env?,tasks?}]`. `env` is a dict of environment variables for the binary
+(e.g. `GGML_OP_PROFILE`); `tasks: true` also writes `tasks.tsv` (per sample and thread: uptime, tid, utime, stime, last core;
+summarise with `tools/opprof/summarize.py --tasks`). `{model}` and `{prompt}` are substituted in `args`;
 `prompts: ["prose","code","json"]` expands a run into one run per file in `bench/prompts/`.
 
 ## Parsers and the custom-engine hook

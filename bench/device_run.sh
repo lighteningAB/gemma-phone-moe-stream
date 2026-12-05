@@ -40,6 +40,11 @@ while [ -d /proc/$PID ]; do
   L="$L	$hwm	$an	$fl	$c	$ob"
   while read -r _ p; do read -r t < $p; L="$L	$t"; done < $Z
   echo "$L" >> "$OUT/samples.tsv"
+  if [ "${WD_TASKS:-0}" = 1 ]; then  # per thread: uptime tid utime stime last_cpu (comm must have no spaces)
+    for t in /proc/$PID/task/*; do
+      read -r a _ _ _ _ _ _ _ _ _ _ _ _ ut st _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ cpu _ < $t/stat 2>/dev/null && echo "$up	$a	$ut	$st	$cpu"
+    done >> "$OUT/tasks.tsv"
+  fi
   N=$((N+1))
   while read -r k v _; do [ "$k" = MemAvailable: ] && break; done < /proc/meminfo
   if [ "$v" -lt "$WD_MIN_AVAIL_KB" ]; then LOW=$((LOW+1)); else LOW=0; fi

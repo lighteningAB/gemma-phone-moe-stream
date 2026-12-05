@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Build llama.cpp for Android arm64-v8a. Usage: scripts/build-android.sh cpu|opencl
 # Env: NDK_VERSION (default 27.1.12297006), ANDROID_SDK (default ~/Library/Android/sdk), JOBS
+#      ARM_ARCH: -march value for the ggml CPU backend, e.g. armv8.6-a+dotprod+i8mm+fp16. Without it the
+#                NDK default (armv8-a) is used and the binary contains no dotprod / i8mm kernels.
+#      SUFFIX:   appended to the build dir name (build/android-<variant><SUFFIX>), to keep builds side by side
 set -euo pipefail
 VARIANT="${1:?usage: $0 cpu|opencl}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -37,7 +40,8 @@ case "$VARIANT" in
   *) echo "variant must be cpu or opencl" >&2; exit 1 ;;
 esac
 
-BUILD="$ROOT/build/android-$VARIANT"
+[ -z "${ARM_ARCH:-}" ] || EXTRA+=(-DGGML_CPU_ARM_ARCH="$ARM_ARCH")
+BUILD="$ROOT/build/android-$VARIANT${SUFFIX:-}"
 cmake -S "$LLAMA" -B "$BUILD" "${COMMON[@]}" ${EXTRA[@]+"${EXTRA[@]}"}
 cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target llama-cli llama-bench llama-server llama-completion
 ls -la "$BUILD/bin/llama-cli" "$BUILD/bin/llama-bench" "$BUILD/bin/llama-server" "$BUILD/bin/llama-completion"
