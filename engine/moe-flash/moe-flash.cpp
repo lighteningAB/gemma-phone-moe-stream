@@ -56,6 +56,52 @@ void moe_flash_repack_rows(const ggml_tensor * t, uint8_t * data, int64_t row0, 
     }
 }
 
+std::string moe_flash_layout_id(int type) {
+    const ggml_type ty = (ggml_type) type;
+    if (!ggml_is_quantized(ty)) {
+        return "";
+    }
+    ggml_init_params ip = { ggml_tensor_overhead(), nullptr, /*no_alloc =*/ true };
+    ggml_context * ctx = ggml_init(ip);
+    ggml_tensor *  w   = ggml_new_tensor_2d(ctx, ty, 512, MOE_FLASH_REPACK_ROWS); // 512: whole blocks for every block size
+    std::string id;
+    moe_flash_repack_probe p = moe_flash_repack_probe_init(w);
+    if (p.buf && p.t->extra != nullptr) {
+        std::vector<uint8_t> data(ggml_nbytes(w));
+        uint32_t x = 0x2545f491u;
+        for (uint8_t & b : data) {
+            x = x * 1664525u + 1013904223u;
+            b = (uint8_t) (x >> 24);
+        }
+        moe_flash_repack_rows(p.t, data.data(), 0, MOE_FLASH_REPACK_ROWS);
+        uint64_t h = 0xcbf29ce484222325ull; // FNV-1a
+        for (uint8_t b : data) {
+            h = (h ^ b) * 0x100000001b3ull;
+        }
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%s:%016llx", ggml_type_name(ty), (unsigned long long) h);
+        id = buf;
+    }
+    moe_flash_repack_probe_free(p);
+    ggml_free(ctx);
+    return id;
+}
+
+std::string moe_flash_layout_find(const std::string & value, int type) {
+    const std::string prefix = std::string(ggml_type_name((ggml_type) type)) + ":";
+    for (size_t a = 0; a < value.size();) {
+        size_t b = value.find(',', a);
+        if (b == std::string::npos) {
+            b = value.size();
+        }
+        if (value.compare(a, prefix.size(), prefix) == 0) {
+            return value.substr(a, b - a);
+        }
+        a = b + 1;
+    }
+    return "";
+}
+
 moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_expert, uint32_t n_expert_used,
                                    std::vector<std::vector<moe_flash_tensor>> in)
     : n_expert(n_expert), n_used(n_expert_used), overlap_on(params.overlap), concurrent(params.concurrent && params.overlap) {
@@ -83,9 +129,8 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
 
     flash = !params.model_path.empty();
     if (!flash || params.pool_bytes == 0 || slot_bytes == 0) {
-        const char * pp = getenv("MOE_FLASH_PREPACKED");
-        if (pp && atoi(pp) != 0) {
-            throw std::runtime_error("moe-flash: MOE_FLASH_PREPACKED needs a slot pool (--moe-flash-mib)");
+        if (!params.expert_layout.empty()) {
+            throw std::runtime_error("moe-flash: this file stores its experts repacked (tools/moe-repack); it needs a slot pool (--moe-flash-mib)");
         }
         return; // no pool: experts are read through the mmap
     }
@@ -99,15 +144,24 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     // the expert matmuls take the same kernels as the core. Experts are repacked after each read, which costs
     // time in the join; a file that stores them repacked would not need that.
     const char * rp_env = getenv("MOE_FLASH_REPACK");
-    // MOE_FLASH_PREPACKED=1: the file's repackable expert tensors were converted by tools/moe-repack for this
-    // CPU's layout, so a read lands ready to use. Nothing in the file says so yet: the caller must know.
-    const char * pp_env = getenv("MOE_FLASH_PREPACKED");
-    prepacked = pp_env && atoi(pp_env) != 0;
-    const bool want_repack = prepacked || (rp_env && atoi(rp_env) != 0);
+    // A file converted by tools/moe-repack says so in MOE_FLASH_LAYOUT_KEY: a read of those tensors lands ready
+    // to use. The layout must be the one this CPU repacks to, since the kernels are picked from the CPU.
+    const bool want_repack = rp_env && atoi(rp_env) != 0;
     for (auto & L : layers) {
         for (const auto & t : L.tensors) {
-            L.rp.push_back(want_repack && moe_flash_repackable(t.w)); // as the model loader does: per tensor
-            n_repacked += L.rp.back();
+            const std::string in_file = moe_flash_layout_find(params.expert_layout, t.w->type);
+            if (!in_file.empty()) {
+                const std::string here = moe_flash_layout_id(t.w->type);
+                if (in_file != here) {
+                    throw std::runtime_error("moe-flash: the file stores its experts repacked as " + in_file + ", this CPU needs " +
+                            (here.empty() ? std::string("the plain layout") : here) + "; convert it back with moe-repack --undo where it was made");
+                }
+            }
+            const bool can = moe_flash_repackable(t.w); // as the model loader does: per tensor
+            L.pre.push_back(!in_file.empty() && can);   // the tool skips the same tensors (shape)
+            L.rp.push_back(L.pre.back() || (want_repack && can));
+            n_repacked  += L.rp.back();
+            n_prepacked += L.pre.back();
         }
     }
 
@@ -259,7 +313,7 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: staged_experts=%llu\n",    (unsigned long long) st.staged_experts);
         fprintf(stderr, "metric: n_slots_per_layer=%u\n",   n_slot);
         fprintf(stderr, "metric: pool_repacked=%u\n",       n_repacked);
-        fprintf(stderr, "metric: file_prepacked=%d\n",      prepacked ? 1 : 0);
+        fprintf(stderr, "metric: file_prepacked=%d\n",      n_prepacked > 0 ? 1 : 0);
         fprintf(stderr, "metric: repack_ms=%.1f\n",         st.repack_ms);
     }
     io.reset(); // waits for and stops the reads before their destinations go away
@@ -540,7 +594,7 @@ void moe_flash_engine::stage(layer & L, const ggml_tensor * ids, ggml_tensor * d
                     io->copy(fill, to, (const uint8_t *) L.pool[ti]->data + L.slot_of[e]*nb, nb); // same layout as the pool
                 } else {
                     io->read(fill, to, t.offs + e*nb, nb);
-                    if (L.rp[ti] && !prepacked) {
+                    if (L.rp[ti] && !L.pre[ti]) {
                         repacks.push_back({ L.stage[ti], to });
                     }
                 }
@@ -574,7 +628,7 @@ void moe_flash_engine::fill_slot(layer & L, int slot, int expert) {
         ggml_tensor * p = L.pool[ti];
         GGML_ASSERT(p->nb[2] == t.w->nb[2]);
         io->read(fill, (char *) p->data + slot*p->nb[2], t.offs + expert*t.w->nb[2], t.w->nb[2]);
-        if (L.rp[ti] && !prepacked) {
+        if (L.rp[ti] && !L.pre[ti]) {
             repacks.push_back({ p, (uint8_t *) p->data + slot*p->nb[2] });
         }
         if (L.pool_scale[ti]) {

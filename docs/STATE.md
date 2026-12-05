@@ -110,12 +110,16 @@ Details and method: `docs/notebook/05-expert-kernel.md`.
 - Experiments after gate 1 (same notebook), new build, 4 GB pool, 8 experts, cool, n = 5 per prompt:
   threaded soft-cap `tanh` (patch 0008, text unchanged): **9.61 / 8.36 / 8.64**; plus routed experts stored
   on flash in the repacked `q4_0_4x8` layout (`tools/moe-repack` converts a GGUF copy in place, same size;
-  engine with `MOE_FLASH_PREPACKED=1`): **10.14 / 8.77 / 9.05**, prompt 18.2 tok/s, RSS unchanged (7.06 GB).
+  engine picks the mode from the file): **10.14 / 8.77 / 9.05**, prompt 18.2 tok/s, RSS unchanged (7.06 GB).
   Expert matmuls 24.4 -> 19.9 ms per token; total 105 -> 98 ms. Hot, matched pair of 40 back-to-back runs
   from 37.9 C: converted file +7 to +8% throughout (8.00 vs 7.47 tok/s over repeats 31-40 at 51-54 C).
-  The converted file is an experiment: not marked in the file, CPU-specific layout, text differs in the
-  last bits from plain experts (byte-identical to stock llama.cpp with repack on Granite), quality not
-  re-measured. On the phone: `models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf` (14.4 GB copy), binaries in
+  The converted file is marked: GGUF key `moe_flash.expert_layout` (type + hash of this CPU's repacked
+  layout); the engine refuses another layout, no slot pool, or no `--moe-flash`; `moe-repack --undo` restores
+  the original file byte for byte (checked on Granite in `scripts/test-engine.sh` and on the phone's 26B
+  copy). Keyed file on the phone, cool, n = 5: 10.26 / 8.91 / 9.18. Quality with repacked experts (Mac, 290
+  items, k = 8): 258 vs 260 correct, -0.7 points +/- 1.4, p = 0.62. Limits: llama.cpp without the engine
+  reads garbage from a converted file; layout is CPU-specific; on the phone the no-`--moe-flash` refusal
+  comes after the model load, and the watchdog killed that run first. On the phone: `models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf` (14.4 GB copy), binaries in
   `opencl-a86b`.
 - Negative: OpenMP workers sleeping instead of spinning (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8),
   core mask to cores 2-7 (no change), 8 I/O threads (no change). Custom expert kernel not built.

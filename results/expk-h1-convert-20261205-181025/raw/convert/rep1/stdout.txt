@@ -1,0 +1,5 @@
+state: plain
+metric: tensors_converted=60
+metric: tensors_skipped=0
+metric: bytes_converted=12846366720
+metric: data_moved_bytes=64

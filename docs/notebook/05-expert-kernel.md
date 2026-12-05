@@ -184,15 +184,16 @@ The node: 6.8 -> 1.3 ms per token on the phone (0.63 -> 0.12 ms on the Mac).
   `forward_mul_mat_id` and the `q4_0_4x8` kernel like the core. Decided per tensor, as the model loader does.
 - `tools/moe-repack` converts a GGUF in place to that layout. Same file size, same offsets, same slot size,
   so slots per layer and `O_DIRECT` alignment do not change: `block_q4_0x4` is 4 x 18 bytes and the
-  conversion only moves bytes inside groups of rows and flips a bit per nibble. `MOE_FLASH_PREPACKED=1` tells
-  the engine the file is converted; a read then lands ready to use. The 26B copy on the phone: 60 tensors,
+  conversion only moves bytes inside groups of rows and flips a bit per nibble. `MOE_FLASH_PREPACKED=1` told
+  the engine the file is converted (since replaced by a key in the file, see "Hardening" below); a read then
+  lands ready to use. The 26B copy on the phone: 60 tensors,
   12.85 GB, 18 s.
 - Identity: with repacked experts the engine is byte-identical to stock llama.cpp with repack on (Granite,
   Mac; repack-at-read: 3 configurations, converted file: 4; in `scripts/test-engine.sh`). It is not identical
   to the engine with plain experts: different kernel, last-bit differences, the same kind as core repack
   (`docs/STATE.md`, text identity). On the phone the 26B text differs between plain and repacked experts
   (hit rate 0.9025 vs 0.9000 on the prose prompt); repack-at-read and the converted file give the same text.
-  The size of the difference was not quantified on a quality set.
+  Quality set: see "Hardening" below (no measurable difference).
 - Q3_K gate_up variant: no repacked layout for Q3_K at this commit; those tensors stay plain (the Q4_0 down
   tensors would still convert). Not run.
 
@@ -237,10 +238,54 @@ against the old 5.3 tok/s for these two configs. Other hot data, not matched: th
 experts at 55.5-56.7 C: 6.78 (6.63-6.96, n = 16, a run that started hot); converted file after 56 repeats
 from 28 C: 8.0 at 52 C. Both runs were still drifting down by 0.01-0.02 tok/s per repeat.
 
-Costs of the converted file: a second on-flash format that is not marked in the file (stock llama.cpp and
-the engine without the variable read garbage from it), tied to the CPU feature set of the machine that
-converted it, and it needs a slot pool. Before it is more than an experiment: a GGUF key that names the
-layout, a refusal to load on mismatch, an undo mode in the tool.
+Costs of the converted file as first built: a second on-flash format that was not marked in the file (stock
+llama.cpp and the engine without the variable read garbage from it), tied to the CPU feature set of the
+machine that converted it, and it needs a slot pool. The next section removes the first of these.
+
+## Hardening the converted file (owner's decision after the experiments)
+
+- **Key.** `tools/moe-repack` writes the GGUF key `moe_flash.expert_layout`: per converted tensor type, the
+  type name and a 64-bit hash of what this CPU's repack does to a fixed test pattern (phone and Mac both:
+  `q4_0:2cabca0d345ab51c`, the `q4_0_4x8` layout). The hash names the byte layout itself, not a build flag.
+  The header grows by the key, so the tensor data moves up (64 bytes on the 26B and on Granite); tensor sizes,
+  relative offsets and slot size are unchanged.
+- **Engine.** The mode comes from the key; `MOE_FLASH_PREPACKED` is gone. It refuses: a layout hash that is
+  not what this CPU repacks to, a keyed file with no slot pool, a keyed file with no `--moe-flash` at all
+  (the check is in `moe_flash_init`, so it runs for every context of an engine build).
+- **Tool.** `--undo` converts back in place and removes the key; `--check` reports the state. Before
+  converting, the tool measures the repack of one row group as a byte permutation plus XOR mask, verifies it
+  on random data, and converts only tensors where that holds, so every conversion has an inverse. It also
+  requires that the header is byte-for-byte what the GGUF writer reproduces, so undo restores the original
+  file exactly. It refuses a second conversion, undo of a plain file, and undo of a file made for another
+  layout. While it runs the file starts with `MOER` instead of `GGUF`; an interrupted run leaves a file
+  that nothing loads (restore from a copy). Both directions need no extra disk space.
+- **Tests** (`scripts/test-engine.sh`, Granite, CPU and `GPU=1` pass): converted file byte-identical to stock
+  with repack in 4 configurations; 6 refusals (no `--moe-flash`, no pool, second conversion, undo of a plain
+  file, engine and undo on a file with another layout hash); undo gives back the original file (`cmp`).
+- **Phone, 26B copy** (through the harness): convert 60 tensors / 12.85 GB; undo; `cmp` with the original:
+  identical; convert again. Cool bench on the keyed file, n = 5 per prompt: **10.26 / 8.91 / 9.18** tok/s
+  (10.08-10.38 / 8.87-8.92 / 9.17-9.24), prompt 17.9 / 22.4 / 28.4, RSS 7.06-7.09 GB: the same as with the
+  variable (10.14 / 8.77 / 9.05).
+- **Quality** (Mac, the 290 scored items of note 02, k = 8, `tools/quality/tasks.py` with
+  `MOE_FLASH_REPACK=1`: repack at read, which is byte-identical to the converted file on Granite):
+
+  | set | n | plain experts | repacked experts | lost / won | identical reply text |
+  |---|---|---|---|---|---|
+  | multiple choice | 200 | 175 | 175 | 1 / 1 | 197 (one token each) |
+  | GSM8K | 60 | 56 | 54 | 2 / 0 | 35 |
+  | HumanEval | 30 | 29 | 29 | 0 / 0 | 19 |
+  | all | 290 | 260 (89.7%) | 258 (89.0%) | 3 / 1 | |
+
+  Difference -0.7 points, paired 95% interval +/- 1.4, McNemar p = 0.62: no measurable loss; the set cannot
+  see less than about 2 points. The plain baseline is the note-02 run (older engine build, before patch 0008).
+  Raw replies: `results/quality/tasks-repack/`.
+- **Not covered.**
+  - llama.cpp built without the engine does not know the key and computes garbage from a converted file.
+  - On the phone the "no `--moe-flash`" refusal was not reached: the check comes after the model load, the
+    load went to 9.7 GB RSS and the harness's low-memory watchdog killed the process first (no output
+    produced). An earlier check would need a change in the model loader.
+  - Still CPU-specific: a file converted on one layout must be undone where it was made.
+  - Quality was measured on the Mac only, not with the converted file on the phone.
 
 ## What did not work / negative results
 

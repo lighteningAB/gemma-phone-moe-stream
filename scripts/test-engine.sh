@@ -8,7 +8,8 @@
 #      same -ngl and the experts on the CPU (-ot exps=CPU), which is where the engine runs them; output
 #      text and routing trace (--moe-trace: expert ids and fp32 router weights) must be byte-identical.
 #      Stock GPU with the experts on the GPU differs from that in the last bits (docs/design.md, M5).
-#   2b. repacked experts (MOE_FLASH_REPACK, and MOE_FLASH_PREPACKED on a converted copy) against stock with repack,
+#   2b. repacked experts (MOE_FLASH_REPACK, and a copy converted by tools/moe-repack) against stock with repack;
+#       what a converted file must be refused for; moe-repack --undo restores the file,
 # Run scripts/apply-patches.sh first. Env: E2E=0 skips steps 2-3; GPU=1 adds step 3; MODEL overrides the model.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,29 +46,51 @@ run pool-ub1   stock-ub1 --moe-flash-mib 64 -ub 1
 run no-overlap stock     --moe-flash-mib 64 --moe-flash-no-overlap
 run concurrent stock     --moe-flash-mib 64 --moe-flash-concurrent
 # repacked experts: stock WITH repack is the reference (the engine then runs the same kernels on the same layout).
-#   MOE_FLASH_REPACK=1    experts repacked after each read
-#   MOE_FLASH_PREPACKED=1 on a copy of the model converted in place by tools/moe-repack
+#   rp-*: MOE_FLASH_REPACK=1, experts repacked after each read
+#   pp-*: a copy of the model converted in place by tools/moe-repack (the engine sees the file's layout key)
+# then: what must be refused, and moe-repack --undo must give back the original file byte for byte
 COMMON=("${COMMON[@]:0:${#COMMON[@]}-1}") # drop --no-repack
 "$BUILD/bin/llama-completion" "${COMMON[@]}" > "$OUT/stock-rp.txt" 2> "$OUT/stock-rp.err"
 "$BUILD/bin/llama-completion" "${COMMON[@]}" -ub 1 > "$OUT/stock-rp-ub1.txt" 2> "$OUT/stock-rp-ub1.err"
 cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target moe-repack
 cp "$MODEL" "$OUT/prepacked.gguf"
-"$BUILD/bin/moe-repack" "$OUT/prepacked.gguf" | grep metric: | tr '\n' ' '; echo
+"$BUILD/bin/moe-repack" "$OUT/prepacked.gguf" | grep -E 'state:|metric:' | tr '\n' ' '; echo
 export MOE_FLASH_REPACK=1
 run rp-pool    stock-rp     --moe-flash-mib 64
 run rp-direct  stock-rp     --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
 run rp-ub1     stock-rp-ub1 --moe-flash-mib 64 -ub 1
 unset MOE_FLASH_REPACK
-export MOE_FLASH_PREPACKED=1
 COMMON[1]="$OUT/prepacked.gguf"
 run pp-pool    stock-rp     --moe-flash-mib 64
 run pp-direct  stock-rp     --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
 run pp-big     stock-rp     --moe-flash-mib 1024
 run pp-ub1     stock-rp-ub1 --moe-flash-mib 64 -ub 1
-unset MOE_FLASH_PREPACKED
+grep -q 'metric: file_prepacked=1' "$OUT/pp-pool.err" || { echo "pp-pool: the engine did not see the layout key" >&2; fail=1; }
+refused() { # name, text the error must contain, command that must fail
+  local name="$1" want="$2"; shift 2
+  if "$@" > "$OUT/$name.txt" 2> "$OUT/$name.err"; then r="NOT REFUSED"; fail=1
+  elif grep -q "$want" "$OUT/$name.err"; then r=refused; else r="WRONG ERROR"; fail=1; fi
+  printf '%-14s %s\n' "$name" "$r"
+}
+refused pp-stock   'stores its experts repacked' "$BUILD/bin/llama-completion" "${COMMON[@]}"
+refused pp-no-pool 'stores its experts repacked' "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash
+refused pp-twice   'already converted'           "$BUILD/bin/moe-repack" "$OUT/prepacked.gguf"
+refused undo-plain 'nothing to undo'             "$BUILD/bin/moe-repack" --undo "$MODEL"
+# a file made for another layout: same key, another hash (same length, so only those bytes differ)
+python3 - "$OUT/prepacked.gguf" "$OUT/other-layout.gguf" <<'PY'
+import re, sys
+d = open(sys.argv[1], "rb").read()
+m = re.search(rb"moe_flash\.expert_layout.{12}q4_0:([0-9a-f]{16})", d[:64 << 20], re.S)
+open(sys.argv[2], "wb").write(d[:m.start(1)] + b"0123456789abcdef" + d[m.end(1):])
+PY
+COMMON[1]="$OUT/other-layout.gguf"
+refused pp-other   'this CPU needs'              "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash-mib 64
+refused undo-other "another CPU's layout"        "$BUILD/bin/moe-repack" --undo "$OUT/other-layout.gguf"
+"$BUILD/bin/moe-repack" --undo "$OUT/prepacked.gguf" > /dev/null
+if cmp -s "$MODEL" "$OUT/prepacked.gguf"; then echo "undo           identical to the original file"; else echo "undo           DIFFERS from the original file"; fail=1; fi
 COMMON[1]="$MODEL"
 COMMON+=(--no-repack)
-rm -f "$OUT/prepacked.gguf"
+rm -f "$OUT/prepacked.gguf" "$OUT/other-layout.gguf"
 [ "$fail" = 0 ] && echo "E2E PASS" || { echo "E2E FAIL" >&2; exit 1; }
 
 [ "${GPU:-0}" = 1 ] || exit 0

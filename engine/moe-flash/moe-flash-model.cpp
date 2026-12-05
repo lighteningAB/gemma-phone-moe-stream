@@ -14,7 +14,14 @@
 std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, const llama_context_params & cp) {
     const auto & hp = model.hparams;
     // no_alloc: the memory-fit pass, which has no tensor data to read
-    if ((!cp.moe_trace && !cp.moe_flash) || model.no_alloc()) {
+    if (model.no_alloc()) {
+        return nullptr;
+    }
+    if (!cp.moe_flash && model.gguf_kv.count(MOE_FLASH_LAYOUT_KEY)) {
+        // the loader would hand the repacked bytes to kernels that expect the plain layout
+        throw std::runtime_error("this model file stores its experts repacked (tools/moe-repack): use --moe-flash-mib, or moe-repack --undo");
+    }
+    if (!cp.moe_trace && !cp.moe_flash) {
         return nullptr;
     }
     if (hp.n_expert == 0) {
@@ -49,6 +56,9 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
         if (gguf_find_key(g, "split.count") >= 0) {
             gguf_free(g);
             throw std::runtime_error("moe-flash: split GGUF files are not supported");
+        }
+        if (const int64_t k = gguf_find_key(g, MOE_FLASH_LAYOUT_KEY); k >= 0 && gguf_get_kv_type(g, k) == GGUF_TYPE_STRING) {
+            p.expert_layout = gguf_get_val_str(g, k);
         }
         for (uint32_t il = 0; il < hp.n_layer_all; ++il) {
             const llama_layer & l = model.layers[il];

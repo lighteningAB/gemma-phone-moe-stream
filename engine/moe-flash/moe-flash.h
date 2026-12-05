@@ -41,6 +41,7 @@ struct moe_flash_params {
     int         io_threads = 4;        // --moe-flash-io-threads
     bool        overlap    = true;     // false (--moe-flash-no-overlap): kick, join and the expert matmuls run back to back
     bool        concurrent = false;    // --moe-flash-concurrent: with a GPU core, the expert matmuls run while the GPU computes the overlap
+    std::string expert_layout;         // the file's MOE_FLASH_LAYOUT_KEY value; empty = experts stored in the plain layout
 };
 
 // one expert tensor of a MoE layer, [ne0, ne1, n_expert]
@@ -107,6 +108,7 @@ private:
         std::vector<ggml_tensor *>    stage;      // per tensor: [ne0, ne1, n_expert], shared memory for all layers
         std::vector<ggml_tensor *>    stage_scale;// per tensor: [n_expert] or nullptr
         std::vector<uint8_t>          rp;         // per tensor: pool and staging copy are in the repacked layout
+        std::vector<uint8_t>          pre;        // per tensor: the file already stores it repacked (tools/moe-repack)
         bool                          staged = false; // the last built graph runs this layer on the staging copy
         std::vector<int32_t>          slot_of;    // [n_expert], -1 = not resident
         std::vector<int32_t>          expert_of;  // [n_slot], -1 = free
@@ -142,7 +144,7 @@ private:
     ggml_backend_buffer *                              rpool_buf = nullptr;
     ggml_backend_buffer *                              rstage_buf = nullptr; // their staging copies
     uint32_t                                           n_repacked = 0; // expert tensors kept repacked (MOE_FLASH_REPACK=1)
-    bool                                               prepacked = false; // the file already stores them repacked (MOE_FLASH_PREPACKED=1)
+    uint32_t                                           n_prepacked = 0; // of those: stored repacked in the file (tools/moe-repack)
     struct repack_job { const ggml_tensor * t; uint8_t * data; };
     std::vector<repack_job>                            repacks; // experts read since the last join
     ggml_context *                                     stage_ctx = nullptr;
@@ -167,6 +169,15 @@ private:
 // Repacked expert layout (docs/notebook/05-expert-kernel.md), shared with tools/moe-repack.
 // Rows are repacked in place in groups of MOE_FLASH_REPACK_ROWS; the result has the same size.
 constexpr int64_t MOE_FLASH_REPACK_ROWS = 8;
+// GGUF key written by tools/moe-repack: which expert tensor types the file stores repacked, and in which
+// layout. Value: comma separated moe_flash_layout_id() strings. The engine refuses a file whose layout is
+// not the one this CPU repacks to, and llama.cpp built with the engine refuses it without --moe-flash-mib.
+constexpr const char * MOE_FLASH_LAYOUT_KEY = "moe_flash.expert_layout";
+// "TYPE:HASH" for the layout the CPU backend repacks a weight of this ggml_type to on this CPU (the hash is
+// of a fixed test pattern after repacking, so it names the byte layout itself); "" if it has none
+std::string moe_flash_layout_id(int type);
+// the entry for this ggml_type in a MOE_FLASH_LAYOUT_KEY value, "" if the type is not listed
+std::string moe_flash_layout_find(const std::string & value, int type);
 // whether the CPU backend has a repacked layout for a weight of this type and shape on this CPU
 bool moe_flash_repackable(const ggml_tensor * w);
 // repack_probe: a tensor of w's type and row length in a repack buffer, to pass to moe_flash_repack_rows
