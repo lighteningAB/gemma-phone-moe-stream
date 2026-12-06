@@ -53,6 +53,10 @@ moe_flash_io::moe_flash_io(const std::string & path, bool direct, int n_threads)
         posix_fadvise(fd, 0, 0, POSIX_FADV_RANDOM);
     }
 #endif
+    {
+        const off_t end = lseek(fd, 0, SEEK_END);
+        file_size = end > 0 ? (size_t) end : 0;
+    }
     n_threads = std::max(1, n_threads);
     for (int i = 0; i < n_threads; ++i) {
         threads.emplace_back(&moe_flash_io::worker, this, i);
@@ -118,6 +122,18 @@ void moe_flash_io::submit() {
     }
     staged.clear();
     cv_work.notify_all();
+}
+
+void moe_flash_io::load(char mode, size_t size, int spin_us) {
+    for (size_t done = 0; done < size; ) {
+        const size_t n = std::min(CHUNK, size - done);
+        load_rng ^= load_rng << 13; load_rng ^= load_rng >> 7; load_rng ^= load_rng << 17;
+        const size_t blocks = file_size > CHUNK ? (file_size - CHUNK) / DIRECT_ALIGN : 1;
+        const size_t offs   = mode == 'D' ? (size_t) spin_us * n / CHUNK : (size_t) (load_rng % blocks) * DIRECT_ALIGN;
+        staged.push_back({ -1, nullptr, nullptr, offs, n, nullptr, &load_busy, mode });
+        done += n;
+    }
+    submit();
 }
 
 void moe_flash_io::wait_all() {
@@ -219,7 +235,7 @@ void moe_flash_io::help() {
 void moe_flash_io::finish(const job & j, int64_t t0, int64_t t1) {
     {
         busy_ms += (t1 - t0) / 1000.0;
-        bytes   += j.src || j.fn ? 0 : j.size;
+        bytes   += j.src || j.fn || j.dbg ? 0 : j.size;
         if (j.spec) {
             pending_spec--;
             if (j.spec->fetch_sub(1) == 1) {
@@ -260,6 +276,30 @@ static void pread_all(int fd, uint8_t * dst, size_t size, size_t offs, size_t mi
 }
 
 void moe_flash_io::run(const job & j, uint8_t * bounce) {
+    if (j.dbg) {
+        struct buf { uint8_t * p = nullptr; ~buf() { free(p); } };
+        static thread_local buf scratch, src;
+        for (buf * b : { &scratch, &src }) {
+            if (!b->p && posix_memalign((void **) &b->p, DIRECT_ALIGN, CHUNK) != 0) {
+                GGML_ABORT("moe-flash: cannot allocate a load buffer");
+            }
+        }
+        uint8_t * rd = bounce ? bounce : src.p;
+        const int64_t t0 = ggml_time_us();
+        if (j.dbg == 'A' || j.dbg == 'B') {
+            pread_all(fd, rd, (j.size + DIRECT_ALIGN - 1) & ~(DIRECT_ALIGN - 1), j.offs, 0); // O_DIRECT: whole blocks
+        }
+        if (j.dbg == 'B' || j.dbg == 'C') {
+            std::memcpy(scratch.p, rd, j.size);
+        }
+        if (j.dbg == 'D') {
+            while (ggml_time_us() - t0 < (int64_t) j.offs) {
+            }
+        }
+        load_us += ggml_time_us() - t0;
+        load_jobs++;
+        return;
+    }
     if (j.fn) {
         j.fn();
         return;

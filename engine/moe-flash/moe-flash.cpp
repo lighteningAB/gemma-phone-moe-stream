@@ -154,6 +154,16 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     if (params.concurrent || !params.trace_path.empty() || 2 * (n_used + (uint32_t) lookahead) > n_slot) {
         lookahead = 0;
     }
+    // MOE_FLASH_LOADGEN=MODE:MB (measurement only, moe_flash_io::load): MB of background work per decoded
+    // token, spread over the kicks; MOE_FLASH_LOADGEN_SPIN_US = spin time per CHUNK (2 MiB) for mode D
+    if (const char * lg = getenv("MOE_FLASH_LOADGEN")) {
+        if (lg[0] >= 'A' && lg[0] <= 'D' && lg[1] == ':') {
+            load_mode = lg[0];
+            load_mb   = atof(lg + 2);
+        }
+        const char * sp = getenv("MOE_FLASH_LOADGEN_SPIN_US");
+        load_spin_us = sp ? atoi(sp) : 2500;
+    }
     for (auto & L : layers) {
         for (const auto & t : L.tensors) {
             const std::string in_file = moe_flash_layout_find(params.expert_layout, t.w->type);
@@ -239,6 +249,20 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
         if (b) {
             ggml_backend_buffer_set_usage(b, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
         }
+    }
+    // Touch every pool page now, so the first read into a slot does not take page faults (the copy out of the
+    // bounce buffer did: phone decode +4%, notebook 06). The pool's whole size is resident from the start
+    // instead of growing during decode. MOE_FLASH_PREFAULT=0 turns it off.
+    if (const char * pf = getenv("MOE_FLASH_PREFAULT"); !pf || atoi(pf) != 0) {
+        const int64_t t0 = ggml_time_us();
+        size_t n = 0;
+        for (ggml_backend_buffer * b : { pool_buf, rpool_buf }) {
+            if (b) {
+                ggml_backend_buffer_clear(b, 0);
+                n += ggml_backend_buffer_get_size(b);
+            }
+        }
+        fprintf(stderr, "metric: prefault_mib=%.0f\nmetric: prefault_ms=%.0f\n", n / 1048576.0, (ggml_time_us() - t0) / 1000.0);
     }
     for (auto & L : layers) {
         for (uint32_t ti = 0; ti < L.tensors.size(); ++ti) {
@@ -347,6 +371,9 @@ moe_flash_engine::~moe_flash_engine() {
             fprintf(stderr, "metric: read_bounce_bytes=%llu\n", (unsigned long long) io->bounce_bytes.load());
             fprintf(stderr, "metric: read_direct_bytes=%llu\n", (unsigned long long) io->direct_bytes.load());
             fprintf(stderr, "metric: read_bounce_copy_ms=%.1f\n", io->copy_us.load() / 1000.0);
+            fprintf(stderr, "metric: loadgen=%c:%.1f\n", load_mode ? load_mode : '0', load_mb);
+            fprintf(stderr, "metric: loadgen_jobs=%llu\n", (unsigned long long) io->load_jobs.load());
+            fprintf(stderr, "metric: loadgen_thread_ms=%.1f\n", io->load_us.load() / 1000.0);
         }
         fprintf(stderr, "metric: spec_reads=%llu\n",        (unsigned long long) st.spec_reads);
         fprintf(stderr, "metric: spec_used=%llu\n",         (unsigned long long) st.spec_used);
@@ -584,6 +611,13 @@ void moe_flash_engine::route_op(ggml_tensor * dst, const ggml_tensor * ids, cons
         E.io->submit();
         E.kick_end_us = ggml_time_us();
         E.kick_misses = E.st.decode_misses - m0;
+        if (E.pos.size() == 1 && E.load_mode) {
+            size_t n_pooled = 0;
+            for (const layer & P : E.layers) {
+                n_pooled += !P.pool.empty();
+            }
+            E.io->load(E.load_mode, (size_t) (E.load_mb * 1e6 / std::max<size_t>(1, n_pooled)), E.load_spin_us);
+        }
         if (E.pos.size() == 1) {
             E.st.dk_n++;
             E.st.dk_ms += (E.kick_end_us - t0) / 1000.0;

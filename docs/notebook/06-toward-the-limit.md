@@ -198,6 +198,23 @@ device faster; the join is a transfer at ~3.3 GB/s (l9 below). Mac: 30.87 -> 31.
 run. Kept as an option, off by default. The harness flagged all 6 `on` runs and 2 of the 6 `off`
 runs as throttled (clock below cap in a sample); the decode spread stays under 1% except `off` code.
 
+## 8. Prefault the pool (l11)
+
+The pool is allocated at load but its pages are first touched when a read lands in a slot, during decode:
+the copy out of the bounce buffer took the page faults. `MOE_FLASH_PREFAULT` clears the pool buffers at load
+(4 GB: 0.85 s on the phone, 0.45 s on the Mac), now on by default (`=0` turns it off). Suggested by the
+orchestrator's review of notes 05/06. Phone, k = 6, 4 GB, head screen 1,024, no lookahead, prose, n = 3,
+`results/expk-l11-prefault-20261206-133528`:
+
+| prefault | decode tok/s | kick + join ms/token | join fit | bounce copy, I/O-thread s per run |
+|---|---|---|---|---|
+| off | 12.55 (11.94-12.58) | 22.5-24.1 | 0.24-0.40 ms + 3.15-3.37 GB/s | 2.57-2.61 |
+| on | **13.08** (13.06-13.08) | 20.4-20.6 | 0.31-0.36 ms + 3.89-4.00 GB/s | 1.09-1.12 |
+
+Text identical, peak RSS unchanged (6.88 GB: the pool is full by the end of a 128-token run either way). The
+join now moves bytes at the device's 3.9 GB/s. A long-running process (the Android service) would have
+paid the faults only once per slot; the gain there is in the first minutes.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.

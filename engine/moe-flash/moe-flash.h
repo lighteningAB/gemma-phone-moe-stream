@@ -185,6 +185,9 @@ private:
     uint32_t             ubatch = UINT32_MAX; // first begin_ubatch() makes it 0
     int64_t              kick_end_us = 0;
     uint64_t             kick_misses = 0; // decode misses queued by the last kick
+    char                 load_mode = 0;   // MOE_FLASH_LOADGEN (measurement only)
+    double               load_mb   = 0;
+    int                  load_spin_us = 2500;
     bool                 overlap_on = true;  // moe_flash_params::overlap
     bool                 concurrent = false; // moe_flash_params::concurrent
     ggml_tensor *        overlap    = nullptr; // see set_overlap()

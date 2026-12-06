@@ -45,6 +45,12 @@ public:
     // runs queued normal jobs on the calling thread until the normal queue is empty (compute threads in a join)
     void help();
 
+    // Debug load (MOE_FLASH_LOADGEN, measurement only): queues `bytes` of background work as speculative jobs
+    // in CHUNK pieces that touch nothing the model uses. mode 'A' = O_DIRECT pread of random file blocks into
+    // the bounce buffer; 'B' = the same plus a copy to a scratch buffer; 'C' = the copy only; 'D' = spin for
+    // spin_us per CHUNK bytes. Nobody waits for these jobs except wait_all().
+    void load(char mode, size_t bytes, int spin_us);
+
     int n_threads() const { return (int) threads.size(); }
 
     // counters, read after wait()
@@ -55,6 +61,8 @@ public:
     uint64_t           bytes   = 0;  // bytes read from the file
     std::atomic<uint64_t> bounce_bytes{0}, direct_bytes{0}; // file reads via the bounce buffer / straight into dst
     std::atomic<int64_t>  copy_us{0};                       // time copying out of the bounce buffer
+    std::atomic<uint64_t> load_jobs{0};                     // debug load pieces done
+    std::atomic<int64_t>  load_us{0};                       // and the thread time they took
 
 private:
     struct job {
@@ -65,6 +73,7 @@ private:
         size_t          size;
         std::function<void()> fn; // if set, the job only runs fn
         std::atomic<int> * spec = nullptr; // speculative: its target's busy counter
+        char               dbg  = 0;       // debug load mode (load()), 0 = a real job
     };
     struct fill_state {
         int64_t t0;
@@ -88,6 +97,9 @@ private:
     size_t                  pending = 0; // queued or running normal jobs
     size_t                  pending_spec = 0;
     std::atomic<int> *      spec_busy = nullptr; // caller's thread only
+    std::atomic<int>        load_busy{0};        // the debug load's speculative counter
+    size_t                  file_size = 0;
+    uint64_t                load_rng  = 88172645463325252ull;
     bool                    stop    = false;
     int64_t                 batch_t0 = -1; // first job of the current batch
     std::vector<fill_state> fills;
