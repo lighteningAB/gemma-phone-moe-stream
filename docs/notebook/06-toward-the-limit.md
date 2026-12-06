@@ -215,6 +215,31 @@ Text identical, peak RSS unchanged (6.88 GB: the pool is full by the end of a 12
 join now moves bytes at the device's 3.9 GB/s. A long-running process (the Android service) would have
 paid the faults only once per slot; the gain there is in the first minutes.
 
+## 9. Why early reads slow the matmuls (l10)
+
+With lookahead m = 6 (section 3) every matmul got slower, +5.3 ms per token in all. To find out why,
+`MOE_FLASH_LOADGEN=MODE:MB` makes the I/O threads do background work during decode that the model never
+uses, as low-priority jobs like the early reads: 77 MB per token (what m = 6 read), 2 MiB pieces, 4 threads.
+Phone, k = 6, 4 GB, head screen 1,024, no lookahead, **no prefault** (as in section 3), prose, n = 3,
+`results/expk-l10-loadgen-*`; text identical in every run. Matmul = attention + experts + shared + router.
+
+| background work | decode tok/s | matmul ms/token | kick + join ms/token |
+|---|---|---|---|
+| none | 12.62 | 42.37 | 22.68 |
+| A: O_DIRECT read of random file blocks, no copy | 12.08 | 44.48 (+2.1) | 23.43 (+0.8) |
+| B: read + copy to a scratch buffer (what early reads do) | 11.77 | 46.34 (+4.0) | 23.76 (+1.1) |
+| C: copy only, same bytes | 12.23 | 43.36 (+1.0) | 23.93 (+1.3) |
+| D: spin for B's thread time (1,686 us per 2 MiB) | 12.15 | 42.42 (+0.05) | 25.84 (+3.2) |
+| D: spin 2,500 us per 2 MiB | 11.72 | 43.82 (+1.5) | 27.45 (+4.8) |
+
+- The I/O threads taking CPU time do not slow the matmuls (D at B's thread time: +0.05 ms). They do delay
+  the real reads queued behind them (kick + join +3.2 ms): jobs are not pre-empted.
+- B is about A + C: the matmuls lose memory bandwidth to the DMA of the reads (+2.1) and to the copy out of
+  the bounce buffer (+1.0, plus the extra in B). 4.0 of the 5.3 ms.
+- The UFS interrupt fired 128 times during the A runs, all on CPU 0: interrupts are not the cause.
+- What can go: the copy (direct-to-slot reads for early reads). What cannot: the bytes the flash writes into
+  RAM while the matmuls read it. An early read costs memory bandwidth whenever it runs during compute.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
