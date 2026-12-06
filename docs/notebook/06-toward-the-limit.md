@@ -240,6 +240,21 @@ Phone, k = 6, 4 GB, head screen 1,024, no lookahead, **no prefault** (as in sect
 - What can go: the copy (direct-to-slot reads for early reads). What cannot: the bytes the flash writes into
   RAM while the matmuls read it. An early read costs memory bandwidth whenever it runs during compute.
 
+## 10. Lookahead again, with prefault (l12)
+
+Phone, k = 6, 4 GB, head screen 1,024, prefault on, prose, n = 3, `results/expk-l12-lookahead-prefault-*`;
+text identical:
+
+| m | decode tok/s | kick + join | attention | experts (gate_up + down) | router | hit rate |
+|---|---|---|---|---|---|---|
+| 0 | 13.18 (13.09-13.19) | 20.4 | 17.1 | 14.8 | 1.4 | 0.900 |
+| 4 | **13.58** (13.50-13.60) | 15.4 | 17.9 | 15.5 | 2.6 | 0.939 |
+| 6 | 13.51 (13.47-13.52) | 14.7 | 18.5 | 15.8 | 2.7 | 0.954 |
+
+Lookahead now gives +3.0% at a 4 GB pool (was +2% without prefault). It removes 5-6 ms of read wait and adds
+2.7-3.8 ms elsewhere: the second router matmul (+1.2 ms) and slower matmuls while early reads run (section 9).
+m = 4 used 910 of 1,496 early reads (61%), m = 6 1,193 of 2,412 (49%).
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.

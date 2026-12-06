@@ -168,9 +168,9 @@ its own bytes.
 ## Phone A/B to run
 
 Build this branch for the phone as usual and push it as a new variant directory (the config below calls it
-`opencl-hf1`). Config: `bench/configs/expk-l12-hits-first.json`. Against `expk-l11-prefault.json` (arm `pf1`):
+`opencl-a86i`). Config: `bench/configs/expk-l13-hits-first.json`. Against `expk-l11-prefault.json` (arm `pf1`):
 
-- `variant`: `opencl-a86g` -> `opencl-hf1`; `prompts`: `prose-turn` and `code-turn`; head screen 4,096 as in l7;
+- `variant`: `opencl-a86g` -> `opencl-a86i`; `prompts`: `prose-turn` and `code-turn`; head screen 4,096 as in l7;
   prefault left at its default (on) in every arm.
 - arms (env added to `pf1`):
 

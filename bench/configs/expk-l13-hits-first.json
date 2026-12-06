@@ -1,5 +1,5 @@
 {
-  "name": "expk-l12-hits-first",
+  "name": "expk-l13-hits-first",
   "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
   "repeats": 3,
   "warmup": 0,
@@ -18,7 +18,7 @@
   "runs": [
     {
       "id": "hf0",
-      "variant": "opencl-hf1",
+      "variant": "opencl-a86i",
       "binary": "llama-completion",
       "parser": "llama-cli",
       "threads": 6,
@@ -64,7 +64,7 @@
     },
     {
       "id": "hf1",
-      "variant": "opencl-hf1",
+      "variant": "opencl-a86i",
       "binary": "llama-completion",
       "parser": "llama-cli",
       "threads": 6,
@@ -110,7 +110,7 @@
     },
     {
       "id": "hf1-sleep",
-      "variant": "opencl-hf1",
+      "variant": "opencl-a86i",
       "binary": "llama-completion",
       "parser": "llama-cli",
       "threads": 6,
@@ -157,7 +157,7 @@
     },
     {
       "id": "hf0-la4",
-      "variant": "opencl-hf1",
+      "variant": "opencl-a86i",
       "binary": "llama-completion",
       "parser": "llama-cli",
       "threads": 6,
@@ -203,7 +203,7 @@
     },
     {
       "id": "hf1-la4",
-      "variant": "opencl-hf1",
+      "variant": "opencl-a86i",
       "binary": "llama-completion",
       "parser": "llama-cli",
       "threads": 6,
