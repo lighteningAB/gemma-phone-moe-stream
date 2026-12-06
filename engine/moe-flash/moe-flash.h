@@ -110,6 +110,9 @@ public:
         uint64_t spec_reads = 0, spec_used = 0; // lookahead: experts read early, and how many of them were then used
         // decode joins with at least one read: n, sums for the fit wait_ms = a + bytes / b (least squares)
         double jf_n = 0, jf_x = 0, jf_y = 0, jf_xx = 0, jf_xy = 0;
+        // decode only, thread 0's time inside the ops: kick, joins of layers with no miss, joins with a miss
+        uint64_t dk_n = 0, dj0_n = 0, dj1_n = 0;
+        double   dk_ms = 0, dj0_ms = 0, dj1_ms = 0;
         double repack_ms    = 0; // part of join_wait_ms: repacking freshly read experts (MOE_FLASH_REPACK=1)
     };
     const stats & get_stats(); // waits for pending reads
@@ -181,6 +184,7 @@ private:
     // current ubatch
     uint32_t             ubatch = UINT32_MAX; // first begin_ubatch() makes it 0
     int64_t              kick_end_us = 0;
+    uint64_t             kick_misses = 0; // decode misses queued by the last kick
     bool                 overlap_on = true;  // moe_flash_params::overlap
     bool                 concurrent = false; // moe_flash_params::concurrent
     ggml_tensor *        overlap    = nullptr; // see set_overlap()

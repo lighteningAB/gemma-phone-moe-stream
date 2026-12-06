@@ -337,6 +337,17 @@ moe_flash_engine::~moe_flash_engine() {
             fprintf(stderr, "metric: join_fit_a_ms=%.3f\n",      (st.jf_y - slope * st.jf_x) / n);
             fprintf(stderr, "metric: join_fit_b_gbps=%.2f\n",    slope > 0 ? 1.0 / slope : 0.0);
         }
+        fprintf(stderr, "metric: decode_kick_n=%llu\n",     (unsigned long long) st.dk_n);
+        fprintf(stderr, "metric: decode_kick_ms=%.1f\n",    st.dk_ms);
+        fprintf(stderr, "metric: decode_join_hit_n=%llu\n", (unsigned long long) st.dj0_n);
+        fprintf(stderr, "metric: decode_join_hit_ms=%.1f\n", st.dj0_ms);
+        fprintf(stderr, "metric: decode_join_miss_n=%llu\n", (unsigned long long) st.dj1_n);
+        fprintf(stderr, "metric: decode_join_miss_ms=%.1f\n", st.dj1_ms);
+        if (io) {
+            fprintf(stderr, "metric: read_bounce_bytes=%llu\n", (unsigned long long) io->bounce_bytes.load());
+            fprintf(stderr, "metric: read_direct_bytes=%llu\n", (unsigned long long) io->direct_bytes.load());
+            fprintf(stderr, "metric: read_bounce_copy_ms=%.1f\n", io->copy_us.load() / 1000.0);
+        }
         fprintf(stderr, "metric: spec_reads=%llu\n",        (unsigned long long) st.spec_reads);
         fprintf(stderr, "metric: spec_used=%llu\n",         (unsigned long long) st.spec_used);
     }
@@ -561,6 +572,8 @@ void moe_flash_engine::route_op(ggml_tensor * dst, const ggml_tensor * ids, cons
         E.trace_rows(L.il, ids, weights);
     }
     if (!L.pool.empty()) {
+        const int64_t  t0 = ggml_time_us();
+        const uint64_t m0 = E.st.decode_misses;
         E.io->wait(); // normally a no-op: the previous layer's join waited already
         if (E.fits(ids->ne[1])) {
             E.remap(L, ids, dst);
@@ -570,6 +583,11 @@ void moe_flash_engine::route_op(ggml_tensor * dst, const ggml_tensor * ids, cons
         }
         E.io->submit();
         E.kick_end_us = ggml_time_us();
+        E.kick_misses = E.st.decode_misses - m0;
+        if (E.pos.size() == 1) {
+            E.st.dk_n++;
+            E.st.dk_ms += (E.kick_end_us - t0) / 1000.0;
+        }
         return;
     }
     // identity: copy the strided ids into the contiguous output
@@ -595,19 +613,28 @@ void moe_flash_engine::join_op(ggml_tensor * dst, const ggml_tensor * a, int ith
     }
     // the reads' writes happen before wait() returns; the graph's barrier after this op publishes them to the other threads
     moe_flash_engine & E = *L.engine;
-    E.st.gap_ms       += (ggml_time_us() - E.kick_end_us) / 1000.0; // compute the reads could overlap
+    const int64_t t_in = ggml_time_us();
+    E.st.gap_ms       += (t_in - E.kick_end_us) / 1000.0; // compute the reads could overlap
     const uint64_t bytes0 = E.io->bytes;
     const double   w_ms   = E.io->wait(E.join_also) / 1000.0;
     E.st.join_wait_ms += w_ms;
     E.join_also.clear();
+    static uint64_t last = 0; // bytes done by the end of the previous join (any join, so prompt reads are not counted)
     if (E.pos.size() == 1) {
-        static uint64_t last = 0; // bytes done by the end of the previous decode join
         const double mb = (E.io->bytes - std::min(last, bytes0)) / 1e6;
-        last = E.io->bytes;
         if (mb > 0) {
             E.st.jf_n++; E.st.jf_x += mb; E.st.jf_y += w_ms; E.st.jf_xx += mb * mb; E.st.jf_xy += mb * w_ms;
         }
+        const double ms = (ggml_time_us() - t_in) / 1000.0;
+        if (E.kick_misses > 0) {
+            E.st.dj1_n++;
+            E.st.dj1_ms += ms;
+        } else {
+            E.st.dj0_n++;
+            E.st.dj0_ms += ms;
+        }
     }
+    last = E.io->bytes;
     if (!E.repacks.empty()) {
         E.queue_repacks();
         const double ms = E.io->wait() / 1000.0;

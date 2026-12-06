@@ -153,11 +153,33 @@ Repeats 31-40: 10.03 median (9.93-10.20), still drifting down about 0.1 per 10 r
 | other | 5.2 | |
 | total | 77.3 | 42-58 |
 
-Read wait does not follow the bytes: misses -53% (6 GB + lookahead) bought +4.5%; a read of <= 2 MiB takes
-~2.1 ms (p50), ~1 GB/s per read against 3.9 GB/s for the device. Fit of wait per decode join against
-the bytes that join waited for (engine metrics `join_fit_*`): Mac a = 1.61 ms, no slope; phone (l8, k = 6,
-4 GB) a = 1.88-2.00 ms per join, mean 9.4-9.7 MB missed per join, no slope either. The wait is a fixed
-cost per join.
+### Read wait, taken apart (l9)
+
+Engine timers on thread 0 for decode only (`decode_kick_*`, `decode_join_hit_*`, `decode_join_miss_*`) and
+read-path counters (`read_bounce_*`, `read_direct_bytes`). Phone, k = 6, 4 GB, head screen 1,024, no
+lookahead, prose, n = 3, `results/expk-l9-join-timers-20261206-131813` (12.61 tok/s, text as l8):
+
+| part | ms/token |
+|---|---|
+| kick: policy, slot choice, queueing, waking the I/O threads (30 per token) | 0.68 |
+| join of a layer with no miss (19 per token) | 0.01 |
+| join of a layer with a miss (11 per token, 5.5 MB each) | 21.1 |
+| rest of the opprof kick + join time (barrier, wake-up) | 0.8 |
+| opprof kick + join | 22.6 |
+
+Fit of the wait per decode join against the bytes it waited for: **a = 0.20-0.25 ms + bytes at 3.23-3.28
+GB/s** (Mac: 0.21 ms + 3.69 GB/s). The device reaches 3.9 GB/s with 4+ readers, so the join is a flash
+transfer at 84% of the device's rate. 60 MB per token at 3.9 GB/s with nothing overlapped: 15.4 ms.
+
+An earlier version of the fit (commit `f23e8ef`) counted the prompt's 5.8 GB of staged reads in the first
+decode join, which gave 9.7 MB per join and "a fixed ~1.9 ms per join, no slope". That was wrong.
+
+99.6% of the bytes go through the 4096-aligned bounce buffer and a copy (5.25 GB/s on the phone, 2.6 s of
+I/O-thread time per run): an expert is 2,230,272 + 1,115,136 bytes, not a multiple of 4096, so neither
+file offset nor slot address can be aligned for every expert. Reading straight into the slot would need
+slots tied to experts by offset mod 4096 (4 classes of ~10 slots), which costs hit rate; not tried. 8 I/O
+threads, which keep 4+ reads at the device while others copy, did not help (note 05; section 3 here), so
+the copy is not what limits the join.
 
 ## 7. Compute threads serve reads during the join (l8)
 
@@ -171,8 +193,8 @@ Phone, k = 6, 4 GB, head screen 4,096, no lookahead, n = 3, `results/expk-l8-joi
 | on | 12.61 (12.59-12.62) | 10.36 (10.32-10.43) | 1.11-1.26 ms | 22.47 |
 
 Text identical (md5 of stdout). Thread 0's wait falls by 40%, but the threads that were spinning now spend
-the same time in `pread`: kick + join per token does not move. More threads issuing reads do not shorten
-them; the device latency per read sets the cost. Mac: 30.87 -> 31.51 tok/s, join wait 3014 -> 1163 ms per
+the same time in `pread`: kick + join per token does not move. More threads issuing reads do not make the
+device faster; the join is a transfer at ~3.3 GB/s (l9 below). Mac: 30.87 -> 31.51 tok/s, join wait 3014 -> 1163 ms per
 run. Kept as an option, off by default. The harness flagged all 6 `on` runs and 2 of the 6 `off`
 runs as throttled (clock below cap in a sample); the decode spread stays under 1% except `off` code.
 

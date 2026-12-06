@@ -270,6 +270,7 @@ void moe_flash_io::run(const job & j, uint8_t * bounce) {
     }
     const bool aligned = (j.offs | j.size | (uintptr_t) j.dst) % DIRECT_ALIGN == 0;
     if (!bounce_needed || aligned) {
+        direct_bytes += j.size;
         pread_all(fd, j.dst, j.size, j.offs, j.size);
 #if defined(POSIX_FADV_DONTNEED)
         if (!direct) {
@@ -283,5 +284,8 @@ void moe_flash_io::run(const job & j, uint8_t * bounce) {
     GGML_ASSERT(end - beg <= CHUNK);
     // the aligned range may run past the end of the file; only [offs, offs + size) must be read
     pread_all(fd, bounce, end - beg, beg, j.offs + j.size - beg);
+    const int64_t t0 = ggml_time_us();
     std::memcpy(j.dst, bounce + (j.offs - beg), j.size);
+    copy_us      += ggml_time_us() - t0;
+    bounce_bytes += j.size;
 }

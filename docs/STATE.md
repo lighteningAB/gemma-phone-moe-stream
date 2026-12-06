@@ -140,7 +140,9 @@ Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`
   **12.68 / 10.51 / 11.68**; k = 6, 5 GB, lookahead 4 **13.45 / 11.75 / 12.48** (RSS 7.93 GB).
   Hot, k = 6, 4 GB, 40 back-to-back: 12.71 -> 9.93, repeats 31-40 median 10.03 at skin 51-52 C.
 - Per token (k = 6, 4 GB, head screen, 77 ms): read wait 21.5, attention 17.1, experts 14.8, head 9.8,
-  shared expert 8.9, other 5.2. Read wait is a fixed ~1.6 ms per join (Mac fit), not bytes.
+  shared expert 8.9, other 5.2. Read wait (l9 timers): 21.1 of 22.6 ms is joins waiting for misses,
+  fit 0.2 ms + bytes at 3.3 GB/s (device max 3.9): a flash transfer. Kick 0.7 ms, no-miss joins ~0.
+  99.6% of bytes go through the bounce copy (experts are not 4096-byte multiples); not the limit.
 - Negative: I/O thread pinning, compute core masks, lookahead m >= 9, 512 KiB chunks, 1-2 bit head screens,
   8 GB pool at k = 8 (killed), compute threads serving reads in the join (`MOE_FLASH_JOIN_HELP`: thread-0
   wait -40%, kick + join 22.6 -> 22.5 ms, decode 12.69 -> 12.61 / 10.18 -> 10.36, text identical).

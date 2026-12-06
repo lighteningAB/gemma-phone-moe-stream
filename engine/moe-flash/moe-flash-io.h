@@ -53,6 +53,8 @@ public:
     double             wall_ms = 0;  // summed time from a batch's first job to its end
     double             wait_ms = 0;  // summed time wait() blocked
     uint64_t           bytes   = 0;  // bytes read from the file
+    std::atomic<uint64_t> bounce_bytes{0}, direct_bytes{0}; // file reads via the bounce buffer / straight into dst
+    std::atomic<int64_t>  copy_us{0};                       // time copying out of the bounce buffer
 
 private:
     struct job {
