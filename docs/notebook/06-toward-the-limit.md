@@ -154,7 +154,27 @@ Repeats 31-40: 10.03 median (9.93-10.20), still drifting down about 0.1 per 10 r
 | total | 77.3 | 42-58 |
 
 Read wait does not follow the bytes: misses -53% (6 GB + lookahead) bought +4.5%; a read of <= 2 MiB takes
-~2.1 ms (p50), ~1 GB/s per read against 3.9 GB/s for the device. JOIN_FIT
+~2.1 ms (p50), ~1 GB/s per read against 3.9 GB/s for the device. Fit of wait per decode join against
+the bytes that join waited for (engine metrics `join_fit_*`): Mac a = 1.61 ms, no slope; phone (l8, k = 6,
+4 GB) a = 1.88-2.00 ms per join, mean 9.4-9.7 MB missed per join, no slope either. The wait is a fixed
+cost per join.
+
+## 7. Compute threads serve reads during the join (l8)
+
+`MOE_FLASH_JOIN_HELP=1`: the join op runs on all compute threads; each one takes queued reads (its own
+bounce buffer) until the queue is empty, then thread 0 waits for the I/O threads' reads in flight.
+Phone, k = 6, 4 GB, head screen 4,096, no lookahead, n = 3, `results/expk-l8-join-help-20261206-130547`:
+
+| | prose tok/s | code tok/s | thread-0 wait per join | kick + join ms/token (opprof, prose) |
+|---|---|---|---|---|
+| off | 12.69 (12.59-12.73) | 10.18 (9.73-10.21) | 1.89-2.00 ms | 22.64 |
+| on | 12.61 (12.59-12.62) | 10.36 (10.32-10.43) | 1.11-1.26 ms | 22.47 |
+
+Text identical (md5 of stdout). Thread 0's wait falls by 40%, but the threads that were spinning now spend
+the same time in `pread`: kick + join per token does not move. More threads issuing reads do not shorten
+them; the device latency per read sets the cost. Mac: 30.87 -> 31.51 tok/s, join wait 3014 -> 1163 ms per
+run. Kept as an option, off by default. The harness flagged all 6 `on` runs and 2 of the 6 `off`
+runs as throttled (clock below cap in a sample); the decode spread stays under 1% except `off` code.
 
 ## Negative results (do not repeat)
 
@@ -164,6 +184,7 @@ Read wait does not follow the bytes: misses -53% (6 GB + lookahead) bought +4.5%
 - 8 I/O threads instead of 4 (note 05; and with lookahead: +0.8%).
 - Read chunks 512 KiB instead of 2 MiB: no change.
 - Lookahead m >= 9: slower than none.
+- Compute threads doing the reads during the join (`MOE_FLASH_JOIN_HELP`): kick + join unchanged on the phone.
 - 1-bit, 2-bit or reduced-dimension head screens: miss the true top token.
 - Custom expert kernel: not built; expert matmuls at 70-90% of read bandwidth (note 05).
 - 8 GB pool at k = 8 and 6 GB at k = 8: killed by the low-memory watchdog (all / 1 of 3).

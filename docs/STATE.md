@@ -142,7 +142,9 @@ Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`
 - Per token (k = 6, 4 GB, head screen, 77 ms): read wait 21.5, attention 17.1, experts 14.8, head 9.8,
   shared expert 8.9, other 5.2. Read wait is a fixed ~1.6 ms per join (Mac fit), not bytes.
 - Negative: I/O thread pinning, compute core masks, lookahead m >= 9, 512 KiB chunks, 1-2 bit head screens,
-  8 GB pool at k = 8 (killed). New switches: `MOE_FLASH_IO_CPUS`, `MOE_FLASH_JOIN_HELP` (see notebook).
+  8 GB pool at k = 8 (killed), compute threads serving reads in the join (`MOE_FLASH_JOIN_HELP`: thread-0
+  wait -40%, kick + join 22.6 -> 22.5 ms, decode 12.69 -> 12.61 / 10.18 -> 10.36, text identical).
+  New switches: `MOE_FLASH_IO_CPUS`, `MOE_FLASH_JOIN_HELP`, both off by default.
 - `bench/run.py` summary crash on fast-exit runs fixed.
 
 ## Android service app (2026-12-04)
