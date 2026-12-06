@@ -37,6 +37,13 @@ public:
     // queue that the threads only serve when the normal one is empty (newest first), and wait() does not wait
     // for them. *busy counts the jobs of that target that are queued or running; nullptr = normal again.
     void set_spec(std::atomic<int> * busy) { spec_busy = busy; }
+    // Per-target readiness (hits first): every read() staged while a gate counter is set adds one to it per
+    // piece, at once (so the count is complete before any piece can finish), and the thread that ran a piece
+    // takes one off after its last byte has landed. Zero = no read into that target is queued or running, and
+    // an atomic load that sees zero has every byte of the target published to it. nullptr = no counter.
+    void set_gate(std::atomic<int> * busy) { gate_busy = busy; }
+    // blocks (no spinning) until the gate counter is zero; the caller's jobs must have been submitted
+    void wait_gate(const std::atomic<int> & busy);
     // submits, then waits until every normal job is done and every counter in `also` is zero;
     // returns the time spent blocked, in microseconds
     int64_t wait(const std::vector<std::atomic<int> *> & also = {});
@@ -74,6 +81,7 @@ private:
         std::function<void()> fn; // if set, the job only runs fn
         std::atomic<int> * spec = nullptr; // speculative: its target's busy counter
         char               dbg  = 0;       // debug load mode (load()), 0 = a real job
+        std::atomic<int> * gate = nullptr; // see set_gate()
     };
     struct fill_state {
         int64_t t0;
@@ -100,6 +108,8 @@ private:
     std::atomic<int>        load_busy{0};        // the debug load's speculative counter
     size_t                  file_size = 0;
     uint64_t                load_rng  = 88172645463325252ull;
+    std::atomic<int> *      gate_busy = nullptr; // caller's thread only
+    int                     gate_waiters = 0;    // threads blocked in wait_gate()
     bool                    stop    = false;
     int64_t                 batch_t0 = -1; // first job of the current batch
     std::vector<fill_state> fills;

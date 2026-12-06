@@ -86,17 +86,20 @@ void moe_flash_io::read(int fill, void * dst, size_t offs, size_t size) {
     // pieces end at multiples of CHUNK, so a piece's aligned range fits a CHUNK-sized bounce buffer
     for (size_t a = offs; a < offs + size; ) {
         const size_t b = std::min(offs + size, (a / CHUNK + 1) * CHUNK);
-        staged.push_back({ spec_busy ? -1 : fill, (uint8_t *) dst + (a - offs), nullptr, a, b - a, nullptr, spec_busy });
+        staged.push_back({ spec_busy ? -1 : fill, (uint8_t *) dst + (a - offs), nullptr, a, b - a, nullptr, spec_busy, 0, gate_busy });
+        if (gate_busy) {
+            gate_busy->fetch_add(1);
+        }
         a = b;
     }
 }
 
 void moe_flash_io::copy(int fill, void * dst, const void * src, size_t size) {
-    staged.push_back({ fill, (uint8_t *) dst, (const uint8_t *) src, 0, size, nullptr, nullptr });
+    staged.push_back({ fill, (uint8_t *) dst, (const uint8_t *) src, 0, size, nullptr, nullptr, 0, nullptr });
 }
 
 void moe_flash_io::call(int fill, std::function<void()> fn) {
-    staged.push_back({ spec_busy ? -1 : fill, nullptr, nullptr, 0, 0, std::move(fn), spec_busy });
+    staged.push_back({ spec_busy ? -1 : fill, nullptr, nullptr, 0, 0, std::move(fn), spec_busy, 0, nullptr });
 }
 
 void moe_flash_io::submit() {
@@ -162,6 +165,13 @@ int64_t moe_flash_io::wait(const std::vector<std::atomic<int> *> & also) {
     fills.clear();
     wait_ms += (t1 - t0) / 1000.0;
     return t1 - t0;
+}
+
+void moe_flash_io::wait_gate(const std::atomic<int> & busy) {
+    std::unique_lock<std::mutex> lock(m);
+    gate_waiters++;
+    cv_done.wait(lock, [&] { return busy.load() == 0; });
+    gate_waiters--;
 }
 
 void moe_flash_io::worker(int ith) {
@@ -236,6 +246,11 @@ void moe_flash_io::finish(const job & j, int64_t t0, int64_t t1) {
     {
         busy_ms += (t1 - t0) / 1000.0;
         bytes   += j.src || j.fn || j.dbg ? 0 : j.size;
+        // the piece's bytes are in place: this store publishes them to whoever then loads the counter;
+        // m is held, so a thread in wait_gate() cannot miss the notification
+        if (j.gate && j.gate->fetch_sub(1) == 1 && gate_waiters > 0) {
+            cv_done.notify_all();
+        }
         if (j.spec) {
             pending_spec--;
             if (j.spec->fetch_sub(1) == 1) {

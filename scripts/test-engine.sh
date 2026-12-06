@@ -10,6 +10,9 @@
 #      Stock GPU with the experts on the GPU differs from that in the last bits (docs/design.md, M5).
 #   2b. repacked experts (MOE_FLASH_REPACK, and a copy converted by tools/moe-repack) against stock with repack;
 #       what a converted file must be refused for; moe-repack --undo restores the file,
+#   2c. hits first (MOE_FLASH_HITS_FIRST=1, hf-* rows): no wait in the join, per-slot waits in the expert matmuls;
+#       plain and converted experts, thread 0 sleeping at once (SPIN_US=0) or only spinning (-1); with
+#       MOE_FLASH_REPACK=1 it must fall back to the blocking join,
 # Run scripts/apply-patches.sh first. Env: E2E=0 skips steps 2-3; GPU=1 adds step 3; MODEL overrides the model.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,6 +22,9 @@ cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target test-moe-flas
 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
 # again with 4 KiB read chunks, so each expert is read as several pieces on several threads
 MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
+# hits first: one-row steps do not wait in the join; again with small chunks, and with thread 0 sleeping at once
+MOE_FLASH_HITS_FIRST=1 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
+MOE_FLASH_HITS_FIRST=1 MOE_FLASH_HITS_FIRST_SPIN_US=0 MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
 
 [ "${E2E:-1}" = 1 ] || exit 0
 MODEL="${MODEL:-$ROOT/models/granite-3.1-1b-a400m/granite-3.1-1b-a400m-instruct-Q4_0.gguf}"
@@ -34,7 +40,13 @@ run() {
   "$BUILD/bin/llama-completion" "${COMMON[@]}" "$@" > "$OUT/$name.txt" 2> "$OUT/$name.err"
   if cmp -s "$OUT/$ref.txt" "$OUT/$name.txt"; then r=identical; else r=DIFFERS; fail=1; fi
   printf '%-14s %-9s %s | %s\n' "$name" "$r" "$*" \
-    "$(grep -E 'metric: (hit_rate_decode|staged_ubatches|io_wall_ms|join_wait_ms)=' "$OUT/$name.err" | sed 's/metric: //' | tr '\n' ' ')"
+    "$(grep -E 'metric: (hit_rate_decode|staged_ubatches|io_wall_ms|join_wait_ms|hf_joins|hf_waits)=' "$OUT/$name.err" | sed 's/metric: //' | tr '\n' ' ')"
+}
+hf_on() { # name, 1 = the run must have skipped joins, 0 = it must have fallen back to the blocking join
+  local n; n="$(sed -n 's/^metric: hf_joins=//p' "$OUT/$1.err")"
+  if [ "$2" = 1 ] && [ "${n:-0}" -gt 0 ]; then return; fi
+  if [ "$2" = 0 ] && [ "${n:-0}" = 0 ]; then return; fi
+  echo "$1: hf_joins=${n:-none}, expected $([ "$2" = 1 ] && echo '> 0' || echo 0)" >&2; fail=1
 }
 # a smaller ubatch changes the prompt's numerics, so -ub 1 is compared with stock -ub 1
 run no-pool    stock     --moe-flash
@@ -45,6 +57,18 @@ run pool-big   stock     --moe-flash-mib 1024
 run pool-ub1   stock-ub1 --moe-flash-mib 64 -ub 1
 run no-overlap stock     --moe-flash-mib 64 --moe-flash-no-overlap
 run concurrent stock     --moe-flash-mib 64 --moe-flash-concurrent
+# hits first: decode (and the row-by-row prompt of -ub 1) starts the expert matmuls without waiting for the reads
+export MOE_FLASH_HITS_FIRST=1
+run hf-pool-io1 stock     --moe-flash-mib 64 --moe-flash-io-threads 1
+run hf-direct   stock     --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
+run hf-ub1      stock-ub1 --moe-flash-mib 64 -ub 1
+run hf-no-ovl   stock     --moe-flash-mib 64 --moe-flash-no-overlap
+MOE_FLASH_HITS_FIRST_SPIN_US=0  run hf-sleep stock --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
+MOE_FLASH_HITS_FIRST_SPIN_US=-1 run hf-spin  stock --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
+run hf-conc     stock     --moe-flash-mib 64 --moe-flash-concurrent
+unset MOE_FLASH_HITS_FIRST
+for n in hf-pool-io1 hf-direct hf-ub1 hf-no-ovl hf-sleep hf-spin; do hf_on $n 1; done
+hf_on hf-conc 0
 # repacked experts: stock WITH repack is the reference (the engine then runs the same kernels on the same layout).
 #   rp-*: MOE_FLASH_REPACK=1, experts repacked after each read
 #   pp-*: a copy of the model converted in place by tools/moe-repack (the engine sees the file's layout key)
@@ -59,12 +83,20 @@ export MOE_FLASH_REPACK=1
 run rp-pool    stock-rp     --moe-flash-mib 64
 run rp-direct  stock-rp     --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
 run rp-ub1     stock-rp-ub1 --moe-flash-mib 64 -ub 1
+MOE_FLASH_HITS_FIRST=1 run hf-rp stock-rp --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
+hf_on hf-rp 0 # repack after read: blocking join
 unset MOE_FLASH_REPACK
 COMMON[1]="$OUT/prepacked.gguf"
 run pp-pool    stock-rp     --moe-flash-mib 64
 run pp-direct  stock-rp     --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
 run pp-big     stock-rp     --moe-flash-mib 1024
 run pp-ub1     stock-rp-ub1 --moe-flash-mib 64 -ub 1
+export MOE_FLASH_HITS_FIRST=1 # converted experts: the repacked kernels' matmul
+run hf-pp-direct stock-rp     --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
+run hf-pp-io1    stock-rp     --moe-flash-mib 64 --moe-flash-io-threads 1
+run hf-pp-ub1    stock-rp-ub1 --moe-flash-mib 64 -ub 1
+unset MOE_FLASH_HITS_FIRST
+for n in hf-pp-direct hf-pp-io1 hf-pp-ub1; do hf_on $n 1; done
 grep -q 'metric: file_prepacked=1' "$OUT/pp-pool.err" || { echo "pp-pool: the engine did not see the layout key" >&2; fail=1; }
 refused() { # name, text the error must contain, command that must fail
   local name="$1" want="$2"; shift 2

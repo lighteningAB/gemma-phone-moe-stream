@@ -11,6 +11,18 @@
 #include <cstring>
 #include <stdexcept>
 
+#if defined(__x86_64__) || defined(__i386__)
+#include <immintrin.h>
+#endif
+
+static inline void cpu_relax() {
+#if defined(__aarch64__) || defined(__arm__)
+    __asm__ volatile("yield");
+#elif defined(__x86_64__) || defined(__i386__)
+    _mm_pause();
+#endif
+}
+
 // the CPU backend's buffer type for repacked weights (ggml/src/ggml-cpu/repack.h)
 ggml_backend_buffer_type_t ggml_backend_cpu_repack_buffer_type(void);
 
@@ -164,6 +176,15 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
         const char * sp = getenv("MOE_FLASH_LOADGEN_SPIN_US");
         load_spin_us = sp ? atoi(sp) : 2500;
     }
+    const char * hf_env = getenv("MOE_FLASH_HITS_FIRST");
+    hits_first = hf_env && atoi(hf_env) != 0;
+    if (const char * env = getenv("MOE_FLASH_HITS_FIRST_SPIN_US")) {
+        hf_spin_us = atoi(env);
+    }
+    // not with: compute threads doing the reads in the join; expert matmuls on a second thread pool
+    if (join_help || params.concurrent) {
+        hits_first = false;
+    }
     for (auto & L : layers) {
         for (const auto & t : L.tensors) {
             const std::string in_file = moe_flash_layout_find(params.expert_layout, t.w->type);
@@ -179,6 +200,9 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
             L.rp.push_back(L.pre.back() || (want_repack && can));
             n_repacked  += L.rp.back();
             n_prepacked += L.pre.back();
+            if (L.rp.back() && !L.pre.back()) {
+                hits_first = false; // repack after read (MOE_FLASH_REPACK=1) is queued by the join once the reads are done
+            }
         }
     }
 
@@ -216,6 +240,18 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
             L.spec_busy.reset(new std::atomic<int>[n_slot]);
             for (uint32_t s = 0; s < n_slot; ++s) {
                 L.spec_busy[s] = 0;
+            }
+            if (hits_first) {
+                L.gates.reset(new ggml_mul_mat_id_gate[L.tensors.size()]);
+                L.gate_ud.resize(L.tensors.size());
+                for (uint32_t ti = 0; ti < L.tensors.size(); ++ti) {
+                    L.busy.emplace_back(new std::atomic<int>[n_slot]);
+                    for (uint32_t s = 0; s < n_slot; ++s) {
+                        L.busy[ti][s] = 0;
+                    }
+                    L.gate_ud[ti] = { &L, ti };
+                    L.gates[ti]   = { gate_ready, gate_wait, &L.gate_ud[ti] };
+                }
             }
             L.policy = moe_flash_make_policy(params.policy, (int) n_slot, (int) n_expert);
             if (!L.policy) {
@@ -367,6 +403,24 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: decode_join_hit_ms=%.1f\n", st.dj0_ms);
         fprintf(stderr, "metric: decode_join_miss_n=%llu\n", (unsigned long long) st.dj1_n);
         fprintf(stderr, "metric: decode_join_miss_ms=%.1f\n", st.dj1_ms);
+        // hits first: thread 0's per-slot waits inside the expert matmuls (their time is part of join_wait_ms
+        // and of decode_join_hit_ms / decode_join_miss_ms above, which thus stay "time blocked on reads")
+        uint32_t n_pool_layers = 0;
+        for (const layer & L : layers) {
+            n_pool_layers += !L.pool.empty();
+        }
+        const double n_tok = n_pool_layers ? (double) st.dk_n / n_pool_layers : 0.0; // decoded tokens
+        fprintf(stderr, "metric: hits_first=%d\n",          hits_first ? 1 : 0);
+        fprintf(stderr, "metric: hf_spin_us=%d\n",          hf_spin_us);
+        fprintf(stderr, "metric: hf_joins=%llu\n",          (unsigned long long) st.hf_joins);
+        fprintf(stderr, "metric: hf_waits=%llu\n",          (unsigned long long) st.hf_waits);
+        fprintf(stderr, "metric: hf_sleeps=%llu\n",         (unsigned long long) st.hf_sleeps);
+        fprintf(stderr, "metric: hf_wait_ms=%.1f\n",        st.hf_wait_ms);
+        fprintf(stderr, "metric: decode_hf_waits=%llu\n",   (unsigned long long) st.hf_waits_decode);
+        fprintf(stderr, "metric: decode_hf_wait_ms=%.1f\n", st.hf_wait_decode_ms);
+        fprintf(stderr, "metric: decode_hf_waits_per_token=%.3f\n",   n_tok > 0 ? st.hf_waits_decode / n_tok : 0.0);
+        fprintf(stderr, "metric: decode_hf_wait_ms_per_token=%.3f\n", n_tok > 0 ? st.hf_wait_decode_ms / n_tok : 0.0);
+        fprintf(stderr, "metric: decode_blocked_ms_per_token=%.3f\n", n_tok > 0 ? (st.dk_ms + st.dj0_ms + st.dj1_ms) / n_tok : 0.0);
         if (io) {
             fprintf(stderr, "metric: read_bounce_bytes=%llu\n", (unsigned long long) io->bounce_bytes.load());
             fprintf(stderr, "metric: read_direct_bytes=%llu\n", (unsigned long long) io->direct_bytes.load());
@@ -458,6 +512,7 @@ ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf
     }
     // decided per graph from the row count only, so a reused graph stays valid
     L.staged = !fits(ids->ne[1]);
+    L.hf     = hf_graph(ids->ne[1]);
     if (!overlap_on) {
         // one island: everything kick, join and the matmuls need except the ids is computed first
         for (ggml_tensor * t : { ovl, ovl_in }) {
@@ -498,6 +553,66 @@ ggml_tensor * moe_flash_engine::pool_of(const ggml_tensor * w) const {
     }
     const layer & L = layers[it->second.first];
     return L.staged ? L.stage[it->second.second] : L.pool[it->second.second];
+}
+
+bool moe_flash_engine::hf_graph(int64_t n_rows) const {
+    // single rows only (decode, or a prompt fed row by row): batches keep the blocking join, and a batched
+    // matmul may be offloaded to a backend that knows nothing of the gate
+    return hits_first && n_rows == 1 && fits(n_rows);
+}
+
+const ggml_mul_mat_id_gate * moe_flash_engine::gate_of(const ggml_tensor * w) const {
+    const auto it = pooled.find(w);
+    if (it == pooled.end()) {
+        return nullptr;
+    }
+    const layer & L = layers[it->second.first];
+    return L.hf ? &L.gates[it->second.second] : nullptr;
+}
+
+bool moe_flash_engine::gate_ready(void * userdata, int slot) {
+    const gate_ctx & g = *static_cast<const gate_ctx *>(userdata);
+    return g.L->busy[g.ti][slot].load(std::memory_order_acquire) == 0;
+}
+
+// Called by the expert matmul on compute thread ith for a slot that was not ready when its turn came.
+// Threads 1.. spin: without hits first they would spin in the barrier behind the join for the same time
+// (note 05: letting them sleep there was a large loss). Thread 0 spins for hf_spin_us and then sleeps on
+// the I/O threads' condition variable, as it does in the blocking join (note 06: spinning thread 0 through
+// the whole read gained nothing and keeps one more core hot).
+void moe_flash_engine::gate_wait(void * userdata, int slot, int ith) {
+    const gate_ctx & g = *static_cast<const gate_ctx *>(userdata);
+    const std::atomic<int> & busy = g.L->busy[g.ti][slot];
+    if (busy.load(std::memory_order_acquire) == 0) {
+        return;
+    }
+    if (ith != 0) {
+        while (busy.load(std::memory_order_acquire) != 0) {
+            cpu_relax();
+        }
+        return;
+    }
+    moe_flash_engine & E = *g.L->engine;
+    const int64_t t0 = ggml_time_us();
+    bool slept = false;
+    for (uint32_t i = 1; busy.load(std::memory_order_acquire) != 0; ++i) {
+        cpu_relax();
+        if (E.hf_spin_us >= 0 && i % 32 == 0 && ggml_time_us() - t0 >= E.hf_spin_us) {
+            E.io->wait_gate(busy);
+            slept = true;
+            break;
+        }
+    }
+    const double ms = (ggml_time_us() - t0) / 1000.0;
+    E.st.hf_waits++;
+    E.st.hf_sleeps    += slept;
+    E.st.hf_wait_ms   += ms;
+    E.st.join_wait_ms += ms;
+    if (E.pos.size() == 1) {
+        E.st.hf_waits_decode++;
+        E.st.hf_wait_decode_ms += ms;
+        (E.kick_misses > 0 ? E.st.dj1_ms : E.st.dj0_ms) += ms;
+    }
 }
 
 ggml_tensor * moe_flash_engine::pool_scale_of(const ggml_tensor * w) const {
@@ -649,6 +764,18 @@ void moe_flash_engine::join_op(ggml_tensor * dst, const ggml_tensor * a, int ith
     moe_flash_engine & E = *L.engine;
     const int64_t t_in = ggml_time_us();
     E.st.gap_ms       += (t_in - E.kick_end_us) / 1000.0; // compute the reads could overlap
+    if (E.hf_graph(a->ne[1])) {
+        // hits first: no wait here. Each expert matmul of this layer waits per slot (gate_wait) for the reads
+        // into the slots it uses, normal and early ones alike; the counter it loads is what publishes a read's
+        // bytes to the compute threads (in the blocking join below, wait() and the graph's barrier do that).
+        // Every read this kick queued is into a slot the layer uses, so all are done when its last matmul is.
+        E.join_also.clear();
+        E.st.hf_joins++;
+        if (E.pos.size() == 1) {
+            (E.kick_misses > 0 ? E.st.dj1_n : E.st.dj0_n)++;
+        }
+        return;
+    }
     const uint64_t bytes0 = E.io->bytes;
     const double   w_ms   = E.io->wait(E.join_also) / 1000.0;
     E.st.join_wait_ms += w_ms;
@@ -797,7 +924,9 @@ void moe_flash_engine::fill_slot(layer & L, int slot, int expert) {
         const moe_flash_tensor & t = L.tensors[ti];
         ggml_tensor * p = L.pool[ti];
         GGML_ASSERT(p->nb[2] == t.w->nb[2]);
+        io->set_gate(hits_first ? &L.busy[ti][slot] : nullptr);
         io->read(fill, (char *) p->data + slot*p->nb[2], t.offs + expert*t.w->nb[2], t.w->nb[2]);
+        io->set_gate(nullptr);
         if (L.rp[ti] && !L.pre[ti]) {
             repacks.push_back({ p, (uint8_t *) p->data + slot*p->nb[2] });
         }

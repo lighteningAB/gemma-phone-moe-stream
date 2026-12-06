@@ -30,6 +30,7 @@ struct ggml_cgraph;
 struct ggml_context;
 struct ggml_tensor;
 struct ggml_backend_buffer;
+struct ggml_mul_mat_id_gate;
 struct llama_model;
 struct llama_context_params;
 
@@ -97,6 +98,11 @@ public:
     int sched_flags() const;
     ggml_tensor * pool_scale_of(const ggml_tensor * w) const;
 
+    // Hits first (MOE_FLASH_HITS_FIRST=1): the readiness gate for the matmul over pool_of(w) when the last
+    // build_route() of its layer built a graph whose join does not wait (see hf_graph()), else nullptr.
+    // The matmul then starts with the experts already in the pool and waits per slot for reads in flight.
+    const ggml_mul_mat_id_gate * gate_of(const ggml_tensor * w) const;
+
     uint32_t n_slots() const { return n_slot; }
 
     struct stats {
@@ -114,10 +120,17 @@ public:
         uint64_t dk_n = 0, dj0_n = 0, dj1_n = 0;
         double   dk_ms = 0, dj0_ms = 0, dj1_ms = 0;
         double repack_ms    = 0; // part of join_wait_ms: repacking freshly read experts (MOE_FLASH_REPACK=1)
+        // hits first, thread 0 only: joins that did not wait, per-slot waits in the expert matmuls that found
+        // their slot not ready, how many of those went to sleep after spinning, and the time in them
+        // (that time is also in join_wait_ms and in dj0_ms / dj1_ms, so those stay "time blocked on reads")
+        uint64_t hf_joins = 0, hf_waits = 0, hf_sleeps = 0, hf_waits_decode = 0;
+        double   hf_wait_ms = 0, hf_wait_decode_ms = 0;
     };
     const stats & get_stats(); // waits for pending reads
 
 private:
+    struct layer;
+    struct gate_ctx { layer * L; uint32_t ti; };
     struct layer {
         moe_flash_engine *            engine = nullptr;
         uint32_t                      il     = 0;
@@ -134,6 +147,11 @@ private:
         std::vector<uint32_t>         used_at;    // [n_slot], ubatch that last used the slot
         std::vector<uint32_t>         spec_at;    // [n_slot], ubatch in which the slot was filled by lookahead
         std::unique_ptr<std::atomic<int>[]> spec_busy; // [n_slot], early-read jobs of the slot still queued or running
+        // hits first: per tensor, [n_slot] pieces of reads into that tensor's slot still queued or running
+        std::vector<std::unique_ptr<std::atomic<int>[]>> busy;
+        std::vector<gate_ctx>                            gate_ud; // per tensor
+        std::unique_ptr<ggml_mul_mat_id_gate[]>          gates;   // per tensor
+        bool                          hf = false; // the last built graph runs this layer hits first
         std::unique_ptr<moe_flash_policy> policy;
     };
 
@@ -144,6 +162,9 @@ private:
     static void kick_la_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * next_logits, int ith, int nth, void * userdata);
     void prefetch(layer & N, const ggml_tensor * next_logits);
     static void join_op(ggml_tensor * dst, const ggml_tensor * a, int ith, int nth, void * userdata);
+    static bool gate_ready(void * userdata, int slot);
+    static void gate_wait(void * userdata, int slot, int ith);
+    bool hf_graph(int64_t n_rows) const; // whether a layer with n_rows rows runs hits first
     bool fits(int64_t n_rows) const; // whether a layer with n_rows rows runs from the pool
     void remap(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
     void stage(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
@@ -158,6 +179,8 @@ private:
     uint32_t n_slot = 0;     // 0 = no pool
     bool          join_help = false;   // MOE_FLASH_JOIN_HELP: compute threads run queued reads in the join
     int           lookahead = 0;       // MOE_FLASH_LOOKAHEAD: experts of the next layer to prefetch per token, 0 = off
+    bool          hits_first = false;  // MOE_FLASH_HITS_FIRST: no wait in the join, per-slot waits in the expert matmuls
+    int           hf_spin_us = 100;    // MOE_FLASH_HITS_FIRST_SPIN_US: thread 0 spins this long in a per-slot wait, then sleeps; < 0 = spins
     std::unique_ptr<moe_flash_head> head;
     ggml_tensor * la_next   = nullptr; // set_lookahead(), consumed by the next build_route()
     std::vector<std::atomic<int> *> join_also; // early reads the current layer's join must wait for (experts it uses)
