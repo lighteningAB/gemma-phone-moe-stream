@@ -194,3 +194,26 @@ compute threads are busy with the resident experts during the first 0.2 ms of th
 are left with the two small cores, so the read may end later by about what the matmul saved. The lookahead
 slowdown of matmuls under running reads (+5.3 ms, note 06) is the same effect seen from the other side. If
 `hf1` shows no gain, compare `read_bounce_copy_ms` and `io_busy_ms` between the arms before anything else.
+
+## Phone result (l13)
+
+Run through the harness on the phone with the converted (keyed) expert file, prefault on, k = 6, head screen
+4,096, prose and code, n = 3 per arm, cool start; `results/expk-l13-hits-first-20261206-140933`. The two
+lookahead arms used a 5 GB pool (as l7 config C), the others 4 GB. Text byte-identical to `hf0` for every arm
+and prompt (md5 of stdout), so the repacked-kernel path is covered on the 26B.
+
+| arm | prose tok/s | code tok/s | kick + join ms/token (prose / code) | graph ms/token (prose) |
+|---|---|---|---|---|
+| hf0, 4 GB | 13.14 (13.02-13.21) | 10.84 (10.75-10.88) | 20.7 / 35.1 | 75.0 |
+| hf1, 4 GB | **13.90** (13.86-13.97) | **11.64** (11.64-11.74) | 1.8 / 2.2 | 70.9 |
+| hf1, thread 0 sleeps at once | 13.89 (13.81-13.92) | 11.69 (11.67-11.70) | 1.9 / 2.2 | 70.9 |
+| hf0, 5 GB, lookahead 4 | 14.09 (14.06-14.10) | 12.16 (12.11-12.22) | 13.0 / 22.4 | 69.8 |
+| hf1, 5 GB, lookahead 4 | **14.70** (14.65-14.73) | **12.85** (12.84-12.89) | 1.8 / 2.1 | 66.9 |
+
+- +5.8% prose, +7.4% code at 4 GB; +4.3% / +5.7% with lookahead at 5 GB. Prose saves 4.2 ms per token, about
+  twice the 1.8-2.2 ms the review expected; the gate for the two-phase follow-up (>= 1.5 ms) is met.
+- The predicted failure did not happen: I/O-thread busy time (15.2-15.3 s per prose run) and bounce-copy time
+  (1.13-1.15 s) are the same off and on.
+- `MOE_FLASH_HITS_FIRST_SPIN_US=0` makes no difference.
+- The harness flagged every run as throttled (clock below cap in a sample), as in l8-l12; spread stays
+  under 1.5%.

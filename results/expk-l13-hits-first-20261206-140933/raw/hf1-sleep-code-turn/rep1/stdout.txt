@@ -1,0 +1,20 @@
+<channel|>Here is the Python implementation using the standard sorting approach to achieve $O(n \log n)$ time complexity.
+
+```python
+from typing import List
+
+def merge_intervals(intervals: List[List[int]]) -> List[List[int]]:
+    """
+    Merges all overlapping intervals from the input list.
+    
+    Args:
+        intervals: A list of [start, end] pairs.
+        
+    Returns:
+        A list of merged [start, end] pairs, sorted by start time.
+    """
+    if not intervals:
+        return []
+
+    #
+
