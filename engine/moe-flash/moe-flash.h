@@ -89,6 +89,13 @@ public:
     // states cur, or nullptr when it is off (the model graph then builds its usual head)
     ggml_tensor * build_head(ggml_context * ctx, ggml_tensor * cur, ggml_tensor * rows) { return head ? head->build(ctx, cur, rows) : nullptr; }
     void set_head(std::unique_ptr<moe_flash_head> h) { head = std::move(h); }
+    // MOE_FLASH_LOOKAHEAD_Q8=1: the lookahead matmul (a guess only; real routing is untouched) uses a Q8_0 copy
+    // of the next layer's router. routers[il] = that layer's ffn_gate_inp (F32) or nullptr.
+    void build_la_routers(const std::vector<const ggml_tensor *> & routers);
+    // the router the lookahead of layer il - 1 multiplies by: the Q8_0 copy if there is one, else def
+    ggml_tensor * lookahead_router(int il, ggml_tensor * def) const {
+        return il >= 0 && il < (int) la_router.size() && la_router[il] ? la_router[il] : def;
+    }
 
     // the copy of model tensor w the last build_route() of its layer chose (slot pool or staging),
     // and its scales in matching order (nullptr if w is not pooled / has no scale)
@@ -113,7 +120,7 @@ public:
         double io_wall_ms   = 0; // summed time from a layer's kick to its last read done
         double join_wait_ms = 0; // summed time the joins blocked compute
         double gap_ms       = 0; // summed compute time between kick and join (the most the reads can hide behind)
-        uint64_t spec_reads = 0, spec_used = 0; // lookahead: experts read early, and how many of them were then used
+        uint64_t spec_reads = 0, spec_used = 0, spec_gated = 0; // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
         // decode joins with at least one read: n, sums for the fit wait_ms = a + bytes / b (least squares)
         double jf_n = 0, jf_x = 0, jf_y = 0, jf_xx = 0, jf_xy = 0;
         // decode only, thread 0's time inside the ops: kick, joins of layers with no miss, joins with a miss
@@ -183,6 +190,10 @@ private:
     int           hf_spin_us = 100;    // MOE_FLASH_HITS_FIRST_SPIN_US: thread 0 spins this long in a per-slot wait, then sleeps; < 0 = spins
     std::unique_ptr<moe_flash_head> head;
     ggml_tensor * la_next   = nullptr; // set_lookahead(), consumed by the next build_route()
+    std::vector<ggml_tensor *> la_router;         // build_la_routers()
+    ggml_context *             la_ctx  = nullptr;
+    ggml_backend_buffer *      la_buf  = nullptr;
+    float                      la_min_p = 0.0f;   // MOE_FLASH_LOOKAHEAD_MIN_P: early-read only experts this likely
     std::vector<std::atomic<int> *> join_also; // early reads the current layer's join must wait for (experts it uses)
 
     std::vector<layer>                                 layers;

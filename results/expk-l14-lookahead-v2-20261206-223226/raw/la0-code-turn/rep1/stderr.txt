@@ -1,0 +1,140 @@
+0.00.041.507 I llama_completion: llama backend init
+0.00.041.543 I llama_completion: load the model and apply lora adapter, if any
+0.00.953.367 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.953.434 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.966.248 W load: '</s>' is a normal token here, removing it from EOG list
+metric: prefault_mib=4020
+metric: prefault_ms=718
+0.03.246.722 I cmn          init: llama threadpool init, n_threads = 6
+0.03.639.152 I 
+0.03.639.250 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | OPENMP = 1 | REPACK = 1 | 
+0.03.639.262 I 
+0.03.639.922 I sampler seed: 4294967295
+0.03.639.942 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.03.639.948 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.03.639.948 I generate: n_ctx = 4096, n_batch = 2048, n_predict = 128, n_keep = 1
+0.03.639.949 I 
+0.17.337.971 I common_perf_print:    sampling time =      65.31 ms
+0.17.337.973 I common_perf_print:    samplers time =      26.72 ms /   189 tokens
+0.17.337.975 I common_perf_print:        load time =    2942.61 ms
+0.17.337.977 I common_perf_print: prompt eval time =    2429.96 ms /    61 tokens (   39.84 ms per token,    25.10 tokens per second)
+0.17.337.981 I common_perf_print:        eval time =   11195.69 ms /   127 runs   (   88.16 ms per token,    11.34 tokens per second)
+0.17.338.003 I common_perf_print:       total time =   13698.82 ms /   188 tokens
+0.17.338.006 I common_perf_print: unaccounted time =       7.86 ms /   0.1 %      (total - sampling - prompt eval - eval) / (total)
+0.17.338.006 I common_perf_print:    graphs reused =        126
+0.17.338.007 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=18592
+metric: misses=4628
+metric: hit_rate=0.8007
+metric: hit_rate_decode=0.8113
+metric: bytes_read=21116215296
+metric: read_ms_sum=11813.1
+metric: read_ms_p50=2.195
+metric: read_ms_p99=9.333
+metric: io_threads=4
+metric: io_busy_ms=23190.9
+metric: io_wall_ms=7354.0
+metric: join_wait_ms=5533.3
+metric: io_overlap_ms=1820.7
+metric: kick_join_gap_ms=1366.0
+metric: staged_ubatches=1
+metric: staged_experts=1986
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=0
+metric: decode_kick_n=3810
+metric: decode_kick_ms=124.0
+metric: decode_join_hit_n=1573
+metric: decode_join_hit_ms=0.0
+metric: decode_join_miss_n=2237
+metric: decode_join_miss_ms=3653.0
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: hf_joins=3812
+metric: hf_waits=4217
+metric: hf_sleeps=3375
+metric: hf_wait_ms=3670.1
+metric: decode_hf_waits=4212
+metric: decode_hf_wait_ms=3653.0
+metric: decode_hf_waits_per_token=33.165
+metric: decode_hf_wait_ms_per_token=28.764
+metric: decode_blocked_ms_per_token=29.740
+metric: read_bounce_bytes=21054197760
+metric: read_direct_bytes=62017536
+metric: read_bounce_copy_ms=1674.0
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=0
+metric: spec_gated=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=0
+metric: spec_used=0
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=474
+metric: head_screen_mib=396
+metric: head_rows=129
+opprof: decode graphs=127 graph_ms_avg=86.962
+opprof: decode op_ms=0.017 barrier_ms=0.022 n=33.0 key=GET_ROWS
+opprof: decode op_ms=0.487 barrier_ms=0.051 n=91.0 key=MUL
+opprof: decode op_ms=1.386 barrier_ms=0.288 n=331.0 key=RMS_NORM
+opprof: decode op_ms=5.167 barrier_ms=0.350 n=30.0 key=MUL_MAT:q4_0:attn_q.weight
+opprof: decode op_ms=0.199 barrier_ms=0.035 n=60.0 key=ROPE
+opprof: decode op_ms=2.182 barrier_ms=0.179 n=30.0 key=MUL_MAT:q4_0:attn_k.weight
+opprof: decode op_ms=2.042 barrier_ms=0.146 n=25.0 key=MUL_MAT:q4_0:attn_v.weight
+opprof: decode op_ms=0.080 barrier_ms=0.032 n=60.0 key=SET_ROWS
+opprof: decode op_ms=1.987 barrier_ms=0.386 n=30.0 key=FLASH_ATTN_EXT
+opprof: decode op_ms=5.144 barrier_ms=0.271 n=30.0 key=MUL_MAT:q4_0:attn_output.weight
+opprof: decode op_ms=0.537 barrier_ms=0.132 n=240.0 key=ADD
+opprof: decode op_ms=0.093 barrier_ms=0.022 n=32.0 key=SCALE
+opprof: decode op_ms=1.051 barrier_ms=0.097 n=30.0 key=MUL_MAT:f32:ffn_gate_inp.weight
+opprof: decode op_ms=0.055 barrier_ms=0.023 n=30.0 key=SOFT_MAX
+opprof: decode op_ms=0.181 barrier_ms=0.016 n=30.0 key=ARGSORT
+opprof: decode op_ms=0.016 barrier_ms=0.014 n=30.0 key=SUM_ROWS
+opprof: decode op_ms=0.006 barrier_ms=0.016 n=30.0 key=CLAMP
+opprof: decode op_ms=0.012 barrier_ms=0.014 n=30.0 key=DIV
+opprof: decode op_ms=1.034 barrier_ms=0.051 n=60.0 key=MAP_CUSTOM1
+opprof: decode op_ms=2.480 barrier_ms=0.533 n=30.0 key=MUL_MAT:q4_0:ffn_gate.weight
+opprof: decode op_ms=2.577 barrier_ms=0.377 n=30.0 key=MUL_MAT:q4_0:ffn_up.weight
+opprof: decode op_ms=0.512 barrier_ms=0.089 n=60.0 key=GLU
+opprof: decode op_ms=2.530 barrier_ms=0.217 n=30.0 key=MUL_MAT:q4_0:ffn_down.weight
+opprof: decode op_ms=36.970 barrier_ms=0.210 n=30.0 key=MUL_MAT_ID:q4_0:ffn_gate_up_exps.weight
+opprof: decode op_ms=6.143 barrier_ms=0.060 n=30.0 key=MUL_MAT_ID:q4_0:ffn_down_exps.weight
+opprof: decode op_ms=8.400 barrier_ms=0.287 n=1.0 key=MUL_MAT:q4_0:moe_flash.head_screen
+opprof: decode op_ms=0.652 barrier_ms=0.066 n=1.0 key=MAP_CUSTOM3
+opprof: decode op_ms=0.978 barrier_ms=0.060 n=1.0 key=UNARY
+opprof: batch graphs=2 graph_ms_avg=1401.135
+opprof: batch op_ms=0.074 barrier_ms=0.102 n=33.0 key=GET_ROWS
+opprof: batch op_ms=6.396 barrier_ms=0.100 n=91.0 key=MUL
+opprof: batch op_ms=9.211 barrier_ms=3.199 n=331.0 key=RMS_NORM
+opprof: batch op_ms=32.214 barrier_ms=3.787 n=30.0 key=MUL_MAT:q4_0:attn_q.weight
+opprof: batch op_ms=1.390 barrier_ms=0.131 n=60.0 key=ROPE
+opprof: batch op_ms=12.427 barrier_ms=1.717 n=30.0 key=MUL_MAT:q4_0:attn_k.weight
+opprof: batch op_ms=11.270 barrier_ms=1.504 n=25.0 key=MUL_MAT:q4_0:attn_v.weight
+opprof: batch op_ms=0.363 barrier_ms=0.069 n=60.0 key=SET_ROWS
+opprof: batch op_ms=11.785 barrier_ms=1.963 n=30.0 key=FLASH_ATTN_EXT
+opprof: batch op_ms=32.258 barrier_ms=3.703 n=30.0 key=MUL_MAT:q4_0:attn_output.weight
+opprof: batch op_ms=3.196 barrier_ms=0.398 n=240.0 key=ADD
+opprof: batch op_ms=0.220 barrier_ms=0.106 n=32.0 key=SCALE
+opprof: batch op_ms=8.991 barrier_ms=0.391 n=30.0 key=MUL_MAT:f32:ffn_gate_inp.weight
+opprof: batch op_ms=0.115 barrier_ms=0.057 n=30.0 key=SOFT_MAX
+opprof: batch op_ms=0.752 barrier_ms=0.038 n=30.0 key=ARGSORT
+opprof: batch op_ms=0.024 barrier_ms=0.035 n=30.0 key=SUM_ROWS
+opprof: batch op_ms=0.009 barrier_ms=0.033 n=30.0 key=CLAMP
+opprof: batch op_ms=0.020 barrier_ms=0.022 n=30.0 key=DIV
+opprof: batch op_ms=933.895 barrier_ms=0.150 n=60.0 key=MAP_CUSTOM1
+opprof: batch op_ms=16.073 barrier_ms=1.078 n=30.0 key=MUL_MAT:q4_0:ffn_gate.weight
+opprof: batch op_ms=15.111 barrier_ms=1.456 n=30.0 key=MUL_MAT:q4_0:ffn_up.weight
+opprof: batch op_ms=2.340 barrier_ms=0.145 n=60.0 key=GLU
+opprof: batch op_ms=13.963 barrier_ms=1.769 n=30.0 key=MUL_MAT:q4_0:ffn_down.weight
+opprof: batch op_ms=177.525 barrier_ms=1.085 n=30.0 key=MUL_MAT_ID:q4_0:ffn_gate_up_exps.weight
+opprof: batch op_ms=77.895 barrier_ms=0.115 n=30.0 key=MUL_MAT_ID:q4_0:ffn_down_exps.weight
+opprof: batch op_ms=7.910 barrier_ms=0.732 n=1.0 key=MUL_MAT:q4_0:moe_flash.head_screen
+opprof: batch op_ms=0.901 barrier_ms=0.079 n=1.0 key=MAP_CUSTOM3
+opprof: batch op_ms=0.734 barrier_ms=0.113 n=1.0 key=UNARY

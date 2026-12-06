@@ -255,6 +255,36 @@ Lookahead now gives +3.0% at a 4 GB pool (was +2% without prefault). It removes 
 2.7-3.8 ms elsewhere: the second router matmul (+1.2 ms) and slower matmuls while early reads run (section 9).
 m = 4 used 910 of 1,496 early reads (61%), m = 6 1,193 of 2,412 (49%).
 
+## 11. Lookahead v2: cheaper predictor, gated early reads (l14)
+
+Two switches, on top of hits first (note 07):
+
+- `MOE_FLASH_LOOKAHEAD_Q8=1`: the lookahead matmul uses a Q8_0 copy of the next layer's router (built at load,
+  30 x 128 x 2,816 bytes = 10.8 MB). Real routing stays F32, so the text cannot change. Patch `0012`: the
+  graph asks the engine which router to use. Offline (`tools/route-ahead`, Mac, 600 tokens): the Q8_0 copy
+  picks the same experts as F32 99.4% of the time (same top-6 set 96%); Q4_0: 95% / 71%, not used.
+- `MOE_FLASH_LOOKAHEAD_MIN_P=p`: an early read only for an expert with predictor softmax probability >= p.
+  Offline, k = 6, LRU 42 slots: top-6 with p >= 0.04 leaves 13.87 blocking misses per token (lookahead 4:
+  11.92, none: 19.2) with 6.97 early reads per token instead of 14.43, 82% of them used instead of 60%.
+  Between p = 0.02 and 0.05 the curve falls off a cliff.
+
+Phone, k = 6, 4 GB, head screen 1,024, prefault, hits first, prose and code, n = 3,
+`results/expk-l14-lookahead-v2-20261206-223226`; text identical in every arm:
+
+| arm | prose tok/s | code tok/s | ms/token (prose) | router ms | early reads (used), prose |
+|---|---|---|---|---|---|
+| no lookahead | 13.59 (13.34-13.87) | 11.29 | 72.5 | 1.37 | - |
+| lookahead 4 | 13.48 (13.46-13.54) | 11.60 | 73.0 | 2.69 | 1,496 (61%) |
+| lookahead 6, p >= 0.04 | 13.64 (13.54-13.78) | 11.81 | 72.1 | 2.60 | 633 (90%) |
+| lookahead 4, Q8_0 router | **14.11** (14.10-14.14) | **11.94** | 69.7 | 1.48 | 1,502 (61%) |
+| both | 14.07 (14.03-14.07) | 11.83 | 69.9 | 1.42 | 634 (90%) |
+
+- The Q8_0 router makes lookahead pay with hits first: the second router costs 0.1 ms instead of 1.3.
+- The gate alone: +0.16 / +0.21 tok/s over lookahead 4; on top of the Q8_0 router it gives nothing
+  (fewer early reads, but the hit rate drops 0.940 -> 0.925).
+- With hits first the plain lookahead 4 is no better than none on prose (13.48 vs 13.59).
+- The no-lookahead arm ran first and was the only one not flagged as throttled; its prose spread is 4%.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.

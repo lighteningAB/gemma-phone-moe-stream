@@ -101,6 +101,13 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
             engine->set_head(moe_flash_head::create(rows, atoi(hs), chk && atoi(chk) != 0));
         }
     }
+    if (const char * q8 = getenv("MOE_FLASH_LOOKAHEAD_Q8"); cp.moe_flash && q8 && atoi(q8) != 0) {
+        std::vector<const ggml_tensor *> routers(hp.n_layer_all, nullptr);
+        for (uint32_t il = 0; il < hp.n_layer_all; ++il) {
+            routers[il] = model.layers[il].ffn_gate_inp;
+        }
+        engine->build_la_routers(routers);
+    }
     if (cp.moe_flash) {
         LLAMA_LOG_INFO("%s: moe-flash %s: %u slots per layer, policy %s, %d I/O threads%s\n", __func__, p.model_path.c_str(),
                 engine->n_slots(), p.policy.c_str(), p.io_threads, p.direct ? ", direct reads" : "");

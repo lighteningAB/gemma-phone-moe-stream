@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -163,6 +164,9 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     join_help = jh_env && atoi(jh_env) != 0;
     const char * la_env = getenv("MOE_FLASH_LOOKAHEAD");
     lookahead = la_env ? std::max(0, atoi(la_env)) : 0;
+    if (const char * mp = getenv("MOE_FLASH_LOOKAHEAD_MIN_P")) {
+        la_min_p = (float) atof(mp);
+    }
     if (params.concurrent || !params.trace_path.empty() || 2 * (n_used + (uint32_t) lookahead) > n_slot) {
         lookahead = 0;
     }
@@ -430,6 +434,9 @@ moe_flash_engine::~moe_flash_engine() {
             fprintf(stderr, "metric: loadgen_thread_ms=%.1f\n", io->load_us.load() / 1000.0);
         }
         fprintf(stderr, "metric: spec_reads=%llu\n",        (unsigned long long) st.spec_reads);
+        fprintf(stderr, "metric: spec_gated=%llu\n",        (unsigned long long) st.spec_gated);
+        fprintf(stderr, "metric: lookahead_min_p=%.3f\n",   la_min_p);
+        fprintf(stderr, "metric: lookahead_q8_routers=%d\n", (int) std::count_if(la_router.begin(), la_router.end(), [](ggml_tensor * t) { return t != nullptr; }));
         fprintf(stderr, "metric: spec_used=%llu\n",         (unsigned long long) st.spec_used);
     }
     io.reset(); // waits for and stops the reads before their destinations go away
@@ -443,6 +450,12 @@ moe_flash_engine::~moe_flash_engine() {
     }
     if (stage_ctx) {
         ggml_free(stage_ctx);
+    }
+    if (la_buf) {
+        ggml_backend_buffer_free(la_buf);
+    }
+    if (la_ctx) {
+        ggml_free(la_ctx);
     }
     if (pool_buf) {
         ggml_backend_buffer_free(pool_buf);
@@ -665,6 +678,17 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits) {
         }
     }
     const float * v = (const float *) next_logits->data;
+    // the predictor's softmax over all experts: with MOE_FLASH_LOOKAHEAD_MIN_P an expert is read early only if
+    // its probability is at least that (notebook 06, l14: p >= 0.04 halves the early reads, 82% then used)
+    float p_min_logit = -INFINITY;
+    if (la_min_p > 0.0f) {
+        const float mx = *std::max_element(v, v + n_expert);
+        double z = 0;
+        for (uint32_t e = 0; e < n_expert; ++e) {
+            z += std::exp((double) v[e] - mx);
+        }
+        p_min_logit = mx + (float) std::log(la_min_p * z); // p_e >= min_p  <=>  v[e] >= this
+    }
     std::vector<int32_t> best(n_expert);
     for (uint32_t e = 0; e < n_expert; ++e) {
         best[e] = (int32_t) e;
@@ -678,6 +702,10 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits) {
     for (int i = 0; i < lookahead; ++i) {
         const int32_t e = best[i];
         if (N.slot_of[e] >= 0) {
+            continue;
+        }
+        if (v[e] < p_min_logit) {
+            st.spec_gated++;
             continue;
         }
         const int s = take_slot(N);
@@ -972,5 +1000,37 @@ void moe_flash_engine::trace_rows(uint32_t il, const ggml_tensor * ids, const gg
         head.pos    = pos[row];
         head.layer  = il;
         trace->write(head, id_row.data(), w_row.data(), (uint32_t) n_used);
+    }
+}
+
+void moe_flash_engine::build_la_routers(const std::vector<const ggml_tensor *> & routers) {
+    std::vector<int> want;
+    for (size_t il = 0; il < routers.size(); ++il) {
+        const ggml_tensor * r = routers[il];
+        if (r && r->type == GGML_TYPE_F32 && r->data && ggml_n_dims(r) == 2 && r->ne[0] % 32 == 0 && ggml_is_contiguous(r)) {
+            want.push_back((int) il);
+        }
+    }
+    if (want.empty()) {
+        return;
+    }
+    ggml_init_params ip = { want.size() * ggml_tensor_overhead(), nullptr, /*no_alloc =*/ true };
+    la_ctx = ggml_init(ip);
+    la_router.assign(routers.size(), nullptr);
+    for (int il : want) {
+        la_router[il] = ggml_new_tensor_2d(la_ctx, GGML_TYPE_Q8_0, routers[il]->ne[0], routers[il]->ne[1]);
+        ggml_format_name(la_router[il], "moe_flash.la_router-%d", il);
+    }
+    la_buf = ggml_backend_alloc_ctx_tensors_from_buft(la_ctx, ggml_backend_cpu_buffer_type());
+    if (!la_buf) {
+        la_router.clear();
+        return;
+    }
+    ggml_backend_buffer_set_usage(la_buf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+    for (int il : want) {
+        const ggml_tensor * r = routers[il];
+        std::vector<uint8_t> q(ggml_nbytes(la_router[il]));
+        ggml_quantize_chunk(GGML_TYPE_Q8_0, (const float *) r->data, q.data(), 0, r->ne[1], r->ne[0], nullptr);
+        ggml_backend_tensor_set(la_router[il], q.data(), 0, q.size());
     }
 }

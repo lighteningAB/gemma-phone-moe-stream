@@ -253,5 +253,156 @@ int main(int argc, char ** argv) {
                     spec ? 100.0 * spec_used / spec : 0.0, (blocking + spec) * per_tok);
         }
     }
+
+    // Early predictor with a cheaper router copy and with a confidence gate. A router copy quantized like
+    // ggml's Q8_0 / Q4_0 (blocks of 32, the activation quantized to Q8_0 as the CPU matmul does) is compared
+    // with the F32 predictor (same top-m set). The gate reads an early expert only if its softmax probability
+    // under the predictor (over all experts) is at least t.
+    const auto fake_quant = [&](std::vector<float> & v, int bits) { // in place, blocks of 32 along each row
+        const float qmax = bits == 8 ? 127.0f : 8.0f;
+        for (size_t b = 0; b + 32 <= v.size(); b += 32) {
+            float amax = 0, mx = 0;
+            for (int i = 0; i < 32; ++i) {
+                if (std::fabs(v[b + i]) > amax) { amax = std::fabs(v[b + i]); mx = v[b + i]; }
+            }
+            if (amax == 0) {
+                continue;
+            }
+            // Q8_0: d = amax/127, q = round(x/d); Q4_0: d = max/-8, q = clamp(round(x/d) + 8, 0, 15) - 8
+            const float d = bits == 8 ? amax / 127.0f : mx / -8.0f;
+            for (int i = 0; i < 32; ++i) {
+                float q = std::round(v[b + i] / d);
+                if (bits == 4) {
+                    q = std::fmin(7.0f, std::fmax(-8.0f, q));
+                } else {
+                    q = std::fmin(qmax, std::fmax(-qmax, q));
+                }
+                v[b + i] = q * d;
+            }
+        }
+    };
+    std::vector<std::vector<float>> GS[3]; // [0] F32 router, [1] Q8_0 of it, [2] Q4_0 of it
+    for (int q = 0; q < 3; ++q) {
+        GS[q].resize(cap.n_layer);
+        for (int l = 0; l < cap.n_layer; ++l) {
+            if (G[l].empty()) {
+                continue;
+            }
+            GS[q][l] = G[l]; // the weight as stored; the scale goes into the activation, as in the graph
+            if (q > 0) {
+                fake_quant(GS[q][l], q == 1 ? 8 : 4);
+            }
+        }
+    }
+    const auto route_q = [&](int q, int l, std::vector<float> dir) {
+        for (int j = 0; j < n_embd; ++j) {
+            dir[j] *= S[l][j];
+        }
+        if (q > 0) {
+            fake_quant(dir, 8);
+        }
+        std::vector<float> out(n_expert, 0.0f);
+        for (int e = 0; e < n_expert; ++e) {
+            const float * w = GS[q][l].data() + (size_t) e * n_embd;
+            float s = 0;
+            for (int j = 0; j < n_embd; ++j) {
+                s += w[j] * dir[j];
+            }
+            out[e] = s;
+        }
+        return out;
+    };
+    const auto early_dir = [&](int l, size_t t) {
+        const rec & prev = all[t][l - 1];
+        std::vector<float> dir(n_embd);
+        for (int j = 0; j < n_embd; ++j) {
+            dir[j] = prev.u[j] / S[l - 1][j];
+        }
+        return dir;
+    };
+    {
+        const int ms[] = { 4, 6, 8 };
+        for (int q = 1; q < 3; ++q) {
+            for (int m : ms) {
+                long same = 0, total = 0, sets = 0, sets_same = 0;
+                for (int l = 1; l < cap.n_layer; ++l) {
+                    if (G[l].empty() || all[0][l - 1].u.empty()) {
+                        continue;
+                    }
+                    for (size_t t = 0; t < all.size(); ++t) {
+                        const std::vector<float> dir = early_dir(l, t);
+                        std::vector<int> a = top(route_q(0, l, dir), m), b = top(route_q(q, l, dir), m);
+                        std::sort(a.begin(), a.end());
+                        std::sort(b.begin(), b.end());
+                        std::vector<int> c;
+                        std::set_intersection(a.begin(), a.end(), b.begin(), b.end(), std::back_inserter(c));
+                        same += (long) c.size();
+                        total += m;
+                        sets++;
+                        sets_same += a == b;
+                    }
+                }
+                printf("cheap router %s, early top-%d: %.1f%% of experts agree with F32, %.1f%% identical sets\n",
+                        q == 1 ? "Q8_0" : "Q4_0", m, 100.0 * same / total, 100.0 * sets_same / sets);
+            }
+        }
+    }
+    // gate sweep: LRU simulation as above, early mode, predictor top-m with softmax prob >= t
+    {
+        const int   ms[] = { 4, 6, 8 };
+        const float ts[] = { 0.0f, 0.02f, 0.025f, 0.03f, 0.035f, 0.04f, 0.045f, 0.05f, 0.08f, 0.12f };
+        for (int q = 0; q < 2; q += 1) {
+            for (int m : ms) {
+                for (float th : ts) {
+                    if (q > 0 && !(m == 4 || m == 6)) {
+                        continue;
+                    }
+                    long blocking = 0, spec = 0, spec_used = 0;
+                    for (int l = 1; l < cap.n_layer; ++l) {
+                        if (G[l].empty() || all[0][l].logits.empty() || all[0][l - 1].u.empty()) {
+                            continue;
+                        }
+                        std::list<int> lru;
+                        const auto cached = [&](int e) { return std::find(lru.begin(), lru.end(), e) != lru.end(); };
+                        const auto touch = [&](int e) {
+                            lru.remove(e);
+                            lru.push_front(e);
+                            while ((int) lru.size() > SLOTS) {
+                                lru.pop_back();
+                            }
+                        };
+                        for (size_t t = 0; t < all.size(); ++t) {
+                            const std::vector<int> act = top(all[t][l].logits, K);
+                            const std::vector<float> lg = route_q(q, l, early_dir(l, t));
+                            const float mx = *std::max_element(lg.begin(), lg.end());
+                            double z = 0;
+                            for (float v : lg) {
+                                z += std::exp((double) v - mx);
+                            }
+                            for (int e : top(lg, m)) {
+                                const double p = std::exp((double) lg[e] - mx) / z;
+                                if (p < th || cached(e)) {
+                                    continue;
+                                }
+                                spec++;
+                                spec_used += std::find(act.begin(), act.end(), e) != act.end();
+                                touch(e);
+                            }
+                            for (int e : act) {
+                                blocking += !cached(e);
+                            }
+                            for (int e : act) {
+                                touch(e);
+                            }
+                        }
+                    }
+                    const double per_tok = 1.0 / all.size();
+                    printf("gate %s top-%d p>=%.2f: blocking misses %.2f / token | early reads %.2f / token (%.0f%% used)\n",
+                            q == 0 ? "F32 " : q == 1 ? "Q8_0" : "Q4_0", m, th, blocking * per_tok, spec * per_tok,
+                            spec ? 100.0 * spec_used / spec : 0.0);
+                }
+            }
+        }
+    }
     return 0;
 }
