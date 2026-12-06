@@ -3,6 +3,7 @@
 target_sources(llama PRIVATE
     ${LLAMA_MOE_FLASH_DIR}/moe-flash.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-io.cpp
+    ${LLAMA_MOE_FLASH_DIR}/moe-flash-head.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-model.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-policy.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-trace.cpp
@@ -18,3 +19,11 @@ target_include_directories(test-moe-flash-remap PRIVATE ${LLAMA_MOE_FLASH_DIR})
 add_executable(moe-repack EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-repack/moe-repack.cpp)
 target_link_libraries(moe-repack PRIVATE llama ggml)
 target_include_directories(moe-repack PRIVATE ${LLAMA_MOE_FLASH_DIR})
+
+# offline feasibility check of a two-stage output head (tools/head-screen)
+add_executable(head-screen EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/head-screen/head-screen.cpp)
+target_link_libraries(head-screen PRIVATE llama ggml)
+
+# offline measurement: are a layer's experts predictable one layer early (tools/route-ahead)
+add_executable(route-ahead EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/route-ahead/route-ahead.cpp)
+target_link_libraries(route-ahead PRIVATE llama ggml)

@@ -6,6 +6,7 @@
 // Reads are split into chunks at fixed file offsets so that a single missing
 // expert still keeps every thread busy.
 
+#include <atomic>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -32,8 +33,17 @@ public:
     void call(int fill, std::function<void()> fn);
     // hands the staged jobs to the threads (all at once, so a fill is only done when all its jobs are)
     void submit();
-    // submits, then waits until every job is done; returns the time spent blocked, in microseconds
-    int64_t wait();
+    // Speculative jobs (lookahead prefetch): read() and call() staged while a counter is set go to a second
+    // queue that the threads only serve when the normal one is empty (newest first), and wait() does not wait
+    // for them. *busy counts the jobs of that target that are queued or running; nullptr = normal again.
+    void set_spec(std::atomic<int> * busy) { spec_busy = busy; }
+    // submits, then waits until every normal job is done and every counter in `also` is zero;
+    // returns the time spent blocked, in microseconds
+    int64_t wait(const std::vector<std::atomic<int> *> & also = {});
+    // also waits for all speculative jobs
+    void wait_all();
+    // runs queued normal jobs on the calling thread until the normal queue is empty (compute threads in a join)
+    void help();
 
     int n_threads() const { return (int) threads.size(); }
 
@@ -52,6 +62,7 @@ private:
         size_t          offs; // file offset of dst[0]
         size_t          size;
         std::function<void()> fn; // if set, the job only runs fn
+        std::atomic<int> * spec = nullptr; // speculative: its target's busy counter
     };
     struct fill_state {
         int64_t t0;
@@ -60,6 +71,7 @@ private:
     };
 
     void worker(int ith);
+    void finish(const job & j, int64_t t0, int64_t t1); // with m held
     void run(const job & j, uint8_t * bounce);
 
     int    fd     = -1;
@@ -70,7 +82,10 @@ private:
     std::condition_variable cv_work, cv_done;
     std::vector<job>        staged; // caller's thread only
     std::deque<job>         q;
-    size_t                  pending = 0; // queued or running jobs
+    std::deque<job>         q_spec;      // speculative jobs, served when q is empty
+    size_t                  pending = 0; // queued or running normal jobs
+    size_t                  pending_spec = 0;
+    std::atomic<int> *      spec_busy = nullptr; // caller's thread only
     bool                    stop    = false;
     int64_t                 batch_t0 = -1; // first job of the current batch
     std::vector<fill_state> fills;

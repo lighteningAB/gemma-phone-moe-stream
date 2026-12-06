@@ -89,6 +89,18 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
     }
 
     auto engine = std::make_unique<moe_flash_engine>(p, hp.n_expert, hp.n_expert_used_max(), std::move(layers));
+    if (const char * hs = getenv("MOE_FLASH_HEAD_SCREEN"); cp.moe_flash && hs && atoi(hs) > 0) {
+        const char * chk = getenv("MOE_FLASH_HEAD_CHECK");
+        // the exact rows come from the input embedding: the same matrix as a tied head, and kept in the file's
+        // plain layout (the head itself may sit in a repacked buffer, which has no per-row access)
+        const ggml_tensor * rows = model.tok_embd;
+        if (rows && model.output && rows->type == model.output->type && rows->ne[0] == model.output->ne[0] && rows->ne[1] == model.output->ne[1] &&
+                rows->buffer && std::string(ggml_backend_buffer_name(rows->buffer)).rfind("CPU", 0) == 0 &&
+                std::string(ggml_backend_buffer_name(rows->buffer)).find("REPACK") == std::string::npos) {
+            LLAMA_LOG_INFO("%s: moe-flash head screen: exact rows from %s in buffer %s\n", __func__, ggml_get_name(rows), ggml_backend_buffer_name(rows->buffer));
+            engine->set_head(moe_flash_head::create(rows, atoi(hs), chk && atoi(chk) != 0));
+        }
+    }
     if (cp.moe_flash) {
         LLAMA_LOG_INFO("%s: moe-flash %s: %u slots per layer, policy %s, %d I/O threads%s\n", __func__, p.model_path.c_str(),
                 engine->n_slots(), p.policy.c_str(), p.io_threads, p.direct ? ", direct reads" : "");

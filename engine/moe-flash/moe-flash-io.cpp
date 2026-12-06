@@ -8,6 +8,9 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstdlib>
+#if defined(__linux__)
+#include <sched.h>
+#endif
 #include <cstring>
 #include <stdexcept>
 
@@ -57,7 +60,7 @@ moe_flash_io::moe_flash_io(const std::string & path, bool direct, int n_threads)
 }
 
 moe_flash_io::~moe_flash_io() {
-    wait();
+    wait_all();
     {
         std::lock_guard<std::mutex> lock(m);
         stop = true;
@@ -79,17 +82,17 @@ void moe_flash_io::read(int fill, void * dst, size_t offs, size_t size) {
     // pieces end at multiples of CHUNK, so a piece's aligned range fits a CHUNK-sized bounce buffer
     for (size_t a = offs; a < offs + size; ) {
         const size_t b = std::min(offs + size, (a / CHUNK + 1) * CHUNK);
-        staged.push_back({ fill, (uint8_t *) dst + (a - offs), nullptr, a, b - a, nullptr });
+        staged.push_back({ spec_busy ? -1 : fill, (uint8_t *) dst + (a - offs), nullptr, a, b - a, nullptr, spec_busy });
         a = b;
     }
 }
 
 void moe_flash_io::copy(int fill, void * dst, const void * src, size_t size) {
-    staged.push_back({ fill, (uint8_t *) dst, (const uint8_t *) src, 0, size, nullptr });
+    staged.push_back({ fill, (uint8_t *) dst, (const uint8_t *) src, 0, size, nullptr, nullptr });
 }
 
 void moe_flash_io::call(int fill, std::function<void()> fn) {
-    staged.push_back({ fill, nullptr, nullptr, 0, 0, std::move(fn) });
+    staged.push_back({ spec_busy ? -1 : fill, nullptr, nullptr, 0, 0, std::move(fn), spec_busy });
 }
 
 void moe_flash_io::submit() {
@@ -102,6 +105,12 @@ void moe_flash_io::submit() {
             batch_t0 = ggml_time_us();
         }
         for (const job & j : staged) {
+            if (j.spec) {
+                pending_spec++;
+                j.spec->fetch_add(1);
+                q_spec.push_back(j);
+                continue;
+            }
             fills[j.fill].remaining++;
             pending++;
             q.push_back(j);
@@ -111,14 +120,28 @@ void moe_flash_io::submit() {
     cv_work.notify_all();
 }
 
-int64_t moe_flash_io::wait() {
+void moe_flash_io::wait_all() {
+    wait();
+    std::unique_lock<std::mutex> lock(m);
+    cv_done.wait(lock, [&] { return pending == 0 && pending_spec == 0; });
+}
+
+int64_t moe_flash_io::wait(const std::vector<std::atomic<int> *> & also) {
     submit();
     std::unique_lock<std::mutex> lock(m);
-    if (pending == 0 && fills.empty()) {
+    const auto done = [&] {
+        for (const std::atomic<int> * c : also) {
+            if (c->load() != 0) {
+                return false;
+            }
+        }
+        return pending == 0;
+    };
+    if (done() && fills.empty()) {
         return 0;
     }
     const int64_t t0 = ggml_time_us();
-    cv_done.wait(lock, [&] { return pending == 0; });
+    cv_done.wait(lock, done);
     const int64_t t1 = ggml_time_us();
     fills.clear();
     wait_ms += (t1 - t0) / 1000.0;
@@ -127,18 +150,41 @@ int64_t moe_flash_io::wait() {
 
 void moe_flash_io::worker(int ith) {
     (void) ith;
+#if defined(__linux__)
+    // MOE_FLASH_IO_CPUS=hex mask: keep the read threads (and their copies out of the bounce buffer) on
+    // cores the compute threads do not use, e.g. 3 = the two small cores of the phone
+    if (const char * env = getenv("MOE_FLASH_IO_CPUS")) {
+        const unsigned long mask = strtoul(env, nullptr, 16);
+        cpu_set_t set;
+        CPU_ZERO(&set);
+        for (int c = 0; c < 64; ++c) {
+            if (mask >> c & 1) {
+                CPU_SET(c, &set);
+            }
+        }
+        if (mask) {
+            sched_setaffinity(0, sizeof(set), &set);
+        }
+    }
+#endif
     uint8_t * bounce = nullptr;
     if (bounce_needed && posix_memalign((void **) &bounce, DIRECT_ALIGN, CHUNK) != 0) {
         GGML_ABORT("moe-flash: cannot allocate a bounce buffer");
     }
     std::unique_lock<std::mutex> lock(m);
     while (true) {
-        cv_work.wait(lock, [&] { return stop || !q.empty(); });
-        if (q.empty()) {
+        cv_work.wait(lock, [&] { return stop || !q.empty() || !q_spec.empty(); });
+        if (q.empty() && q_spec.empty()) {
             break; // stop
         }
-        const job j = q.front();
-        q.pop_front();
+        job j;
+        if (!q.empty()) {
+            j = q.front();
+            q.pop_front();
+        } else {
+            j = q_spec.back(); // newest first: the layer that comes next
+            q_spec.pop_back();
+        }
         lock.unlock();
 
         const int64_t t0 = ggml_time_us();
@@ -146,8 +192,41 @@ void moe_flash_io::worker(int ith) {
         const int64_t t1 = ggml_time_us();
 
         lock.lock();
+        finish(j, t0, t1);
+    }
+    free(bounce);
+}
+
+void moe_flash_io::help() {
+    struct buf { uint8_t * p = nullptr; ~buf() { free(p); } };
+    static thread_local buf bounce;
+    if (bounce_needed && !bounce.p && posix_memalign((void **) &bounce.p, DIRECT_ALIGN, CHUNK) != 0) {
+        GGML_ABORT("moe-flash: cannot allocate a bounce buffer");
+    }
+    std::unique_lock<std::mutex> lock(m);
+    while (!q.empty()) {
+        const job j = q.front();
+        q.pop_front();
+        lock.unlock();
+        const int64_t t0 = ggml_time_us();
+        run(j, bounce.p);
+        const int64_t t1 = ggml_time_us();
+        lock.lock();
+        finish(j, t0, t1);
+    }
+}
+
+void moe_flash_io::finish(const job & j, int64_t t0, int64_t t1) {
+    {
         busy_ms += (t1 - t0) / 1000.0;
         bytes   += j.src || j.fn ? 0 : j.size;
+        if (j.spec) {
+            pending_spec--;
+            if (j.spec->fetch_sub(1) == 1) {
+                cv_done.notify_all();
+            }
+            return;
+        }
         fill_state & f = fills[j.fill];
         if (--f.remaining == 0 && f.record) {
             fill_ms.push_back((t1 - f.t0) / 1000.0f);
@@ -158,7 +237,6 @@ void moe_flash_io::worker(int ith) {
             cv_done.notify_all();
         }
     }
-    free(bounce);
 }
 
 static void pread_all(int fd, uint8_t * dst, size_t size, size_t offs, size_t min_size) {

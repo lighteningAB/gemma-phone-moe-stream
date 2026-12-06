@@ -270,7 +270,7 @@ def write_csvs(outdir, rows):
     out = []
     for (rid, pn), g in groups.items():
         s = {"run_id": rid, "prompt_name": pn, "variant": g[0]["variant"], "threads": g[0]["threads"], "n": len(g),
-             "n_failed": sum(r["exit_code"] != "0" for r in g), "n_throttled": sum(r["throttled"] == "yes" for r in g),
+             "n_failed": sum(r["exit_code"] != "0" for r in g), "n_throttled": sum(r.get("throttled") == "yes" for r in g),
              "energy_status": g[0].get("energy_status", "")}
         for m in SUMMARY_METRICS:
             v = [r[m] for r in g if r.get(m) not in (None, "")]

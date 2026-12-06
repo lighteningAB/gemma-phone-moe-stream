@@ -126,6 +126,25 @@ Details and method: `docs/notebook/05-expert-kernel.md`.
 - Not done: stock llama.cpp with the new flags; `android/` JNI library with the new flags; quality or text
   comparison of the new build (hit rate moved 0.8996 -> 0.9025, so the text differs); k = 6 and Q3_K rows.
 
+## Toward the limit, round 2 (2026-12-05/06, branch `expert-kernel`)
+
+Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`; keyed converted model.
+
+- Two-stage output head, `MOE_FLASH_HEAD_SCREEN=n`: Q4_0 screen of the tied head over all 262,144 tokens,
+  best n rescored exactly from the Q6_K rows (bit-identical logits for them). 0 misses in 126,912 checks
+  (`MOE_FLASH_HEAD_CHECK=1`), 290 replies identical. Head 17.2 -> 9.1 ms per token. Patch `0009`.
+- Lookahead prefetch, `MOE_FLASH_LOOKAHEAD=m`: next layer's router on this layer's router input queues m
+  low-priority reads. +2% alone; +3 to +4% with a 5-6 GB pool. Text identical (Mac).
+- Head no longer held twice (patch `0010`, only with the head screen): RSS 7.06 -> 6.88 GB at 4 GB.
+- Final, cool, n = 5, prose / code / JSON: k = 8, 4 GB **11.09 / 9.44 / 9.79**; k = 6, 4 GB
+  **12.68 / 10.51 / 11.68**; k = 6, 5 GB, lookahead 4 **13.45 / 11.75 / 12.48** (RSS 7.93 GB).
+  Hot, k = 6, 4 GB, 40 back-to-back: 12.71 -> 9.93, repeats 31-40 median 10.03 at skin 51-52 C.
+- Per token (k = 6, 4 GB, head screen, 77 ms): read wait 21.5, attention 17.1, experts 14.8, head 9.8,
+  shared expert 8.9, other 5.2. Read wait is a fixed ~1.6 ms per join (Mac fit), not bytes.
+- Negative: I/O thread pinning, compute core masks, lookahead m >= 9, 512 KiB chunks, 1-2 bit head screens,
+  8 GB pool at k = 8 (killed). New switches: `MOE_FLASH_IO_CPUS`, `MOE_FLASH_JOIN_HELP` (see notebook).
+- `bench/run.py` summary crash on fast-exit runs fixed.
+
 ## Android service app (2026-12-04)
 
 `android/`: `engine-service` (foreground service, AIDL, one FIFO queue), `client` library, `demo-chat`.
@@ -173,8 +192,8 @@ confirmation; JSON-schema grammar lets models indent (20-40% more tokens); Home 
   M5 fix runs clean on the phone. A stock `-ngl 8` control run directly over adb (no watchdog)
   ended in a kernel panic ("System is deadlocked on memory"): stock puts those layers' experts in GPU memory. All phone workloads go through the harness.
 - Commit `f3d3ad4` does not build on its own.
-- New build (dotprod + i8mm) uses 0.58 GB more anonymous memory. Likely the tied `token_embd` / output head
-  (Q6_K, 606 MB) held twice once the head is repackable; `-ot token_embd\.weight=CPU` did not undo it. Open.
+- New build (dotprod + i8mm) uses 0.58 GB more anonymous memory: the tied head held twice (plain + repacked).
+  Fixed only with `MOE_FLASH_HEAD_SCREEN` (patch `0010`); without it the duplicate stays.
 - `patches/*.patch` carry a neutral author but the commits in the local `third_party/llama.cpp` clone do not:
   `scripts/export-patches.sh` would write the clone's author into every patch. Patch 0007 was exported by hand.
 

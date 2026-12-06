@@ -1,0 +1,267 @@
+{
+  "name": "expk-l1-pool-k",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 3,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 420,
+  "min_avail_kb": 2000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 120,
+    "poll_s": 10,
+    "min_wait_s": 5
+  },
+  "runs": [
+    {
+      "id": "k8-p4096",
+      "variant": "opencl-a86b",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn"
+      ],
+      "args": [
+        "-m",
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--moe-flash-mib",
+        "4096",
+        "--moe-flash-policy",
+        "lfu",
+        "--moe-flash-direct",
+        "--moe-flash-io-threads",
+        "4",
+        "-ngl",
+        "0"
+      ],
+      "env": {
+        "GGML_OP_PROFILE": "1"
+      }
+    },
+    {
+      "id": "k8-p6144",
+      "variant": "opencl-a86b",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn"
+      ],
+      "args": [
+        "-m",
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--moe-flash-mib",
+        "6144",
+        "--moe-flash-policy",
+        "lfu",
+        "--moe-flash-direct",
+        "--moe-flash-io-threads",
+        "4",
+        "-ngl",
+        "0"
+      ],
+      "env": {
+        "GGML_OP_PROFILE": "1"
+      }
+    },
+    {
+      "id": "k8-p8192",
+      "variant": "opencl-a86b",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn"
+      ],
+      "args": [
+        "-m",
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--moe-flash-mib",
+        "8192",
+        "--moe-flash-policy",
+        "lfu",
+        "--moe-flash-direct",
+        "--moe-flash-io-threads",
+        "4",
+        "-ngl",
+        "0"
+      ],
+      "env": {
+        "GGML_OP_PROFILE": "1"
+      }
+    },
+    {
+      "id": "k6-p4096",
+      "variant": "opencl-a86b",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn"
+      ],
+      "args": [
+        "-m",
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--moe-flash-mib",
+        "4096",
+        "--moe-flash-policy",
+        "lfu",
+        "--moe-flash-direct",
+        "--moe-flash-io-threads",
+        "4",
+        "-ngl",
+        "0",
+        "--override-kv",
+        "gemma4.expert_used_count=int:6"
+      ],
+      "env": {
+        "GGML_OP_PROFILE": "1"
+      }
+    },
+    {
+      "id": "k6-p6144",
+      "variant": "opencl-a86b",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn"
+      ],
+      "args": [
+        "-m",
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--moe-flash-mib",
+        "6144",
+        "--moe-flash-policy",
+        "lfu",
+        "--moe-flash-direct",
+        "--moe-flash-io-threads",
+        "4",
+        "-ngl",
+        "0",
+        "--override-kv",
+        "gemma4.expert_used_count=int:6"
+      ],
+      "env": {
+        "GGML_OP_PROFILE": "1"
+      }
+    },
+    {
+      "id": "k6-p8192",
+      "variant": "opencl-a86b",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn"
+      ],
+      "args": [
+        "-m",
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--moe-flash-mib",
+        "8192",
+        "--moe-flash-policy",
+        "lfu",
+        "--moe-flash-direct",
+        "--moe-flash-io-threads",
+        "4",
+        "-ngl",
+        "0",
+        "--override-kv",
+        "gemma4.expert_used_count=int:6"
+      ],
+      "env": {
+        "GGML_OP_PROFILE": "1"
+      }
+    }
+  ],
+  "low_samples": 2
+}

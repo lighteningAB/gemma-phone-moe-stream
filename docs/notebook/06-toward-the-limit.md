@@ -1,0 +1,179 @@
+# 06 — Toward the hardware limit: output head, lookahead prefetch, pool size, experts per token
+
+Branch `expert-kernel`, 2026-12-05. Follows note 05 (expert kernel, converted expert file). Owner's request:
+push decode efficiency as close to the hardware limit as it goes.
+
+## The floor
+
+- A decoded token multiplies about 2.38 GB of weights at k = 8 experts (1.99 GB at k = 6, with the two-stage
+  head below). Six threads read 45-48 GB/s (`tools/membw`, note 05). Floor for the matmuls alone:
+  **~51 ms (k = 8), ~42 ms (k = 6)** per token.
+- Flash: random 3 MB `O_DIRECT` reads reach ~3.9 GB/s with 4+ threads (`results/flash-bench/phone-2026-12-02.csv`),
+  ~1.6-1.8 ms each at 1-2 threads. Misses at a 4 GB pool: ~18 experts per token at k = 6 (~60 MB): 15 ms if the
+  reads do not overlap compute, ~0 if they all do.
+- Start of this note (note 05 end): k = 8, 4 GB pool, converted expert file: 95.6 ms per token (10.36 tok/s).
+
+## Method
+
+All phone numbers through `bench/run.py` (configs `bench/configs/expk-l*.json`, results `results/expk-l*`),
+CPU only, 6 threads, `--moe-flash-policy lfu --moe-flash-direct --moe-flash-io-threads 4`, the converted
+(keyed) expert file, prose prompt, 128 tokens, cool (skin <= 38 C at start, big cores capped at 2515 MHz
+as in note 05), n = 3 unless stated. Breakdown: `GGML_OP_PROFILE=1` + `tools/opprof/summarize.py`.
+Mac checks: 26B on the Mac CPU build, one 26B process at a time.
+
+## 1. Pool size and experts per token (l1)
+
+| k | pool | decode tok/s | read wait ms/token | total ms/token | hit rate | RSS |
+|---|---|---|---|---|---|---|
+| 8 | 4 GB | 10.36 | 27.4 | 95.6 | 0.900 | 7.06 GB |
+| 8 | 6 GB | 10.73 (n = 1) | 21.4 | 92.1 | 0.937 | 9.04 GB |
+| 8 | 8 GB | - (3 of 3 killed by the low-memory watchdog) | | | | 9.28 GB |
+| 6 | 4 GB | 11.65 | 22.6 | 85.1 | 0.900 | 7.06 GB |
+| 6 | 6 GB | 12.11 | 19.4 | 81.6 | 0.928 | 8.83 GB |
+| 6 | 8 GB | 12.00 | 19.8 | 82.4 | 0.930 | 9.16 GB |
+
+k = 6 had no measurable quality loss on the 290 items (note 02). Doubling the pool cuts misses by a third
+but read wait by only 3 ms: the wait does not scale with the bytes.
+
+## 2. Read chunk size (l2, cut short)
+
+2 MiB vs 512 KiB chunks, 4 I/O threads: 11.61 vs 11.59 tok/s, read p50 2.15 vs 2.02 ms. The rest of the
+sweep (8 I/O threads, 128-1024 KiB) was lost to an adb disconnect and not rerun.
+
+## 3. Lookahead prefetch (l3, l4)
+
+Question left open in note 01: can a layer's experts be known early enough to read them before its router runs?
+
+- Offline (`tools/route-ahead`, Mac, 600 tokens of chat text): layer L+1's router applied to layer L's router
+  input predicts 59% of L+1's cache misses with its top-8 (k = 8); applied to layer L's output, 78%.
+  With the prefetched experts entering the cache (LRU, 42 slots), blocking misses per token at k = 6:
+  19.2 -> 9.6 (top-6, early) or 5.6 (top-6, late), at 1.7x the reads.
+- Built: `MOE_FLASH_LOOKAHEAD=m` (engine + patch `0009`). The Gemma 4 graph computes the next layer's router
+  on this layer's router input (one extra `ffn_gate_inp` matmul per layer, +1.3 ms per token);
+  the kick of layer L queues the m best-scored non-resident experts of L+1 as low-priority reads (served
+  only when no read of the current layer waits, newest first); L+1's join waits only for the early reads
+  of experts it then uses. Text byte-identical on the 26B (Mac) for m = 4, 6, 9.
+- Phone, k = 6, 4 GB:
+
+| m | I/O threads | decode tok/s | hit rate | bytes read |
+|---|---|---|---|---|
+| 0 | 4 | 11.66 | 0.900 | 1.00x |
+| 3 | 4 | 11.85 | 0.931 | 1.10x |
+| 4 | 4 | 11.87 | 0.939 | 1.15x |
+| 6 | 4 | 11.83 | 0.954 | 1.29x |
+| 6 | 8 | 11.93 | 0.954 | 1.29x |
+| 9 | 8 | 11.37 | 0.965 | 1.67x |
+
+  Read wait 21.5 -> 14.4 ms per token (m = 6, 8 threads), but every matmul gets slower while early reads run
+  (+5.3 ms in total): net +2%.
+- I/O threads pinned to the two 2.0 GHz cores (`MOE_FLASH_IO_CPUS`, new) with or without compute masked to
+  the six fast cores (l4): never better; masking compute is worse (11.27; with m = 6: 9.71, 7.83-11.21).
+- With the larger pool and the two-stage head (section 5) m = 4 is worth +3% (13.34 vs 12.88 at 5 GB).
+
+## 4. Two-stage output head (l5)
+
+The head is Gemma 4's tied token embedding: 262,144 x 2,816 in Q6_K, 606 MB read every token (17 ms).
+
+- Offline (`tools/head-screen`, Mac, 300 hidden states of chat text): rank of the exact top-1 / worst of the
+  exact top-40 in a cheaper copy's ranking:
+
+| screen | size | top-1 worst rank | all top-40 inside 4,096 |
+|---|---|---|---|
+| 1 bit per weight | 92 MB | 163,831 | 38.7% |
+| 2 bit | 184 MB | 26,385 | 81.0% |
+| Q4_0 | 396 MB | 8 | 100% |
+| first quarter of the dimensions | 151 MB | 11,498 | 1.7% |
+
+- Built: `MOE_FLASH_HEAD_SCREEN=n` (`engine/moe-flash/moe-flash-head.*`, hook in patch `0009`). At load the
+  head is requantized to Q4_0 (repacked like the core; 140 ms Mac, 450 ms phone). Per token: Q4_0 matmul over
+  all tokens, then per thread its best n / threads are rescored from the plain Q6_K rows with the same
+  `vec_dot` and quantized activation as ggml's matmul, so their logits are bit-identical to stock; all other
+  tokens keep the Q4_0 logit. `MOE_FLASH_HEAD_CHECK=1` also scores every token exactly and counts rows whose
+  exact best token was not a candidate.
+- Exactness: 0 misses in 774 checks on the phone and 126,138 on the Mac (290-item set); all 290 replies
+  byte-identical with and without it; 26B text identical on the Mac.
+- Phone, k = 6, 4 GB: **11.54 -> 12.58 tok/s** (4,096 candidates), 12.76 (1,024). Head 17.2 ms -> screen 8.0
+  + rescore 1.1 (4,096) or 0.7 (1,024).
+- The +0.58 GB RSS of the dotprod build (open since note 05) was the tied head held twice: a plain copy as the
+  embedding and a repacked Q6_K copy as the output. `-ot token_embd\.weight=CPU` cannot undo it, because an
+  override to CPU picks the repack buffer again. With the head screen the output is never multiplied whole,
+  so the loader now keeps it as the same tensor as the embedding (patch `0010`): repacked buffer 1460 -> 882
+  MiB (Mac), phone RSS 7.06 -> 6.88 GB at a 4 GB pool even with the 396 MB screen.
+
+## 5. Combined sweep (l6), head screen on, no duplicate head
+
+| k | pool | lookahead | decode tok/s | hit rate | RSS |
+|---|---|---|---|---|---|
+| 6 | 4 GB | 0 | 12.94 | 0.900 | 6.88 GB |
+| 6 | 4 GB | 4 | 12.99 | 0.939 | 6.88 GB |
+| 6 | 5 GB | 0 | 12.88 | 0.920 | 7.91 GB |
+| 6 | 5 GB | 4 | 13.34 | 0.953 | 7.92 GB |
+| 6 | 6 GB | 0 | 13.21 | 0.927 | 8.65 GB |
+| 6 | 6 GB | 4 | 13.53 | 0.960 | 8.72 GB |
+| 8 | 4 GB | 0 | 11.09 | 0.900 | 6.88 GB |
+| 8 | 5 GB | 0 | 11.90 | 0.927 | 7.93 GB |
+| 8 | 6 GB | 0 | 12.11 (1 of 3 killed, low memory) | 0.937 | 8.94 GB |
+
+## 6. Final numbers (l7)
+
+Three prompts, n = 5 each, cool start (skin 37.7-38.1 C), binaries in `opencl-a86c`, head screen 4,096
+candidates; decode tok/s, median (min-max). Results `results/expk-l7-final-cool-20261205-220900`.
+
+| config | prose | code | JSON | prompt tok/s (prose) | RSS |
+|---|---|---|---|---|---|
+| note 05 end: k = 8, 4 GB, no head screen | 10.26 | 8.91 | 9.18 | 18.2 | 7.06 GB |
+| A: k = 8, 4 GB | 11.09 (11.03-11.13) | 9.44 (9.38-9.46) | 9.79 (9.78-9.82) | 17.8 | 6.88 GB |
+| B: k = 6, 4 GB | 12.68 (12.67-12.69) | 10.51 (10.25-10.54) | 11.68 (11.62-11.68) | 20.6 | 6.88 GB |
+| C: k = 6, 5 GB, lookahead 4 | **13.45** (13.42-13.46) | **11.75** (11.71-11.78) | **12.48** (12.45-12.52) | 20.4 | 7.93 GB |
+
+Same-k gain over note 05 (A vs note 05): +8% / +6% / +7%. Spread across repeats under 1% except B code (3%).
+
+Hot: config B, prose, 40 back-to-back runs, no cooldown (`results/expk-l7-final-hot-20261205-231117`):
+
+| repeat | decode tok/s | skin max C | big-core median MHz (p7 / p5 / p2) |
+|---|---|---|---|
+| 1 | 12.71 | 37.7 | 3168 / 2803 / 3014 |
+| 10 | 11.04 | 45.7 | 1920 / 1824 / 2074 |
+| 20 | 10.45 | 49.5 | 1920 / 1632 / 1920 |
+| 30 | 10.12 | 51.3 | 1853 / 1517 / 1920 |
+| 40 | 9.93 | 52.3 | 1670 / 1402 / 1824 |
+
+Repeats 31-40: 10.03 median (9.93-10.20), still drifting down about 0.1 per 10 runs. Note 05's hot number
+(k = 8, no head screen, repeats 31-40 at 51-54 C): 8.00. The harness flagged one run (27) as throttled.
+
+## Where the time goes now (k = 6, 4 GB, head screen, 1,024 candidates)
+
+| slice | ms/token | bandwidth floor |
+|---|---|---|
+| read wait (kick + join) | 21.5 | 0-15 |
+| attention | 17.1 | 13.3 |
+| routed experts | 14.8 | 12.8 |
+| shared expert | 8.9 | 6.4 |
+| head screen + rescore + tanh | 9.8 | 8.8 |
+| other | 5.2 | |
+| total | 77.3 | 42-58 |
+
+Read wait does not follow the bytes: misses -53% (6 GB + lookahead) bought +4.5%; a read of <= 2 MiB takes
+~2.1 ms (p50), ~1 GB/s per read against 3.9 GB/s for the device. JOIN_FIT
+
+## Negative results (do not repeat)
+
+- OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
+- Core mask of the compute threads to cores 2-7 (note 05), to the six fast cores (here): no gain / worse.
+- I/O threads pinned to the small cores: no gain (11.53 vs 11.60).
+- 8 I/O threads instead of 4 (note 05; and with lookahead: +0.8%).
+- Read chunks 512 KiB instead of 2 MiB: no change.
+- Lookahead m >= 9: slower than none.
+- 1-bit, 2-bit or reduced-dimension head screens: miss the true top token.
+- Custom expert kernel: not built; expert matmuls at 70-90% of read bandwidth (note 05).
+- 8 GB pool at k = 8 and 6 GB at k = 8: killed by the low-memory watchdog (all / 1 of 3).
+
+## Limits
+
+- One prompt (prose) and 128 tokens for every sweep; n = 3. Longer contexts make attention grow (STATE).
+- Head screen: exact for the candidates, approximate (Q4_0) for every other token; greedy decoding and the
+  top-40 of sampling are unaffected when the true top tokens are candidates (always, in 126,912 checks), but
+  a sampler that reads the full distribution (e.g. min-p on the tail) sees Q4_0 logits in the tail.
+- Head screen and lookahead hook only into the Gemma 4 graph. The Granite engine tests do not exercise them;
+  evidence is the 26B runs here.
+- The quality comparisons are on the Mac, not on the phone build.

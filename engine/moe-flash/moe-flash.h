@@ -15,6 +15,7 @@
 // batches) keep the real ids and run on a staging copy of the layer's experts,
 // into which kick reads every expert the ubatch selects.
 
+#include "moe-flash-head.h"
 #include "moe-flash-io.h"
 #include "moe-flash-policy.h"
 #include "moe-trace.h"
@@ -76,6 +77,18 @@ public:
     // the expert matmuls form one CPU island (one hop each way when the rest of the layer runs on a GPU)
     void set_overlap(ggml_tensor * t, ggml_tensor * in = nullptr) { overlap = t; overlap_in = in; }
 
+    // Lookahead prefetch (MOE_FLASH_LOOKAHEAD=m, decode only): the model graph applies layer il+1's router to
+    // layer il's router input and hands the logits [n_expert, n_rows] to the next build_route(il); its kick
+    // then starts reading the m best-scored experts of layer il+1 that are not resident, one layer before
+    // layer il+1's own router runs. Output is unchanged; only what is resident, and when, changes.
+    bool wants_lookahead(int il) const;
+    void set_lookahead(ggml_tensor * next_logits) { la_next = next_logits; }
+
+    // Two-stage output head (MOE_FLASH_HEAD_SCREEN=n candidates, see moe-flash-head.h): the logits for hidden
+    // states cur, or nullptr when it is off (the model graph then builds its usual head)
+    ggml_tensor * build_head(ggml_context * ctx, ggml_tensor * cur, ggml_tensor * rows) { return head ? head->build(ctx, cur, rows) : nullptr; }
+    void set_head(std::unique_ptr<moe_flash_head> h) { head = std::move(h); }
+
     // the copy of model tensor w the last build_route() of its layer chose (slot pool or staging),
     // and its scales in matching order (nullptr if w is not pooled / has no scale)
     ggml_tensor * pool_of(const ggml_tensor * w) const;
@@ -94,6 +107,9 @@ public:
         double io_wall_ms   = 0; // summed time from a layer's kick to its last read done
         double join_wait_ms = 0; // summed time the joins blocked compute
         double gap_ms       = 0; // summed compute time between kick and join (the most the reads can hide behind)
+        uint64_t spec_reads = 0, spec_used = 0; // lookahead: experts read early, and how many of them were then used
+        // decode joins with at least one read: n, sums for the fit wait_ms = a + bytes / b (least squares)
+        double jf_n = 0, jf_x = 0, jf_y = 0, jf_xx = 0, jf_xy = 0;
         double repack_ms    = 0; // part of join_wait_ms: repacking freshly read experts (MOE_FLASH_REPACK=1)
     };
     const stats & get_stats(); // waits for pending reads
@@ -113,6 +129,8 @@ private:
         std::vector<int32_t>          slot_of;    // [n_expert], -1 = not resident
         std::vector<int32_t>          expert_of;  // [n_slot], -1 = free
         std::vector<uint32_t>         used_at;    // [n_slot], ubatch that last used the slot
+        std::vector<uint32_t>         spec_at;    // [n_slot], ubatch in which the slot was filled by lookahead
+        std::unique_ptr<std::atomic<int>[]> spec_busy; // [n_slot], early-read jobs of the slot still queued or running
         std::unique_ptr<moe_flash_policy> policy;
     };
 
@@ -120,6 +138,8 @@ private:
     static void kick_op(ggml_tensor * dst, const ggml_tensor * ids, int ith, int nth, void * userdata);
     static void kick_in_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * in, int ith, int nth, void * userdata);
     static void kick3_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * weights, const ggml_tensor * in, int ith, int nth, void * userdata);
+    static void kick_la_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * next_logits, int ith, int nth, void * userdata);
+    void prefetch(layer & N, const ggml_tensor * next_logits);
     static void join_op(ggml_tensor * dst, const ggml_tensor * a, int ith, int nth, void * userdata);
     bool fits(int64_t n_rows) const; // whether a layer with n_rows rows runs from the pool
     void remap(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
@@ -133,6 +153,11 @@ private:
     uint32_t n_used;
     bool     flash  = false; // --moe-flash: print metrics
     uint32_t n_slot = 0;     // 0 = no pool
+    bool          join_help = false;   // MOE_FLASH_JOIN_HELP: compute threads run queued reads in the join
+    int           lookahead = 0;       // MOE_FLASH_LOOKAHEAD: experts of the next layer to prefetch per token, 0 = off
+    std::unique_ptr<moe_flash_head> head;
+    ggml_tensor * la_next   = nullptr; // set_lookahead(), consumed by the next build_route()
+    std::vector<std::atomic<int> *> join_also; // early reads the current layer's join must wait for (experts it uses)
 
     std::vector<layer>                                 layers;
     std::unordered_map<const ggml_tensor *, std::pair<uint32_t, uint32_t>> pooled; // model tensor -> (layer, tensor index)
