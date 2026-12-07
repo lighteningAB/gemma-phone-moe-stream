@@ -34,3 +34,7 @@ if (APPLE)
     target_compile_definitions(head-lowrank PRIVATE ACCELERATE_NEW_LAPACK)
     target_link_libraries(head-lowrank PRIVATE llama ggml "-framework Accelerate")
 endif()
+
+# decode flash-attention microbenchmark at Gemma 4 26B's shapes (tools/fa-bench)
+add_executable(fa-bench EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/fa-bench/fa-bench.cpp)
+target_link_libraries(fa-bench PRIVATE ggml)

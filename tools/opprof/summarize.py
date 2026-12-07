@@ -85,9 +85,33 @@ def tasks(path):
     print("busy samples by core: " + " ".join(f"{c}:{100*k/n:.0f}%" for c, k in sorted(tot.items())))
 
 
+def keys(paths, top=25):
+    """per op key (op type, plus the weight name for matmuls): decode ms/token and barrier part, mean over files"""
+    t, b = collections.Counter(), collections.Counter()
+    n = 0
+    for p in paths:
+        seen = False
+        for line in open(p, errors="replace"):
+            m = LINE.search(line)
+            if m and m.group(1) == "decode":
+                seen = True
+                k = m.group(5)
+                if k.startswith("MUL_MAT:") or k.startswith("MUL_MAT_ID:"):
+                    k = k.split(":")[0] + ":" + re.sub(r"[.-]\d+", "", k.split(":", 2)[-1])
+                t[k] += float(m.group(2)) + float(m.group(3))
+                b[k] += float(m.group(3))
+        n += seen
+    n = n or 1
+    print(f"{'key':40} {'ms/token':>9} {'barrier':>8}   (n={n} runs)")
+    for k, v in t.most_common(top):
+        print(f"{k[:40]:40} {v / n:9.2f} {b[k] / n:8.2f}")
+
+
 def main():
     if sys.argv[1:2] == ["--tasks"]:
         return tasks(sys.argv[2])
+    if sys.argv[1:2] == ["--keys"]:
+        return keys(sys.argv[2:])
     runs = [parse(p) for p in sys.argv[1:]]
     runs = [r for r in runs if r[0]]
     n = len(runs)

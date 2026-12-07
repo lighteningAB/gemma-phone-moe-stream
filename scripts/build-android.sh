@@ -43,5 +43,5 @@ esac
 [ -z "${ARM_ARCH:-}" ] || EXTRA+=(-DGGML_CPU_ARM_ARCH="$ARM_ARCH")
 BUILD="$ROOT/build/android-$VARIANT${SUFFIX:-}"
 cmake -S "$LLAMA" -B "$BUILD" "${COMMON[@]}" ${EXTRA[@]+"${EXTRA[@]}"}
-cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target llama-cli llama-bench llama-server llama-completion moe-repack
+cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target llama-cli llama-bench llama-server llama-completion moe-repack fa-bench
 ls -la "$BUILD/bin/llama-cli" "$BUILD/bin/llama-bench" "$BUILD/bin/llama-server" "$BUILD/bin/llama-completion"
