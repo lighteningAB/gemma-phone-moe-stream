@@ -432,6 +432,18 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 - Target was attention <= 25 ms and >= 9.2 tok/s at long context: not met. What remains is the local layers'
   per-cell cost (about 211 ns per head and cell in the model): a dot and an exp per cell per head.
 
+## 19. Even work split on the per-row path (l21): slower, not kept
+
+- Idea: the local layers give 8 KV-head units to 6 threads (2 threads take 2 units). A three-phase decode
+  kernel split each phase evenly over the threads: scores over the head x cell grid, a per-head softmax scan,
+  then V accumulation by (head, 32-value slice); barriers between phases. Bit-identical on the Mac (fa-bench
+  dumps; 26B text long and short).
+- Phone, 1 round each, warm (cooldown to 38 C reached only before the first run): FLASH_ATTN_EXT at long
+  context 36.28 -> 39.67 ms per token (other ops within 0.2 ms), decode 8.53 -> 8.26 tok/s; short 13.63 ->
+  13.58. The two barriers and the scratch round trip cost more than the idle threads. Code not committed.
+- The run set drained the battery from 18% to 4% at 10-16 W (no charging); the phone shut down
+  (`shutdown,battery`), not a crash. The last run (long, 9% -> 4%) gave 5.49 tok/s: not used.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
@@ -447,7 +459,8 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 - 1-bit, 2-bit or reduced-dimension head screens: miss the true top token.
 - Low-rank (SVD) head screen, r <= 1,024, with or without a residual bound: spectrum flat (l18).
 - Attention at long context: KV rows off, software prefetch, cold-cache effects, grouping on the per-row
-  path: no gain on the phone (l19, l20).
+  path, an even three-phase split of the per-row path: no gain on the phone (l19, l20, l21).
+- Phone runs below ~20% battery: voltage sags, numbers drop, and the phone shuts down (l21).
 - Custom expert kernel: not built; expert matmuls at 70-90% of read bandwidth (note 05).
 - 8 GB pool at k = 8 and 6 GB at k = 8: killed by the low-memory watchdog (all / 1 of 3).
 
