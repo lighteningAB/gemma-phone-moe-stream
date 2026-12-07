@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -44,11 +45,21 @@ static void run(const char * name, int D, int n_head, int n_head_kv, int n_kv, i
     plan.work_data = work.data();
     printf("metric: %s_work_mb=%.1f\n", name, plan.work_size / 1e6);
     ggml_graph_compute(gf, &plan); // warm-up
-    const auto t0 = std::chrono::steady_clock::now();
+    // FA_BENCH_COLD=MiB: before every call write that much other memory, so K and V come from DRAM as in the
+    // model (where the expert reads pass between two layers' attention); only the call is timed
+    static std::vector<uint8_t> junk;
+    const size_t cold = getenv("FA_BENCH_COLD") ? (size_t) atoi(getenv("FA_BENCH_COLD")) << 20 : 0;
+    junk.resize(cold);
+    double ms = 0;
     for (int i = 0; i < iters; ++i) {
+        if (cold) {
+            memset(junk.data(), i & 0xff, cold);
+        }
+        const auto t0 = std::chrono::steady_clock::now();
         ggml_graph_compute(gf, &plan);
+        ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     }
-    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / iters;
+    ms /= iters;
     if (const char * dump = getenv("FA_BENCH_DUMP")) { // raw output, to compare two kernels bit for bit
         FILE * f = fopen((std::string(dump) + "." + name).c_str(), "wb");
         fwrite(out->data, 1, ggml_nbytes(out), f);

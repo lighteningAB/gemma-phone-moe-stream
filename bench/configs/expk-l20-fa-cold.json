@@ -1,0 +1,132 @@
+{
+  "name": "expk-l20-fa-cold",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 3,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 120,
+  "min_avail_kb": 2000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 120,
+    "poll_s": 10,
+    "min_wait_s": 5
+  },
+  "runs": [
+    {
+      "id": "c0-pf0",
+      "variant": "opencl-a86p",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "100"
+      ],
+      "env": {
+        "FA_BENCH_COLD": "0",
+        "GGML_FA_PREFETCH": "0"
+      }
+    },
+    {
+      "id": "c0-pf4",
+      "variant": "opencl-a86p",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "100"
+      ],
+      "env": {
+        "FA_BENCH_COLD": "0",
+        "GGML_FA_PREFETCH": "4"
+      }
+    },
+    {
+      "id": "c0-pf8",
+      "variant": "opencl-a86p",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "100"
+      ],
+      "env": {
+        "FA_BENCH_COLD": "0",
+        "GGML_FA_PREFETCH": "8"
+      }
+    },
+    {
+      "id": "c0-pf16",
+      "variant": "opencl-a86p",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "100"
+      ],
+      "env": {
+        "FA_BENCH_COLD": "0",
+        "GGML_FA_PREFETCH": "16"
+      }
+    },
+    {
+      "id": "c64-pf0",
+      "variant": "opencl-a86p",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "100"
+      ],
+      "env": {
+        "FA_BENCH_COLD": "64",
+        "GGML_FA_PREFETCH": "0"
+      }
+    },
+    {
+      "id": "c64-pf4",
+      "variant": "opencl-a86p",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "100"
+      ],
+      "env": {
+        "FA_BENCH_COLD": "64",
+        "GGML_FA_PREFETCH": "4"
+      }
+    },
+    {
+      "id": "c64-pf8",
+      "variant": "opencl-a86p",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "100"
+      ],
+      "env": {
+        "FA_BENCH_COLD": "64",
+        "GGML_FA_PREFETCH": "8"
+      }
+    },
+    {
+      "id": "c64-pf16",
+      "variant": "opencl-a86p",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "100"
+      ],
+      "env": {
+        "FA_BENCH_COLD": "64",
+        "GGML_FA_PREFETCH": "16"
+      }
+    }
+  ]
+}

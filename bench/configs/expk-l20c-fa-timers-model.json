@@ -1,0 +1,115 @@
+{
+  "name": "expk-l20c-fa-timers-model",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 1,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 900,
+  "min_avail_kb": 2000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 120,
+    "poll_s": 10,
+    "min_wait_s": 5
+  },
+  "runs": [
+    {
+      "id": "short",
+      "variant": "opencl-a86q",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "prose-turn"
+      ],
+      "args": [
+        "-m",
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--moe-flash-mib",
+        "4096",
+        "--moe-flash-policy",
+        "lfu",
+        "--moe-flash-direct",
+        "--moe-flash-io-threads",
+        "4",
+        "-ngl",
+        "0",
+        "--override-kv",
+        "gemma4.expert_used_count=int:6"
+      ],
+      "env": {
+        "MOE_FLASH_HEAD_SCREEN": "1024",
+        "MOE_FLASH_LOOKAHEAD": "4",
+        "GGML_OP_PROFILE": "1",
+        "MOE_FLASH_HITS_FIRST": "1",
+        "MOE_FLASH_LOOKAHEAD_Q8": "1",
+        "GGML_FA_TIMERS": "1"
+      }
+    },
+    {
+      "id": "long",
+      "variant": "opencl-a86q",
+      "binary": "llama-completion",
+      "parser": "llama-cli",
+      "threads": 6,
+      "prompts": [
+        "long-research"
+      ],
+      "args": [
+        "-m",
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+        "-f",
+        "{prompt}",
+        "-n",
+        "128",
+        "-c",
+        "4096",
+        "-t",
+        "6",
+        "--temp",
+        "0",
+        "--seed",
+        "1",
+        "-no-cnv",
+        "--no-display-prompt",
+        "--moe-flash-mib",
+        "4096",
+        "--moe-flash-policy",
+        "lfu",
+        "--moe-flash-direct",
+        "--moe-flash-io-threads",
+        "4",
+        "-ngl",
+        "0",
+        "--override-kv",
+        "gemma4.expert_used_count=int:6"
+      ],
+      "env": {
+        "MOE_FLASH_HEAD_SCREEN": "1024",
+        "MOE_FLASH_LOOKAHEAD": "4",
+        "GGML_OP_PROFILE": "1",
+        "MOE_FLASH_HITS_FIRST": "1",
+        "MOE_FLASH_LOOKAHEAD_Q8": "1",
+        "GGML_FA_TIMERS": "1"
+      }
+    }
+  ],
+  "low_samples": 2
+}
