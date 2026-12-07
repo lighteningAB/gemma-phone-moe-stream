@@ -444,6 +444,26 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 - The run set drained the battery from 18% to 4% at 10-16 W (no charging); the phone shut down
   (`shutdown,battery`), not a crash. The last run (long, 9% -> 4%) gave 5.49 tok/s: not used.
 
+## 20. Sustained decode and sleeping in the gate wait (l22)
+
+- With hits first, compute threads 1.. spun through every per-slot read wait. `MOE_FLASH_GATE_SPIN_US=N`
+  (commit 3066925) lets them spin N us and then sleep on the I/O threads' condition variable (a futex on
+  Android), as thread 0 already does. Default `inf` (spin). Text identical (Mac, inf / 50 / 0; phone, all 50
+  repeats).
+- Phone: k = 6, 4 GB, head screen, la4 + Q8_0, hits first, prose, 128 tokens; 25 repeats back to back, no
+  cooldown between them. On the charger (AC): energy per token not measured. Start skin 32.3 / 33.4 C.
+
+  | | cool, repeats 1-3 | hot, repeats 16-25 | hot / cool | end skin | gate wait, ms / token (thread 0) | gate thread-ms spun / token |
+  |---|---|---|---|---|---|---|
+  | spin (inf) | 11.59 | 9.40 | 0.81 | 50.5 C | 10.24 | 61.7 |
+  | 50 us, then sleep | 11.21 | 9.17 | 0.82 | 50.4 C | 11.95 | 14.4 (57.6 asleep) |
+
+- Sleeping cut the spinning by 77% but every wait got longer (wake-up latency: +1.7 ms per token on thread 0)
+  and tok/s fell 3.3% cool, 2.4% hot; end temperature and big-core frequency cap (1.92 GHz hot) unchanged.
+  Bar was hot +3% or J/token -5% with cool >= -0.5%: not met on speed; J/token not measured. 0 us not run.
+- Sustained: 25 short runs back to back lose 19% (12.07 -> 9.2 tok/s) on the charger. On the charger cool is
+  11.6 against 13.6 on battery (l21): charging heat lowers the start too. Thermal is the next limit.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
@@ -460,6 +480,8 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 - Low-rank (SVD) head screen, r <= 1,024, with or without a residual bound: spectrum flat (l18).
 - Attention at long context: KV rows off, software prefetch, cold-cache effects, grouping on the per-row
   path, an even three-phase split of the per-row path: no gain on the phone (l19, l20, l21).
+- Compute threads 1.. sleeping in the per-slot gate wait after 50 us (`MOE_FLASH_GATE_SPIN_US=50`): -3% cool,
+  -2% hot, same temperature (l22; energy not measured).
 - Phone runs below ~20% battery: voltage sags, numbers drop, and the phone shuts down (l21).
 - Custom expert kernel: not built; expert matmuls at 70-90% of read bandwidth (note 05).
 - 8 GB pool at k = 8 and 6 GB at k = 8: killed by the low-memory watchdog (all / 1 of 3).
