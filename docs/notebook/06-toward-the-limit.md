@@ -386,6 +386,31 @@ The engine's policy is within 0.1 miss of the best simple setting; weighting by 
 The gap to Belady (about half the misses) is knowledge of the next use, which only a predictor supplies:
 the lookahead already brings the measured misses to 10.9 per token (l15). Simple policy changes: closed.
 
+## 17. Decode at long context (l19)
+
+Phone, best build (hits first, lookahead 4 + Q8_0 router, k = 6, 4 GB, head screen 1,024), 128 tokens after
+the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `results/expk-l19*`:
+
+| | short prompt | 2,674-token prompt |
+|---|---|---|
+| decode tok/s | 14.1 (70 ms/token) | **8.3** (119 ms/token; the old build: 5.0) |
+| FLASH_ATTN_EXT ms/token | 2.05 | 40.35 |
+| expert gate_up (incl. waits) | 20.75 | 24.15 (hit rate 0.94 -> 0.91) |
+| attention q/k/v/o matmuls | 16.2 | 18.3 |
+| head screen | 8.2 | 9.4 |
+
+- Layout (GGUF): 25 sliding-window layers (window 1,024, own 1,536-cell cache, 8 KV heads x 256) and 5
+  global layers (2 KV heads x 512). Masked cells are skipped; K.Q is an 8-lane F16 NEON dot.
+- `tools/fa-bench` (one decode FLASH_ATTN_EXT at these shapes, cache strides, 6 threads): phone local 0.49 ms
+  (17 GB/s of K+V), global 2.1 ms (5 GB/s): ~23 ms per token, against 40 in the model, where the K/V rows
+  come cold after the expert reads.
+- Tried, text identical, no gain on the phone: kv_rows off (`LLAMA_KV_ROWS_DISABLE`, which turns the KV-split
+  path back on): 39-42 ms; q heads sharing a KV head in one pass: 42.3 vs 42.3 ms; two-pass V accumulation
+  with the accumulator in registers (patch `0014`, bit-identical; `GGML_FA_TWO_PASS=0` turns it off):
+  fa-bench global 2.09 -> 1.84 ms, local unchanged, model 38.4-41.1 vs 39.6-40.6 ms. On the Mac the same
+  patch cuts attention 12.4 -> 8.5 ms per token at long context; it stays on.
+- Not tried: KV cache quantization (changes the text), prefetching the next layer's K/V rows.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
