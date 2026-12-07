@@ -27,3 +27,10 @@ target_link_libraries(head-screen PRIVATE llama ggml)
 # offline measurement: are a layer's experts predictable one layer early (tools/route-ahead)
 add_executable(route-ahead EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/route-ahead/route-ahead.cpp)
 target_link_libraries(route-ahead PRIVATE llama ggml)
+
+# offline check of a low-rank head screen (tools/head-lowrank); macOS only, uses Accelerate
+if (APPLE)
+    add_executable(head-lowrank EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/head-lowrank/head-lowrank.cpp)
+    target_compile_definitions(head-lowrank PRIVATE ACCELERATE_NEW_LAPACK)
+    target_link_libraries(head-lowrank PRIVATE llama ggml "-framework Accelerate")
+endif()

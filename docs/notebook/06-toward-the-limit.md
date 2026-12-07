@@ -356,6 +356,20 @@ Phone, hits first + lookahead 4 + Q8_0 router, k = 6, 4 GB, head screen 1,024, 5
   was 11.14 (the others 12.11 / 12.28).
 - The read wait is the device's transfer of the bytes the predictor cannot know early; closed.
 
+## 15. Low-rank head screen (l18, offline): the head has no low-rank structure
+
+Idea: screen with the head projected on its top r right-singular directions (`tools/head-lowrank`, Mac:
+eigenvectors of E^T E with Accelerate, screen = Q8_0 / Q4_0 of E V_r times V_r^T h, 600 final hidden states
+of chat text; exact = float dot product with the dequantized Q6_K rows).
+
+- Spectrum: the top r directions hold 19% (r = 64), 29% (256), 39% (512), 57% (1,024), 85% (2,048) of the
+  head's energy; of the hidden states' energy 17% (256), 23% (512), 33% (1,024). Flat.
+- Best plain case, r = 1,024 Q8_0 (285 MB): worst rank of the exact top-1 187,464; all of the exact top-40
+  inside 16,384 candidates in 61% of states (inside 4,096: 32%). r = 512 Q4_0 (76 MB): 43% / 15%.
+- Adding the residual bound |h_perp| |e_perp| (to rank no row below its exact score) makes it worse: the
+  residual is most of the vector, so the bound reorders by row norm (top-40 inside 16,384: <= 0.5%).
+- Bar was the exact top-1 always and top-40 always inside n at <= 200 MB. Closed.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
@@ -369,6 +383,7 @@ Phone, hits first + lookahead 4 + Q8_0 router, k = 6, 4 GB, head screen 1,024, 5
 - Second-chance (late) lookahead and reads two layers ahead: misses covered, wait unchanged (l16).
 - Gate_up of a blocking miss first, in 512 / 768 KiB pieces, 6 I/O threads: wait moves to down (l17).
 - 1-bit, 2-bit or reduced-dimension head screens: miss the true top token.
+- Low-rank (SVD) head screen, r <= 1,024, with or without a residual bound: spectrum flat (l18).
 - Custom expert kernel: not built; expert matmuls at 70-90% of read bandwidth (note 05).
 - 8 GB pool at k = 8 and 6 GB at k = 8: killed by the low-memory watchdog (all / 1 of 3).
 
