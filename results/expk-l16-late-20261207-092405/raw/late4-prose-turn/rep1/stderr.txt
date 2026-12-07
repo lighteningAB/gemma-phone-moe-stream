@@ -1,0 +1,216 @@
+0.00.030.577 I llama_completion: llama backend init
+0.00.030.589 I llama_completion: load the model and apply lora adapter, if any
+0.00.913.701 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.913.775 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.927.137 W load: '</s>' is a normal token here, removing it from EOG list
+metric: prefault_mib=4020
+metric: prefault_ms=713
+0.02.892.602 I cmn          init: llama threadpool init, n_threads = 6
+0.03.289.477 I 
+0.03.289.571 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | OPENMP = 1 | REPACK = 1 | 
+0.03.289.600 I 
+0.03.289.991 I sampler seed: 4294967295
+0.03.290.012 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.03.290.027 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.03.290.027 I generate: n_ctx = 4096, n_batch = 2048, n_predict = 128, n_keep = 1
+0.03.290.028 I 
+0.14.765.538 I common_perf_print:    sampling time =      74.17 ms
+0.14.765.539 I common_perf_print:    samplers time =      31.05 ms /   170 tokens
+0.14.765.541 I common_perf_print:        load time =    2628.14 ms
+0.14.765.543 I common_perf_print: prompt eval time =    2048.64 ms /    42 tokens (   48.78 ms per token,    20.50 tokens per second)
+0.14.765.544 I common_perf_print:        eval time =    9345.02 ms /   127 runs   (   73.58 ms per token,    13.59 tokens per second)
+0.14.765.545 I common_perf_print:       total time =   11476.06 ms /   169 tokens
+0.14.765.548 I common_perf_print: unaccounted time =       8.24 ms /   0.1 %      (total - sampling - prompt eval - eval) / (total)
+0.14.765.566 I common_perf_print:    graphs reused =        126
+0.14.765.567 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=21991
+metric: misses=1229
+metric: hit_rate=0.9471
+metric: hit_rate_decode=0.9600
+metric: bytes_read=16385808384
+metric: read_ms_sum=3703.5
+metric: read_ms_p50=2.044
+metric: read_ms_p99=10.921
+metric: io_threads=4
+metric: io_busy_ms=18746.9
+metric: io_wall_ms=3199.7
+metric: join_wait_ms=3042.2
+metric: io_overlap_ms=157.5
+metric: kick_join_gap_ms=1388.7
+metric: staged_ubatches=1
+metric: staged_experts=1734
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=3810
+metric: decode_kick_ms=38.1
+metric: decode_join_hit_n=3070
+metric: decode_join_hit_ms=239.1
+metric: decode_join_miss_n=740
+metric: decode_join_miss_ms=1175.7
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: hf_joins=3812
+metric: hf_waits=1457
+metric: hf_sleeps=1177
+metric: hf_wait_ms=1425.4
+metric: decode_hf_waits=1453
+metric: decode_hf_wait_ms=1414.8
+metric: decode_hf_waits_per_token=11.441
+metric: decode_hf_wait_ms_per_token=11.140
+metric: decode_blocked_ms_per_token=11.440
+metric: decode_gate_wait_t0_ms_per_token=10.787
+metric: decode_gate_wait_t0_per_token=9.150
+metric: decode_gate_spin_t0_thread_ms_per_token=63.770
+metric: decode_gate_wait_t1_ms_per_token=0.353
+metric: decode_gate_wait_t1_per_token=2.291
+metric: decode_gate_spin_t1_thread_ms_per_token=2.129
+metric: decode_gate_wait_spec_ms_per_token=4.796
+metric: decode_gate_wait_spec_per_token=3.331
+metric: decode_misses_per_token=7.205
+metric: decode_miss_never_predicted_per_token=7.205
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=6.260
+metric: read_bounce_bytes=16304621568
+metric: read_direct_bytes=81186816
+metric: read_bounce_copy_ms=1711.7
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=1504
+metric: spec_gated=0
+metric: lookahead_late=4
+metric: late_reads=733
+metric: late_used=448
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=899
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=442
+metric: head_screen_mib=396
+metric: head_rows=129
+opprof: decode graphs=127 graph_ms_avg=72.234
+opprof: decode op_ms=0.019 barrier_ms=0.033 n=33.0 key=GET_ROWS
+opprof: decode op_ms=0.632 barrier_ms=0.099 n=149.0 key=MUL
+opprof: decode op_ms=1.496 barrier_ms=0.338 n=360.0 key=RMS_NORM
+opprof: decode op_ms=5.381 barrier_ms=0.346 n=30.0 key=MUL_MAT:q4_0:attn_q.weight
+opprof: decode op_ms=0.207 barrier_ms=0.051 n=60.0 key=ROPE
+opprof: decode op_ms=2.360 barrier_ms=0.212 n=30.0 key=MUL_MAT:q4_0:attn_k.weight
+opprof: decode op_ms=2.210 barrier_ms=0.176 n=25.0 key=MUL_MAT:q4_0:attn_v.weight
+opprof: decode op_ms=0.086 barrier_ms=0.033 n=60.0 key=SET_ROWS
+opprof: decode op_ms=1.977 barrier_ms=0.348 n=30.0 key=FLASH_ATTN_EXT
+opprof: decode op_ms=5.480 barrier_ms=0.321 n=30.0 key=MUL_MAT:q4_0:attn_output.weight
+opprof: decode op_ms=0.528 barrier_ms=0.161 n=240.0 key=ADD
+opprof: decode op_ms=0.117 barrier_ms=0.044 n=61.0 key=SCALE
+opprof: decode op_ms=1.145 barrier_ms=0.119 n=30.0 key=MUL_MAT:f32:ffn_gate_inp.weight
+opprof: decode op_ms=0.057 barrier_ms=0.025 n=30.0 key=SOFT_MAX
+opprof: decode op_ms=0.168 barrier_ms=0.016 n=30.0 key=ARGSORT
+opprof: decode op_ms=0.022 barrier_ms=0.019 n=30.0 key=SUM_ROWS
+opprof: decode op_ms=0.007 barrier_ms=0.015 n=30.0 key=CLAMP
+opprof: decode op_ms=0.012 barrier_ms=0.014 n=30.0 key=DIV
+opprof: decode op_ms=0.028 barrier_ms=0.004 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-1
+opprof: decode op_ms=0.586 barrier_ms=0.025 n=29.0 key=MAP_CUSTOM2
+opprof: decode op_ms=2.615 barrier_ms=0.264 n=30.0 key=MUL_MAT:q4_0:ffn_gate.weight
+opprof: decode op_ms=2.720 barrier_ms=0.259 n=30.0 key=MUL_MAT:q4_0:ffn_up.weight
+opprof: decode op_ms=0.545 barrier_ms=0.092 n=60.0 key=GLU
+opprof: decode op_ms=2.673 barrier_ms=0.183 n=30.0 key=MUL_MAT:q4_0:ffn_down.weight
+opprof: decode op_ms=0.273 barrier_ms=0.044 n=60.0 key=MAP_CUSTOM1
+opprof: decode op_ms=20.204 barrier_ms=0.360 n=30.0 key=MUL_MAT_ID:q4_0:ffn_gate_up_exps.weight
+opprof: decode op_ms=5.932 barrier_ms=0.062 n=30.0 key=MUL_MAT_ID:q4_0:ffn_down_exps.weight
+opprof: decode op_ms=0.030 barrier_ms=0.005 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-2
+opprof: decode op_ms=0.026 barrier_ms=0.007 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-3
+opprof: decode op_ms=0.028 barrier_ms=0.007 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-4
+opprof: decode op_ms=0.024 barrier_ms=0.007 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-5
+opprof: decode op_ms=0.024 barrier_ms=0.006 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-6
+opprof: decode op_ms=0.023 barrier_ms=0.005 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-7
+opprof: decode op_ms=0.022 barrier_ms=0.005 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-8
+opprof: decode op_ms=0.023 barrier_ms=0.004 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-9
+opprof: decode op_ms=0.022 barrier_ms=0.006 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-10
+opprof: decode op_ms=0.022 barrier_ms=0.005 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-11
+opprof: decode op_ms=0.023 barrier_ms=0.003 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-12
+opprof: decode op_ms=0.022 barrier_ms=0.004 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-13
+opprof: decode op_ms=0.023 barrier_ms=0.004 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-14
+opprof: decode op_ms=0.022 barrier_ms=0.004 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-15
+opprof: decode op_ms=0.026 barrier_ms=0.003 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-16
+opprof: decode op_ms=0.022 barrier_ms=0.005 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-17
+opprof: decode op_ms=0.022 barrier_ms=0.004 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-18
+opprof: decode op_ms=0.023 barrier_ms=0.006 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-19
+opprof: decode op_ms=0.022 barrier_ms=0.005 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-20
+opprof: decode op_ms=0.021 barrier_ms=0.004 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-21
+opprof: decode op_ms=0.022 barrier_ms=0.004 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-22
+opprof: decode op_ms=0.021 barrier_ms=0.004 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-23
+opprof: decode op_ms=0.023 barrier_ms=0.003 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-24
+opprof: decode op_ms=0.021 barrier_ms=0.003 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-25
+opprof: decode op_ms=0.021 barrier_ms=0.007 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-26
+opprof: decode op_ms=0.021 barrier_ms=0.005 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-27
+opprof: decode op_ms=0.022 barrier_ms=0.005 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-28
+opprof: decode op_ms=0.024 barrier_ms=0.006 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-29
+opprof: decode op_ms=8.063 barrier_ms=0.177 n=1.0 key=MUL_MAT:q4_0:moe_flash.head_screen
+opprof: decode op_ms=0.733 barrier_ms=0.075 n=1.0 key=MAP_CUSTOM3
+opprof: decode op_ms=1.131 barrier_ms=0.133 n=1.0 key=UNARY
+opprof: batch graphs=2 graph_ms_avg=1211.745
+opprof: batch op_ms=0.246 barrier_ms=0.280 n=33.0 key=GET_ROWS
+opprof: batch op_ms=5.566 barrier_ms=0.256 n=149.0 key=MUL
+opprof: batch op_ms=8.213 barrier_ms=1.807 n=360.0 key=RMS_NORM
+opprof: batch op_ms=25.941 barrier_ms=2.522 n=30.0 key=MUL_MAT:q4_0:attn_q.weight
+opprof: batch op_ms=1.105 barrier_ms=0.147 n=60.0 key=ROPE
+opprof: batch op_ms=10.515 barrier_ms=0.790 n=30.0 key=MUL_MAT:q4_0:attn_k.weight
+opprof: batch op_ms=9.396 barrier_ms=0.680 n=25.0 key=MUL_MAT:q4_0:attn_v.weight
+opprof: batch op_ms=0.249 barrier_ms=0.082 n=60.0 key=SET_ROWS
+opprof: batch op_ms=6.473 barrier_ms=0.655 n=30.0 key=FLASH_ATTN_EXT
+opprof: batch op_ms=25.139 barrier_ms=2.446 n=30.0 key=MUL_MAT:q4_0:attn_output.weight
+opprof: batch op_ms=2.244 barrier_ms=0.265 n=240.0 key=ADD
+opprof: batch op_ms=0.233 barrier_ms=0.098 n=61.0 key=SCALE
+opprof: batch op_ms=6.363 barrier_ms=0.792 n=30.0 key=MUL_MAT:f32:ffn_gate_inp.weight
+opprof: batch op_ms=0.100 barrier_ms=0.048 n=30.0 key=SOFT_MAX
+opprof: batch op_ms=0.559 barrier_ms=0.038 n=30.0 key=ARGSORT
+opprof: batch op_ms=0.028 barrier_ms=0.037 n=30.0 key=SUM_ROWS
+opprof: batch op_ms=0.009 barrier_ms=0.038 n=30.0 key=CLAMP
+opprof: batch op_ms=0.017 barrier_ms=0.036 n=30.0 key=DIV
+opprof: batch op_ms=0.175 barrier_ms=0.050 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-1
+opprof: batch op_ms=1.788 barrier_ms=0.265 n=29.0 key=MAP_CUSTOM2
+opprof: batch op_ms=11.409 barrier_ms=6.896 n=30.0 key=MUL_MAT:q4_0:ffn_gate.weight
+opprof: batch op_ms=11.725 barrier_ms=1.506 n=30.0 key=MUL_MAT:q4_0:ffn_up.weight
+opprof: batch op_ms=2.224 barrier_ms=0.479 n=60.0 key=GLU
+opprof: batch op_ms=11.323 barrier_ms=1.288 n=30.0 key=MUL_MAT:q4_0:ffn_down.weight
+opprof: batch op_ms=808.577 barrier_ms=0.166 n=60.0 key=MAP_CUSTOM1
+opprof: batch op_ms=153.419 barrier_ms=1.604 n=30.0 key=MUL_MAT_ID:q4_0:ffn_gate_up_exps.weight
+opprof: batch op_ms=70.415 barrier_ms=0.140 n=30.0 key=MUL_MAT_ID:q4_0:ffn_down_exps.weight
+opprof: batch op_ms=0.172 barrier_ms=0.044 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-2
+opprof: batch op_ms=0.147 barrier_ms=0.010 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-3
+opprof: batch op_ms=0.149 barrier_ms=0.013 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-4
+opprof: batch op_ms=0.151 barrier_ms=0.006 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-5
+opprof: batch op_ms=0.171 barrier_ms=0.009 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-6
+opprof: batch op_ms=0.157 barrier_ms=0.009 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-7
+opprof: batch op_ms=0.155 barrier_ms=0.017 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-8
+opprof: batch op_ms=0.154 barrier_ms=0.018 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-9
+opprof: batch op_ms=0.158 barrier_ms=0.019 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-10
+opprof: batch op_ms=0.153 barrier_ms=0.026 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-11
+opprof: batch op_ms=0.150 barrier_ms=0.020 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-12
+opprof: batch op_ms=0.150 barrier_ms=0.022 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-13
+opprof: batch op_ms=0.157 barrier_ms=0.045 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-14
+opprof: batch op_ms=0.150 barrier_ms=0.025 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-15
+opprof: batch op_ms=0.176 barrier_ms=0.013 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-16
+opprof: batch op_ms=0.174 barrier_ms=0.005 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-17
+opprof: batch op_ms=0.161 barrier_ms=0.015 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-18
+opprof: batch op_ms=0.157 barrier_ms=0.030 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-19
+opprof: batch op_ms=0.158 barrier_ms=0.013 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-20
+opprof: batch op_ms=0.176 barrier_ms=0.002 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-21
+opprof: batch op_ms=0.190 barrier_ms=0.002 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-22
+opprof: batch op_ms=0.149 barrier_ms=0.025 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-23
+opprof: batch op_ms=0.166 barrier_ms=0.014 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-24
+opprof: batch op_ms=0.147 barrier_ms=0.025 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-25
+opprof: batch op_ms=0.172 barrier_ms=0.029 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-26
+opprof: batch op_ms=0.150 barrier_ms=0.027 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-27
+opprof: batch op_ms=0.150 barrier_ms=0.024 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-28
+opprof: batch op_ms=0.150 barrier_ms=0.029 n=2.0 key=MUL_MAT:q8_0:moe_flash.la_router-29
+opprof: batch op_ms=8.175 barrier_ms=0.004 n=1.0 key=MUL_MAT:q4_0:moe_flash.head_screen
+opprof: batch op_ms=0.756 barrier_ms=0.188 n=1.0 key=MAP_CUSTOM3
+opprof: batch op_ms=0.709 barrier_ms=0.060 n=1.0 key=UNARY

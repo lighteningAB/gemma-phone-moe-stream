@@ -309,6 +309,28 @@ rounds, `results/expk-l15-wait-split-*`; text identical. Per decoded token, medi
   (two-phase) cannot win much.
 - The first round ran with big-core caps 3,206 / 2,803 MHz, later rounds at 2,515 / 2,611.
 
+## 13. Second-chance lookahead (l16): more misses covered, no less waiting
+
+`MOE_FLASH_LOOKAHEAD_LATE=m2` (patch `0013`): after each layer the graph runs the next layer's router (Q8_0
+copy) on the layer's output, and the engine reads its top m2 that are still not resident. Offline
+(`tools/route-ahead`, LRU 42, k = 6, misses that no read covered, per token): early 4 11.93; early 4 + late 4
+7.78 (22.4 reads ahead, 61% used); late 4 alone 8.88 (15.6, 75%); late 6 alone 5.58; two layers ahead (top 2)
+adds nothing (11.90). Misses are spread over all layers (0.1-0.8 per layer per token; layer 1 and the last
+three highest), so a per-layer slot split has little to move.
+
+Phone, on hits first + lookahead 4 + Q8_0 router, k = 6, 4 GB, head screen 1,024, arms interleaved, 3 rounds,
+`results/expk-l16-late-*`; text identical:
+
+| late | prose tok/s, rounds 1 / 2 / 3 | code tok/s | blocking misses (prose) | thread-0 gate wait (prose) |
+|---|---|---|---|---|
+| 0 | 14.24 / 13.71 / 13.72 | 12.00 / 11.61 / 11.80 | 10.87 | 11.97 ms |
+| 2 | 13.95 / 13.54 / 13.79 | 11.66 / 11.56 / 11.90 | 9.54 | 11.24 ms |
+| 4 | 13.59 / 13.41 / 13.81 | 11.52 / 11.45 / 11.76 | 7.21 | 11.13 ms |
+
+Round 3 ran all arms at the same cap (2,515 / 2,611 MHz): flat. A late read starts ~1 ms before its
+layer's experts run, less than a read takes when several are in flight, so the misses it covers are still
+waited for; the extra reads cost memory bandwidth (section 9). Kept as an option, off.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
@@ -318,6 +340,8 @@ rounds, `results/expk-l15-wait-split-*`; text identical. Per decoded token, medi
 - Read chunks 512 KiB instead of 2 MiB: no change.
 - Lookahead m >= 9: slower than none.
 - Compute threads doing the reads during the join (`MOE_FLASH_JOIN_HELP`): kick + join unchanged on the phone.
+- Probability gate on early reads (`MOE_FLASH_LOOKAHEAD_MIN_P`) on top of the Q8_0 router: no gain (l14).
+- Second-chance (late) lookahead and reads two layers ahead: misses covered, wait unchanged (l16).
 - 1-bit, 2-bit or reduced-dimension head screens: miss the true top token.
 - Custom expert kernel: not built; expert matmuls at 70-90% of read bandwidth (note 05).
 - 8 GB pool at k = 8 and 6 GB at k = 8: killed by the low-memory watchdog (all / 1 of 3).
