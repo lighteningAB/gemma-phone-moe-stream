@@ -167,8 +167,14 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     if (const char * mp = getenv("MOE_FLASH_LOOKAHEAD_MIN_P")) {
         la_min_p = (float) atof(mp);
     }
-    if (params.concurrent || !params.trace_path.empty() || 2 * (n_used + (uint32_t) lookahead) > n_slot) {
+    // MOE_FLASH_LOOKAHEAD_LATE=m2: second chance, the next layer's router on this layer's output (built in the
+    // graph after the layer; patch 0013) reads its top m2 that are still not resident (notebook 06, l16)
+    if (const char * lt = getenv("MOE_FLASH_LOOKAHEAD_LATE")) {
+        late = std::max(0, atoi(lt));
+    }
+    if (params.concurrent || !params.trace_path.empty() || 2 * (n_used + (uint32_t) lookahead + (uint32_t) late) > n_slot) {
         lookahead = 0;
+        late      = 0;
     }
     // MOE_FLASH_LOADGEN=MODE:MB (measurement only, moe_flash_io::load): MB of background work per decoded
     // token, spread over the kicks; MOE_FLASH_LOADGEN_SPIN_US = spin time per CHUNK (2 MiB) for mode D
@@ -241,6 +247,7 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
             L.expert_of.assign(n_slot, -1);
             L.used_at.assign(n_slot, UINT32_MAX);
             L.spec_at.assign(n_slot, UINT32_MAX);
+            L.late_at.assign(n_slot, UINT32_MAX);
             L.pred_at.assign(n_expert, UINT32_MAX);
             L.issued_at.assign(n_expert, UINT32_MAX);
             L.spec_busy.reset(new std::atomic<int>[n_slot]);
@@ -452,6 +459,9 @@ moe_flash_engine::~moe_flash_engine() {
         }
         fprintf(stderr, "metric: spec_reads=%llu\n",        (unsigned long long) st.spec_reads);
         fprintf(stderr, "metric: spec_gated=%llu\n",        (unsigned long long) st.spec_gated);
+        fprintf(stderr, "metric: lookahead_late=%d\n",      late);
+        fprintf(stderr, "metric: late_reads=%llu\n",        (unsigned long long) st.late_reads);
+        fprintf(stderr, "metric: late_used=%llu\n",         (unsigned long long) st.late_used);
         fprintf(stderr, "metric: lookahead_min_p=%.3f\n",   la_min_p);
         fprintf(stderr, "metric: lookahead_q8_routers=%d\n", (int) std::count_if(la_router.begin(), la_router.end(), [](ggml_tensor * t) { return t != nullptr; }));
         fprintf(stderr, "metric: spec_used=%llu\n",         (unsigned long long) st.spec_used);
@@ -691,13 +701,13 @@ void moe_flash_engine::kick_la_op(ggml_tensor * dst, const ggml_tensor * ids, co
     }
     layer & L = *static_cast<layer *>(userdata);
     moe_flash_engine & E = *L.engine;
-    E.prefetch(E.layers[L.il + 1], next_logits);
+    E.prefetch(E.layers[L.il + 1], next_logits, E.lookahead, false);
 }
 
 // Reads the `lookahead` best-scored experts of layer N that are not resident, as speculative jobs: they run
 // when no read of the current layer is waiting. N's join waits only for those N then uses; a slot whose
 // early read is still running is not evictable (take_slot).
-void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits) {
+void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits, int m, bool late) {
     if (pos.size() != 1 || next_logits->ne[1] != 1 || next_logits->ne[0] != (int64_t) n_expert || next_logits->type != GGML_TYPE_F32) {
         return; // decode only
     }
@@ -722,21 +732,21 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits) {
     for (uint32_t e = 0; e < n_expert; ++e) {
         best[e] = (int32_t) e;
     }
-    std::partial_sort(best.begin(), best.begin() + lookahead, best.end(), [v](int32_t a, int32_t b) { return v[a] > v[b]; });
-    for (int i = 0; i < lookahead; ++i) { // first protect the resident ones, so that an early read does not evict them
+    std::partial_sort(best.begin(), best.begin() + m, best.end(), [v](int32_t a, int32_t b) { return v[a] > v[b]; });
+    for (int i = 0; i < m; ++i) { // first protect the resident ones, so that an early read does not evict them
         if (N.slot_of[best[i]] >= 0) {
             N.used_at[N.slot_of[best[i]]] = ubatch;
         }
     }
-    for (int i = 0; i < lookahead; ++i) {
+    for (int i = 0; i < m && !late; ++i) {
         N.pred_at[best[i]] = ubatch;
     }
-    for (int i = 0; i < lookahead; ++i) {
+    for (int i = 0; i < m; ++i) {
         const int32_t e = best[i];
         if (N.slot_of[e] >= 0) {
             continue;
         }
-        if (v[e] < p_min_logit) {
+        if (!late && v[e] < p_min_logit) {
             st.spec_gated++;
             continue;
         }
@@ -749,8 +759,13 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits) {
         N.policy->on_fill(s, e, ubatch);
         N.used_at[s] = ubatch; // not evictable in this token
         N.spec_at[s] = ubatch;
-        N.issued_at[e] = ubatch;
-        st.spec_reads++;
+        if (late) {
+            N.late_at[s] = ubatch;
+            st.late_reads++;
+        } else {
+            N.issued_at[e] = ubatch;
+            st.spec_reads++;
+        }
     }
     io->set_spec(nullptr);
     io->submit();
@@ -908,7 +923,8 @@ void moe_flash_engine::remap(layer & L, const ggml_tensor * ids, ggml_tensor * d
             if (s >= 0) {
                 st.hits++;
                 st.decode_hits += decode;
-                st.spec_used += L.spec_at[s] == ubatch;
+                st.spec_used += L.spec_at[s] == ubatch && L.late_at[s] != ubatch;
+                st.late_used += L.late_at[s] == ubatch;
                 st.hit_spec_running += decode && L.spec_busy[s].load() != 0;
                 if (L.spec_busy[s].load() != 0) {
                     join_also.push_back(&L.spec_busy[s]); // its early read is still running
@@ -1076,4 +1092,26 @@ void moe_flash_engine::build_la_routers(const std::vector<const ggml_tensor *> &
         ggml_quantize_chunk(GGML_TYPE_Q8_0, (const float *) r->data, q.data(), 0, r->ne[1], r->ne[0], nullptr);
         ggml_backend_tensor_set(la_router[il], q.data(), 0, q.size());
     }
+}
+
+bool moe_flash_engine::wants_late(int il) const {
+    return late > 0 && il >= 0 && il + 1 < (int) layers.size() && !layers[il].pool.empty() && !layers[il + 1].pool.empty();
+}
+
+ggml_tensor * moe_flash_engine::build_late(ggml_context * ctx, ggml_tensor * next_logits, int il_next) {
+    return ggml_map_custom1(ctx, next_logits, late_op, 1, &layers[il_next]);
+}
+
+void moe_flash_engine::late_op(ggml_tensor * dst, const ggml_tensor * next_logits, int ith, int nth, void * userdata) {
+    (void) dst;
+    (void) nth;
+    if (ith != 0) {
+        return;
+    }
+    layer & N = *static_cast<layer *>(userdata);
+    if (N.staged || N.hf == false) {
+        // only with hits first (the late reads land while the matmuls already run) and never with the staging copy
+        return;
+    }
+    N.engine->prefetch(N, next_logits, N.engine->late, true);
 }

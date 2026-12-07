@@ -83,6 +83,10 @@ public:
     // then starts reading the m best-scored experts of layer il+1 that are not resident, one layer before
     // layer il+1's own router runs. Output is unchanged; only what is resident, and when, changes.
     bool wants_lookahead(int il) const;
+    // second-chance lookahead (MOE_FLASH_LOOKAHEAD_LATE): the graph builds the next layer's router on layer il's
+    // output and calls build_late() with it right after the layer, so the op runs before layer il + 1 starts
+    bool wants_late(int il) const;
+    ggml_tensor * build_late(ggml_context * ctx, ggml_tensor * next_logits, int il_next);
     void set_lookahead(ggml_tensor * next_logits) { la_next = next_logits; }
 
     // Two-stage output head (MOE_FLASH_HEAD_SCREEN=n candidates, see moe-flash-head.h): the logits for hidden
@@ -120,7 +124,7 @@ public:
         double io_wall_ms   = 0; // summed time from a layer's kick to its last read done
         double join_wait_ms = 0; // summed time the joins blocked compute
         double gap_ms       = 0; // summed compute time between kick and join (the most the reads can hide behind)
-        uint64_t spec_reads = 0, spec_used = 0, spec_gated = 0; // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
+        uint64_t spec_reads = 0, spec_used = 0, spec_gated = 0, late_reads = 0, late_used = 0; // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
         // decode joins with at least one read: n, sums for the fit wait_ms = a + bytes / b (least squares)
         double jf_n = 0, jf_x = 0, jf_y = 0, jf_xx = 0, jf_xy = 0;
         // decode only, thread 0's time inside the ops: kick, joins of layers with no miss, joins with a miss
@@ -159,6 +163,7 @@ private:
         std::vector<int32_t>          expert_of;  // [n_slot], -1 = free
         std::vector<uint32_t>         used_at;    // [n_slot], ubatch that last used the slot
         std::vector<uint32_t>         spec_at;    // [n_slot], ubatch in which the slot was filled by lookahead
+        std::vector<uint32_t>         late_at;    // [n_slot], ubatch in which the slot was filled by the late predictor
         std::vector<uint32_t>         pred_at;    // [n_expert], ubatch in which lookahead had it in its top m (l15 counters)
         std::vector<uint32_t>         issued_at;  // [n_expert], ubatch in which lookahead started its early read
         std::unique_ptr<std::atomic<int>[]> spec_busy; // [n_slot], early-read jobs of the slot still queued or running
@@ -175,7 +180,8 @@ private:
     static void kick_in_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * in, int ith, int nth, void * userdata);
     static void kick3_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * weights, const ggml_tensor * in, int ith, int nth, void * userdata);
     static void kick_la_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * next_logits, int ith, int nth, void * userdata);
-    void prefetch(layer & N, const ggml_tensor * next_logits);
+    void prefetch(layer & N, const ggml_tensor * next_logits, int m, bool late);
+    static void late_op(ggml_tensor * dst, const ggml_tensor * next_logits, int ith, int nth, void * userdata);
     static void join_op(ggml_tensor * dst, const ggml_tensor * a, int ith, int nth, void * userdata);
     static bool gate_ready(void * userdata, int slot);
     static void gate_wait(void * userdata, int slot, int ith);
@@ -193,6 +199,7 @@ private:
     bool     flash  = false; // --moe-flash: print metrics
     uint32_t n_slot = 0;     // 0 = no pool
     bool          join_help = false;   // MOE_FLASH_JOIN_HELP: compute threads run queued reads in the join
+    int           late      = 0;       // MOE_FLASH_LOOKAHEAD_LATE
     int           lookahead = 0;       // MOE_FLASH_LOOKAHEAD: experts of the next layer to prefetch per token, 0 = off
     bool          hits_first = false;  // MOE_FLASH_HITS_FIRST: no wait in the join, per-slot waits in the expert matmuls
     int           hf_spin_us = 100;    // MOE_FLASH_HITS_FIRST_SPIN_US: thread 0 spins this long in a per-slot wait, then sleeps; < 0 = spins

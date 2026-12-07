@@ -347,6 +347,83 @@ int main(int argc, char ** argv) {
             }
         }
     }
+    // second chance (l15): early top-4 (Q8_0 router, as on the phone), then a late predictor (layer L+1's
+    // router on layer L's output, Q8_0) reads its top-m2 that are still not resident. Blocking misses split by
+    // which read covered them: early (one layer of lead), late (lead = L+1's attention + shared expert, ~1 ms
+    // on the phone), none.
+    {
+        const auto late_dir = [&](int l, size_t t) {
+            const rec & prev = all[t][l - 1];
+            double s2 = 0;
+            for (int j = 0; j < n_embd; ++j) {
+                s2 += (double) prev.x[j] * prev.x[j];
+            }
+            const float sc = 1.0f / (float) std::sqrt(s2 / n_embd + 1e-6) / std::sqrt((float) n_embd);
+            std::vector<float> dir(n_embd);
+            for (int j = 0; j < n_embd; ++j) {
+                dir[j] = prev.x[j] * sc;
+            }
+            return dir;
+        };
+        for (int m2 : { 0, 2, 4, 6, 8 }) {
+            long miss_none = 0, miss_late = 0, miss_early = 0, early = 0, early_used = 0, late = 0, late_used = 0;
+            for (int l = 1; l < cap.n_layer; ++l) {
+                if (G[l].empty() || all[0][l].logits.empty() || all[0][l - 1].u.empty() || all[0][l - 1].x.empty()) {
+                    continue;
+                }
+                std::list<int> lru;
+                std::vector<int> how(n_expert, 0); // 1 = early read this token, 2 = late read this token
+                const auto cached = [&](int e) { return std::find(lru.begin(), lru.end(), e) != lru.end(); };
+                const auto touch = [&](int e) {
+                    lru.remove(e);
+                    lru.push_front(e);
+                    while ((int) lru.size() > SLOTS) {
+                        how[lru.back()] = 0;
+                        lru.pop_back();
+                    }
+                };
+                for (size_t t = 0; t < all.size(); ++t) {
+                    std::fill(how.begin(), how.end(), 0);
+                    const std::vector<int> act = top(all[t][l].logits, K);
+                    const auto is_act = [&](int e) { return std::find(act.begin(), act.end(), e) != act.end(); };
+                    for (int e : top(route_q(1, l, early_dir(l, t)), 4)) {
+                        if (!cached(e)) {
+                            early++;
+                            early_used += is_act(e);
+                            touch(e);
+                            how[e] = 1;
+                        }
+                    }
+                    if (m2 > 0) {
+                        for (int e : top(route_q(1, l, late_dir(l, t)), m2)) {
+                            if (!cached(e)) {
+                                late++;
+                                late_used += is_act(e);
+                                touch(e);
+                                how[e] = 2;
+                            }
+                        }
+                    }
+                    for (int e : act) {
+                        if (!cached(e)) {
+                            miss_none++;
+                        } else if (how[e] == 1) {
+                            miss_early++;
+                        } else if (how[e] == 2) {
+                            miss_late++;
+                        }
+                    }
+                    for (int e : act) {
+                        touch(e);
+                    }
+                }
+            }
+            const double pt = 1.0 / all.size();
+            printf("second chance top-%d: misses per token not read early %.2f | covered by early read %.2f, late read %.2f | "
+                   "early reads %.2f (%.0f%% used), late reads %.2f (%.0f%% used)\n", m2, miss_none * pt, miss_early * pt,
+                   miss_late * pt, early * pt, early ? 100.0 * early_used / early : 0.0, late * pt, late ? 100.0 * late_used / late : 0.0);
+        }
+    }
     // gate sweep: LRU simulation as above, early mode, predictor top-m with softmax prob >= t
     {
         const int   ms[] = { 4, 6, 8 };
