@@ -82,11 +82,19 @@ int moe_flash_io::begin_fill(bool record) {
     return (int) fills.size() - 1;
 }
 
-void moe_flash_io::read(int fill, void * dst, size_t offs, size_t size) {
-    // pieces end at multiples of CHUNK, so a piece's aligned range fits a CHUNK-sized bounce buffer
+int moe_flash_io::begin_fill_gu() {
+    std::lock_guard<std::mutex> lock(m);
+    fills.push_back({ ggml_time_us(), 0, true, true });
+    return (int) fills.size() - 1;
+}
+
+void moe_flash_io::read(int fill, void * dst, size_t offs, size_t size, size_t chunk) {
+    // pieces end at multiples of the chunk (<= CHUNK, a multiple of 4096 smaller than it), so a piece's aligned
+    // range fits a CHUNK-sized bounce buffer
+    const size_t c = chunk && chunk < CHUNK ? std::max<size_t>(DIRECT_ALIGN, chunk & ~(DIRECT_ALIGN - 1)) : CHUNK;
     for (size_t a = offs; a < offs + size; ) {
-        const size_t b = std::min(offs + size, (a / CHUNK + 1) * CHUNK);
-        staged.push_back({ spec_busy ? -1 : fill, (uint8_t *) dst + (a - offs), nullptr, a, b - a, nullptr, spec_busy, 0, gate_busy });
+        const size_t b = std::min(offs + size, (a / c + 1) * c);
+        staged.push_back({ spec_busy ? -1 : fill, (uint8_t *) dst + (a - offs), nullptr, a, b - a, nullptr, spec_busy, 0, gate_busy, urgent && !spec_busy });
         if (gate_busy) {
             gate_busy->fetch_add(1);
         }
@@ -120,7 +128,7 @@ void moe_flash_io::submit() {
             }
             fills[j.fill].remaining++;
             pending++;
-            q.push_back(j);
+            (j.urgent ? q_urgent : q).push_back(j);
         }
     }
     staged.clear();
@@ -199,12 +207,15 @@ void moe_flash_io::worker(int ith) {
     }
     std::unique_lock<std::mutex> lock(m);
     while (true) {
-        cv_work.wait(lock, [&] { return stop || !q.empty() || !q_spec.empty(); });
-        if (q.empty() && q_spec.empty()) {
+        cv_work.wait(lock, [&] { return stop || !q_urgent.empty() || !q.empty() || !q_spec.empty(); });
+        if (q_urgent.empty() && q.empty() && q_spec.empty()) {
             break; // stop
         }
         job j;
-        if (!q.empty()) {
+        if (!q_urgent.empty()) {
+            j = q_urgent.front();
+            q_urgent.pop_front();
+        } else if (!q.empty()) {
             j = q.front();
             q.pop_front();
         } else {
@@ -230,9 +241,10 @@ void moe_flash_io::help() {
         GGML_ABORT("moe-flash: cannot allocate a bounce buffer");
     }
     std::unique_lock<std::mutex> lock(m);
-    while (!q.empty()) {
-        const job j = q.front();
-        q.pop_front();
+    while (!q_urgent.empty() || !q.empty()) {
+        std::deque<job> & qq = !q_urgent.empty() ? q_urgent : q;
+        const job j = qq.front();
+        qq.pop_front();
         lock.unlock();
         const int64_t t0 = ggml_time_us();
         run(j, bounce.p);
@@ -260,7 +272,7 @@ void moe_flash_io::finish(const job & j, int64_t t0, int64_t t1) {
         }
         fill_state & f = fills[j.fill];
         if (--f.remaining == 0 && f.record) {
-            fill_ms.push_back((t1 - f.t0) / 1000.0f);
+            (f.gu ? fill_gu_ms : fill_ms).push_back((t1 - f.t0) / 1000.0f);
         }
         if (--pending == 0) {
             wall_ms += (t1 - batch_t0) / 1000.0;

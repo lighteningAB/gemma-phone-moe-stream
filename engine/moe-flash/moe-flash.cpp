@@ -169,6 +169,12 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     }
     // MOE_FLASH_LOOKAHEAD_LATE=m2: second chance, the next layer's router on this layer's output (built in the
     // graph after the layer; patch 0013) reads its top m2 that are still not resident (notebook 06, l16)
+    if (const char * gf = getenv("MOE_FLASH_GATE_FIRST")) {
+        gate_first = atoi(gf) != 0;
+    }
+    if (const char * gc = getenv("MOE_FLASH_GATE_CHUNK_KIB")) {
+        gate_chunk = (size_t) std::max(4, atoi(gc)) << 10;
+    }
     if (const char * lt = getenv("MOE_FLASH_LOOKAHEAD_LATE")) {
         late = std::max(0, atoi(lt));
     }
@@ -460,6 +466,16 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: spec_reads=%llu\n",        (unsigned long long) st.spec_reads);
         fprintf(stderr, "metric: spec_gated=%llu\n",        (unsigned long long) st.spec_gated);
         fprintf(stderr, "metric: lookahead_late=%d\n",      late);
+        fprintf(stderr, "metric: gate_first=%d\n",          gate_first ? 1 : 0);
+        fprintf(stderr, "metric: gate_chunk_kib=%zu\n",     gate_chunk >> 10);
+        if (io) {
+            std::vector<float> gu = io->fill_gu_ms;
+            std::sort(gu.begin(), gu.end());
+            const auto q = [&](double f) { return gu.empty() ? 0.0 : (double) gu[std::min(gu.size() - 1, (size_t) (f * gu.size()))]; };
+            fprintf(stderr, "metric: gate_up_fill_n=%zu\n",      gu.size());
+            fprintf(stderr, "metric: gate_up_fill_ms_p50=%.3f\n", q(0.5));
+            fprintf(stderr, "metric: gate_up_fill_ms_p90=%.3f\n", q(0.9));
+        }
         fprintf(stderr, "metric: late_reads=%llu\n",        (unsigned long long) st.late_reads);
         fprintf(stderr, "metric: late_used=%llu\n",         (unsigned long long) st.late_used);
         fprintf(stderr, "metric: lookahead_min_p=%.3f\n",   la_min_p);
@@ -1006,13 +1022,21 @@ int moe_flash_engine::take_slot(layer & L) {
 }
 
 void moe_flash_engine::fill_slot(layer & L, int slot, int expert) {
-    const int fill = io->begin_fill(true);
+    // hits first, a blocking miss (not an early read): the first tensor (gate_up, which the matmul needs first)
+    // is its own fill, timed into fill_gu_ms; MOE_FLASH_GATE_FIRST queues it ahead of everything else and
+    // MOE_FLASH_GATE_CHUNK_KIB splits it into smaller pieces, so several threads read it at once (l17)
+    const bool demand_gu = hits_first && L.tensors.size() == 2 && !io->speculative();
+    const int fill    = io->begin_fill(true);
+    const int fill_gu = demand_gu ? io->begin_fill_gu() : fill;
     for (size_t ti = 0; ti < L.tensors.size(); ++ti) {
         const moe_flash_tensor & t = L.tensors[ti];
         ggml_tensor * p = L.pool[ti];
         GGML_ASSERT(p->nb[2] == t.w->nb[2]);
+        const bool gu = demand_gu && ti == 0;
         io->set_gate(hits_first ? &L.busy[ti][slot] : nullptr);
-        io->read(fill, (char *) p->data + slot*p->nb[2], t.offs + expert*t.w->nb[2], t.w->nb[2]);
+        io->set_urgent(gu && gate_first);
+        io->read(gu ? fill_gu : fill, (char *) p->data + slot*p->nb[2], t.offs + expert*t.w->nb[2], t.w->nb[2], gu ? gate_chunk : 0);
+        io->set_urgent(false);
         io->set_gate(nullptr);
         if (L.rp[ti] && !L.pre[ti]) {
             repacks.push_back({ p, (uint8_t *) p->data + slot*p->nb[2] });

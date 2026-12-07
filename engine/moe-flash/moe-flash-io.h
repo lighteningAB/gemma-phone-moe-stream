@@ -25,8 +25,14 @@ public:
 
     // starts a fill: returns its id for read() and copy(); if record, its latency (queued to done) goes into fill_ms
     int  begin_fill(bool record);
+    // a fill whose latency goes into fill_gu_ms instead (the gate_up tensor of a blocking miss, l17)
+    int  begin_fill_gu();
     // stages a read of file bytes [offs, offs + size) into dst
-    void read(int fill, void * dst, size_t offs, size_t size);
+    // chunk = 0: CHUNK; else pieces end at multiples of chunk (a multiple of 4096, at most CHUNK)
+    void read(int fill, void * dst, size_t offs, size_t size, size_t chunk = 0);
+    // urgent: read() and call() staged now go to a queue served before every other (MOE_FLASH_GATE_FIRST)
+    void set_urgent(bool u) { urgent = u; }
+    bool speculative() const { return spec_busy != nullptr; }
     // stages a memcpy (an expert already resident in the pool)
     void copy(int fill, void * dst, const void * src, size_t size);
     // stages a function to run on an I/O thread (e.g. repacking a range of rows that a finished read brought in)
@@ -61,7 +67,8 @@ public:
     int n_threads() const { return (int) threads.size(); }
 
     // counters, read after wait()
-    std::vector<float> fill_ms;      // per fill, queued to done
+    std::vector<float> fill_ms;
+    std::vector<float> fill_gu_ms;   // begin_fill_gu() fills, queued to done      // per fill, queued to done
     double             busy_ms = 0;  // summed time threads spent in jobs
     double             wall_ms = 0;  // summed time from a batch's first job to its end
     double             wait_ms = 0;  // summed time wait() blocked
@@ -82,11 +89,13 @@ private:
         std::atomic<int> * spec = nullptr; // speculative: its target's busy counter
         char               dbg  = 0;       // debug load mode (load()), 0 = a real job
         std::atomic<int> * gate = nullptr; // see set_gate()
+        bool               urgent = false; // see set_urgent()
     };
     struct fill_state {
         int64_t t0;
         int     remaining;
         bool    record;
+        bool    gu = false;
     };
 
     void worker(int ith);
@@ -101,6 +110,8 @@ private:
     std::condition_variable cv_work, cv_done;
     std::vector<job>        staged; // caller's thread only
     std::deque<job>         q;
+    std::deque<job>         q_urgent;    // served before q
+    bool                    urgent = false; // caller's thread only
     std::deque<job>         q_spec;      // speculative jobs, served when q is empty
     size_t                  pending = 0; // queued or running normal jobs
     size_t                  pending_spec = 0;
