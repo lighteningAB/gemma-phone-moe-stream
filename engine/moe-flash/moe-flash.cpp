@@ -197,6 +197,9 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     if (const char * env = getenv("MOE_FLASH_HITS_FIRST_SPIN_US")) {
         hf_spin_us = atoi(env);
     }
+    if (const char * env = getenv("MOE_FLASH_GATE_SPIN_US")) {
+        gate_spin_us = strcmp(env, "inf") == 0 ? -1 : atoi(env);
+    }
     // not with: compute threads doing the reads in the join; expert matmuls on a second thread pool
     if (join_help || params.concurrent) {
         hits_first = false;
@@ -431,6 +434,7 @@ moe_flash_engine::~moe_flash_engine() {
         const double n_tok = n_pool_layers ? (double) st.dk_n / n_pool_layers : 0.0; // decoded tokens
         fprintf(stderr, "metric: hits_first=%d\n",          hits_first ? 1 : 0);
         fprintf(stderr, "metric: hf_spin_us=%d\n",          hf_spin_us);
+        fprintf(stderr, "metric: gate_spin_us=%d\n",        gate_spin_us);
         fprintf(stderr, "metric: hf_joins=%llu\n",          (unsigned long long) st.hf_joins);
         fprintf(stderr, "metric: hf_waits=%llu\n",          (unsigned long long) st.hf_waits);
         fprintf(stderr, "metric: hf_sleeps=%llu\n",         (unsigned long long) st.hf_sleeps);
@@ -446,6 +450,7 @@ moe_flash_engine::~moe_flash_engine() {
                 fprintf(stderr, "metric: decode_gate_wait_t%d_ms_per_token=%.3f\n", t, st.gw_ms_t[t] / nt);
                 fprintf(stderr, "metric: decode_gate_wait_t%d_per_token=%.3f\n", t, st.gw_n_t[t] / nt);
                 fprintf(stderr, "metric: decode_gate_spin_t%d_thread_ms_per_token=%.3f\n", t, st.spin_us_t[t].load() / 1000.0 / nt);
+                fprintf(stderr, "metric: decode_gate_sleep_t%d_thread_ms_per_token=%.3f\n", t, st.sleep_us_t[t].load() / 1000.0 / nt);
             }
             fprintf(stderr, "metric: decode_gate_wait_spec_ms_per_token=%.3f\n", st.gw_spec_ms / nt);
             fprintf(stderr, "metric: decode_gate_wait_spec_per_token=%.3f\n", st.gw_spec_n / nt);
@@ -645,12 +650,23 @@ void moe_flash_engine::gate_wait(void * userdata, int slot, int ith) {
     moe_flash_engine & E = *g.L->engine;
     const uint32_t tix = std::min<uint32_t>(g.ti, 3);
     if (ith != 0) {
+        // l22: MOE_FLASH_GATE_SPIN_US >= 0 sleeps on the I/O threads' condition variable after that long
         const int64_t t0 = ggml_time_us();
-        while (busy.load(std::memory_order_acquire) != 0) {
+        int64_t ts = -1;
+        for (uint32_t i = 1; busy.load(std::memory_order_acquire) != 0; ++i) {
             cpu_relax();
+            if (E.gate_spin_us >= 0 && i % 32 == 0 && ggml_time_us() - t0 >= E.gate_spin_us) {
+                ts = ggml_time_us();
+                E.io->wait_gate(busy);
+                break;
+            }
         }
         if (E.pos.size() == 1) {
-            E.st.spin_us_t[tix] += ggml_time_us() - t0;
+            const int64_t t1 = ggml_time_us();
+            E.st.spin_us_t[tix] += t1 - t0;
+            if (ts >= 0) {
+                E.st.sleep_us_t[tix] += t1 - ts;
+            }
         }
         return;
     }

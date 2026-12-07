@@ -141,6 +141,7 @@ public:
         double   gw_ms_t[4] = { 0, 0, 0, 0 }, gw_spec_ms = 0;
         uint64_t gw_n_t[4] = { 0, 0, 0, 0 }, gw_spec_n = 0;
         std::atomic<int64_t> spin_us_t[4] = { {0}, {0}, {0}, {0} };
+        std::atomic<int64_t> sleep_us_t[4] = { {0}, {0}, {0}, {0} }; // l22: part of spin_us_t spent asleep
         double   hf_wait_ms = 0, hf_wait_decode_ms = 0;
     };
     const stats & get_stats(); // waits for pending reads
@@ -204,6 +205,7 @@ private:
     size_t        gate_chunk = 0;      // MOE_FLASH_GATE_CHUNK_KIB, 0 = the I/O pool's chunk
     int           lookahead = 0;       // MOE_FLASH_LOOKAHEAD: experts of the next layer to prefetch per token, 0 = off
     bool          hits_first = false;  // MOE_FLASH_HITS_FIRST: no wait in the join, per-slot waits in the expert matmuls
+    int           gate_spin_us = -1;   // MOE_FLASH_GATE_SPIN_US: threads 1.. spin this long in a per-slot wait, then sleep; < 0 / inf = spin
     int           hf_spin_us = 100;    // MOE_FLASH_HITS_FIRST_SPIN_US: thread 0 spins this long in a per-slot wait, then sleeps; < 0 = spins
     std::unique_ptr<moe_flash_head> head;
     ggml_tensor * la_next   = nullptr; // set_lookahead(), consumed by the next build_route()
