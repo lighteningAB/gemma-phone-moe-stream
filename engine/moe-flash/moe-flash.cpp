@@ -241,6 +241,8 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
             L.expert_of.assign(n_slot, -1);
             L.used_at.assign(n_slot, UINT32_MAX);
             L.spec_at.assign(n_slot, UINT32_MAX);
+            L.pred_at.assign(n_expert, UINT32_MAX);
+            L.issued_at.assign(n_expert, UINT32_MAX);
             L.spec_busy.reset(new std::atomic<int>[n_slot]);
             for (uint32_t s = 0; s < n_slot; ++s) {
                 L.spec_busy[s] = 0;
@@ -425,6 +427,21 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: decode_hf_waits_per_token=%.3f\n",   n_tok > 0 ? st.hf_waits_decode / n_tok : 0.0);
         fprintf(stderr, "metric: decode_hf_wait_ms_per_token=%.3f\n", n_tok > 0 ? st.hf_wait_decode_ms / n_tok : 0.0);
         fprintf(stderr, "metric: decode_blocked_ms_per_token=%.3f\n", n_tok > 0 ? (st.dk_ms + st.dj0_ms + st.dj1_ms) / n_tok : 0.0);
+        {
+            const double nt = n_tok > 0 ? n_tok : 1.0;
+            for (int t = 0; t < 2; ++t) {
+                fprintf(stderr, "metric: decode_gate_wait_t%d_ms_per_token=%.3f\n", t, st.gw_ms_t[t] / nt);
+                fprintf(stderr, "metric: decode_gate_wait_t%d_per_token=%.3f\n", t, st.gw_n_t[t] / nt);
+                fprintf(stderr, "metric: decode_gate_spin_t%d_thread_ms_per_token=%.3f\n", t, st.spin_us_t[t].load() / 1000.0 / nt);
+            }
+            fprintf(stderr, "metric: decode_gate_wait_spec_ms_per_token=%.3f\n", st.gw_spec_ms / nt);
+            fprintf(stderr, "metric: decode_gate_wait_spec_per_token=%.3f\n", st.gw_spec_n / nt);
+            fprintf(stderr, "metric: decode_misses_per_token=%.3f\n", st.decode_misses / nt);
+            fprintf(stderr, "metric: decode_miss_never_predicted_per_token=%.3f\n", st.mc_never / nt);
+            fprintf(stderr, "metric: decode_miss_predicted_not_issued_per_token=%.3f\n", st.mc_not_issued / nt);
+            fprintf(stderr, "metric: decode_miss_issued_then_evicted_per_token=%.3f\n", st.mc_evicted / nt);
+            fprintf(stderr, "metric: decode_hit_early_read_running_per_token=%.3f\n", st.hit_spec_running / nt);
+        }
         if (io) {
             fprintf(stderr, "metric: read_bounce_bytes=%llu\n", (unsigned long long) io->bounce_bytes.load());
             fprintf(stderr, "metric: read_direct_bytes=%llu\n", (unsigned long long) io->direct_bytes.load());
@@ -599,13 +616,18 @@ void moe_flash_engine::gate_wait(void * userdata, int slot, int ith) {
     if (busy.load(std::memory_order_acquire) == 0) {
         return;
     }
+    moe_flash_engine & E = *g.L->engine;
+    const uint32_t tix = std::min<uint32_t>(g.ti, 3);
     if (ith != 0) {
+        const int64_t t0 = ggml_time_us();
         while (busy.load(std::memory_order_acquire) != 0) {
             cpu_relax();
         }
+        if (E.pos.size() == 1) {
+            E.st.spin_us_t[tix] += ggml_time_us() - t0;
+        }
         return;
     }
-    moe_flash_engine & E = *g.L->engine;
     const int64_t t0 = ggml_time_us();
     bool slept = false;
     for (uint32_t i = 1; busy.load(std::memory_order_acquire) != 0; ++i) {
@@ -625,6 +647,13 @@ void moe_flash_engine::gate_wait(void * userdata, int slot, int ith) {
         E.st.hf_waits_decode++;
         E.st.hf_wait_decode_ms += ms;
         (E.kick_misses > 0 ? E.st.dj1_ms : E.st.dj0_ms) += ms;
+        E.st.gw_ms_t[tix] += ms;
+        E.st.gw_n_t[tix]++;
+        E.st.spin_us_t[tix] += (int64_t) (ms * 1000);
+        if (g.L->spec_at[slot] == E.ubatch) {
+            E.st.gw_spec_ms += ms;
+            E.st.gw_spec_n++;
+        }
     }
 }
 
@@ -700,6 +729,9 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits) {
         }
     }
     for (int i = 0; i < lookahead; ++i) {
+        N.pred_at[best[i]] = ubatch;
+    }
+    for (int i = 0; i < lookahead; ++i) {
         const int32_t e = best[i];
         if (N.slot_of[e] >= 0) {
             continue;
@@ -717,6 +749,7 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits) {
         N.policy->on_fill(s, e, ubatch);
         N.used_at[s] = ubatch; // not evictable in this token
         N.spec_at[s] = ubatch;
+        N.issued_at[e] = ubatch;
         st.spec_reads++;
     }
     io->set_spec(nullptr);
@@ -876,6 +909,7 @@ void moe_flash_engine::remap(layer & L, const ggml_tensor * ids, ggml_tensor * d
                 st.hits++;
                 st.decode_hits += decode;
                 st.spec_used += L.spec_at[s] == ubatch;
+                st.hit_spec_running += decode && L.spec_busy[s].load() != 0;
                 if (L.spec_busy[s].load() != 0) {
                     join_also.push_back(&L.spec_busy[s]); // its early read is still running
                 }
@@ -883,6 +917,15 @@ void moe_flash_engine::remap(layer & L, const ggml_tensor * ids, ggml_tensor * d
             } else {
                 st.misses++;
                 st.decode_misses += decode;
+                if (decode && lookahead > 0) {
+                    if (L.pred_at[e] != ubatch) {
+                        st.mc_never++;
+                    } else if (L.issued_at[e] == ubatch) {
+                        st.mc_evicted++;
+                    } else {
+                        st.mc_not_issued++;
+                    }
+                }
                 s = take_slot(L);
                 GGML_ASSERT(s >= 0);
                 fill_slot(L, s, e); // queues the reads; the slot is protected below, so nothing evicts it before the join

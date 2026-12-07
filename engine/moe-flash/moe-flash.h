@@ -131,6 +131,12 @@ public:
         // their slot not ready, how many of those went to sleep after spinning, and the time in them
         // (that time is also in join_wait_ms and in dj0_ms / dj1_ms, so those stay "time blocked on reads")
         uint64_t hf_joins = 0, hf_waits = 0, hf_sleeps = 0, hf_waits_decode = 0;
+        // l15, decode only: blocking misses by why lookahead did not cover them, hits on early reads still running,
+        // thread-0 gate waits by tensor and by slot kind, and all threads' time spinning in gates
+        uint64_t mc_never = 0, mc_not_issued = 0, mc_evicted = 0, hit_spec_running = 0;
+        double   gw_ms_t[4] = { 0, 0, 0, 0 }, gw_spec_ms = 0;
+        uint64_t gw_n_t[4] = { 0, 0, 0, 0 }, gw_spec_n = 0;
+        std::atomic<int64_t> spin_us_t[4] = { {0}, {0}, {0}, {0} };
         double   hf_wait_ms = 0, hf_wait_decode_ms = 0;
     };
     const stats & get_stats(); // waits for pending reads
@@ -153,6 +159,8 @@ private:
         std::vector<int32_t>          expert_of;  // [n_slot], -1 = free
         std::vector<uint32_t>         used_at;    // [n_slot], ubatch that last used the slot
         std::vector<uint32_t>         spec_at;    // [n_slot], ubatch in which the slot was filled by lookahead
+        std::vector<uint32_t>         pred_at;    // [n_expert], ubatch in which lookahead had it in its top m (l15 counters)
+        std::vector<uint32_t>         issued_at;  // [n_expert], ubatch in which lookahead started its early read
         std::unique_ptr<std::atomic<int>[]> spec_busy; // [n_slot], early-read jobs of the slot still queued or running
         // hits first: per tensor, [n_slot] pieces of reads into that tensor's slot still queued or running
         std::vector<std::unique_ptr<std::atomic<int>[]>> busy;
