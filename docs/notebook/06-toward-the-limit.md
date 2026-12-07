@@ -331,6 +331,31 @@ Round 3 ran all arms at the same cap (2,515 / 2,611 MHz): flat. A late read star
 layer's experts run, less than a read takes when several are in flight, so the misses it covers are still
 waited for; the extra reads cost memory bandwidth (section 9). Kept as an option, off.
 
+## 14. Gate_up first (l17): the wait moves from gate_up to down
+
+With hits first, what a blocking miss costs is how soon its first tensor (gate_up, 2.23 MB) lands.
+`MOE_FLASH_GATE_FIRST=1` queues the gate_up of every blocking miss ahead of all other reads (down, then early
+reads, follow); `MOE_FLASH_GATE_CHUNK_KIB=n` cuts it into n KiB pieces so several I/O threads read it at once.
+A blocking miss's gate_up is now its own fill, timed queue-to-ready (`gate_up_fill_ms_p50/p90`).
+Phone, hits first + lookahead 4 + Q8_0 router, k = 6, 4 GB, head screen 1,024, 5 arms interleaved, 3 rounds,
+`results/expk-l17-gate-first-*`; text identical. Prose (code in brackets), medians:
+
+| arm | tok/s | vs control, same round | gate_up wait ms/token | per miss | down wait | gate_up fill p50 / p90 ms |
+|---|---|---|---|---|---|---|
+| control | 14.08 (11.85) | - | 11.50 (21.95) | 1.06 | 0.45 (0.86) | 1.85 / 5.34 |
+| gate_up first | 13.97 (11.85) | -0.09 (-0.02) | 11.20 (20.91) | 1.03 | 1.12 (2.63) | 1.74 / 4.09 |
+| + 512 KiB pieces | 14.02 (11.84) | +0.01 (+0.01) | 9.82 (18.58) | 0.90 | 2.26 (4.57) | 1.59 / 4.03 |
+| + 768 KiB pieces | 14.10 (11.86) | +0.07 (+0.06) | 10.33 (18.76) | 0.95 | 1.77 (3.90) | 1.61 / 4.01 |
+| + 512 KiB, 6 I/O threads | 14.30 (12.11) | +0.13 (-0.03) | 8.95 (17.17) | 0.82 | 1.62 (3.54) | 1.59 / 3.87 |
+
+- Gate_up waits fall, down waits rise by about the same: the bytes still come off the device at its rate,
+  and putting one tensor first only moves the wait to the next.
+- A missed gate_up still takes 1.6 ms from queue to ready with 3-4 pieces in flight (2.23 MB at 3.95 GB/s
+  would be 0.56 ms): the reads of the other misses of the same layer share the device.
+- Round 1's control ran at a 3,206 MHz cap, every other run at 2,515; the 6-thread arm's code run in round 3
+  was 11.14 (the others 12.11 / 12.28).
+- The read wait is the device's transfer of the bytes the predictor cannot know early; closed.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
@@ -342,6 +367,7 @@ waited for; the extra reads cost memory bandwidth (section 9). Kept as an option
 - Compute threads doing the reads during the join (`MOE_FLASH_JOIN_HELP`): kick + join unchanged on the phone.
 - Probability gate on early reads (`MOE_FLASH_LOOKAHEAD_MIN_P`) on top of the Q8_0 router: no gain (l14).
 - Second-chance (late) lookahead and reads two layers ahead: misses covered, wait unchanged (l16).
+- Gate_up of a blocking miss first, in 512 / 768 KiB pieces, 6 I/O threads: wait moves to down (l17).
 - 1-bit, 2-bit or reduced-dimension head screens: miss the true top token.
 - Custom expert kernel: not built; expert matmuls at 70-90% of read bandwidth (note 05).
 - 8 GB pool at k = 8 and 6 GB at k = 8: killed by the low-memory watchdog (all / 1 of 3).
