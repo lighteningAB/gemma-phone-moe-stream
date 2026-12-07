@@ -411,6 +411,27 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
   patch cuts attention 12.4 -> 8.5 ms per token at long context; it stays on.
 - Not tried: KV cache quantization (changes the text), prefetching the next layer's K/V rows.
 
+## 18. Long-context attention kernel (l20)
+
+- Memory is not the limit on the phone: `fa-bench` with 64 MB of other memory written before every call
+  (`FA_BENCH_COLD=64`) is no slower (local 0.43-0.55 ms, global ~1.95 ms); software prefetch 4 / 8 / 16 cells
+  ahead (`GGML_FA_PREFETCH`) changes nothing; transparent huge pages are already `always`.
+- Timers inside the op (`GGML_FA_TIMERS=1`): per head and cell, scores and V accumulation take about the same
+  time; 137 / 242 ns (256 / 512-d) in fa-bench, 211 / 336 ns in the model at long context.
+- The global layers (no kv_rows, KV-split path) walked each thread's chunk of K and V once per q head, 8 q
+  heads per KV head. `ggml_compute_forward_flash_attn_ext_f16_group` takes the q heads of one KV head through
+  each chunk together: dots against each K row while it is in L1, each V value loaded once for all heads'
+  accumulators (registers, cells in blocks of 128); the same operations per head and element in the same
+  order, so bit-identical (fa-bench dumps against the original loop, masked and unmasked; 26B text long and
+  short). Patch `0014` (with the two-pass accumulation of l19), `GGML_FA_GROUP=0` turns it off.
+  fa-bench global call (phone): 2.29 ms (original) -> 2.05 (two-pass) -> **1.51** (grouped).
+- Model, phone, 3 rounds, text identical: FLASH_ATTN_EXT at long context 40.0-40.5 -> 35.7-38.1 ms per token,
+  decode 8.29 -> 8.46 tok/s; short prompt unchanged. On the Mac the grouped path is slower (8.5 -> 10.7 ms).
+- The same grouping on the per-row path (the 25 local layers, with kv_rows: 8 units of 2 heads over 6 threads)
+  is slower (long 36.7 -> 38.0 ms, short 2.5 -> 3.5 ms): off by default, `GGML_FA_GROUP_ROWS=1`.
+- Target was attention <= 25 ms and >= 9.2 tok/s at long context: not met. What remains is the local layers'
+  per-cell cost (about 211 ns per head and cell in the model): a dot and an exp per cell per head.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
@@ -425,6 +446,8 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 - Gate_up of a blocking miss first, in 512 / 768 KiB pieces, 6 I/O threads: wait moves to down (l17).
 - 1-bit, 2-bit or reduced-dimension head screens: miss the true top token.
 - Low-rank (SVD) head screen, r <= 1,024, with or without a residual bound: spectrum flat (l18).
+- Attention at long context: KV rows off, software prefetch, cold-cache effects, grouping on the per-row
+  path: no gain on the phone (l19, l20).
 - Custom expert kernel: not built; expert matmuls at 70-90% of read bandwidth (note 05).
 - 8 GB pool at k = 8 and 6 GB at k = 8: killed by the low-memory watchdog (all / 1 of 3).
 
