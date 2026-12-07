@@ -285,6 +285,30 @@ Phone, k = 6, 4 GB, head screen 1,024, prefault, hits first, prose and code, n =
 - With hits first the plain lookahead 4 is no better than none on prose (13.48 vs 13.59).
 - The no-lookahead arm ran first and was the only one not flagged as throttled; its prose spread is 4%.
 
+## 12. Where the wait went under hits first (l15)
+
+Counters in the gate (decode only): thread-0 wait per tensor phase, all threads' spin time, waits on slots
+filled by early reads, and each blocking miss classed as never predicted / predicted but not issued /
+issued and evicted. Phone, hits first, prefault, k = 6, 4 GB, head screen 1,024, arms interleaved for 4
+rounds, `results/expk-l15-wait-split-*`; text identical. Per decoded token, medians:
+
+| | lookahead 4 + Q8_0 router, prose | none, prose | lookahead 4 + Q8_0, code | none, code |
+|---|---|---|---|---|
+| decode tok/s | 13.77-14.01 | 13.41-13.90 | 11.73-11.83 | 11.33-11.58 |
+| thread-0 wait, gate_up phase | 11.75 ms (10.3 waits) | 16.19 ms (14.3) | 21.77 ms (19.0) | 28.26 ms (24.7) |
+| thread-0 wait, down phase | 0.44 ms | 0.38 ms | 0.92 ms | 0.75 ms |
+| all threads spinning, gate_up | 68.9 thread-ms | 95.3 | 127.8 | 166.8 |
+| waits on slots of early reads | 2.59 ms (1.4) | - | 4.79 ms (2.7) | - |
+| blocking misses | 10.87, all never predicted | 18.05 | 21.18, all never predicted | 33.96 |
+| hits whose early read was still running | 3.23 | - | 6.04 | - |
+
+- When a slot is not ready the whole team waits (spin ~6x thread 0's wait): the matmul splits each
+  expert's rows over the threads.
+- No blocking miss was predicted and then not issued or evicted: the lookahead's limit is recall.
+- Down-phase waits are under 1 ms: running gate_up, GLU and down for resident experts before waiting
+  (two-phase) cannot win much.
+- The first round ran with big-core caps 3,206 / 2,803 MHz, later rounds at 2,515 / 2,611.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.

@@ -424,6 +424,89 @@ int main(int argc, char ** argv) {
                    miss_late * pt, early * pt, early ? 100.0 * early_used / early : 0.0, late * pt, late ? 100.0 * late_used / late : 0.0);
         }
     }
+    // l16 variants: reads issued two layers ahead (layer l's router on layer l-2's router input), one layer ahead
+    // (early), and after layer l-1 (late), each its top-m of what is not resident; Q8_0 routers. Misses that no
+    // read covered, per token and per layer.
+    {
+        struct variant { const char * name; int two, early, late; };
+        const variant vs[] = {
+            { "A  early 4",               0, 4, 0 }, { "B  early 4 + late 4",       0, 4, 4 },
+            { "C  late 4",                0, 0, 4 }, { "C  late 6",                 0, 0, 6 },
+            { "E  two-ahead 2 + early 4", 2, 4, 0 }, { "E+ two-ahead 2 + early 4 + late 4", 2, 4, 4 },
+        };
+        const auto late_dir2 = [&](int l, size_t t) {
+            const rec & prev = all[t][l - 1];
+            double s2 = 0;
+            for (int j = 0; j < n_embd; ++j) {
+                s2 += (double) prev.x[j] * prev.x[j];
+            }
+            const float sc = 1.0f / (float) std::sqrt(s2 / n_embd + 1e-6) / std::sqrt((float) n_embd);
+            std::vector<float> dir(n_embd);
+            for (int j = 0; j < n_embd; ++j) {
+                dir[j] = prev.x[j] * sc;
+            }
+            return dir;
+        };
+        for (const variant & V : vs) {
+            long uncovered = 0, reads = 0, reads_used = 0;
+            std::vector<long> per_layer(cap.n_layer, 0);
+            for (int l = 1; l < cap.n_layer; ++l) {
+                if (G[l].empty() || all[0][l].logits.empty() || all[0][l - 1].u.empty() || all[0][l - 1].x.empty()) {
+                    continue;
+                }
+                std::list<int> lru;
+                const auto cached = [&](int e) { return std::find(lru.begin(), lru.end(), e) != lru.end(); };
+                const auto touch = [&](int e) {
+                    lru.remove(e);
+                    lru.push_front(e);
+                    while ((int) lru.size() > SLOTS) {
+                        lru.pop_back();
+                    }
+                };
+                for (size_t t = 0; t < all.size(); ++t) {
+                    const std::vector<int> act = top(all[t][l].logits, K);
+                    const auto issue = [&](const std::vector<float> & lg, int m) {
+                        for (int e : top(lg, m)) {
+                            if (!cached(e)) {
+                                reads++;
+                                reads_used += std::find(act.begin(), act.end(), e) != act.end();
+                                touch(e);
+                            }
+                        }
+                    };
+                    if (V.two > 0 && l >= 2 && !all[t][l - 2].u.empty()) {
+                        std::vector<float> dir(n_embd);
+                        for (int j = 0; j < n_embd; ++j) {
+                            dir[j] = all[t][l - 2].u[j] / S[l - 2][j];
+                        }
+                        issue(route_q(1, l, dir), V.two);
+                    }
+                    if (V.early > 0) {
+                        issue(route_q(1, l, early_dir(l, t)), V.early);
+                    }
+                    if (V.late > 0) {
+                        issue(route_q(1, l, late_dir2(l, t)), V.late);
+                    }
+                    for (int e : act) {
+                        if (!cached(e)) {
+                            uncovered++;
+                            per_layer[l]++;
+                        }
+                    }
+                    for (int e : act) {
+                        touch(e);
+                    }
+                }
+            }
+            const double pt = 1.0 / all.size();
+            printf("l16 %-34s: uncovered misses %.2f / token | reads ahead %.2f / token (%.0f%% used) | per layer:",
+                    V.name, uncovered * pt, reads * pt, reads ? 100.0 * reads_used / reads : 0.0);
+            for (int l = 1; l < cap.n_layer; ++l) {
+                printf(" %.2f", per_layer[l] * pt);
+            }
+            printf("\n");
+        }
+    }
     // gate sweep: LRU simulation as above, early mode, predictor top-m with softmax prob >= t
     {
         const int   ms[] = { 4, 6, 8 };
