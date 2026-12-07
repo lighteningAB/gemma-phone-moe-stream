@@ -370,6 +370,22 @@ of chat text; exact = float dot product with the dequantized Q6_K rows).
   residual is most of the vector, so the bound reorders by row norm (top-40 inside 16,384: <= 0.5%).
 - Bar was the exact top-1 always and top-40 always inside n at <= 200 MB. Closed.
 
+## 16. Eviction policy at k = 6, 42 slots (offline)
+
+`tools/trace/policy_k6.py` replays the twelve 26B traces of note 01 (232-1,499 generated tokens each) with each
+token's 6 highest-weight experts, 42 slots per layer, no lookahead. Misses per generated token, all layers:
+
+| policy | cold | warm (tokens >= 100) |
+|---|---|---|
+| LRU | 22.72 | 21.20 |
+| LFU-aging, halve every 16 / 32 / 64 (engine) / 128 / 256 tokens | 20.59 / 20.15 / 20.27 / 20.70 / 21.07 | 18.86 / 18.30 / 18.40 / 18.86 / 19.31 |
+| LFU-aging 64 counting router weight instead of 1 | 21.26 | 19.32 |
+| Belady (offline optimum, a bound) | 11.73 | 9.51 |
+
+The engine's policy is within 0.1 miss of the best simple setting; weighting by router score is worse.
+The gap to Belady (about half the misses) is knowledge of the next use, which only a predictor supplies:
+the lookahead already brings the measured misses to 10.9 per token (l15). Simple policy changes: closed.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
