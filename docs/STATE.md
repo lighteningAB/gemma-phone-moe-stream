@@ -148,6 +148,13 @@ Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`
   wait -40%, kick + join 22.6 -> 22.5 ms, decode 12.69 -> 12.61 / 10.18 -> 10.36, text identical).
   New switches: `MOE_FLASH_IO_CPUS`, `MOE_FLASH_JOIN_HELP`, both off by default.
 - `bench/run.py` summary crash on fast-exit runs fixed.
+- Round 3 (2026-12-06, notes 06 sections 8-11 and 07): pool prefault at load (default on) 12.55 -> 13.08;
+  hits first (`MOE_FLASH_HITS_FIRST=1`, patch `0011`) 13.14 -> 13.90 prose, 10.84 -> 11.64 code; lookahead 4
+  with a Q8_0 predictor router (`MOE_FLASH_LOOKAHEAD_Q8=1`, patch `0012`) on top: **14.11 / 11.94** at
+  k = 6, 4 GB (5 GB + lookahead 4 without the Q8_0 router: 14.70 / 12.85). Text identical throughout.
+- Under hits first the remaining read wait (l15) is ~11.8 ms per token of gate_up-phase waits; every
+  blocking miss is one lookahead never predicted. Early reads slow the matmuls through memory traffic (l10).
+- Branch `expert-kernel` is pushed to `origin` (the repository is public, not private as the Decisions above say).
 
 ## Android service app (2026-12-04)
 
