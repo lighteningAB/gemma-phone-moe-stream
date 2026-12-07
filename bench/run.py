@@ -217,6 +217,9 @@ def one_run(phone, cfg, run, rep, warm, outdir, ctx):
         cmd = ["env", *(f"{k}={v}" for k, v in run["env"].items()), *cmd]
     cd = cooldown(phone, ctx, cfg["cooldown"])
     before = phone.state()
+    floor = cfg.get("min_battery_pct", 20)  # below ~20% on battery the voltage sags and the phone can shut down
+    if before["charging"] == "no" and before["level"] < floor:
+        sys.exit(f"battery {before['level']}% < min_battery_pct {floor}%: charge the phone, then rerun")
     dev_out = f"{DEV_BENCH}/out/current"
     phone.sh(f"rm -rf {dev_out}")
     t0, wall0 = datetime.datetime.now().astimezone().isoformat(timespec="seconds"), time.time()
