@@ -20,7 +20,9 @@ import dev.moeflash.demokit.engineFor
  *        [--ez fake true]        canned answers, simulated timing, no engine needed
  *        [--ez autorun true]     run a built-in challenge at once (with --ei challenge N, 0-7, default 0)
  *        [--es prompt_b64 <b64>] run your own prompt at once
- * Finished answers are logged under the tag MoeDemo.
+ *        [--ei max_tokens N]     token limit for your own prompt (default 180)
+ * Finished answers are logged under the tag MoeDemo, and written whole to files/answer_small.txt and
+ * files/answer_big.txt (readable with run-as on a debug build).
  */
 class MainActivity : ComponentActivity() {
     private lateinit var engine: Engine
@@ -28,7 +30,7 @@ class MainActivity : ComponentActivity() {
     private var autoRun by mutableStateOf<AutoRun?>(null)
 
     /** A run requested by intent: a built-in challenge by index, or a free prompt. */
-    data class AutoRun(val challenge: Int, val prompt: String?, val nonce: Long = System.nanoTime())
+    data class AutoRun(val challenge: Int, val prompt: String?, val maxTokens: Int = 180, val nonce: Long = System.nanoTime())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,7 +59,7 @@ class MainActivity : ComponentActivity() {
         val auto = intent.getBooleanExtra("autorun", false)
         if (prompt == null && !auto) return
         val index = intent.getIntExtra("challenge", 0).coerceIn(0, CHALLENGES.lastIndex)
-        autoRun = AutoRun(index, prompt)
+        autoRun = AutoRun(index, prompt, intent.getIntExtra("max_tokens", 180).coerceIn(16, 4096))
     }
 
     override fun onDestroy() { engine.close(); super.onDestroy() }

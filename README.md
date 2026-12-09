@@ -4,7 +4,7 @@
 RAM: it keeps the model's core and a pool of experts in memory and streams other experts from flash
 when the model asks for them.
 
-https://github.com/user-attachments/assets/3394de17-4811-4e36-bcb0-65be1b236f82
+https://github.com/user-attachments/assets/3f0bf529-153b-4f49-8221-7192718cbf59
 
 | | |
 | --- | --- |
@@ -45,7 +45,7 @@ carry a badge.
 
 | Video | Shows | Measured |
 | --- | --- | --- |
-| [reel.mp4](docs/demo/reel.mp4) | All four, with titles and music (72 s) | |
+| [reel.mp4](docs/demo/reel.mp4) | Full reel: demos, a trick question, and a game the phone wrote (86 s) | |
 | [chat.mp4](docs/demo/chat.mp4) | Chat answer | 12.52 tok/s |
 | [agent.mp4](docs/demo/agent.mp4) | Request -> JSON tool call | 4.79 tok/s |
 | [extract.mp4](docs/demo/extract.mp4) | Text -> JSON fields | 5.33 tok/s |
