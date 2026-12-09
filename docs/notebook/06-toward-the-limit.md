@@ -464,6 +464,29 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 - Sustained: 25 short runs back to back lose 19% (12.07 -> 9.2 tok/s) on the charger. On the charger cool is
   11.6 against 13.6 on battery (l21): charging heat lowers the start too. Thermal is the next limit.
 
+## 21. Thread count and cores when hot (l23)
+
+- Hot caps (l22 spin arm, repeats 16-25 against 1-3): X4 (cpu 7) 3.21 -> 1.92 GHz, A720 cpu 2-4 3.01 -> 2.21,
+  cpu 5-6 2.80 -> 2.07, cpu 0-1 2.02 -> 1.52. Every cluster is capped, not only the X4.
+- Same set-up as l22 (spin, on the charger, 25 back-to-back repeats, start skin 31-33 C), text identical in
+  every repeat:
+
+  | arm | cool, repeats 1-3 | hot, repeats 16-25 | hot / cool | end skin |
+  |---|---|---|---|---|
+  | 6 threads, default (rerun, same evening) | 11.88 | 9.70 | 0.82 | 48.7 C |
+  | 6 threads, X4 excluded (`taskset 7f`) | 11.97 | 9.96 | 0.83 | 48.2 C |
+  | 5 threads | 11.76 | 9.48 | 0.81 | 48.1 C |
+  | 4 threads | 11.61 | not valid | | |
+
+- X4 excluded: +2.7% hot, +0.8% cool against the rerun default. Under the +3% bar, and the default itself
+  moved 9.40 (l22) -> 9.70 between two evenings: a difference of this size is inside the run-to-run spread.
+  Not adopted.
+- 4 threads: the Mac slept during the arm; each repeat took ~15 min instead of ~20 s, so the phone cooled
+  between repeats (end skin 28 C) and its "hot" 11.75 is a cool number. Cool, 4 threads is 2% below 6.
+- Placement (one repeat each, `tasks`): default puts the 6 compute threads on cpu 2-7 (moving onto the X4
+  ~20% of samples) and the 4 I/O threads on cpu 0-1. With the X4 excluded, one compute thread runs on cpu
+  0-1 most of the time, beside the I/O threads.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
@@ -482,6 +505,8 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
   path, an even three-phase split of the per-row path: no gain on the phone (l19, l20, l21).
 - Compute threads 1.. sleeping in the per-slot gate wait after 50 us (`MOE_FLASH_GATE_SPIN_US=50`): -3% cool,
   -2% hot, same temperature (l22; energy not measured).
+- Hot decode with the X4 excluded or with 5 threads: +2.7% / -2.3%, inside the run-to-run spread (l23).
+- Long phone runs while the Mac can sleep: adb stalls, repeats are no longer back to back (l23).
 - Phone runs below ~20% battery: voltage sags, numbers drop, and the phone shuts down (l21).
 - Custom expert kernel: not built; expert matmuls at 70-90% of read bandwidth (note 05).
 - 8 GB pool at k = 8 and 6 GB at k = 8: killed by the low-memory watchdog (all / 1 of 3).
