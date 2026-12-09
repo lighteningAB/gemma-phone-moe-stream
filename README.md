@@ -76,6 +76,20 @@ lower). The output text is the same at every engine step.
   CPU cluster gets clock-capped.
 - **Stock with default settings** hung the phone and needed a reboot.
 
+### How close to the hardware limit
+
+Decode is bound by RAM read speed: measured 47 GB/s on this phone (Snapdragon 8s Gen 4, LPDDR5X).
+Flash (3.8 GB/s, about 60 MB of expert misses per token) and CPU arithmetic both sit 3x or more above it.
+
+| Model | Bytes read per token | Ceiling at 47 GB/s | Best bench | Share of ceiling |
+| --- | --- | --- | --- | --- |
+| 26B MoE, 6 experts | 2.03 GB | 23 tok/s | 14.11 | 61% |
+| E4B dense | 2.83 GB | 16.6 tok/s | 11.3 | 68% |
+
+The 26B's remaining gap is mostly flash waits the lookahead missed (about 12 ms of 71 ms per token)
+and matmuls running at 70-90% of read speed. Math, measurements and what is not verified:
+[decode ceiling note](docs/research/2026-12-09-decode-ceiling.md).
+
 <details>
 <summary>First-round table (stock vs engine, incl. JSON prompt and hot runs)</summary>
 
