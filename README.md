@@ -24,7 +24,7 @@ speed; sped-up waits carry a badge. Speeds are the ones the engine logged in the
 | [extract.mp4](docs/demo/extract.mp4) | Fields pulled from text into JSON | 5.33 tok/s (JSON grammar) |
 | [arena.mp4](docs/demo/arena.mp4) | Same puzzle to Gemma 4 E4B, then 26B | 6.8 vs 5.8 tok/s, 5.3 s model switch |
 
-The JSON demos decode slower than chat because grammar-constrained sampling runs per token. The app
+The JSON demos decode slower than chat, probably from grammar-constrained sampling (not profiled). The app
 numbers come from one short session, not from the benchmark harness.
 
 ## Result
