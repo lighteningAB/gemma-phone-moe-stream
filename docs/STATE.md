@@ -155,6 +155,18 @@ Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`
 - Under hits first the remaining read wait (l15) is ~11.8 ms per token of gate_up-phase waits; every
   blocking miss is one lookahead never predicted. Early reads slow the matmuls through memory traffic (l10).
 - Branch `expert-kernel` is pushed to `origin` (the repository is public, not private as the Decisions above say).
+- Round 4 (2026-12-07/08, notes 06 sections 16-21), closed at the owner's word:
+  - Long context (2,674 tokens) 8.3 tok/s, attention 40 ms per token. Grouped heads on the KV-split path
+    (patch `0014`, bit-identical): attention 40.3 -> 36.9 ms, 8.29 -> 8.46 tok/s. Target (<= 25 ms) not met.
+  - Negative: even three-phase split of the per-row attention path (+3.4 ms, l21); compute threads sleeping
+    in the per-slot gate wait (`MOE_FLASH_GATE_SPIN_US`, default spin; -3% cool, -2% hot, l22); X4 excluded
+    or 5 threads when hot (inside run-to-run spread, l23).
+  - Sustained, on the charger, 25 back-to-back prose runs: hot / cool 0.81-0.83; every CPU cluster is capped
+    (X4 3.21 -> 1.92 GHz). Charging lowers cool decode too (about 11.9 against 13.6-14.1 on battery).
+  - `bench/run.py` stops before a repeat below `min_battery_pct` (20) on battery: a run set at 18% -> 4% shut
+    the phone down.
+  - Remaining limits: flash read wait for misses lookahead cannot predict, heat. Not measured: J / token for
+    l22-l23 (on the charger), 4 threads hot (Mac slept during the arm).
 
 ## Android service app (2026-12-04)
 
