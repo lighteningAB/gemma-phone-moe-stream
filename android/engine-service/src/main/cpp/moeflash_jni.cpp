@@ -182,6 +182,15 @@ Java_dev_moeflash_engine_NativeEngine_nativeLoad(JNIEnv * env, jobject, jstring 
                 args.push_back(*a ? a : std::to_string(pool_mib));
             }
         }
+        if (flash) {
+            // the fastest shell configuration (docs/notebook/06): two-stage head, hits first, lookahead 4
+            // with the Q8_0 predictor router; the engine reads these when it is created. An already set
+            // variable is kept (overwrite = 0).
+            setenv("MOE_FLASH_HEAD_SCREEN", "1024", 0);
+            setenv("MOE_FLASH_HITS_FIRST", "1", 0);
+            setenv("MOE_FLASH_LOOKAHEAD", "4", 0);
+            setenv("MOE_FLASH_LOOKAHEAD_Q8", "1", 0);
+        }
         if (flash && k > 0 && k != 8) {
             args.push_back("--override-kv");
             args.push_back("gemma4.expert_used_count=int:" + std::to_string(k));

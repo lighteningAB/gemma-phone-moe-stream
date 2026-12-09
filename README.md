@@ -9,6 +9,24 @@ pinned llama.cpp commit plus the files in `engine/moe-flash/`.
 
 Full write-up: [docs/writeup.md](docs/writeup.md).
 
+## Demo
+
+[![Gemma 4 26B chat on the phone, streaming at 12.52 tokens per second](docs/demo/chat-preview.gif)](docs/demo/reel.mp4)
+
+Screen recordings from the phone, in the demo apps under `android/`. Token generation plays at real
+speed; sped-up waits carry a badge. Speeds are the ones the engine logged in the same run.
+
+| Video | What it shows | Measured |
+| --- | --- | --- |
+| [reel.mp4](docs/demo/reel.mp4) (57 s) | All four below, cut together | |
+| [chat.mp4](docs/demo/chat.mp4) | 26B chat answer | 12.52 tok/s decode |
+| [agent.mp4](docs/demo/agent.mp4) | Request turned into a JSON tool call | 4.79 tok/s (JSON grammar) |
+| [extract.mp4](docs/demo/extract.mp4) | Fields pulled from text into JSON | 5.33 tok/s (JSON grammar) |
+| [arena.mp4](docs/demo/arena.mp4) | Same puzzle to Gemma 4 E4B, then 26B | 6.8 vs 5.8 tok/s, 5.3 s model switch |
+
+The JSON demos decode slower than chat, probably from grammar-constrained sampling (not profiled). The app
+numbers come from one short session, not from the benchmark harness.
+
 ## Result
 
 ![Decode speed on the phone: stock llama.cpp 4.54, engine 8.94, then 12.55, 13.08, 13.59 and 14.11 tokens per second](docs/decode-speed.svg)
