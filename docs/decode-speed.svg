@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 302" width="760" height="302" role="img" aria-labelledby="t d">
+<title id="t">Decode speed on the phone, tokens per second</title>
+<desc id="d">Stock llama.cpp, mmap (8 experts): 4.54; Engine, final benchmark: 8.94; + repacked experts, two-stage head: 12.55; + pool prefault: 13.08; + hits first: 13.59; + lookahead, Q8_0 router: 14.11. Gemma 4 26B A4B, 4 GB pool, 6 experts unless stated, cool, 128 tokens, prose prompt.</desc>
+<style>text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#0b0b0b}.s{fill:#52514e}.m{fill:#898781}.b{fill:#2a78d6}.g{stroke:#e4e3de;stroke-width:1}.a{stroke:#c3c2b7;stroke-width:1}@media (prefers-color-scheme:dark){text{fill:#f0efec}.s{fill:#c3c2b7}.b{fill:#3987e5}.g{stroke:#2a2a28}.a{stroke:#383835}}</style>
+<text x="10" y="24" font-size="17" font-weight="600">Decode speed on the phone, tokens per second</text>
+<text x="10" y="45" font-size="13" class="s">Gemma 4 26B A4B, Q4_0, Nothing Phone (3) CPU, 4 GB expert pool, 6 experts per token, cool, prose prompt</text>
+<line class="a" x1="290.0" y1="64" x2="290.0" y2="266"/>
+<text x="290.0" y="282" font-size="12" text-anchor="middle" class="m">0</text>
+<line class="g" x1="390.0" y1="64" x2="390.0" y2="266"/>
+<text x="390.0" y="282" font-size="12" text-anchor="middle" class="m">4</text>
+<line class="g" x1="490.0" y1="64" x2="490.0" y2="266"/>
+<text x="490.0" y="282" font-size="12" text-anchor="middle" class="m">8</text>
+<line class="g" x1="590.0" y1="64" x2="590.0" y2="266"/>
+<text x="590.0" y="282" font-size="12" text-anchor="middle" class="m">12</text>
+<line class="g" x1="690.0" y1="64" x2="690.0" y2="266"/>
+<text x="690.0" y="282" font-size="12" text-anchor="middle" class="m">16</text>
+<text x="280" y="83.5" font-size="13" text-anchor="end">Stock llama.cpp, mmap (8 experts)</text>
+<path class="b" d="M290 70H399.5Q403.5 70 403.5 74V84Q403.5 88 399.5 88H290Z"/>
+<text x="411.5" y="83.5" font-size="13">4.54</text>
+<text x="280" y="117.5" font-size="13" text-anchor="end">Engine, final benchmark</text>
+<path class="b" d="M290 104H509.5Q513.5 104 513.5 108V118Q513.5 122 509.5 122H290Z"/>
+<text x="521.5" y="117.5" font-size="13">8.94</text>
+<text x="280" y="151.5" font-size="13" text-anchor="end">+ repacked experts, two-stage head</text>
+<path class="b" d="M290 138H599.8Q603.8 138 603.8 142V152Q603.8 156 599.8 156H290Z"/>
+<text x="611.8" y="151.5" font-size="13">12.55</text>
+<text x="280" y="185.5" font-size="13" text-anchor="end">+ pool prefault</text>
+<path class="b" d="M290 172H613.0Q617.0 172 617.0 176V186Q617.0 190 613.0 190H290Z"/>
+<text x="625.0" y="185.5" font-size="13">13.08</text>
+<text x="280" y="219.5" font-size="13" text-anchor="end">+ hits first</text>
+<path class="b" d="M290 206H625.8Q629.8 206 629.8 210V220Q629.8 224 625.8 224H290Z"/>
+<text x="637.8" y="219.5" font-size="13">13.59</text>
+<text x="280" y="253.5" font-size="13" text-anchor="end" font-weight="600">+ lookahead, Q8_0 router</text>
+<path class="b" d="M290 240H638.8Q642.8 240 642.8 244V254Q642.8 258 638.8 258H290Z"/>
+<text x="650.8" y="253.5" font-size="13" font-weight="600">14.11</text>
+</svg>
