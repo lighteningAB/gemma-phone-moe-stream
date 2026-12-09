@@ -11,7 +11,7 @@ Full write-up: [docs/writeup.md](docs/writeup.md).
 
 ## Demo
 
-[![Gemma 4 26B chat on the phone, streaming at 12.52 tokens per second](docs/demo/chat-preview.gif)](docs/demo/reel.mp4)
+https://github.com/user-attachments/assets/3d13b56f-b512-4263-bf0b-6ed7971542c6
 
 Screen recordings from the phone, in the demo apps under `android/`. Token generation plays at real
 speed; sped-up waits carry a badge. Speeds are the ones the engine logged in the same run.
