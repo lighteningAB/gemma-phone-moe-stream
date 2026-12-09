@@ -4,8 +4,8 @@ Gemma 4 26B A4B is a mixture-of-experts model: 30 layers, 128 experts per layer,
 every token each layer uses 8 routed experts plus 1 shared expert. The Q4_0 file is 14.4 GB,
 of which 12.85 GB is routed experts. This repository runs it on a Nothing Phone (3) by keeping
 the shared core (1.59 GB) in RAM and reading routed experts from flash storage into a
-fixed-size pool as the router asks for them. The engine is a six-patch series on a pinned
-llama.cpp commit plus the files in `engine/moe-flash/`.
+fixed-size pool as the router asks for them. The engine is a patch series (14 patches) on a
+pinned llama.cpp commit plus the files in `engine/moe-flash/`.
 
 Full write-up: [docs/writeup.md](docs/writeup.md).
 
@@ -23,6 +23,22 @@ Decode speed in tokens per second, median of 5 runs per prompt. Phone CPU, 6 thr
 | Engine, 4 GB pool, 8 experts | 7.77 | 6.93 | 7.04 | 5.3 | 6.5 GB |
 | Engine, 4 GB pool, 6 experts | 8.94 | 7.79 | 8.36 | 6.0 | 6.5 GB |
 | Engine, 4 GB pool, 6 experts, Q3_K `gate_up` | 9.09 | 8.43 | 8.73 | 6.2 | 6.4 GB |
+
+Later work (branch `expert-kernel`, [docs/notebook/06-toward-the-limit.md](docs/notebook/06-toward-the-limit.md)
+and [07](docs/notebook/07-hits-first.md)) took the 4 GB, 6-expert configuration further, with the
+same output text at each step. Same conditions (cool, 6 threads, 128 tokens), n = 3:
+
+| Config (4 GB pool, 6 experts) | Prose | Code | Peak RSS |
+| --- | --- | --- | --- |
+| Row above | 8.94 | 7.79 | 6.5 GB |
+| + threaded soft-cap, experts pre-repacked on flash, two-stage output head, pool prefault, hits first | 13.59 | 11.29 | 6.9 GB |
+| + lookahead prefetch with a Q8_0 predictor router | **14.11** | **11.94** | 6.9 GB |
+
+With a 5 GB pool and lookahead 4 (no Q8_0 router): 14.70 prose, 12.85 code (RSS 7.9 GB). At a
+2,674-token context the best configuration decodes 8.46 tok/s (attention 37 ms per token). Run back to
+back on the charger, decode falls to 0.81-0.83 of the cool speed after about 15 runs: every CPU
+cluster is clock-capped when hot (X4 3.21 -> 1.92 GHz). Where the time goes, and the ideas that did
+not work, are in notebook 06.
 
 Engine spread across repeats is under 1.5% (cool) and about 1% (hot); stock ranges are in
 parentheses. The stock and engine rows differ in build and context size, see Limitations.
@@ -90,6 +106,19 @@ stays low or a deadline passes. A stock run started directly over adb ended in a
 panic. Useful engine options: `--moe-flash-mib N` (pool size), `--moe-flash-policy lru|lfu`,
 `--moe-flash-direct`, `--moe-flash-io-threads N`, `--moe-flash-no-overlap`, `--moe-trace FILE`,
 and `--override-kv gemma4.expert_used_count=int:6` for 6 experts per token.
+
+The fastest configuration (14.11 tok/s above) also needs, on the phone:
+
+- the experts converted to the CPU's repacked layout: `moe-repack FILE.gguf` (built by
+  `scripts/build-android.sh`; run it on the phone on a copy of the model; `--undo` restores the file);
+  such a file only works with the engine;
+- environment variables: `MOE_FLASH_HEAD_SCREEN=1024` (two-stage output head),
+  `MOE_FLASH_HITS_FIRST=1` (compute pool hits while misses are still being read),
+  `MOE_FLASH_LOOKAHEAD=4 MOE_FLASH_LOOKAHEAD_Q8=1` (prefetch the next layer's likely experts).
+  Pool prefault at load is on by default (`MOE_FLASH_PREFAULT=0` turns it off).
+
+Config: `bench/configs/expk-l14-lookahead-v2.json`. Other switches in `engine/moe-flash/` are
+experiments that did not pay; notebook 06 lists them.
 
 The Q3_K row needs a second model file made with `KEEP=1 tools/quality/precision_all.sh q3_k-im`
 (requires `llama-quantize` in `build/precision/bin` and an importance matrix; see
