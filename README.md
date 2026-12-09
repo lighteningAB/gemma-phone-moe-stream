@@ -1,40 +1,87 @@
 # gemma-phone-moe-stream
 
-Gemma 4 26B A4B is a mixture-of-experts model: 30 layers, 128 experts per layer, and for
-every token each layer uses 8 routed experts plus 1 shared expert. The Q4_0 file is 14.4 GB,
-of which 12.85 GB is routed experts. This repository runs it on a Nothing Phone (3) by keeping
-the shared core (1.59 GB) in RAM and reading routed experts from flash storage into a
-fixed-size pool as the router asks for them. The engine is a patch series (14 patches) on a
-pinned llama.cpp commit plus the files in `engine/moe-flash/`.
-
-Full write-up: [docs/writeup.md](docs/writeup.md).
-
-## Demo
+**Gemma 4 26B on a phone, at 14 tokens/s.** The model file is 14.4 GB. The engine runs it in 6.9 GB of
+RAM: it keeps the model's core and a pool of experts in memory and streams other experts from flash
+when the model asks for them.
 
 https://github.com/user-attachments/assets/3d13b56f-b512-4263-bf0b-6ed7971542c6
 
-Screen recordings from the phone, in the demo apps under `android/`. Token generation plays at real
-speed; sped-up waits carry a badge. Speeds are the ones the engine logged in the same run.
+| | |
+| --- | --- |
+| **Model** | Gemma 4 26B A4B, QAT Q4_0 (14.4 GB), mixture of experts |
+| **Phone** | Nothing Phone (3), CPU only, 6 threads |
+| **Decode** | **14.11 tok/s** prose, **11.94 tok/s** code (stock llama.cpp: 4.54 / 3.45) |
+| **Memory** | 6.9 GB peak RSS (stock: ~11.4 GB) |
+| **Engine** | 14 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
 
-| Video | What it shows | Measured |
+Full write-up: [docs/writeup.md](docs/writeup.md).
+
+## How it works
+
+- **The split.** 12.85 GB of the file is routed experts (128 per layer, 30 layers). The other 1.59 GB,
+  the "core", stays in RAM.
+- **The pool.** Each layer gets a fixed set of expert slots (4 GB in all). A small graph op between the
+  router and llama.cpp's expert matmul loads any missing expert into a slot (LRU/LFU eviction) and hands
+  slot ids to the stock matmul.
+- **The reads.** `O_DIRECT` on 4 I/O threads: 1.6-3.9 GB/s, against 0.03-0.14 GB/s through mmap page
+  faults. Reads start as soon as the router decides and overlap the shared expert's compute.
+- **The extras.** Experts stored pre-repacked on flash, a two-stage output head, computing pool hits
+  while misses load, and prefetching the next layer's likely experts.
+
+<details>
+<summary>More detail</summary>
+
+Each layer's slot pool is a tensor shaped like the layer's expert tensor but holding only `n_slots`
+experts (21 per layer for a 2 GB pool, 42 for 4 GB). Prompt batches touch more experts than the pool
+holds, so they run on a separate one-layer staging buffer (428 MB) that does not disturb the pool.
+The hit rate (selected experts already in the pool) was about 0.90 with a 4 GB pool on a short prompt.
+
+</details>
+
+## Demo
+
+Screen recordings from the demo apps in `android/`. Token generation plays at real speed; sped-up waits
+carry a badge.
+
+| Video | Shows | Measured |
 | --- | --- | --- |
-| [reel.mp4](docs/demo/reel.mp4) (57 s) | All four below, cut together | |
-| [chat.mp4](docs/demo/chat.mp4) | 26B chat answer | 12.52 tok/s decode |
-| [agent.mp4](docs/demo/agent.mp4) | Request turned into a JSON tool call | 4.79 tok/s (JSON grammar) |
-| [extract.mp4](docs/demo/extract.mp4) | Fields pulled from text into JSON | 5.33 tok/s (JSON grammar) |
-| [arena.mp4](docs/demo/arena.mp4) | Same puzzle to Gemma 4 E4B, then 26B | 6.8 vs 5.8 tok/s, 5.3 s model switch |
+| [reel.mp4](docs/demo/reel.mp4) | All four, cut together (57 s) | |
+| [chat.mp4](docs/demo/chat.mp4) | Chat answer | 12.52 tok/s |
+| [agent.mp4](docs/demo/agent.mp4) | Request -> JSON tool call | 4.79 tok/s |
+| [extract.mp4](docs/demo/extract.mp4) | Text -> JSON fields | 5.33 tok/s |
+| [arena.mp4](docs/demo/arena.mp4) | Same puzzle: Gemma 4 E4B, then 26B | 6.8 vs 5.8 tok/s |
 
-The JSON demos decode slower than chat, probably from grammar-constrained sampling (not profiled). The app
-numbers come from one short session, not from the benchmark harness.
+- The JSON demos are slower than chat, probably from grammar-constrained sampling (not profiled).
+- Arena includes a 5.3 s model switch.
+- App numbers come from one short session, not the benchmark harness.
 
-## Result
+## Results
 
 ![Decode speed on the phone: stock llama.cpp 4.54, engine 8.94, then 12.55, 13.08, 13.59 and 14.11 tokens per second](docs/decode-speed.svg)
 
-Decode speed in tokens per second, median of 5 runs per prompt. Phone CPU, 6 threads,
-128 generated tokens, greedy, each run started from a cooled phone (skin temperature
-38 C or lower). "Hot" is the prose prompt run back to back without cooling (16 repeats,
-12 for stock; skin 54-57 C, big-core clock capped at 1920 MHz). RSS is peak resident memory.
+| Config (4 GB pool, 6 experts unless noted) | Prose | Code | Peak RSS |
+| --- | --- | --- | --- |
+| Stock llama.cpp `--no-repack` (mmap) | 4.54 | 3.45 | ~11.4 GB |
+| Engine, first version | 8.94 | 7.79 | 6.5 GB |
+| + soft-cap, pre-repacked experts, two-stage head, prefault, hits first | 13.59 | 11.29 | 6.9 GB |
+| + lookahead prefetch (Q8_0 predictor router) | **14.11** | **11.94** | 6.9 GB |
+
+Conditions: phone CPU, 6 threads, 128 tokens, greedy, each run started from a cool phone (skin 38 C or
+lower). The output text is the same at every engine step.
+
+- **6 vs 8 experts:** no measurable loss on 290 scored task items (89.7% for both); 4 experts lost 6.2 points.
+- **Bigger pool:** 5 GB with lookahead 4 gives 14.70 prose / 12.85 code (RSS 7.9 GB).
+- **Long context:** 8.46 tok/s at 2,674 tokens.
+- **Sustained:** run back to back on the charger, it falls to 0.81-0.83 of the cool speed, because every
+  CPU cluster gets clock-capped.
+- **Stock with default settings** hung the phone and needed a reboot.
+
+<details>
+<summary>First-round table (stock vs engine, incl. JSON prompt and hot runs)</summary>
+
+Median of 5 runs per prompt. "Hot" is the prose prompt run back to back without cooling (16 repeats,
+12 for stock; skin 54-57 C, big-core clock capped at 1920 MHz). Engine spread across repeats is under
+1.5% (cool) and about 1% (hot); stock ranges are in parentheses.
 
 | Config | Prose | Code | JSON | Hot, prose | Peak RSS |
 | --- | --- | --- | --- | --- | --- |
@@ -44,133 +91,106 @@ Decode speed in tokens per second, median of 5 runs per prompt. Phone CPU, 6 thr
 | Engine, 4 GB pool, 6 experts | 8.94 | 7.79 | 8.36 | 6.0 | 6.5 GB |
 | Engine, 4 GB pool, 6 experts, Q3_K `gate_up` | 9.09 | 8.43 | 8.73 | 6.2 | 6.4 GB |
 
-Later work (branch `expert-kernel`, [docs/notebook/06-toward-the-limit.md](docs/notebook/06-toward-the-limit.md)
-and [07](docs/notebook/07-hits-first.md)) took the 4 GB, 6-expert configuration further, with the
-same output text at each step. Same conditions (cool, 6 threads, 128 tokens), n = 3:
+Later steps: [notebook 06](docs/notebook/06-toward-the-limit.md) and [07](docs/notebook/07-hits-first.md),
+n = 3. Notebook 06 also covers where the time goes and the ideas that did not work.
 
-| Config (4 GB pool, 6 experts) | Prose | Code | Peak RSS |
-| --- | --- | --- | --- |
-| Row above | 8.94 | 7.79 | 6.5 GB |
-| + threaded soft-cap, experts pre-repacked on flash, two-stage output head, pool prefault, hits first | 13.59 | 11.29 | 6.9 GB |
-| + lookahead prefetch with a Q8_0 predictor router | **14.11** | **11.94** | 6.9 GB |
-
-With a 5 GB pool and lookahead 4 (no Q8_0 router): 14.70 prose, 12.85 code (RSS 7.9 GB). At a
-2,674-token context the best configuration decodes 8.46 tok/s (attention 37 ms per token). Run back to
-back on the charger, decode falls to 0.81-0.83 of the cool speed after about 15 runs: every CPU
-cluster is clock-capped when hot (X4 3.21 -> 1.92 GHz). Where the time goes, and the ideas that did
-not work, are in notebook 06.
-
-Engine spread across repeats is under 1.5% (cool) and about 1% (hot); stock ranges are in
-parentheses. The stock and engine rows differ in build and context size, see Limitations.
-Using 6 experts instead of 8 showed no measurable loss on 290 scored task items on the Mac
-(89.7% correct for both); 4 experts lost 6.2 points. Stock llama.cpp with its default
-settings (weights repacked into anonymous memory) hung the phone and needed a reboot.
-
-## How it works
-
-A routed expert is one of the 128 per-layer feed-forward blocks that the router picks per
-token; the shared expert is a dense block every token uses. Each layer gets a slot pool: a
-tensor shaped like the layer's expert tensor but holding only `n_slots` experts (21 per
-layer for a 2 GB pool, 42 for 4 GB). A small custom graph operation sits between the
-router's top-k and llama.cpp's expert matmul. It takes the real expert ids, reads any
-missing expert from the GGUF file into a slot (evicting by LRU or LFU), and hands slot ids
-to the unmodified matmul. Reads use `O_DIRECT` on four I/O threads, because on this phone
-direct 3 MiB random reads reach 1.6-3.9 GB/s while the same reads through mmap page faults
-reach 0.03-0.14 GB/s. The reads are started as soon as the router has decided and joined
-just before the expert matmul, so they overlap the shared expert's computation. Prompt
-batches, which touch more experts than the pool has slots, run on a separate one-layer
-staging buffer (428 MB) and do not disturb the pool. The hit rate is the fraction of
-selected experts already in the pool; with a 4 GB pool it was about 0.90 on a short prompt.
+</details>
 
 ## Build and reproduce
 
-Requirements: macOS host with CMake, Ninja and Python 3; Android NDK 27.1.12297006; `adb`;
-the model file `gemma-4-26B_q4_0-it.gguf` from `google/gemma-4-26B-A4B-it-qat-q4_0-gguf`.
-`third_party/` is not committed: `scripts/apply-patches.sh` clones llama.cpp, and the
-OpenCL build expects the Khronos `OpenCL-Headers` and `OpenCL-ICD-Loader` repositories
-cloned by hand into `third_party/opencl/`.
+**Needs:** macOS with CMake, Ninja and Python 3; Android NDK 27.1.12297006; `adb`; the model
+`gemma-4-26B_q4_0-it.gguf` from `google/gemma-4-26B-A4B-it-qat-q4_0-gguf`.
 
-Host (Mac):
+> [!WARNING]
+> Run phone workloads only through `bench/run.py`. Its on-device watchdog kills the process when free
+> memory stays low. A stock run started directly over adb ended in a kernel panic.
 
-```
+```bash
+# Host (Mac)
 scripts/apply-patches.sh                 # clone llama.cpp at patches/BASE, apply patches/*.patch
-METAL=OFF scripts/build-host.sh          # CPU build -> build/host-cpu (default: Metal -> build/host)
-E2E=0 scripts/test-engine.sh             # slot remap unit test; without E2E=0 it also needs the Granite MoE model
-build/host-cpu/bin/llama-completion -m MODEL.gguf -f bench/prompts/prose-turn.txt \
-  -n 128 -c 4096 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt \
-  --moe-flash-mib 4096 --moe-flash-policy lfu --moe-flash-direct --moe-flash-io-threads 4
-```
+METAL=OFF scripts/build-host.sh          # CPU build -> build/host-cpu
+E2E=0 scripts/test-engine.sh             # slot remap unit test
 
-Android:
-
-```
+# Android
 scripts/build-android.sh cpu             # -> build/android-cpu/bin
-scripts/build-android.sh opencl          # -> build/android-opencl/bin
-scripts/push.sh cpu
-scripts/push.sh opencl                   # -> /data/local/tmp/gemma/<variant>/
+scripts/push.sh cpu                      # -> /data/local/tmp/gemma/cpu/
 adb push MODEL.gguf /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf
-```
 
-Benchmark (one job at a time; the harness pushes its own runner and prompts):
-
-```
+# Benchmark (one job at a time)
 python3 bench/run.py --serial YOUR_SERIAL --config bench/configs/final-cool-engine.json
-python3 bench/run.py --serial YOUR_SERIAL --config bench/configs/final-cool-stock-cpu.json
-python3 bench/run.py --serial YOUR_SERIAL --config bench/configs/final-hot2-engine.json
-python3 bench/run.py --serial YOUR_SERIAL --config bench/configs/final-hot-stock-cpu.json
 ```
 
-Results go to `results/<config>-<timestamp>/` (`runs.csv`, `summary.csv`). Always run phone
-workloads through the harness: its on-device watchdog kills the process when free memory
-stays low or a deadline passes. A stock run started directly over adb ended in a kernel
-panic. Useful engine options: `--moe-flash-mib N` (pool size), `--moe-flash-policy lru|lfu`,
-`--moe-flash-direct`, `--moe-flash-io-threads N`, `--moe-flash-no-overlap`, `--moe-trace FILE`,
-and `--override-kv gemma4.expert_used_count=int:6` for 6 experts per token.
+Results go to `results/<config>-<timestamp>/` (`runs.csv`, `summary.csv`).
 
-The fastest configuration (14.11 tok/s above) also needs, on the phone:
+<details>
+<summary>Fastest configuration (14.11 tok/s)</summary>
 
-- the experts converted to the CPU's repacked layout: `moe-repack FILE.gguf` (built by
-  `scripts/build-android.sh`; run it on the phone on a copy of the model; `--undo` restores the file);
-  such a file only works with the engine;
-- environment variables: `MOE_FLASH_HEAD_SCREEN=1024` (two-stage output head),
-  `MOE_FLASH_HITS_FIRST=1` (compute pool hits while misses are still being read),
-  `MOE_FLASH_LOOKAHEAD=4 MOE_FLASH_LOOKAHEAD_Q8=1` (prefetch the next layer's likely experts).
-  Pool prefault at load is on by default (`MOE_FLASH_PREFAULT=0` turns it off).
+Config: `bench/configs/expk-l14-lookahead-v2.json`. On the phone it also needs:
 
-Config: `bench/configs/expk-l14-lookahead-v2.json`. Other switches in `engine/moe-flash/` are
-experiments that did not pay; notebook 06 lists them.
+- Experts in the CPU's repacked layout: run `moe-repack FILE.gguf` on the phone on a copy of the model
+  (`--undo` restores it). Such a file only works with the engine.
+- Environment variables:
+  - `MOE_FLASH_HEAD_SCREEN=1024`: two-stage output head.
+  - `MOE_FLASH_HITS_FIRST=1`: compute pool hits while misses are still being read.
+  - `MOE_FLASH_LOOKAHEAD=4 MOE_FLASH_LOOKAHEAD_Q8=1`: prefetch the next layer's likely experts.
+  - Pool prefault at load is on by default (`MOE_FLASH_PREFAULT=0` turns it off).
 
-The Q3_K row needs a second model file made with `KEEP=1 tools/quality/precision_all.sh q3_k-im`
-(requires `llama-quantize` in `build/precision/bin` and an importance matrix; see
-`docs/notebook/03-expert-precision.md`) and pushed to the phone under the name in the config.
+Other switches in `engine/moe-flash/` are experiments that did not pay; notebook 06 lists them.
+
+</details>
+
+<details>
+<summary>Other builds, configs and engine options</summary>
+
+- OpenCL build: `scripts/build-android.sh opencl` and `scripts/push.sh opencl`. It needs the Khronos
+  `OpenCL-Headers` and `OpenCL-ICD-Loader` repositories cloned by hand into `third_party/opencl/`.
+- Host Metal build: `scripts/build-host.sh` (default) -> `build/host`. `scripts/test-engine.sh` without
+  `E2E=0` also needs the Granite MoE model.
+- Host run example:
+  ```
+  build/host-cpu/bin/llama-completion -m MODEL.gguf -f bench/prompts/prose-turn.txt \
+    -n 128 -c 4096 -t 6 --temp 0 --seed 1 -no-cnv --no-display-prompt \
+    --moe-flash-mib 4096 --moe-flash-policy lfu --moe-flash-direct --moe-flash-io-threads 4
+  ```
+- Other first-round configs: `final-cool-stock-cpu.json`, `final-hot2-engine.json`,
+  `final-hot-stock-cpu.json`.
+- Engine options: `--moe-flash-mib N` (pool size), `--moe-flash-policy lru|lfu`, `--moe-flash-direct`,
+  `--moe-flash-io-threads N`, `--moe-flash-no-overlap`, `--moe-trace FILE`, and
+  `--override-kv gemma4.expert_used_count=int:6` for 6 experts per token.
+- Q3_K row: make a second model file with `KEEP=1 tools/quality/precision_all.sh q3_k-im` (needs
+  `llama-quantize` in `build/precision/bin` and an importance matrix; see
+  `docs/notebook/03-expert-precision.md`), then push it to the phone under the name in the config.
+
+</details>
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `engine/moe-flash/` | The engine: slot pool, eviction policies, I/O threads, routing trace, unit test |
+| `engine/moe-flash/` | The engine: slot pool, eviction, I/O threads, routing trace, unit test |
 | `patches/` | Patch series for llama.cpp at the commit in `patches/BASE` |
-| `scripts/` | Apply/export patches, host and Android builds, push, engine tests |
-| `bench/` | Phone benchmark harness, configs and prompts ([bench/README.md](bench/README.md)) |
-| `tools/flash-bench/` | Storage micro-benchmark (direct, buffered and mmap reads) |
-| `tools/trace/` | Routing trace collection, cache simulator, analysis |
-| `tools/quality/` | Perplexity, task scoring and expert-precision experiments |
+| `scripts/` | Patches, host and Android builds, push, engine tests |
+| `bench/` | Phone benchmark harness, configs, prompts ([bench/README.md](bench/README.md)) |
+| `android/` | Engine service app and the four demo apps ([docs/android-service.md](docs/android-service.md)) |
+| `tools/` | Flash micro-benchmark, routing traces, quality experiments |
 | `results/` | Raw CSVs and logs from every run cited in the docs |
-| `docs/` | Write-up, engine design, notebook entries, prior-art notes |
+| `docs/` | Write-up, engine design, notebooks, demo videos |
 
 ## Limitations
 
-- All benchmark numbers come from shell binaries run over adb. An Android service app now exists (`android/`, [docs/android-service.md](docs/android-service.md)); in one short cool session it matched shell decode speed (7.75-8.03 tok/s, 4 GB pool, 8 experts) with about 1.1 GB higher RSS. It has not been run hot or under memory contention.
-- The phone was charging over USB with the screen on in every run, so there are no energy numbers.
-- Stock ran on the CPU build with `-c 2048`; the engine ran on the OpenCL build with `-ngl 0 -c 4096`.
-  Stock on the OpenCL build loads the model into anonymous memory and the watchdog kills it.
-- One phone, three short prompts, 128-token generations. Speed falls with heat (about 30% at the
-  hot steady state) and with context length (126 to 196 ms per token from about 170 to 2,700 tokens).
-- An 8 GB pool with a 2,674-token prompt is killed by the watchdog.
-- Quality of 6 and 4 experts per token was measured on the Mac, on public benchmarks that may be in
-  the training data. The Q3_K variant was requantized from Q4_0 and has no task-level score.
-- Output text matches stock `--no-repack` exactly only when the engine also runs with `--no-repack`;
-  text also changes with prompt batch size.
-- ThreadSanitizer was not run.
+- **One phone, short prompts:** three prompts, 128-token generations.
+- **Heat and context:** speed falls about 30% at the hot steady state, and per-token time rises from
+  126 to 196 ms between about 170 and 2,700 tokens of context.
+- **No energy numbers:** every run was on USB power with the screen on.
+- **Not a like-for-like build:** stock ran on the CPU build with `-c 2048`; the engine ran on the OpenCL
+  build with `-ngl 0 -c 4096`. Stock on the OpenCL build loads into anonymous memory and the watchdog kills it.
+- **Memory ceiling:** the watchdog kills an 8 GB pool with a 2,674-token prompt.
+- **Quality checks:** done on the Mac, on public benchmarks that may be in the training data. The Q3_K
+  variant has no task-level score.
+- **Exact-match text:** the output matches stock `--no-repack` only when the engine also runs with
+  `--no-repack`. It also changes with the prompt batch size.
+- **App:** benchmarks use shell binaries over adb. The app was measured in short cool sessions only,
+  not hot or under memory pressure.
+- **Untested:** ThreadSanitizer was not run.
 
 The write-up gives the conditions behind each of these and lists the negative results.
