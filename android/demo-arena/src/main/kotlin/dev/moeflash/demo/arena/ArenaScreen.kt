@@ -118,6 +118,7 @@ fun ArenaScreen(engine: Engine, tally: Tally, autoRun: MainActivity.AutoRun?, on
     var runStartedAt by remember { mutableLongStateOf(0L) }
     var confirmReset by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     val running = small.isRunning || big.isRunning
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
@@ -132,12 +133,14 @@ fun ArenaScreen(engine: Engine, tally: Tally, autoRun: MainActivity.AutoRun?, on
         fakeResponse = if (corner == Corner.SMALL) ch.fakeSmall else ch.fakeBig,
     )
 
-    fun log(corner: Corner, text: String, s: Stats) = Log.i(
+    fun log(corner: Corner, text: String, s: Stats) = runCatching {
+        java.io.File(context.filesDir, "answer_${corner.name.lowercase()}.txt").writeText(text)
+    }.let { Log.i(
         "MoeDemo",
         "[arena] ${corner.name.lowercase()} model=${s.model} reason=${s.stopReason} gen=${s.generatedTokens} " +
             "decode_tps=%.2f prompt_tps=%.2f wait_ms=${s.queueWaitMs} load_ms=${s.loadMs} run_ms=${s.runMs} text=%s"
                 .format(s.decodeTps, s.promptTps, text.take(80).replace('\n', ' ')),
-    )
+    ) }
 
     fun run(ch: Challenge) {
         current = ch; vote = null
@@ -154,7 +157,7 @@ fun ArenaScreen(engine: Engine, tally: Tally, autoRun: MainActivity.AutoRun?, on
     LaunchedEffect(autoRun, modelsChecked) {
         val a = autoRun ?: return@LaunchedEffect
         if (!modelsChecked) return@LaunchedEffect
-        if (a.prompt != null) { selected = -1; customText = a.prompt; run(customChallenge(a.prompt)) }
+        if (a.prompt != null) { selected = -1; customText = a.prompt; run(customChallenge(a.prompt).copy(maxTokens = a.maxTokens)) }
         else { selected = a.challenge; run(CHALLENGES[a.challenge]) }
         onAutoRunTaken()
     }
