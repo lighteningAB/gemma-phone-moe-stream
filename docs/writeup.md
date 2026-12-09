@@ -18,7 +18,8 @@ Android result and no published routing-locality data for Gemma 4.
 **Phone.** Nothing Phone (3), Snapdragon SM8735, Adreno 825, Android 16, 15.5 GB RAM shared between CPU and GPU, not rooted. All runs
 use 6 CPU threads. The binaries are llama.cpp command-line programs started over adb.
 
-**Engine.** Six patches on llama.cpp commit `111f429` plus `engine/moe-flash/`.
+**Engine.** Patches on llama.cpp commit `111f429` plus `engine/moe-flash/`: six for the engine
+in the final benchmark, eight more for the later speed work (section "After the final benchmark").
 
 **Measurement.** `bench/run.py` starts each run through one on-device shell script that also
 samples CPU clocks, memory and about 30 thermal zones every 0.5 s, so there is no adb traffic
@@ -101,6 +102,64 @@ Above 4 GB the phone is bound by compute, not reads. One I/O thread costs 21-35%
 speed. Buffered reads instead of direct, at 4 GB with 4 threads, gave 6.6 tokens/s. Prompt
 speed in that sweep was 11.5-13 tokens/s with 4 threads and 7.1-7.9 with one.
 
+## After the final benchmark: 8.94 -> 14.11 tokens/s
+
+Later work on the 4 GB, 6-expert configuration (`docs/notebook/05-expert-kernel.md`,
+`06-toward-the-limit.md`, `07-hits-first.md`). Same conditions: phone CPU, 6 threads, cool,
+128 tokens, prose prompt, n = 3 unless stated. The output text stayed the same at each step
+(phone and Mac checks); the attention change is bit-identical.
+
+| Step | Prose | Code | ms per token (prose) |
+| --- | --- | --- | --- |
+| Final benchmark row (n = 5) | 8.94 | 7.79 | 112 |
+| Threaded soft-cap; routed experts stored on flash in the CPU's repacked layout; two-stage output head | 12.55 | | 80 |
+| Pool prefault at load | 13.08 | | 76 |
+| Hits first | 13.59 | 11.29 | 72.5 |
+| Lookahead 4 with a Q8_0 predictor router | **14.11** | **11.94** | 69.7 |
+
+With a 5 GB pool and lookahead 4 (no Q8_0 router): 14.70 prose, 12.85 code, RSS 7.9 GB.
+
+What each step does:
+
+- **Threaded soft-cap.** The output soft-cap `tanh` over 262,144 logits ran on one thread; it now
+  runs on all six.
+- **Experts pre-repacked on flash.** The CPU backend repacks Q4_0 weights into an interleaved
+  layout at load; for streamed experts that copy would happen on every read. `tools/moe-repack`
+  rewrites a copy of the GGUF in that layout once, on the phone, in place and reversibly; the file
+  is marked and works only with the engine. Expert matmuls 24.4 -> 19.9 ms per token.
+- **Two-stage output head.** The tied output head (262,144 tokens) is scored with a Q4_0 copy, and only the
+  best 1,024 candidates are rescored exactly from the Q6_K rows. The rescored logits are
+  bit-identical; 0 misses of the true top token in 126,912 checks. Head 17.2 -> 9.1 ms per token.
+- **Pool prefault.** The pool's pages are touched at load, so the first reads into each slot do
+  not take page faults.
+- **Hits first.** The expert matmul no longer waits for all of a layer's reads: each expert
+  already in the pool is computed at once, and each missing expert waits only for its own read.
+- **Lookahead.** The next layer's router is run early on this layer's router input, and its 4 most
+  likely misses are read at low priority. Alone it gains about 2%, because the extra router costs
+  1.3 ms per token; with an 8-bit (Q8_0) copy of the router it costs 0.1 ms.
+
+Where the 70 ms per token go after these steps: read wait about 12 ms (misses that lookahead did
+not predict; the reads move at 3.3 GB/s against the device's 3.9), attention about 17 ms at short
+context, expert matmuls 15 ms, output head 9 ms, shared expert 9 ms. The memory-bandwidth floor of
+the bytes a token must touch is about 42 ms.
+
+**Long context.** At 2,674 tokens decode is 8.3 tokens/s and attention is 40 ms per token. The 5
+global-attention layers walked their keys and values once per query head; grouping the 8 query
+heads that share a KV head (patch `0014`, bit-identical) took attention to 37 ms and decode to
+8.46 tokens/s. The 25 sliding-window layers remain about 211 ns per head and cell.
+
+**Sustained.** On the charger, 25 back-to-back prose runs fall to 0.81-0.83 of the cool speed
+(about 11.9 -> 9.4-10.0 tokens/s); every CPU cluster is clock-capped by then (the X4 core
+3.21 -> 1.92 GHz, the A720 clusters by 25-27%). Charging itself lowers cool speed (about 11.9
+against 14.1 on battery).
+
+**Tried and dropped** (each in notebook 06 with its numbers): compute threads helping with reads;
+reading gate before up; a second, later lookahead; a probability gate on early reads; 1-bit,
+2-bit and low-rank output-head screens; other eviction policies at k = 6; software prefetch and
+even work splits in attention; compute threads sleeping instead of spinning while they wait for
+a read (-3%); fewer threads or no X4 core when hot (within run-to-run spread); a custom expert
+kernel (the stock one already runs at 70-90% of memory bandwidth).
+
 ## What routing looks like, and what it ruled out
 
 Routing traces were collected on the Mac: 12 prompts in 5 kinds, 6,480 generated tokens,
@@ -124,7 +183,8 @@ Two ideas were ruled out by this data and not built:
   decayed history) recalls 36% of misses when prefetching 8 experts per layer, a precision of
   5.6%: an 18-fold read amplification. Predictors from other prompts or from the previous
   layer are at chance. The gap to the offline optimum (92.5% at 4 GB) would need information
-  the traces do not contain, such as computing the next layer's router early. That was not tested.
+  the traces do not contain, such as computing the next layer's router early. That was tested
+  later (lookahead, below) and pays only together with hits first.
 
 ## Experiments
 
@@ -211,7 +271,9 @@ cold pool after a staged prompt costs only the first tokens (4.0 tokens/s over t
 ## Limitations and threats to validity
 
 - The benchmark numbers come from shell binaries over adb. A later Android service app (`docs/android-service.md`) matched shell decode speed in one short cool session (7.75-8.03 tok/s, n=3) with about 1.1 GB higher RSS; hot and memory-contended runs inside an app are not measured.
-- The phone charged over USB with the screen on throughout. There are no energy numbers.
+- The phone charged over USB with the screen on in the final benchmark, and on a charger in the
+  sustained runs of the later work. There are no energy-per-token numbers.
+- The later speed work was measured on one prompt (prose; code for the main steps), n = 3, 128 tokens.
 - Stock ran on the CPU build with `-c 2048`, the engine on the OpenCL build with `-ngl 0
   -c 4096`. The stock comparison is not like for like in build or context size.
 - One phone. Three short prompts, 128 tokens. Sweeps other than the final benchmark are n = 2,
@@ -233,7 +295,10 @@ cold pool after a staged prompt costs only the first tokens (4.0 tokens/s over t
 
 - Run unplugged over Wi-Fi adb to get energy per token and longer thermal runs.
 - A longer steady-state stock baseline, and a second phone.
-- Test layer-ahead router lookahead, the one prefetch signal the traces could not evaluate.
+- Heat is now the largest loss (about 18% sustained): find work to cut when the phone is hot.
+- The remaining read wait is misses no predictor saw coming; a better predictor of the next
+  layer's experts is the lever there.
+- Rebuild the Android service app with the later engine switches.
 - Store the `down` tensor so it can go below 4 bits, and requantize from the unquantized QAT
   checkpoint.
 - Drop experts by router weight threshold rather than a fixed k.

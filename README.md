@@ -11,6 +11,8 @@ Full write-up: [docs/writeup.md](docs/writeup.md).
 
 ## Result
 
+![Decode speed on the phone: stock llama.cpp 4.54, engine 8.94, then 12.55, 13.08, 13.59 and 14.11 tokens per second](docs/decode-speed.svg)
+
 Decode speed in tokens per second, median of 5 runs per prompt. Phone CPU, 6 threads,
 128 generated tokens, greedy, each run started from a cooled phone (skin temperature
 38 C or lower). "Hot" is the prose prompt run back to back without cooling (16 repeats,
