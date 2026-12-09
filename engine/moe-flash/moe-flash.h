@@ -15,6 +15,7 @@
 // batches) keep the real ids and run on a staging copy of the layer's experts,
 // into which kick reads every expert the ubatch selects.
 
+#include "moe-flash-head.h"
 #include "moe-flash-io.h"
 #include "moe-flash-policy.h"
 #include "moe-trace.h"
@@ -29,6 +30,7 @@ struct ggml_cgraph;
 struct ggml_context;
 struct ggml_tensor;
 struct ggml_backend_buffer;
+struct ggml_mul_mat_id_gate;
 struct llama_model;
 struct llama_context_params;
 
@@ -41,6 +43,7 @@ struct moe_flash_params {
     int         io_threads = 4;        // --moe-flash-io-threads
     bool        overlap    = true;     // false (--moe-flash-no-overlap): kick, join and the expert matmuls run back to back
     bool        concurrent = false;    // --moe-flash-concurrent: with a GPU core, the expert matmuls run while the GPU computes the overlap
+    std::string expert_layout;         // the file's MOE_FLASH_LAYOUT_KEY value; empty = experts stored in the plain layout
 };
 
 // one expert tensor of a MoE layer, [ne0, ne1, n_expert]
@@ -75,6 +78,29 @@ public:
     // the expert matmuls form one CPU island (one hop each way when the rest of the layer runs on a GPU)
     void set_overlap(ggml_tensor * t, ggml_tensor * in = nullptr) { overlap = t; overlap_in = in; }
 
+    // Lookahead prefetch (MOE_FLASH_LOOKAHEAD=m, decode only): the model graph applies layer il+1's router to
+    // layer il's router input and hands the logits [n_expert, n_rows] to the next build_route(il); its kick
+    // then starts reading the m best-scored experts of layer il+1 that are not resident, one layer before
+    // layer il+1's own router runs. Output is unchanged; only what is resident, and when, changes.
+    bool wants_lookahead(int il) const;
+    // second-chance lookahead (MOE_FLASH_LOOKAHEAD_LATE): the graph builds the next layer's router on layer il's
+    // output and calls build_late() with it right after the layer, so the op runs before layer il + 1 starts
+    bool wants_late(int il) const;
+    ggml_tensor * build_late(ggml_context * ctx, ggml_tensor * next_logits, int il_next);
+    void set_lookahead(ggml_tensor * next_logits) { la_next = next_logits; }
+
+    // Two-stage output head (MOE_FLASH_HEAD_SCREEN=n candidates, see moe-flash-head.h): the logits for hidden
+    // states cur, or nullptr when it is off (the model graph then builds its usual head)
+    ggml_tensor * build_head(ggml_context * ctx, ggml_tensor * cur, ggml_tensor * rows) { return head ? head->build(ctx, cur, rows) : nullptr; }
+    void set_head(std::unique_ptr<moe_flash_head> h) { head = std::move(h); }
+    // MOE_FLASH_LOOKAHEAD_Q8=1: the lookahead matmul (a guess only; real routing is untouched) uses a Q8_0 copy
+    // of the next layer's router. routers[il] = that layer's ffn_gate_inp (F32) or nullptr.
+    void build_la_routers(const std::vector<const ggml_tensor *> & routers);
+    // the router the lookahead of layer il - 1 multiplies by: the Q8_0 copy if there is one, else def
+    ggml_tensor * lookahead_router(int il, ggml_tensor * def) const {
+        return il >= 0 && il < (int) la_router.size() && la_router[il] ? la_router[il] : def;
+    }
+
     // the copy of model tensor w the last build_route() of its layer chose (slot pool or staging),
     // and its scales in matching order (nullptr if w is not pooled / has no scale)
     ggml_tensor * pool_of(const ggml_tensor * w) const;
@@ -82,6 +108,11 @@ public:
     // flags for ggml_backend_sched_set_flags: hop timing with a pool, concurrent CPU splits with --moe-flash-concurrent
     int sched_flags() const;
     ggml_tensor * pool_scale_of(const ggml_tensor * w) const;
+
+    // Hits first (MOE_FLASH_HITS_FIRST=1): the readiness gate for the matmul over pool_of(w) when the last
+    // build_route() of its layer built a graph whose join does not wait (see hf_graph()), else nullptr.
+    // The matmul then starts with the experts already in the pool and waits per slot for reads in flight.
+    const ggml_mul_mat_id_gate * gate_of(const ggml_tensor * w) const;
 
     uint32_t n_slots() const { return n_slot; }
 
@@ -93,10 +124,31 @@ public:
         double io_wall_ms   = 0; // summed time from a layer's kick to its last read done
         double join_wait_ms = 0; // summed time the joins blocked compute
         double gap_ms       = 0; // summed compute time between kick and join (the most the reads can hide behind)
+        uint64_t spec_reads = 0, spec_used = 0, spec_gated = 0, late_reads = 0, late_used = 0; // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
+        // decode joins with at least one read: n, sums for the fit wait_ms = a + bytes / b (least squares)
+        double jf_n = 0, jf_x = 0, jf_y = 0, jf_xx = 0, jf_xy = 0;
+        // decode only, thread 0's time inside the ops: kick, joins of layers with no miss, joins with a miss
+        uint64_t dk_n = 0, dj0_n = 0, dj1_n = 0;
+        double   dk_ms = 0, dj0_ms = 0, dj1_ms = 0;
+        double repack_ms    = 0; // part of join_wait_ms: repacking freshly read experts (MOE_FLASH_REPACK=1)
+        // hits first, thread 0 only: joins that did not wait, per-slot waits in the expert matmuls that found
+        // their slot not ready, how many of those went to sleep after spinning, and the time in them
+        // (that time is also in join_wait_ms and in dj0_ms / dj1_ms, so those stay "time blocked on reads")
+        uint64_t hf_joins = 0, hf_waits = 0, hf_sleeps = 0, hf_waits_decode = 0;
+        // l15, decode only: blocking misses by why lookahead did not cover them, hits on early reads still running,
+        // thread-0 gate waits by tensor and by slot kind, and all threads' time spinning in gates
+        uint64_t mc_never = 0, mc_not_issued = 0, mc_evicted = 0, hit_spec_running = 0;
+        double   gw_ms_t[4] = { 0, 0, 0, 0 }, gw_spec_ms = 0;
+        uint64_t gw_n_t[4] = { 0, 0, 0, 0 }, gw_spec_n = 0;
+        std::atomic<int64_t> spin_us_t[4] = { {0}, {0}, {0}, {0} };
+        std::atomic<int64_t> sleep_us_t[4] = { {0}, {0}, {0}, {0} }; // l22: part of spin_us_t spent asleep
+        double   hf_wait_ms = 0, hf_wait_decode_ms = 0;
     };
     const stats & get_stats(); // waits for pending reads
 
 private:
+    struct layer;
+    struct gate_ctx { layer * L; uint32_t ti; };
     struct layer {
         moe_flash_engine *            engine = nullptr;
         uint32_t                      il     = 0;
@@ -105,10 +157,22 @@ private:
         std::vector<ggml_tensor *>    pool_scale; // per tensor: [n_slot] or nullptr
         std::vector<ggml_tensor *>    stage;      // per tensor: [ne0, ne1, n_expert], shared memory for all layers
         std::vector<ggml_tensor *>    stage_scale;// per tensor: [n_expert] or nullptr
+        std::vector<uint8_t>          rp;         // per tensor: pool and staging copy are in the repacked layout
+        std::vector<uint8_t>          pre;        // per tensor: the file already stores it repacked (tools/moe-repack)
         bool                          staged = false; // the last built graph runs this layer on the staging copy
         std::vector<int32_t>          slot_of;    // [n_expert], -1 = not resident
         std::vector<int32_t>          expert_of;  // [n_slot], -1 = free
         std::vector<uint32_t>         used_at;    // [n_slot], ubatch that last used the slot
+        std::vector<uint32_t>         spec_at;    // [n_slot], ubatch in which the slot was filled by lookahead
+        std::vector<uint32_t>         late_at;    // [n_slot], ubatch in which the slot was filled by the late predictor
+        std::vector<uint32_t>         pred_at;    // [n_expert], ubatch in which lookahead had it in its top m (l15 counters)
+        std::vector<uint32_t>         issued_at;  // [n_expert], ubatch in which lookahead started its early read
+        std::unique_ptr<std::atomic<int>[]> spec_busy; // [n_slot], early-read jobs of the slot still queued or running
+        // hits first: per tensor, [n_slot] pieces of reads into that tensor's slot still queued or running
+        std::vector<std::unique_ptr<std::atomic<int>[]>> busy;
+        std::vector<gate_ctx>                            gate_ud; // per tensor
+        std::unique_ptr<ggml_mul_mat_id_gate[]>          gates;   // per tensor
+        bool                          hf = false; // the last built graph runs this layer hits first
         std::unique_ptr<moe_flash_policy> policy;
     };
 
@@ -116,23 +180,54 @@ private:
     static void kick_op(ggml_tensor * dst, const ggml_tensor * ids, int ith, int nth, void * userdata);
     static void kick_in_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * in, int ith, int nth, void * userdata);
     static void kick3_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * weights, const ggml_tensor * in, int ith, int nth, void * userdata);
+    static void kick_la_op(ggml_tensor * dst, const ggml_tensor * ids, const ggml_tensor * next_logits, int ith, int nth, void * userdata);
+    void prefetch(layer & N, const ggml_tensor * next_logits, int m, bool late);
+    static void late_op(ggml_tensor * dst, const ggml_tensor * next_logits, int ith, int nth, void * userdata);
     static void join_op(ggml_tensor * dst, const ggml_tensor * a, int ith, int nth, void * userdata);
+    static bool gate_ready(void * userdata, int slot);
+    static void gate_wait(void * userdata, int slot, int ith);
+    bool hf_graph(int64_t n_rows) const; // whether a layer with n_rows rows runs hits first
     bool fits(int64_t n_rows) const; // whether a layer with n_rows rows runs from the pool
     void remap(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
     void stage(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
     int  take_slot(layer & L);
     void fill_slot(layer & L, int slot, int expert);
     void trace_rows(uint32_t il, const ggml_tensor * ids, const ggml_tensor * weights);
+    void queue_repacks(); // called by join after the reads: repack what they brought in, on the I/O threads
 
     uint32_t n_expert;
     uint32_t n_used;
     bool     flash  = false; // --moe-flash: print metrics
     uint32_t n_slot = 0;     // 0 = no pool
+    bool          join_help = false;   // MOE_FLASH_JOIN_HELP: compute threads run queued reads in the join
+    int           late      = 0;       // MOE_FLASH_LOOKAHEAD_LATE
+    bool          gate_first = false;  // MOE_FLASH_GATE_FIRST
+    size_t        gate_chunk = 0;      // MOE_FLASH_GATE_CHUNK_KIB, 0 = the I/O pool's chunk
+    int           lookahead = 0;       // MOE_FLASH_LOOKAHEAD: experts of the next layer to prefetch per token, 0 = off
+    bool          hits_first = false;  // MOE_FLASH_HITS_FIRST: no wait in the join, per-slot waits in the expert matmuls
+    int           gate_spin_us = -1;   // MOE_FLASH_GATE_SPIN_US: threads 1.. spin this long in a per-slot wait, then sleep; < 0 / inf = spin
+    int           hf_spin_us = 100;    // MOE_FLASH_HITS_FIRST_SPIN_US: thread 0 spins this long in a per-slot wait, then sleeps; < 0 = spins
+    std::unique_ptr<moe_flash_head> head;
+    ggml_tensor * la_next   = nullptr; // set_lookahead(), consumed by the next build_route()
+    std::vector<ggml_tensor *> la_router;         // build_la_routers()
+    ggml_context *             la_ctx  = nullptr;
+    ggml_backend_buffer *      la_buf  = nullptr;
+    float                      la_min_p = 0.0f;   // MOE_FLASH_LOOKAHEAD_MIN_P: early-read only experts this likely
+    std::vector<std::atomic<int> *> join_also; // early reads the current layer's join must wait for (experts it uses)
 
     std::vector<layer>                                 layers;
     std::unordered_map<const ggml_tensor *, std::pair<uint32_t, uint32_t>> pooled; // model tensor -> (layer, tensor index)
     ggml_context *                                     pool_ctx = nullptr;
     ggml_backend_buffer *                              pool_buf = nullptr;
+    ggml_context *                                     scale_ctx = nullptr; // scales live in a plain CPU buffer
+    ggml_backend_buffer *                              scale_buf = nullptr;
+    ggml_context *                                     rpool_ctx = nullptr; // pool tensors kept in the CPU backend's repacked layout
+    ggml_backend_buffer *                              rpool_buf = nullptr;
+    ggml_backend_buffer *                              rstage_buf = nullptr; // their staging copies
+    uint32_t                                           n_repacked = 0; // expert tensors kept repacked (MOE_FLASH_REPACK=1)
+    uint32_t                                           n_prepacked = 0; // of those: stored repacked in the file (tools/moe-repack)
+    struct repack_job { const ggml_tensor * t; uint8_t * data; };
+    std::vector<repack_job>                            repacks; // experts read since the last join
     ggml_context *                                     stage_ctx = nullptr;
     ggml_backend_buffer *                              stage_buf = nullptr;
     std::unique_ptr<moe_trace_writer>                  trace;
@@ -142,6 +237,10 @@ private:
     // current ubatch
     uint32_t             ubatch = UINT32_MAX; // first begin_ubatch() makes it 0
     int64_t              kick_end_us = 0;
+    uint64_t             kick_misses = 0; // decode misses queued by the last kick
+    char                 load_mode = 0;   // MOE_FLASH_LOADGEN (measurement only)
+    double               load_mb   = 0;
+    int                  load_spin_us = 2500;
     bool                 overlap_on = true;  // moe_flash_params::overlap
     bool                 concurrent = false; // moe_flash_params::concurrent
     ggml_tensor *        overlap    = nullptr; // see set_overlap()
@@ -151,6 +250,29 @@ private:
 
     stats st;
 };
+
+// Repacked expert layout (docs/notebook/05-expert-kernel.md), shared with tools/moe-repack.
+// Rows are repacked in place in groups of MOE_FLASH_REPACK_ROWS; the result has the same size.
+constexpr int64_t MOE_FLASH_REPACK_ROWS = 8;
+// GGUF key written by tools/moe-repack: which expert tensor types the file stores repacked, and in which
+// layout. Value: comma separated moe_flash_layout_id() strings. The engine refuses a file whose layout is
+// not the one this CPU repacks to, and llama.cpp built with the engine refuses it without --moe-flash-mib.
+constexpr const char * MOE_FLASH_LAYOUT_KEY = "moe_flash.expert_layout";
+// "TYPE:HASH" for the layout the CPU backend repacks a weight of this ggml_type to on this CPU (the hash is
+// of a fixed test pattern after repacking, so it names the byte layout itself); "" if it has none
+std::string moe_flash_layout_id(int type);
+// the entry for this ggml_type in a MOE_FLASH_LAYOUT_KEY value, "" if the type is not listed
+std::string moe_flash_layout_find(const std::string & value, int type);
+// whether the CPU backend has a repacked layout for a weight of this type and shape on this CPU
+bool moe_flash_repackable(const ggml_tensor * w);
+// repack_probe: a tensor of w's type and row length in a repack buffer, to pass to moe_flash_repack_rows
+// when there is no pool tensor (the tool). Free with moe_flash_repack_probe_free.
+struct moe_flash_repack_probe { ggml_context * ctx; ggml_backend_buffer * buf; ggml_tensor * t; };
+moe_flash_repack_probe moe_flash_repack_probe_init(const ggml_tensor * w);
+void moe_flash_repack_probe_free(moe_flash_repack_probe & p);
+// repacks rows [row0, row1) (multiples of MOE_FLASH_REPACK_ROWS) of one expert stored at data in the model
+// file's layout; t gives the type, row length and repack traits (a pool tensor or a probe's t)
+void moe_flash_repack_rows(const ggml_tensor * t, uint8_t * data, int64_t row0, int64_t row1);
 
 // creates the engine for a context (see moe-flash-model.cpp); nullptr when neither --moe-trace nor --moe-flash is on
 std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, const llama_context_params & params);

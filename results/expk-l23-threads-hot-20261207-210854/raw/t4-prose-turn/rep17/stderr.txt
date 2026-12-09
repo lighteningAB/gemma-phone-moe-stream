@@ -1,0 +1,106 @@
+0.00.072.634 I llama_completion: llama backend init
+0.00.072.676 I llama_completion: load the model and apply lora adapter, if any
+0.00.914.916 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.914.978 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.924.259 W load: '</s>' is a normal token here, removing it from EOG list
+metric: prefault_mib=4020
+metric: prefault_ms=688
+0.02.839.304 I cmn          init: llama threadpool init, n_threads = 4
+0.03.287.430 I 
+0.03.287.543 I system_info: n_threads = 4 (n_threads_batch = 4) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+0.03.287.555 I 
+0.03.287.966 I sampler seed: 4294967295
+0.03.287.985 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.03.287.991 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.03.287.991 I generate: n_ctx = 4096, n_batch = 2048, n_predict = 128, n_keep = 1
+0.03.287.992 I 
+0.17.121.639 I common_perf_print:    sampling time =      45.84 ms
+0.17.121.640 I common_perf_print:    samplers time =      18.07 ms /   170 tokens
+0.17.121.641 I common_perf_print:        load time =    2610.72 ms
+0.17.121.643 I common_perf_print: prompt eval time =    2980.00 ms /    42 tokens (   70.95 ms per token,    14.09 tokens per second)
+0.17.121.644 I common_perf_print:        eval time =   10801.74 ms /   127 runs   (   85.05 ms per token,    11.76 tokens per second)
+0.17.121.645 I common_perf_print:       total time =   13834.21 ms /   169 tokens
+0.17.121.646 I common_perf_print: unaccounted time =       6.64 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.17.121.647 I common_perf_print:    graphs reused =        126
+0.17.121.647 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=21543
+metric: misses=1677
+metric: hit_rate=0.9278
+metric: hit_rate_decode=0.9404
+metric: bytes_read=15318623232
+metric: read_ms_sum=4285.7
+metric: read_ms_p50=1.712
+metric: read_ms_p99=11.631
+metric: io_threads=4
+metric: io_busy_ms=17461.0
+metric: io_wall_ms=3689.1
+metric: join_wait_ms=2637.2
+metric: io_overlap_ms=1051.8
+metric: kick_join_gap_ms=1802.6
+metric: staged_ubatches=1
+metric: staged_experts=1738
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=3810
+metric: decode_kick_ms=49.2
+metric: decode_join_hit_n=2820
+metric: decode_join_hit_ms=20.2
+metric: decode_join_miss_n=990
+metric: decode_join_miss_ms=1176.4
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=3812
+metric: hf_waits=1372
+metric: hf_sleeps=1213
+metric: hf_wait_ms=1212.7
+metric: decode_hf_waits=1367
+metric: decode_hf_wait_ms=1196.6
+metric: decode_hf_waits_per_token=10.764
+metric: decode_hf_wait_ms_per_token=9.422
+metric: decode_blocked_ms_per_token=9.810
+metric: decode_gate_wait_t0_ms_per_token=9.305
+metric: decode_gate_wait_t0_per_token=9.315
+metric: decode_gate_spin_t0_thread_ms_per_token=36.834
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=0.117
+metric: decode_gate_wait_t1_per_token=1.449
+metric: decode_gate_spin_t1_thread_ms_per_token=0.445
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=1.961
+metric: decode_gate_wait_spec_per_token=0.614
+metric: decode_misses_per_token=10.732
+metric: decode_miss_never_predicted_per_token=10.732
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=2.031
+metric: read_bounce_bytes=15245526016
+metric: read_direct_bytes=73097216
+metric: read_bounce_copy_ms=1298.0
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=1466
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=1677
+metric: gate_up_fill_ms_p50=1.765
+metric: gate_up_fill_ms_p90=5.508
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=870
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=437
+metric: head_screen_mib=396
+metric: head_rows=129

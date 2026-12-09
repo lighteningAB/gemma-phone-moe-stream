@@ -11,6 +11,10 @@
 // (on the full tensors), so the reads really are in flight while other nodes run.
 // A scripted phase checks that a miss never evicts an expert a later id of the
 // same ubatch needs while the misses' reads run concurrently.
+//
+// With MOE_FLASH_HITS_FIRST=1 in the environment the one-row steps run hits first (no wait in the join, per-slot
+// waits in the matmuls). test_gate() checks the matmul's readiness gate by itself, on the plain and the
+// repacked kernel path: matrices that become ready late, in any order, give the same bytes as no gate.
 
 #include "moe-flash.h"
 
@@ -19,9 +23,15 @@
 #include "ggml-backend.h"
 #include "ggml-cpu.h"
 
+#include <algorithm>
+
+#include <atomic>
+#include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <random>
+#include <thread>
 #include <string>
 #include <vector>
 
@@ -30,6 +40,9 @@ static constexpr int64_t K   = 4;    // experts per row
 static constexpr int64_t D   = 256;  // n_embd
 static constexpr int64_t F   = 64;   // n_ff
 static constexpr int     N_SLOT = 8; // the engine's minimum, so evictions are frequent
+
+// the CPU backend's buffer type for repacked weights (ggml/src/ggml-cpu/repack.h)
+ggml_backend_buffer_type_t ggml_backend_cpu_repack_buffer_type(void);
 
 static std::vector<uint8_t> random_q4_0(std::mt19937 & rng, int64_t ne0, int64_t ne1, int64_t ne2) {
     std::normal_distribution<float> nd(0.0f, 1.0f);
@@ -135,12 +148,20 @@ static int run(const std::string & path, size_t off_a, size_t off_b, const std::
         ggml_build_forward_expand(gf, ref); // computed while the reads run
         {
             ggml_tensor * hp = ggml_mul_mat_id(cg, eng.pool_of(a), x, slots);
+            // hits first: every matmul on the pool carries its tensor's gate (nullptr when the join waits)
+            const auto gated = [&](ggml_tensor * t, const ggml_tensor * of) {
+                if (const ggml_mul_mat_id_gate * g = eng.gate_of(of)) {
+                    ggml_mul_mat_id_set_gate(t, g);
+                }
+                return t;
+            };
+            gated(hp, a);
             ggml_tensor * gq = ggml_swiglu_split(cg, ggml_view_3d(cg, hp, F, K, n_rows, hp->nb[1], hp->nb[2], 0),
                                                      ggml_view_3d(cg, hp, F, K, n_rows, hp->nb[1], hp->nb[2], F*hp->nb[0]));
-            got = ggml_mul_mat_id_ext(cg, eng.pool_of(b), gq, slots, eng.pool_scale_of(b), nullptr);
+            got = gated(ggml_mul_mat_id_ext(cg, eng.pool_of(b), gq, slots, eng.pool_scale_of(b), nullptr), b);
             // the model's scales indexed by slot id instead of expert id: must give a wrong result
             if (pooled) {
-                bad = ggml_mul_mat_id_ext(cg, eng.pool_of(b), gq, slots, ggml_view_1d(cg, sb, N_SLOT, 0), nullptr);
+                bad = gated(ggml_mul_mat_id_ext(cg, eng.pool_of(b), gq, slots, ggml_view_1d(cg, sb, N_SLOT, 0), nullptr), b);
                 ggml_set_output(bad);
                 ggml_build_forward_expand(gf, bad);
             }
@@ -207,10 +228,155 @@ static int run(const std::string & path, size_t off_a, size_t off_b, const std::
            policy.c_str(), direct, io_threads, pooled_steps, staged_steps, fails,
            (unsigned long long) st.hits, (unsigned long long) st.misses, (unsigned long long) (st.misses - N_SLOT),
            (unsigned long long) st.staged_experts, (unsigned long long) script_misses, wrong_scale_differs);
+    const char * hf_env = getenv("MOE_FLASH_HITS_FIRST");
+    const bool   hf     = hf_env && atoi(hf_env) != 0;
+    if (hf) {
+        printf("    hits first: %llu joins without a wait, %llu per-slot waits (%llu slept), %.2f ms\n",
+               (unsigned long long) st.hf_joins, (unsigned long long) st.hf_waits, (unsigned long long) st.hf_sleeps, st.hf_wait_ms);
+    }
 
-    const bool ok = fails == 0 && pooled_steps > 0 && staged_steps > 0 && st.misses > 10*N_SLOT && st.hits > 0 && wrong_scale_differs > 0 &&
+    const bool ok = (st.hf_joins > 0) == hf && fails == 0 && pooled_steps > 0 && staged_steps > 0 && st.misses > 10*N_SLOT && st.hits > 0 && wrong_scale_differs > 0 &&
                     st.staged_experts > 0 && st.read_ms.size() == st.misses && (policy != "lru" || script_misses == script_expected);
 
+    ggml_backend_buffer_free(bw);
+    ggml_free(cw);
+    ggml_backend_free(be);
+    return ok ? 0 : 1;
+}
+
+// The readiness gate of mul_mat_id by itself: K matrices selected, some of them not ready when the op starts
+// and released one by one by another thread, in a random order. The result must be the bytes of the same
+// op without a gate, and no matrix may be computed before it is released (the test hands out poisoned
+// copies: a matrix is filled with its real bytes only just before it is released).
+struct gate_state {
+    std::atomic<int>  busy[E];
+    std::atomic<long> waits{0};
+};
+
+static bool tg_ready(void * ud, int id) {
+    return static_cast<gate_state *>(ud)->busy[id].load() == 0;
+}
+
+static void tg_wait(void * ud, int id, int ith) {
+    (void) ith;
+    gate_state * g = static_cast<gate_state *>(ud);
+    if (g->busy[id].load() != 0) {
+        g->waits++;
+        while (g->busy[id].load() != 0) {
+            std::this_thread::yield();
+        }
+    }
+}
+
+static int test_gate(const std::vector<uint8_t> & qa, bool repacked) {
+    ggml_backend_t be = ggml_backend_cpu_init();
+    ggml_backend_cpu_set_n_threads(be, 4);
+    ggml_backend_buffer_type_t buft = repacked ? ggml_backend_cpu_repack_buffer_type() : ggml_backend_cpu_buffer_type();
+
+    ggml_init_params wp = { ggml_tensor_overhead() * 2, nullptr, true };
+    ggml_context * cw = ggml_init(wp);
+    ggml_tensor * full = ggml_new_tensor_3d(cw, GGML_TYPE_Q4_0, D, 2*F, E); // every matrix in place
+    ggml_tensor * late = ggml_new_tensor_3d(cw, GGML_TYPE_Q4_0, D, 2*F, E); // matrices arrive while the op runs
+    ggml_backend_buffer_t bw = ggml_backend_alloc_ctx_tensors_from_buft(cw, buft);
+    ggml_backend_tensor_set(full, qa.data(), 0, qa.size()); // a repack buffer converts the layout here
+    const size_t nb = full->nb[2];
+    if (repacked && full->extra == nullptr) {
+        printf("gate %-8s: no repacked layout for Q4_0 on this CPU, skipped\n", "repacked");
+        ggml_backend_buffer_free(bw);
+        ggml_free(cw);
+        ggml_backend_free(be);
+        return 0;
+    }
+
+    gate_state gs;
+    for (auto & b : gs.busy) {
+        b = 0;
+    }
+    const ggml_mul_mat_id_gate gate = { tg_ready, tg_wait, &gs };
+
+    std::mt19937 rng(99);
+    std::normal_distribution<float> nd(0.0f, 1.0f);
+    int fails = 0, late_total = 0;
+    const int n_steps = 200;
+    for (int step = 0; step < n_steps; ++step) {
+        const int n_rows = 1 + step % 3;
+        ggml_init_params gp = { ggml_tensor_overhead() * 8 + ggml_graph_overhead(), nullptr, true };
+        ggml_context * cg = ggml_init(gp);
+        ggml_tensor * x   = ggml_new_tensor_3d(cg, GGML_TYPE_F32, D, 1, n_rows);
+        ggml_tensor * ids = ggml_new_tensor_2d(cg, GGML_TYPE_I32, K, n_rows);
+        ggml_set_input(x);
+        ggml_set_input(ids);
+        ggml_tensor * ref = ggml_mul_mat_id(cg, full, x, ids);
+        ggml_tensor * got = ggml_mul_mat_id(cg, late, x, ids);
+        ggml_mul_mat_id_set_gate(got, &gate);
+        if (ggml_mul_mat_id_get_gate(got) != &gate || ggml_mul_mat_id_get_gate(ref) != nullptr) {
+            fprintf(stderr, "gate pointer not kept in the node\n");
+            return 1;
+        }
+        ggml_set_output(ref);
+        ggml_set_output(got);
+        ggml_cgraph * gf = ggml_new_graph(cg);
+        ggml_build_forward_expand(gf, ref);
+        ggml_build_forward_expand(gf, got);
+        ggml_gallocr_t ga_ = ggml_gallocr_new(ggml_backend_cpu_buffer_type());
+        ggml_gallocr_alloc_graph(ga_, gf);
+
+        std::vector<float> xv(D * n_rows);
+        for (float & v : xv) {
+            v = nd(rng);
+        }
+        std::vector<int32_t> iv(K * n_rows), distinct;
+        for (int r = 0; r < n_rows; ++r) {
+            for (int k = 0; k < K; ++k) {
+                bool dup;
+                do {
+                    iv[r*K + k] = (int32_t) (rng() % 12);
+                    dup = false;
+                    for (int j = 0; j < k; ++j) {
+                        dup |= iv[r*K + j] == iv[r*K + k];
+                    }
+                } while (dup);
+                if (std::find(distinct.begin(), distinct.end(), iv[r*K + k]) == distinct.end()) {
+                    distinct.push_back(iv[r*K + k]);
+                }
+            }
+        }
+        ggml_backend_tensor_set(x,   xv.data(), 0, xv.size() * sizeof(float));
+        ggml_backend_tensor_set(ids, iv.data(), 0, iv.size() * sizeof(int32_t));
+
+        // poison every selected matrix of `late`; a random subset is in place before the op, the rest arrive late
+        std::shuffle(distinct.begin(), distinct.end(), rng);
+        const size_t n_late = step % 5 == 0 ? distinct.size() : rng() % (distinct.size() + 1); // sometimes none ready
+        for (int32_t e : distinct) {
+            std::memset((uint8_t *) late->data + e*nb, 0x5A, nb);
+        }
+        for (size_t i = n_late; i < distinct.size(); ++i) {
+            std::memcpy((uint8_t *) late->data + distinct[i]*nb, (const uint8_t *) full->data + distinct[i]*nb, nb);
+        }
+        for (size_t i = 0; i < n_late; ++i) {
+            gs.busy[distinct[i]] = 1;
+        }
+        late_total += (int) n_late;
+        std::thread writer([&] {
+            for (size_t i = 0; i < n_late; ++i) {
+                std::this_thread::sleep_for(std::chrono::microseconds(50 + rng() % 300));
+                const int32_t e = distinct[i];
+                std::memcpy((uint8_t *) late->data + e*nb, (const uint8_t *) full->data + e*nb, nb);
+                gs.busy[e] = 0; // publishes the bytes
+            }
+        });
+        ggml_backend_graph_compute(be, gf);
+        writer.join();
+
+        if (std::memcmp(ref->data, got->data, ggml_nbytes(ref)) != 0) {
+            fprintf(stderr, "gate step %d: result differs (%zu of %zu matrices late)\n", step, n_late, distinct.size());
+            fails++;
+        }
+        ggml_gallocr_free(ga_);
+        ggml_free(cg);
+    }
+    printf("gate %-8s: %d steps, %d differ; %d matrices late, %ld waits\n", repacked ? "repacked" : "plain", n_steps, fails, late_total, gs.waits.load());
+    const bool ok = fails == 0 && late_total > 0 && gs.waits.load() > 0;
     ggml_backend_buffer_free(bw);
     ggml_free(cw);
     ggml_backend_free(be);
@@ -244,6 +410,8 @@ int main(int argc, char ** argv) {
     }
 
     int rc = 0;
+    rc |= test_gate(qa, false);
+    rc |= test_gate(qa, true);
     for (const char * policy : { "lru", "lfu" }) {
         for (bool direct : { false, true }) {
             for (int io_threads : { 1, 4 }) {

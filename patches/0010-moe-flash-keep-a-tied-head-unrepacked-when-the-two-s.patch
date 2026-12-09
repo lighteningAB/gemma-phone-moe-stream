@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Sat, 5 Dec 2026 22:09:07 +0000
+Subject: [PATCH] moe-flash: keep a tied head unrepacked when the two-stage
+ head is on
+
+With MOE_FLASH_HEAD_SCREEN the head is never multiplied as a whole, so the
+duplicated tied output tensor stays in the plain CPU buffer, where it is the
+same tensor as the token embedding instead of a second, repacked copy.
+
+diff --git a/src/llama-model-loader.cpp b/src/llama-model-loader.cpp
+index ca75d58..c597e9c 100644
+--- a/src/llama-model-loader.cpp
++++ b/src/llama-model-loader.cpp
+@@ -1413,6 +1413,16 @@ struct ggml_tensor * llama_model_loader::create_tensor(
+             }
+         }
+ 
++        // moe-flash two-stage head (MOE_FLASH_HEAD_SCREEN): the duplicated tied head is then never multiplied
++        // as a whole, so it stays in the plain CPU buffer, where it is the same tensor as the token embedding
++        // (no second copy; a repacked copy of Gemma 4's head is 606 MB)
++        if (!buft && tn_tensor == LLM_TENSOR_OUTPUT && tn.tensor == LLM_TENSOR_TOKEN_EMBD && (flags & TENSOR_DUPLICATED)) {
++            const char * hs = getenv("MOE_FLASH_HEAD_SCREEN");
++            if (hs && atoi(hs) > 0) {
++                buft = ggml_backend_cpu_buffer_type();
++            }
++        }
++
+         if (!buft) {
+             buft = select_weight_buft(hparams, t_meta, scale_meta, op, buft_list);
+             if (!buft) {

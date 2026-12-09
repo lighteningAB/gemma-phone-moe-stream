@@ -1,0 +1,20 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Sun, 6 Dec 2026 14:22:51 +0000
+Subject: [PATCH] moe-flash: let the engine pick the router copy for the gemma4
+ lookahead matmul
+
+
+diff --git a/src/models/gemma4.cpp b/src/models/gemma4.cpp
+index 9af5fc9..d12d5d8 100644
+--- a/src/models/gemma4.cpp
++++ b/src/models/gemma4.cpp
+@@ -396,7 +396,7 @@ llama_model_gemma4::graph::graph(const llm_graph_params & params) :
+             if (cparams.moe_flash && il + 1 < n_layer && model.layers[il + 1].ffn_gate_inp && cparams.moe_flash->wants_lookahead(il)) {
+                 // moe-flash lookahead: the next layer's router applied to this layer's router input, a guess of
+                 // the next layer's experts one layer early (only used to start reads; the output is unchanged)
+-                cparams.moe_flash->set_lookahead(build_lora_mm(model.layers[il + 1].ffn_gate_inp,
++                cparams.moe_flash->set_lookahead(build_lora_mm(cparams.moe_flash->lookahead_router(il + 1, model.layers[il + 1].ffn_gate_inp),
+                         ggml_mul(ctx0, tmp, model.layers[il + 1].ffn_gate_inp_s)));
+             }
+             tmp = ggml_mul(ctx0, tmp, model.layers[il].ffn_gate_inp_s);

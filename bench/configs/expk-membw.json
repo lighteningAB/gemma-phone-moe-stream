@@ -1,0 +1,14 @@
+{
+  "name": "expk-membw",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 3,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 120,
+  "min_avail_kb": 2000000,
+  "cooldown": {"zone": "shell_max", "target_c": 38, "cpu_target_c": 50, "timeout_s": 120, "poll_s": 10, "min_wait_s": 5},
+  "runs": [
+    {"id": "membw", "variant": "opencl-a86", "binary": "membw", "parser": "generic", "args": ["2048", "4", "1", "2", "4", "6", "8"]}
+  ]
+}

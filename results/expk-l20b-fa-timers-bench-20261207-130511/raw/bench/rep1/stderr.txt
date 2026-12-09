@@ -1,0 +1,8 @@
+metric: fa_dk256_pass1_thread_ms=127.5
+metric: fa_dk256_pass2_thread_ms=98.4
+metric: fa_dk256_rows=9696
+metric: fa_dk256_cells=1654784
+metric: fa_dk512_pass1_thread_ms=520.6
+metric: fa_dk512_pass2_thread_ms=531.5
+metric: fa_dk512_rows=9696
+metric: fa_dk512_cells=4343808

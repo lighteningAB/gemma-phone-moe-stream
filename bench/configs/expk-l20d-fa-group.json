@@ -1,0 +1,65 @@
+{
+  "name": "expk-l20d-fa-group",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 3,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 120,
+  "min_avail_kb": 2000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 120,
+    "poll_s": 10,
+    "min_wait_s": 5
+  },
+  "runs": [
+    {
+      "id": "g0-tp0",
+      "variant": "opencl-a86r",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "200"
+      ],
+      "env": {
+        "GGML_FA_GROUP": "0",
+        "GGML_FA_TWO_PASS": "0",
+        "FA_BENCH_COLD": "64"
+      }
+    },
+    {
+      "id": "g0-tp1",
+      "variant": "opencl-a86r",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "200"
+      ],
+      "env": {
+        "GGML_FA_GROUP": "0",
+        "GGML_FA_TWO_PASS": "1",
+        "FA_BENCH_COLD": "64"
+      }
+    },
+    {
+      "id": "g1-tp1",
+      "variant": "opencl-a86r",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "200"
+      ],
+      "env": {
+        "GGML_FA_GROUP": "1",
+        "GGML_FA_TWO_PASS": "1",
+        "FA_BENCH_COLD": "64"
+      }
+    }
+  ]
+}

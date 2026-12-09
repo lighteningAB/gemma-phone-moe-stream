@@ -1,0 +1,22 @@
+positions 600, vocab 262144, n_embd 2816
+spectrum: energy in the top r directions: r=64 0.189 r=128 0.227 r=256 0.289 r=384 0.343 r=512 0.393 r=768 0.484 r=1024 0.568 r=1536 0.718 r=2048 0.849
+r=256   Q8_0 plain :   71.3 MB | top-1 worst rank 249333 | top-40 inside n: 1024 0.2%, 4096 4.8%, 8192 16.3%, 16384 29.0% | h energy kept 0.167
+r=256   Q8_0 +bound:   72.4 MB | top-1 worst rank 254814 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.0%, 16384 0.0% | h energy kept 0.167
+r=256   Q4_0 plain :   37.7 MB | top-1 worst rank 248267 | top-40 inside n: 1024 0.2%, 4096 4.8%, 8192 15.7%, 16384 28.5% | h energy kept 0.167
+r=256   Q4_0 +bound:   38.8 MB | top-1 worst rank 254804 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.0%, 16384 0.0% | h energy kept 0.167
+r=384   Q8_0 plain :  107.0 MB | top-1 worst rank 240738 | top-40 inside n: 1024 0.3%, 4096 9.8%, 8192 21.3%, 16384 37.2% | h energy kept 0.199
+r=384   Q8_0 +bound:  108.0 MB | top-1 worst rank 254854 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.0%, 16384 0.0% | h energy kept 0.199
+r=384   Q4_0 plain :   56.6 MB | top-1 worst rank 240131 | top-40 inside n: 1024 0.5%, 4096 8.8%, 8192 22.0%, 16384 36.3% | h energy kept 0.199
+r=384   Q4_0 +bound:   57.7 MB | top-1 worst rank 254850 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.0%, 16384 0.0% | h energy kept 0.199
+r=512   Q8_0 plain :  142.6 MB | top-1 worst rank 236598 | top-40 inside n: 1024 1.3%, 4096 16.0%, 8192 28.8%, 16384 44.5% | h energy kept 0.227
+r=512   Q8_0 +bound:  143.7 MB | top-1 worst rank 254854 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.0%, 16384 0.0% | h energy kept 0.227
+r=512   Q4_0 plain :   75.5 MB | top-1 worst rank 234445 | top-40 inside n: 1024 1.0%, 4096 14.7%, 8192 28.0%, 16384 42.8% | h energy kept 0.227
+r=512   Q4_0 +bound:   76.5 MB | top-1 worst rank 254845 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.0%, 16384 0.0% | h energy kept 0.227
+r=768   Q8_0 plain :  213.9 MB | top-1 worst rank 211809 | top-40 inside n: 1024 4.3%, 4096 25.0%, 8192 40.3%, 16384 54.0% | h energy kept 0.280
+r=768   Q8_0 +bound:  215.0 MB | top-1 worst rank 254840 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.0%, 16384 0.2% | h energy kept 0.280
+r=768   Q4_0 plain :  113.2 MB | top-1 worst rank 216214 | top-40 inside n: 1024 3.7%, 4096 23.8%, 8192 38.7%, 16384 51.8% | h energy kept 0.280
+r=768   Q4_0 +bound:  114.3 MB | top-1 worst rank 254826 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.0%, 16384 0.2% | h energy kept 0.280
+r=1024  Q8_0 plain :  285.2 MB | top-1 worst rank 187464 | top-40 inside n: 1024 8.0%, 4096 32.0%, 8192 48.0%, 16384 61.2% | h energy kept 0.330
+r=1024  Q8_0 +bound:  286.3 MB | top-1 worst rank 254796 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.3%, 16384 0.5% | h energy kept 0.330
+r=1024  Q4_0 plain :  151.0 MB | top-1 worst rank 192839 | top-40 inside n: 1024 6.5%, 4096 30.7%, 8192 46.0%, 16384 60.5% | h energy kept 0.330
+r=1024  Q4_0 +bound:  152.0 MB | top-1 worst rank 254777 | top-40 inside n: 1024 0.0%, 4096 0.0%, 8192 0.2%, 16384 0.5% | h energy kept 0.330

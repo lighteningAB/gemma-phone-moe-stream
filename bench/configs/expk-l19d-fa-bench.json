@@ -1,0 +1,46 @@
+{
+  "name": "expk-l19d-fa-bench",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 3,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 120,
+  "min_avail_kb": 2000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 120,
+    "poll_s": 10,
+    "min_wait_s": 5
+  },
+  "runs": [
+    {
+      "id": "fa-h0",
+      "variant": "opencl-a86n",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "300"
+      ],
+      "env": {
+        "GGML_FA_HEADS": "0"
+      }
+    },
+    {
+      "id": "fa-h1",
+      "variant": "opencl-a86n",
+      "binary": "fa-bench",
+      "parser": "generic",
+      "args": [
+        "6",
+        "300"
+      ],
+      "env": {
+        "GGML_FA_HEADS": "1"
+      }
+    }
+  ]
+}

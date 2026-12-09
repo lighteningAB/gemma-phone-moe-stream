@@ -1,0 +1,44 @@
+0.00.036.133 I llama_completion: llama backend init
+0.00.036.183 I llama_completion: load the model and apply lora adapter, if any
+0.01.022.801 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.022.875 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.036.213 W load: '</s>' is a normal token here, removing it from EOG list
+0.02.662.688 I cmn          init: llama threadpool init, n_threads = 6
+0.03.216.409 I 
+0.03.216.550 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | OPENMP = 1 | REPACK = 1 | 
+0.03.216.550 I 
+0.03.217.121 I sampler seed: 4294967295
+0.03.217.145 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.03.217.163 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.03.217.163 I generate: n_ctx = 4096, n_batch = 2048, n_predict = 128, n_keep = 1
+0.03.217.164 I 
+0.22.174.227 I common_perf_print:    sampling time =      61.61 ms
+0.22.174.229 I common_perf_print:    samplers time =      24.83 ms /   189 tokens
+0.22.174.232 I common_perf_print:        load time =    2470.76 ms
+0.22.174.235 I common_perf_print: prompt eval time =    3105.71 ms /    61 tokens (   50.91 ms per token,    19.64 tokens per second)
+0.22.174.238 I common_perf_print:        eval time =   15782.90 ms /   127 runs   (  124.27 ms per token,     8.05 tokens per second)
+0.22.174.239 I common_perf_print:       total time =   18957.82 ms /   188 tokens
+0.22.174.241 I common_perf_print: unaccounted time =       7.61 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.22.174.241 I common_perf_print:    graphs reused =        126
+0.22.174.242 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=25600
+metric: misses=5360
+metric: hit_rate=0.8269
+metric: hit_rate_decode=0.8376
+metric: bytes_read=24160536576
+metric: read_ms_sum=16819.6
+metric: read_ms_p50=2.301
+metric: read_ms_p99=13.526
+metric: io_threads=4
+metric: io_busy_ms=27459.3
+metric: io_wall_ms=8314.1
+metric: join_wait_ms=7267.0
+metric: io_overlap_ms=1047.0
+metric: kick_join_gap_ms=1489.3
+metric: staged_ubatches=1
+metric: staged_experts=2258
+metric: n_slots_per_layer=42

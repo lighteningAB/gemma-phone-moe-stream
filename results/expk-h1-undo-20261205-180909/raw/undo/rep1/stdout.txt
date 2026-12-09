@@ -1,0 +1,5 @@
+state: converted, q4_0:2cabca0d345ab51c
+metric: tensors_restored=60
+metric: tensors_skipped=0
+metric: bytes_converted=12846366720
+metric: data_moved_bytes=-64

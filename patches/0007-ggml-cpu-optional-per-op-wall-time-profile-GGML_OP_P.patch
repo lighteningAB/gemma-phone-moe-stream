@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Fri, 4 Dec 2026 23:39:48 +0000
+Subject: [PATCH] ggml-cpu: optional per-op wall-time profile
+ (GGML_OP_PROFILE=1)
+
+Thread 0 times every node of a CPU graph: its own compute and the barrier
+that waits for the other threads. Graphs are split into single-row
+(decode) and batched ones; matmuls are keyed by the weight's name without
+the layer number, other ops by op name. Averages per graph are printed to
+stderr as 'opprof:' lines at exit. Off unless the environment variable is
+set (one getenv, no cost otherwise).
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 56943f0..0bb3395 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -3255,6 +3255,90 @@ static int ggml_cpu_try_fuse_ops(
+     return 0;
+ }
+ 
++// optional per-op wall-time profile (GGML_OP_PROFILE=1): thread 0 times every node (its own compute, then the
++// barrier that waits for the other threads). Graphs are split into single-row (decode) and batched ones by the
++// first MUL_MAT's src1. Matmuls are keyed by their weight's name without the layer number. Printed at exit.
++#define GGML_OPPROF_MAX 96
++struct ggml_opprof_entry {
++    char    key[96];
++    int64_t us_op;
++    int64_t us_barrier;
++    int64_t count;
++};
++static int ggml_opprof_on = -1;
++static struct ggml_opprof_entry ggml_opprof_tab[2][GGML_OPPROF_MAX];
++static int64_t ggml_opprof_graphs[2];
++static int64_t ggml_opprof_graph_us[2];
++static int     ggml_opprof_cur = 0;
++
++static void ggml_opprof_print(void) {
++    static const char * names[2] = { "decode", "batch" };
++    for (int t = 0; t < 2; t++) {
++        if (ggml_opprof_graphs[t] == 0) {
++            continue;
++        }
++        const double ng = (double) ggml_opprof_graphs[t];
++        fprintf(stderr, "opprof: %s graphs=%lld graph_ms_avg=%.3f\n", names[t], (long long) ggml_opprof_graphs[t], ggml_opprof_graph_us[t]/1000.0/ng);
++        for (int i = 0; i < GGML_OPPROF_MAX && ggml_opprof_tab[t][i].key[0]; i++) {
++            const struct ggml_opprof_entry * e = &ggml_opprof_tab[t][i];
++            fprintf(stderr, "opprof: %s op_ms=%.3f barrier_ms=%.3f n=%.1f key=%s\n", names[t],
++                    e->us_op/1000.0/ng, e->us_barrier/1000.0/ng, e->count/ng, e->key);
++        }
++    }
++}
++
++static bool ggml_opprof_enabled(void) {
++    if (ggml_opprof_on < 0) {
++        const char * v = getenv("GGML_OP_PROFILE");
++        ggml_opprof_on = v && atoi(v) != 0;
++        if (ggml_opprof_on) {
++            atexit(ggml_opprof_print);
++        }
++    }
++    return ggml_opprof_on;
++}
++
++static void ggml_opprof_begin_graph(const struct ggml_cgraph * cgraph) {
++    ggml_opprof_cur = 1;
++    for (int i = 0; i < cgraph->n_nodes; i++) {
++        const struct ggml_tensor * n = cgraph->nodes[i];
++        if (n->op == GGML_OP_MUL_MAT) {
++            ggml_opprof_cur = n->src[1]->ne[1] == 1 ? 0 : 1;
++            break;
++        }
++    }
++    ggml_opprof_graphs[ggml_opprof_cur]++;
++}
++
++static struct ggml_opprof_entry * ggml_opprof_get(const struct ggml_tensor * node) {
++    char key[96];
++    if (node->op == GGML_OP_MUL_MAT || node->op == GGML_OP_MUL_MAT_ID) {
++        const char * w = node->src[0]->name;
++        const char * b = strstr(w, "blk.");
++        if (b) {
++            b += 4;
++            while (*b >= '0' && *b <= '9') {
++                b++;
++            }
++            w = *b == '.' ? b + 1 : b;
++        }
++        snprintf(key, sizeof(key), "%s:%s:%s", ggml_op_name(node->op), ggml_type_name(node->src[0]->type), w[0] ? w : "(unnamed)");
++    } else {
++        snprintf(key, sizeof(key), "%s", ggml_op_name(node->op));
++    }
++    struct ggml_opprof_entry * tab = ggml_opprof_tab[ggml_opprof_cur];
++    for (int i = 0; i < GGML_OPPROF_MAX; i++) {
++        if (tab[i].key[0] == 0) {
++            memcpy(tab[i].key, key, sizeof(key));
++            return &tab[i];
++        }
++        if (strcmp(tab[i].key, key) == 0) {
++            return &tab[i];
++        }
++    }
++    return &tab[GGML_OPPROF_MAX - 1];
++}
++
+ static thread_ret_t ggml_graph_compute_thread(void * data) {
+     struct ggml_compute_state * state = (struct ggml_compute_state *) data;
+     struct ggml_threadpool    * tp    = state->threadpool;
+@@ -3295,6 +3379,15 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+             continue;
+         }
+ 
++        const bool prof = state->ith == 0 && ggml_opprof_on > 0;
++        struct ggml_opprof_entry * pe = NULL;
++        int64_t pt0 = 0;
++        int64_t pt1 = 0;
++        if (prof) {
++            pe  = ggml_opprof_get(node);
++            pt0 = ggml_time_us();
++        }
++
+         // TODO: move fused-op detection into ggml_graph_plan so fusion decisions are made once at planning time
+         // Try fused ops, fall back to normal compute
+         const int n_fused = ggml_cpu_try_fuse_ops(cgraph, node_n, &params, cplan);
+@@ -3310,9 +3403,21 @@ static thread_ret_t ggml_graph_compute_thread(void * data) {
+             tp->ec    = GGML_STATUS_ABORTED;
+         }
+ 
++        if (prof) {
++            pt1 = ggml_time_us();
++        }
++
+         if (node_n + 1 < cgraph->n_nodes) {
+             ggml_barrier(state->threadpool);
+         }
++
++        if (prof) {
++            const int64_t pt2 = ggml_time_us();
++            pe->us_op      += pt1 - pt0;
++            pe->us_barrier += pt2 - pt1;
++            pe->count++;
++            ggml_opprof_graph_us[ggml_opprof_cur] += pt2 - pt0;
++        }
+     }
+ 
+ #ifdef GGML_USE_OPENMP
+@@ -3552,6 +3657,10 @@ enum ggml_status ggml_graph_compute(struct ggml_cgraph * cgraph, struct ggml_cpl
+     GGML_ASSERT(cplan->n_threads > 0);
+     GGML_ASSERT(cplan->work_size == 0 || cplan->work_data != NULL);
+ 
++    if (ggml_opprof_enabled()) {
++        ggml_opprof_begin_graph(cgraph);
++    }
++
+     int n_threads                               = cplan->n_threads;
+     struct ggml_threadpool * threadpool = cplan->threadpool;
+ 

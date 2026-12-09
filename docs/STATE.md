@@ -1,7 +1,7 @@
 # Project state
 
 Working notes for whoever picks this up next (human or agent). Updated
-2026-12-04.
+2026-12-05.
 
 ## What exists
 
@@ -85,6 +85,89 @@ into anonymous memory and the watchdog kills it. Results: `results/final-cool-en
 `results/final-hot-engine-*` is not a hot run (the Mac slept between repeats); `results/final-*-stock-2*`
 are the watchdog kills.
 
+## Expert-kernel profile, gate 1 (2026-12-05, branch `expert-kernel`)
+
+Details and method: `docs/notebook/05-expert-kernel.md`.
+
+- **Every phone number above this section came from a binary with no dotprod and no i8mm.**
+  `scripts/build-android.sh` passed no `-march`; the NDK default is `armv8-a` and llama.cpp picks kernels at
+  compile time. Build with `ARM_ARCH=armv8.6-a+dotprod+i8mm+fp16` (new option; `SUFFIX` keeps builds side by
+  side). On the phone: `/data/local/tmp/gemma/opencl-a86` (new flags), `opencl-p0` (old flags, this branch);
+  `opencl` and `cpu` are untouched.
+- Engine, 4 GB pool, 8 experts, CPU 6 threads, cool (skin <= 38 C, big-core cap 2515 MHz), n = 5 per prompt:
+  **9.22 / 8.06 / 8.30 tok/s** (prose / code / JSON; spread under 1%) against 7.77 / 6.93 / 7.04. Prompt
+  16.5 vs 12.2 tok/s. Hot (last 16 of 32 back-to-back, skin 54-56 C, cap 1920 MHz): **6.85** (6.71-7.00,
+  still drifting down) against 5.3 at 56-58 C: about +27%. Peak RSS 7.07 GB against 6.49 GB.
+- Per decoded token on the new build (108 ms): read wait (kick + join) 28 ms, routed-expert matmuls 24 ms
+  (gate_up 15.6, down 8.5), output head 17 ms plus 7 ms for its scalar `tanh` soft-cap, attention 18 ms,
+  shared expert 9 ms, router 1.4 ms, rest 4 ms. Old build (127 ms): experts 38 ms, read wait 28 ms.
+  Mac (39.5 ms): read wait 22 ms, experts 5.8 ms.
+- All matmuls on the new build get through 32-42 GB/s of weights (experts 32-34, repacked core 33-42); six
+  threads reading and doing nothing else reach 45-48 GB/s. Ceiling for any expert-kernel work: under 5% of
+  the token.
+- Threads: the five OpenMP workers spin on the fast cores while thread 0 waits for reads (26% of decode);
+  thread 0 wakes on any core, the 2.0 GHz ones included.
+- Experiments after gate 1 (same notebook), new build, 4 GB pool, 8 experts, cool, n = 5 per prompt:
+  threaded soft-cap `tanh` (patch 0008, text unchanged): **9.61 / 8.36 / 8.64**; plus routed experts stored
+  on flash in the repacked `q4_0_4x8` layout (`tools/moe-repack` converts a GGUF copy in place, same size;
+  engine picks the mode from the file): **10.14 / 8.77 / 9.05**, prompt 18.2 tok/s, RSS unchanged (7.06 GB).
+  Expert matmuls 24.4 -> 19.9 ms per token; total 105 -> 98 ms. Hot, matched pair of 40 back-to-back runs
+  from 37.9 C: converted file +7 to +8% throughout (8.00 vs 7.47 tok/s over repeats 31-40 at 51-54 C).
+  The converted file is marked: GGUF key `moe_flash.expert_layout` (type + hash of this CPU's repacked
+  layout); the engine refuses another layout, no slot pool, or no `--moe-flash`; `moe-repack --undo` restores
+  the original file byte for byte (checked on Granite in `scripts/test-engine.sh` and on the phone's 26B
+  copy). Keyed file on the phone, cool, n = 5: 10.26 / 8.91 / 9.18. Quality with repacked experts (Mac, 290
+  items, k = 8): 258 vs 260 correct, -0.7 points +/- 1.4, p = 0.62. Limits: llama.cpp without the engine
+  reads garbage from a converted file; layout is CPU-specific; on the phone the no-`--moe-flash` refusal
+  comes after the model load, and the watchdog killed that run first. On the phone: `models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf` (14.4 GB copy), binaries in
+  `opencl-a86b`.
+- Negative: OpenMP workers sleeping instead of spinning (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8),
+  core mask to cores 2-7 (no change), 8 I/O threads (no change). Custom expert kernel not built.
+- Not done: stock llama.cpp with the new flags; `android/` JNI library with the new flags; quality or text
+  comparison of the new build (hit rate moved 0.8996 -> 0.9025, so the text differs); k = 6 and Q3_K rows.
+
+## Toward the limit, round 2 (2026-12-05/06, branch `expert-kernel`)
+
+Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`; keyed converted model.
+
+- Two-stage output head, `MOE_FLASH_HEAD_SCREEN=n`: Q4_0 screen of the tied head over all 262,144 tokens,
+  best n rescored exactly from the Q6_K rows (bit-identical logits for them). 0 misses in 126,912 checks
+  (`MOE_FLASH_HEAD_CHECK=1`), 290 replies identical. Head 17.2 -> 9.1 ms per token. Patch `0009`.
+- Lookahead prefetch, `MOE_FLASH_LOOKAHEAD=m`: next layer's router on this layer's router input queues m
+  low-priority reads. +2% alone; +3 to +4% with a 5-6 GB pool. Text identical (Mac).
+- Head no longer held twice (patch `0010`, only with the head screen): RSS 7.06 -> 6.88 GB at 4 GB.
+- Final, cool, n = 5, prose / code / JSON: k = 8, 4 GB **11.09 / 9.44 / 9.79**; k = 6, 4 GB
+  **12.68 / 10.51 / 11.68**; k = 6, 5 GB, lookahead 4 **13.45 / 11.75 / 12.48** (RSS 7.93 GB).
+  Hot, k = 6, 4 GB, 40 back-to-back: 12.71 -> 9.93, repeats 31-40 median 10.03 at skin 51-52 C.
+- Per token (k = 6, 4 GB, head screen, 77 ms): read wait 21.5, attention 17.1, experts 14.8, head 9.8,
+  shared expert 8.9, other 5.2. Read wait (l9 timers): 21.1 of 22.6 ms is joins waiting for misses,
+  fit 0.2 ms + bytes at 3.3 GB/s (device max 3.9): a flash transfer. Kick 0.7 ms, no-miss joins ~0.
+  99.6% of bytes go through the bounce copy (experts are not 4096-byte multiples); not the limit.
+- Negative: I/O thread pinning, compute core masks, lookahead m >= 9, 512 KiB chunks, 1-2 bit head screens,
+  8 GB pool at k = 8 (killed), compute threads serving reads in the join (`MOE_FLASH_JOIN_HELP`: thread-0
+  wait -40%, kick + join 22.6 -> 22.5 ms, decode 12.69 -> 12.61 / 10.18 -> 10.36, text identical).
+  New switches: `MOE_FLASH_IO_CPUS`, `MOE_FLASH_JOIN_HELP`, both off by default.
+- `bench/run.py` summary crash on fast-exit runs fixed.
+- Round 3 (2026-12-06, notes 06 sections 8-11 and 07): pool prefault at load (default on) 12.55 -> 13.08;
+  hits first (`MOE_FLASH_HITS_FIRST=1`, patch `0011`) 13.14 -> 13.90 prose, 10.84 -> 11.64 code; lookahead 4
+  with a Q8_0 predictor router (`MOE_FLASH_LOOKAHEAD_Q8=1`, patch `0012`) on top: **14.11 / 11.94** at
+  k = 6, 4 GB (5 GB + lookahead 4 without the Q8_0 router: 14.70 / 12.85). Text identical throughout.
+- Under hits first the remaining read wait (l15) is ~11.8 ms per token of gate_up-phase waits; every
+  blocking miss is one lookahead never predicted. Early reads slow the matmuls through memory traffic (l10).
+- Branch `expert-kernel` is pushed to `origin` (the repository is public, not private as the Decisions above say).
+- Round 4 (2026-12-07/08, notes 06 sections 16-21), closed at the owner's word:
+  - Long context (2,674 tokens) 8.3 tok/s, attention 40 ms per token. Grouped heads on the KV-split path
+    (patch `0014`, bit-identical): attention 40.3 -> 36.9 ms, 8.29 -> 8.46 tok/s. Target (<= 25 ms) not met.
+  - Negative: even three-phase split of the per-row attention path (+3.4 ms, l21); compute threads sleeping
+    in the per-slot gate wait (`MOE_FLASH_GATE_SPIN_US`, default spin; -3% cool, -2% hot, l22); X4 excluded
+    or 5 threads when hot (inside run-to-run spread, l23).
+  - Sustained, on the charger, 25 back-to-back prose runs: hot / cool 0.81-0.83; every CPU cluster is capped
+    (X4 3.21 -> 1.92 GHz). Charging lowers cool decode too (about 11.9 against 13.6-14.1 on battery).
+  - `bench/run.py` stops before a repeat below `min_battery_pct` (20) on battery: a run set at 18% -> 4% shut
+    the phone down.
+  - Remaining limits: flash read wait for misses lookahead cannot predict, heat. Not measured: J / token for
+    l22-l23 (on the charger), 4 threads hot (Mac slept during the arm).
+
 ## Android service app (2026-12-04)
 
 `android/`: `engine-service` (foreground service, AIDL, one FIFO queue), `client` library, `demo-chat`.
@@ -132,6 +215,10 @@ confirmation; JSON-schema grammar lets models indent (20-40% more tokens); Home 
   M5 fix runs clean on the phone. A stock `-ngl 8` control run directly over adb (no watchdog)
   ended in a kernel panic ("System is deadlocked on memory"): stock puts those layers' experts in GPU memory. All phone workloads go through the harness.
 - Commit `f3d3ad4` does not build on its own.
+- New build (dotprod + i8mm) uses 0.58 GB more anonymous memory: the tied head held twice (plain + repacked).
+  Fixed only with `MOE_FLASH_HEAD_SCREEN` (patch `0010`); without it the duplicate stays.
+- `patches/*.patch` carry a neutral author but the commits in the local `third_party/llama.cpp` clone do not:
+  `scripts/export-patches.sh` would write the clone's author into every patch. Patch 0007 was exported by hand.
 
 ## Next
 
@@ -141,4 +228,7 @@ confirmation; JSON-schema grammar lets models indent (20-40% more tokens); Home 
 4. Done: GPU core on Adreno, negative for decode (M5, M6). Done: experts per token (`docs/notebook/02-experts-per-token.md`).
 5. Done: quality evidence for k=6 / k=4 (`docs/notebook/02-experts-per-token.md`). Trim M6 patches (metrics optional, drop concurrent mode).
 6. Done: write-up (`docs/writeup.md`) and README.
+8. From the gate-1 profile, largest first: read wait (28 ms/token); output head and its `tanh` (24 ms);
+   workers spinning during the join and thread 0 on slow cores (heat). Re-measure stock and the k = 6 / Q3_K
+   rows with the new build flags; rebuild the Android service library with them.
 7. Before public: scrub personal email from patch headers and git history, remove the adb serial from bench configs, add a LICENSE.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: scripts/push.sh cpu|opencl   -> /data/local/tmp/gemma/<variant>/
+# Usage: scripts/push.sh cpu|opencl[SUFFIX]   -> /data/local/tmp/gemma/<variant>/ (from build/android-<variant>)
 set -euo pipefail
 V="${1:?usage: $0 cpu|opencl}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

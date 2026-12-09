@@ -1,0 +1,142 @@
+0.00.037.790 I llama_completion: llama backend init
+0.00.037.806 I llama_completion: load the model and apply lora adapter, if any
+0.01.051.579 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.051.653 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.063.888 W load: '</s>' is a normal token here, removing it from EOG list
+metric: prefault_mib=4020
+metric: prefault_ms=862
+0.03.394.101 I cmn          init: llama threadpool init, n_threads = 6
+0.03.788.253 I 
+0.03.788.375 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | OPENMP = 1 | REPACK = 1 | 
+0.03.788.389 I 
+0.03.788.800 I sampler seed: 4294967295
+0.03.788.822 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.03.788.827 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.03.788.828 I generate: n_ctx = 4096, n_batch = 2048, n_predict = 128, n_keep = 1
+0.03.788.828 I 
+0.15.225.280 I common_perf_print:    sampling time =      64.80 ms
+0.15.225.282 I common_perf_print:    samplers time =      26.27 ms /   170 tokens
+0.15.225.285 I common_perf_print:        load time =    3026.70 ms
+0.15.225.304 I common_perf_print: prompt eval time =    2052.63 ms /    42 tokens (   48.87 ms per token,    20.46 tokens per second)
+0.15.225.306 I common_perf_print:        eval time =    9311.74 ms /   127 runs   (   73.32 ms per token,    13.64 tokens per second)
+0.15.225.307 I common_perf_print:       total time =   11437.03 ms /   169 tokens
+0.15.225.308 I common_perf_print: unaccounted time =       7.86 ms /   0.1 %      (total - sampling - prompt eval - eval) / (total)
+0.15.225.309 I common_perf_print:    graphs reused =        126
+0.15.225.309 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+metric: hits=21181
+metric: misses=2039
+metric: hit_rate=0.9122
+metric: hit_rate_decode=0.9245
+metric: bytes_read=13729554432
+metric: read_ms_sum=5555.6
+metric: read_ms_p50=2.029
+metric: read_ms_p99=10.542
+metric: io_threads=4
+metric: io_busy_ms=16065.5
+metric: io_wall_ms=4245.8
+metric: join_wait_ms=3406.0
+metric: io_overlap_ms=839.7
+metric: kick_join_gap_ms=1341.5
+metric: staged_ubatches=1
+metric: staged_experts=1734
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=6
+metric: decode_kick_n=3810
+metric: decode_kick_ms=67.7
+metric: decode_join_hit_n=2658
+metric: decode_join_hit_ms=27.0
+metric: decode_join_miss_n=1152
+metric: decode_join_miss_ms=1682.6
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: hf_joins=3812
+metric: hf_waits=1937
+metric: hf_sleeps=1573
+metric: hf_wait_ms=1719.9
+metric: decode_hf_waits=1933
+metric: decode_hf_wait_ms=1709.6
+metric: decode_hf_waits_per_token=15.220
+metric: decode_hf_wait_ms_per_token=13.461
+metric: decode_blocked_ms_per_token=13.994
+metric: read_bounce_bytes=13665734656
+metric: read_direct_bytes=63819776
+metric: read_bounce_copy_ms=1360.0
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=633
+metric: spec_gated=2513
+metric: lookahead_min_p=0.040
+metric: lookahead_q8_routers=0
+metric: spec_used=570
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=521
+metric: head_screen_mib=396
+metric: head_rows=129
+opprof: decode graphs=127 graph_ms_avg=72.067
+opprof: decode op_ms=0.018 barrier_ms=0.025 n=33.0 key=GET_ROWS
+opprof: decode op_ms=0.520 barrier_ms=0.069 n=120.0 key=MUL
+opprof: decode op_ms=1.336 barrier_ms=0.307 n=331.0 key=RMS_NORM
+opprof: decode op_ms=5.173 barrier_ms=0.361 n=30.0 key=MUL_MAT:q4_0:attn_q.weight
+opprof: decode op_ms=0.204 barrier_ms=0.045 n=60.0 key=ROPE
+opprof: decode op_ms=2.260 barrier_ms=0.208 n=30.0 key=MUL_MAT:q4_0:attn_k.weight
+opprof: decode op_ms=2.129 barrier_ms=0.177 n=25.0 key=MUL_MAT:q4_0:attn_v.weight
+opprof: decode op_ms=0.082 barrier_ms=0.033 n=60.0 key=SET_ROWS
+opprof: decode op_ms=1.805 barrier_ms=0.259 n=30.0 key=FLASH_ATTN_EXT
+opprof: decode op_ms=5.216 barrier_ms=0.304 n=30.0 key=MUL_MAT:q4_0:attn_output.weight
+opprof: decode op_ms=0.521 barrier_ms=0.147 n=240.0 key=ADD
+opprof: decode op_ms=0.098 barrier_ms=0.023 n=32.0 key=SCALE
+opprof: decode op_ms=2.183 barrier_ms=0.159 n=59.0 key=MUL_MAT:f32:ffn_gate_inp.weight
+opprof: decode op_ms=0.052 barrier_ms=0.025 n=30.0 key=SOFT_MAX
+opprof: decode op_ms=0.171 barrier_ms=0.015 n=30.0 key=ARGSORT
+opprof: decode op_ms=0.019 barrier_ms=0.014 n=30.0 key=SUM_ROWS
+opprof: decode op_ms=0.007 barrier_ms=0.015 n=30.0 key=CLAMP
+opprof: decode op_ms=0.013 barrier_ms=0.014 n=30.0 key=DIV
+opprof: decode op_ms=0.790 barrier_ms=0.031 n=29.0 key=MAP_CUSTOM2
+opprof: decode op_ms=2.548 barrier_ms=0.252 n=30.0 key=MUL_MAT:q4_0:ffn_gate.weight
+opprof: decode op_ms=2.619 barrier_ms=0.261 n=30.0 key=MUL_MAT:q4_0:ffn_up.weight
+opprof: decode op_ms=0.522 barrier_ms=0.077 n=60.0 key=GLU
+opprof: decode op_ms=2.559 barrier_ms=0.196 n=30.0 key=MUL_MAT:q4_0:ffn_down.weight
+opprof: decode op_ms=0.042 barrier_ms=0.021 n=31.0 key=MAP_CUSTOM1
+opprof: decode op_ms=21.922 barrier_ms=0.438 n=30.0 key=MUL_MAT_ID:q4_0:ffn_gate_up_exps.weight
+opprof: decode op_ms=5.798 barrier_ms=0.061 n=30.0 key=MUL_MAT_ID:q4_0:ffn_down_exps.weight
+opprof: decode op_ms=7.712 barrier_ms=0.238 n=1.0 key=MUL_MAT:q4_0:moe_flash.head_screen
+opprof: decode op_ms=0.712 barrier_ms=0.079 n=1.0 key=MAP_CUSTOM3
+opprof: decode op_ms=1.064 barrier_ms=0.118 n=1.0 key=UNARY
+opprof: batch graphs=2 graph_ms_avg=1212.967
+opprof: batch op_ms=0.066 barrier_ms=0.089 n=33.0 key=GET_ROWS
+opprof: batch op_ms=4.686 barrier_ms=0.243 n=120.0 key=MUL
+opprof: batch op_ms=6.317 barrier_ms=3.257 n=331.0 key=RMS_NORM
+opprof: batch op_ms=25.174 barrier_ms=2.902 n=30.0 key=MUL_MAT:q4_0:attn_q.weight
+opprof: batch op_ms=0.971 barrier_ms=0.199 n=60.0 key=ROPE
+opprof: batch op_ms=9.681 barrier_ms=1.630 n=30.0 key=MUL_MAT:q4_0:attn_k.weight
+opprof: batch op_ms=8.767 barrier_ms=1.827 n=25.0 key=MUL_MAT:q4_0:attn_v.weight
+opprof: batch op_ms=0.254 barrier_ms=0.072 n=60.0 key=SET_ROWS
+opprof: batch op_ms=6.439 barrier_ms=0.834 n=30.0 key=FLASH_ATTN_EXT
+opprof: batch op_ms=25.261 barrier_ms=2.885 n=30.0 key=MUL_MAT:q4_0:attn_output.weight
+opprof: batch op_ms=2.207 barrier_ms=0.243 n=240.0 key=ADD
+opprof: batch op_ms=0.143 barrier_ms=0.076 n=32.0 key=SCALE
+opprof: batch op_ms=12.592 barrier_ms=1.849 n=59.0 key=MUL_MAT:f32:ffn_gate_inp.weight
+opprof: batch op_ms=0.091 barrier_ms=0.055 n=30.0 key=SOFT_MAX
+opprof: batch op_ms=0.513 barrier_ms=0.044 n=30.0 key=ARGSORT
+opprof: batch op_ms=0.022 barrier_ms=0.031 n=30.0 key=SUM_ROWS
+opprof: batch op_ms=0.011 barrier_ms=0.031 n=30.0 key=CLAMP
+opprof: batch op_ms=0.017 barrier_ms=0.025 n=30.0 key=DIV
+opprof: batch op_ms=1.912 barrier_ms=0.041 n=29.0 key=MAP_CUSTOM2
+opprof: batch op_ms=12.698 barrier_ms=1.239 n=30.0 key=MUL_MAT:q4_0:ffn_gate.weight
+opprof: batch op_ms=13.005 barrier_ms=0.859 n=30.0 key=MUL_MAT:q4_0:ffn_up.weight
+opprof: batch op_ms=1.851 barrier_ms=0.499 n=60.0 key=GLU
+opprof: batch op_ms=11.432 barrier_ms=1.226 n=30.0 key=MUL_MAT:q4_0:ffn_down.weight
+opprof: batch op_ms=843.176 barrier_ms=0.107 n=31.0 key=MAP_CUSTOM1
+opprof: batch op_ms=134.531 barrier_ms=1.518 n=30.0 key=MUL_MAT_ID:q4_0:ffn_gate_up_exps.weight
+opprof: batch op_ms=59.728 barrier_ms=0.522 n=30.0 key=MUL_MAT_ID:q4_0:ffn_down_exps.weight
+opprof: batch op_ms=7.070 barrier_ms=0.496 n=1.0 key=MUL_MAT:q4_0:moe_flash.head_screen
+opprof: batch op_ms=0.808 barrier_ms=0.062 n=1.0 key=MAP_CUSTOM3
+opprof: batch op_ms=0.626 barrier_ms=0.048 n=1.0 key=UNARY

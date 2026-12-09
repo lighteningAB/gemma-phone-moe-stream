@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Sat, 5 Dec 2026 11:22:11 +0000
+Subject: [PATCH] ggml-cpu: run tanh on all threads, split single-row tensors
+ by element
+
+Gemma's final logit soft-cap is one tanh over the whole vocabulary
+(262,144 values in one row). UNARY tanh ran on one thread, and the unary
+ops split work by rows, so that row stayed on thread 0. Tensors with fewer
+rows than threads are now split by element when contiguous, and tanh uses
+all threads. Same scalar tanhf per element, so results are unchanged.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 0bb3395..57d8db6 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -2462,7 +2462,6 @@ static int ggml_get_n_tasks(struct ggml_tensor * node, int n_threads) {
+                 case GGML_UNARY_OP_SGN:
+                 case GGML_UNARY_OP_NEG:
+                 case GGML_UNARY_OP_STEP:
+-                case GGML_UNARY_OP_TANH:
+                 case GGML_UNARY_OP_ELU:
+                 case GGML_UNARY_OP_RELU:
+                 case GGML_UNARY_OP_SIGMOID:
+@@ -2479,6 +2478,7 @@ static int ggml_get_n_tasks(struct ggml_tensor * node, int n_threads) {
+                         n_tasks = 1;
+                     } break;
+ 
++                case GGML_UNARY_OP_TANH: // Gemma's final logit soft-cap: one tanh per vocabulary entry
+                 case GGML_UNARY_OP_GELU:
+                 case GGML_UNARY_OP_GELU_ERF:
+                 case GGML_UNARY_OP_GELU_QUICK:
+diff --git a/ggml/src/ggml-cpu/unary-ops.cpp b/ggml/src/ggml-cpu/unary-ops.cpp
+index f5d57d6..bed5893 100644
+--- a/ggml/src/ggml-cpu/unary-ops.cpp
++++ b/ggml/src/ggml-cpu/unary-ops.cpp
+@@ -1,5 +1,7 @@
+ #include "unary-ops.h"
+ 
++#include <algorithm>
++
+ static inline float op_abs(float x) {
+     return fabsf(x);
+ }
+@@ -118,6 +120,20 @@ static void apply_unary_op(const ggml_compute_params * params, ggml_tensor * dst
+     GGML_ASSERT( nb0 == sizeof(dst_t));
+     GGML_ASSERT(nb00 == sizeof(src0_t));
+ 
++    // few long rows (e.g. one row of logits): split the elements across the threads instead of the rows
++    if (params->nth > 1 && ne01*ne02*ne03 < params->nth && ggml_is_contiguous(src0) && ggml_is_contiguous(dst)) {
++        const int64_t n  = ggml_nelements(dst);
++        const int64_t i0 = n*params->ith/params->nth;
++        const int64_t i1 = n*(params->ith + 1)/params->nth;
++        int64_t i = i0;
++        while (i < i1) { // vec_unary_op counts with an int
++            const int64_t m = std::min<int64_t>(i1 - i, 1 << 30);
++            vec_unary_op<op>(m, (dst_t *) dst->data + i, (const src0_t *) src0->data + i);
++            i += m;
++        }
++        return;
++    }
++
+     const auto [ir0, ir1] = get_thread_range(params, src0);
+ 
+     for (int64_t ir = ir0; ir < ir1; ++ir) {

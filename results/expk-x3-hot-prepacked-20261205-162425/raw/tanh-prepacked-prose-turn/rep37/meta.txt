@@ -1,0 +1,1 @@
+rc=0 pid=21101 up_start=201831.49 up_end=201855.37 samples=41 sh_ticks=29 child_ticks=12204 abort=none

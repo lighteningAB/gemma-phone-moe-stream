@@ -1,0 +1,40 @@
+{
+  "name": "expk-h1-convert",
+  "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+  "repeats": 1,
+  "warmup": 0,
+  "sample_interval_s": 0.5,
+  "current": true,
+  "timeout_s": 1200,
+  "min_avail_kb": 2000000,
+  "cooldown": {
+    "zone": "shell_max",
+    "target_c": 38,
+    "cpu_target_c": 50,
+    "timeout_s": 120,
+    "poll_s": 10,
+    "min_wait_s": 5
+  },
+  "runs": [
+    {
+      "id": "convert",
+      "variant": "opencl-a86b",
+      "binary": "moe-repack",
+      "parser": "generic",
+      "args": [
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf"
+      ]
+    },
+    {
+      "id": "check",
+      "variant": "opencl-a86b",
+      "binary": "moe-repack",
+      "parser": "generic",
+      "args": [
+        "--check",
+        "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf"
+      ]
+    }
+  ],
+  "low_samples": 2
+}

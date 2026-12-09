@@ -212,20 +212,26 @@ def one_run(phone, cfg, run, rep, warm, outdir, ctx):
     if "prompt" in run:
         args = [a.replace("{prompt}", f"{DEV_BENCH}/prompts/{run['prompt']}.txt") for a in args]
     cmd = ["./" + run["binary"], *args]
+    cmd = [*run.get("wrap", []), *cmd]  # e.g. ["taskset", "fc"]
+    if run.get("env"):  # e.g. {"GGML_OP_PROFILE": "1"}
+        cmd = ["env", *(f"{k}={v}" for k, v in run["env"].items()), *cmd]
     cd = cooldown(phone, ctx, cfg["cooldown"])
     before = phone.state()
+    floor = cfg.get("min_battery_pct", 20)  # below ~20% on battery the voltage sags and the phone can shut down
+    if before["charging"] == "no" and before["level"] < floor:
+        sys.exit(f"battery {before['level']}% < min_battery_pct {floor}%: charge the phone, then rerun")
     dev_out = f"{DEV_BENCH}/out/current"
     phone.sh(f"rm -rf {dev_out}")
     t0, wall0 = datetime.datetime.now().astimezone().isoformat(timespec="seconds"), time.time()
     wd = run.get("timeout_s", cfg.get("timeout_s", 600))
-    phone.adb("shell", f"WD_TIMEOUT={wd} WD_MIN_AVAIL_KB={cfg.get('min_avail_kb', 800000)} WD_LOW_N={cfg.get('low_samples', 4)} "
+    phone.adb("shell", f"WD_TIMEOUT={wd} WD_MIN_AVAIL_KB={cfg.get('min_avail_kb', 800000)} WD_LOW_N={cfg.get('low_samples', 4)} WD_TASKS={int(run.get('tasks', False))} "
               f"sh {DEV_BENCH}/device_run.sh {dev_out} {cfg['sample_interval_s']} {int(cfg.get('current', True))} "
               f"{vdir} {shlex.join(cmd)}", timeout=wd + 120)
     wall = time.time() - wall0
     after = phone.state()
     raw = os.path.join(outdir, "raw", run["id"] + (f"-{run['prompt']}" if "prompt" in run else ""), "warmup" if warm else f"rep{rep}")
     os.makedirs(raw, exist_ok=True)
-    for f in ("stdout.txt", "stderr.txt", "samples.tsv", "meta.txt"):
+    for f in ("stdout.txt", "stderr.txt", "samples.tsv", "meta.txt") + (("tasks.tsv",) if run.get("tasks") else ()):
         phone.adb("pull", f"{dev_out}/{f}", os.path.join(raw, f))
     meta = dict(kv.split("=") for kv in open(os.path.join(raw, "meta.txt")).read().split())
     out, err = (open(os.path.join(raw, f)).read() for f in ("stdout.txt", "stderr.txt"))
@@ -267,7 +273,7 @@ def write_csvs(outdir, rows):
     out = []
     for (rid, pn), g in groups.items():
         s = {"run_id": rid, "prompt_name": pn, "variant": g[0]["variant"], "threads": g[0]["threads"], "n": len(g),
-             "n_failed": sum(r["exit_code"] != "0" for r in g), "n_throttled": sum(r["throttled"] == "yes" for r in g),
+             "n_failed": sum(r["exit_code"] != "0" for r in g), "n_throttled": sum(r.get("throttled") == "yes" for r in g),
              "energy_status": g[0].get("energy_status", "")}
         for m in SUMMARY_METRICS:
             v = [r[m] for r in g if r.get(m) not in (None, "")]

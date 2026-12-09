@@ -1,0 +1,5 @@
+metric: membw_t1_gbps=30.53
+metric: membw_t2_gbps=41.18
+metric: membw_t4_gbps=46.08
+metric: membw_t6_gbps=48.05
+metric: membw_t8_gbps=46.86

@@ -1,0 +1,272 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Sun, 6 Dec 2026 13:40:40 +0000
+Subject: [PATCH] moe-flash: readiness gate for mul_mat_id (hits first)
+
+ggml_mul_mat_id_set_gate attaches two callbacks to a MUL_MAT_ID node: ready(id)
+and wait(id, ith). The CPU backend then multiplies the selected matrices that
+are ready first and waits for each of the others only when its turn comes, so
+the engine's expert reads can still be in flight when the op starts. Plain
+path: thread 0 fixes one order for all threads before the barrier (the tiled
+kernels have barriers inside). Repacked path: each thread takes its own order
+(static row split, no barrier between matrices). Each output row is computed
+by the same kernel call on the same operands, so the result is unchanged.
+build_lora_mm_id sets the gate the engine hands out; without one nothing
+changes.
+
+diff --git a/ggml/include/ggml.h b/ggml/include/ggml.h
+index 5ddfac5..db61ac3 100644
+--- a/ggml/include/ggml.h
++++ b/ggml/include/ggml.h
+@@ -1358,6 +1358,24 @@ extern "C" {
+             struct ggml_tensor  * scale_as,
+             struct ggml_tensor  * scale_b);
+ 
++    // Readiness gate for ggml_mul_mat_id (CPU backend only): the matrices of `as` that the ids select may
++    // still be being written by other threads when the op starts (moe-flash: expert reads in flight).
++    // The op then first multiplies the selected matrices that are ready, and waits for each of the others
++    // only when its turn comes. Every output row is still computed by the same kernel call on the same
++    // operands, so the result does not depend on the order (rows of different matrices are independent).
++    //   ready: true once matrix id may be read; called from any compute thread; must not block
++    //   wait:  returns once matrix id may be read; ith is the calling compute thread
++    // Both must publish the writers' stores to the caller (e.g. an atomic load of a counter the writer
++    // decrements after its last byte). The struct must outlive the graph. NULL = no gate (the default).
++    struct ggml_mul_mat_id_gate {
++        bool (*ready)(void * userdata, int id);
++        void (*wait)(void * userdata, int id, int ith);
++        void * userdata;
++    };
++
++    GGML_API void ggml_mul_mat_id_set_gate(struct ggml_tensor * t, const struct ggml_mul_mat_id_gate * gate);
++    GGML_API const struct ggml_mul_mat_id_gate * ggml_mul_mat_id_get_gate(const struct ggml_tensor * t);
++
+     // A: m columns, n rows,
+     // B: p columns, n rows,
+     // result is m columns, p rows
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 57d8db6..428b40a 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1746,6 +1746,12 @@ static void ggml_compute_forward_mul_mat_id(
+     // reservation is unconditional, the per expert eligibility is decided at dispatch time
+     char * tiled_scratch = incr_ptr_aligned(&wdata_cur, ggml_tiled_wdata_size(nth, dst), 64);
+ 
++    // readiness gate (ggml_mul_mat_id_set_gate): the order in which the matrices are computed, the same for
++    // every thread (the tiled path has barriers inside): first those ready when the op starts, then the rest
++    const struct ggml_mul_mat_id_gate * gate = ggml_mul_mat_id_get_gate(dst);
++    int32_t * gate_order = // [2 + n_as]: n_ready, n_total, then the matrix ids
++        incr_ptr_aligned(&wdata_cur, gate ? (n_as + 2)*sizeof(int32_t) : 0, sizeof(int32_t));
++
+     GGML_ASSERT(params->wsize >= (size_t)((char *) wdata_cur - (char *) params->wdata));
+ 
+     if (src1->type != vec_dot_type) {
+@@ -1809,6 +1815,31 @@ static void ggml_compute_forward_mul_mat_id(
+                 matrix_row_counts[i02] += 1;
+             }
+         }
++
++        if (gate) {
++            // ready matrices from the front, the others from the back; then the others are moved behind the ready ones
++            int32_t * order   = gate_order + 2;
++            int32_t   n_ready = 0;
++            int32_t   n_late  = 0;
++            for (int cur_a = 0; cur_a < n_as; ++cur_a) {
++                if (matrix_row_counts[cur_a] == 0) {
++                    continue;
++                }
++                if (gate->ready(gate->userdata, cur_a)) {
++                    order[n_ready++] = cur_a;
++                } else {
++                    order[n_as - 1 - n_late++] = cur_a;
++                }
++            }
++            for (int32_t i = 0; i < n_late / 2; ++i) { // back to ascending order
++                const int32_t t = order[n_as - n_late + i];
++                order[n_as - n_late + i] = order[n_as - 1 - i];
++                order[n_as - 1 - i]      = t;
++            }
++            memmove(order + n_ready, order + n_as - n_late, n_late*sizeof(int32_t));
++            gate_order[0] = n_ready;
++            gate_order[1] = n_ready + n_late;
++        }
+     }
+ 
+     // reset current_chunk
+@@ -1819,7 +1850,18 @@ static void ggml_compute_forward_mul_mat_id(
+ 
+     ggml_barrier(params->threadpool);
+ 
+-    for (int cur_a = 0; cur_a < n_as; ++cur_a) {
++    for (int i_a = 0; i_a < n_as; ++i_a) {
++        int cur_a = i_a;
++        if (gate) {
++            if (i_a >= gate_order[1]) {
++                break;
++            }
++            cur_a = gate_order[2 + i_a];
++            if (i_a >= gate_order[0]) {
++                gate->wait(gate->userdata, cur_a, ith); // not ready when the op started
++            }
++        }
++
+         const int64_t cne1 = matrix_row_counts[cur_a];
+ 
+         if (cne1 == 0) {
+@@ -3063,6 +3105,8 @@ struct ggml_cplan ggml_graph_plan(
+                         cur += n_as*ids->ne[0]*ids->ne[1]*sizeof(struct mmid_row_mapping) + sizeof(int64_t);
+                         // atomic_current_chunk
+                         cur += CACHE_LINE_SIZE*n_as + CACHE_LINE_SIZE;
++                        // gate_order (readiness gate)
++                        cur += (n_as + 2)*sizeof(int32_t) + sizeof(int32_t);
+                         // Workspace for tiled (see tiled.h)
+                         cur = GGML_PAD(cur, 64);
+                         cur += ggml_tiled_wdata_size(n_tasks, node);
+diff --git a/ggml/src/ggml-cpu/repack.cpp b/ggml/src/ggml-cpu/repack.cpp
+index f515c57..2ebdff6 100644
+--- a/ggml/src/ggml-cpu/repack.cpp
++++ b/ggml/src/ggml-cpu/repack.cpp
+@@ -4870,33 +4870,30 @@ template <typename BLOC_TYPE, int64_t INTER_SIZE, int64_t NB_COLS, ggml_type PAR
+ 
+         ggml_barrier(params->threadpool);
+ 
+-        // compute each matrix multiplication in sequence
+-        for (int cur_a = 0; cur_a < n_as; ++cur_a) {
+-            const int64_t cne1 = matrix_row_counts[cur_a];
++        // this thread's rows of every matrix (static split)
++        int64_t src0_cur_start = (ith * ne01) / nth;
++        int64_t src0_cur_end   = ((ith + 1) * ne01) / nth;
+ 
+-            if (cne1 == 0) {
+-                continue;
+-            }
++        // Align boundaries to NB_COLS - round up to ensure all data is included
++        src0_cur_start = (src0_cur_start % NB_COLS) ? src0_cur_start + NB_COLS - (src0_cur_start % NB_COLS) : src0_cur_start;
++        src0_cur_end   = (src0_cur_end   % NB_COLS) ? src0_cur_end   + NB_COLS - (src0_cur_end   % NB_COLS) : src0_cur_end;
++        if (src0_cur_end > ne01) {
++            src0_cur_end = ne01;
++        }
++
++        if (src0_cur_start >= src0_cur_end) {
++            return;
++        }
++
++        // one matrix: this thread's rows of the output rows routed to it
++        const auto compute_one = [&](int cur_a) {
++            const int64_t cne1 = matrix_row_counts[cur_a];
+ 
+             const auto * src0_cur = (const char *) src0->data + cur_a*nb02;
+ 
+             //const int64_t nr0 = ne01; // src0 rows
+             const int64_t nr1 = cne1; // src1 rows
+ 
+-            int64_t src0_cur_start = (ith * ne01) / nth;
+-            int64_t src0_cur_end   = ((ith + 1) * ne01) / nth;
+-
+-            // Align boundaries to NB_COLS - round up to ensure all data is included
+-            src0_cur_start = (src0_cur_start % NB_COLS) ? src0_cur_start + NB_COLS - (src0_cur_start % NB_COLS) : src0_cur_start;
+-            src0_cur_end   = (src0_cur_end   % NB_COLS) ? src0_cur_end   + NB_COLS - (src0_cur_end   % NB_COLS) : src0_cur_end;
+-            if (src0_cur_end > ne01) {
+-                src0_cur_end = ne01;
+-            }
+-
+-            if (src0_cur_start >= src0_cur_end) {
+-                return;
+-            }
+-
+             for (int ir1 = 0; ir1 < nr1; ir1++) {
+                 struct mmid_row_mapping row_mapping = MMID_MATRIX_ROW(cur_a, ir1);
+ 
+@@ -4914,6 +4911,49 @@ template <typename BLOC_TYPE, int64_t INTER_SIZE, int64_t NB_COLS, ggml_type PAR
+                     ne00, (float *) ((char *) dst->data + (i1 * nb1 + i2 * nb2)) + src0_cur_start, ne01,
+                     src0_cur + src0_cur_start * nb01, src1_col, 1, src0_cur_end - src0_cur_start);
+             }
++        };
++
++        const ggml_mul_mat_id_gate * gate = ggml_mul_mat_id_get_gate(op);
++
++        if (gate == nullptr) {
++            // compute each matrix multiplication in sequence
++            for (int cur_a = 0; cur_a < n_as; ++cur_a) {
++                if (matrix_row_counts[cur_a] != 0) {
++                    compute_one(cur_a);
++                }
++            }
++        } else {
++            // readiness gate (ggml_mul_mat_id_set_gate): first the matrices that are ready, then the others,
++            // each as soon as it is ready. There is no barrier between matrices and every output row is
++            // written by one gemv call on its own matrix, so each thread may take its own order.
++            constexpr int max_deferred = 64;
++            int deferred[max_deferred];
++            int n_deferred = 0;
++            for (int cur_a = 0; cur_a < n_as; ++cur_a) {
++                if (matrix_row_counts[cur_a] == 0) {
++                    continue;
++                }
++                if (n_deferred < max_deferred && !gate->ready(gate->userdata, cur_a)) {
++                    deferred[n_deferred++] = cur_a;
++                    continue;
++                }
++                gate->wait(gate->userdata, cur_a, ith); // returns at once unless the list was full
++                compute_one(cur_a);
++            }
++            while (n_deferred > 0) {
++                int pick = -1;
++                for (int i = 0; i < n_deferred && pick < 0; ++i) {
++                    if (gate->ready(gate->userdata, deferred[i])) {
++                        pick = i;
++                    }
++                }
++                if (pick < 0) {
++                    pick = 0;
++                    gate->wait(gate->userdata, deferred[pick], ith);
++                }
++                compute_one(deferred[pick]);
++                deferred[pick] = deferred[--n_deferred];
++            }
+         }
+ #undef MMID_MATRIX_ROW
+     }
+diff --git a/ggml/src/ggml.c b/ggml/src/ggml.c
+index 485995e..9d0bdbf 100644
+--- a/ggml/src/ggml.c
++++ b/ggml/src/ggml.c
+@@ -3537,6 +3537,20 @@ struct ggml_tensor * ggml_mul_mat_id_ext(
+     return result;
+ }
+ 
++// the gate pointer lives in the last 8 bytes of op_params (the precision hints use the first int32s)
++#define GGML_MUL_MAT_ID_GATE_OFFS (GGML_MAX_OP_PARAMS - sizeof(void *))
++
++void ggml_mul_mat_id_set_gate(struct ggml_tensor * t, const struct ggml_mul_mat_id_gate * gate) {
++    GGML_ASSERT(t->op == GGML_OP_MUL_MAT_ID);
++    memcpy((char *) t->op_params + GGML_MUL_MAT_ID_GATE_OFFS, &gate, sizeof(gate));
++}
++
++const struct ggml_mul_mat_id_gate * ggml_mul_mat_id_get_gate(const struct ggml_tensor * t) {
++    const struct ggml_mul_mat_id_gate * gate;
++    memcpy(&gate, (const char *) t->op_params + GGML_MUL_MAT_ID_GATE_OFFS, sizeof(gate));
++    return gate;
++}
++
+ // ggml_out_prod
+ 
+ static inline bool ggml_can_out_prod(const struct ggml_tensor * t0, const struct ggml_tensor * t1) {
+diff --git a/src/llama-graph.cpp b/src/llama-graph.cpp
+index 92a8674..e3d42c8 100644
+--- a/src/llama-graph.cpp
++++ b/src/llama-graph.cpp
+@@ -1997,6 +1997,14 @@ ggml_tensor * llm_graph_context::build_lora_mm_id(
+             w_s ? (cached ? moe_cache->get_scales(w, LLAMA_MOE_CACHE_SCALE_WEIGHT) : w_s) : nullptr,
+             x_s ? (cached ? moe_cache->get_scales(w, LLAMA_MOE_CACHE_SCALE_INPUT)  : x_s) : nullptr);
+ 
++    if (pool) {
++        // moe-flash hits first: the matmul starts with the experts already in the pool and waits per slot for
++        // the reads still in flight (nullptr unless the engine runs this graph that way)
++        if (const ggml_mul_mat_id_gate * gate = cparams.moe_flash->gate_of(w)) {
++            ggml_mul_mat_id_set_gate(res, gate);
++        }
++    }
++
+     if (w->type == GGML_TYPE_NVFP4) {
+         ggml_prec_set_acc(res, GGML_PREC_BF16);
+     }

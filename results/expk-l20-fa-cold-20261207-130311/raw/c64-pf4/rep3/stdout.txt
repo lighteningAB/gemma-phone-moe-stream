@@ -1,0 +1,8 @@
+metric: local_work_mb=1.8
+metric: local_ms=0.4659
+metric: local_kv_mb=8.39
+metric: local_gbps=18.01
+metric: global_work_mb=3.3
+metric: global_ms=1.9368
+metric: global_kv_mb=11.01
+metric: global_gbps=5.68
