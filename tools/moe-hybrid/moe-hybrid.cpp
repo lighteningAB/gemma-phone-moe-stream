@@ -25,6 +25,23 @@
 //   --hybrid-preload      load the CPU model on a thread while the first phase reads the prompt (the CPU context,
 //                         with its pool, is still made after the first context and model are freed; no warm-up decode)
 //   --hybrid-verify       read the state back from the decode context and compare the bytes (test; not timed)
+// List mode (scored sets, tools/quality/phone_tasks.py): many prompts in one process, one result per prompt, resumable.
+//   --hybrid-list FILE    manifest, one prompt per line: ID <tab> N_PREDICT <tab> LETTERS(0|1) <tab> PROMPT_FILE.
+//                         LETTERS=1: the reply is constrained to one of A B C D (grammar `root ::= [ABCD]`).
+//   --hybrid-out DIR      DIR/ID.txt = the reply (special tokens shown), DIR/done.tsv = one line per finished prompt.
+//                         Prompts already in done.tsv are skipped.
+//   --hybrid-list-max N   stop after N prompts; --hybrid-list-secs S: start no new prompt after S seconds
+//   --hybrid-zone-stop FILE:LIMIT[:RESUME]   (repeatable) FILE is read every 250 ms; when its maximum during a prompt
+//                         is over LIMIT, no new prompt is started; with RESUME the tool waits until FILE <= RESUME and
+//                         goes on (thermal zone files: milli-degrees)
+//   --hybrid-state-mib N  gpu mode: size of the states kept between the two phases (default 512)
+//   The CPU model stays loaded for the whole list.
+//   --hybrid-prefill gpu: in cycles. Model G + context G are made and read prompt after prompt (memory cleared in
+//   between; all but the last token, no logits), each state goes to a host buffer, until the buffers pass
+//   --hybrid-state-mib; G is freed; one CPU context (with its pool) takes each state, reads the last token and
+//   decodes; it is freed before the next cycle. So the load of model G is paid once per cycle, not per prompt.
+//   --hybrid-prefill off: one CPU context for the whole list, cleared per prompt; the prompt is read in the plain way
+//   (batches of -b, ubatches of -ub, the last token in the same batch): the reference of llama-completion.
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of the first n generated tokens and every sampled id
 // (same lines as llama-completion with patch 0021).
 //
@@ -38,11 +55,13 @@
 #include "ggml.h"
 
 #include <atomic>
+#include <climits>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <thread>
 #include <vector>
@@ -142,6 +161,450 @@ static void set_env(const char * k, const char * v) {
     }
 }
 
+// ---------------------------------------------------------------- list mode
+struct list_zone { std::string file; long limit; long resume; }; // resume < 0: stop the list, else wait until <= resume
+struct list_opts {
+    std::string file, out;
+    int    max_items = 0;
+    double max_secs  = 0;
+    double state_mib = 512; // gpu mode: prompts are read on the GPU until their states pass this size, then decoded
+    std::vector<list_zone> zones;
+};
+
+static bool read_text(const std::string & path, std::string & out) {
+    std::ifstream f(path, std::ios::binary);
+    if (!f) {
+        return false;
+    }
+    out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    return true;
+}
+
+static long read_long(const std::string & path) {
+    FILE * f = fopen(path.c_str(), "r");
+    long v = LONG_MIN;
+    if (f) {
+        if (fscanf(f, "%ld", &v) != 1) {
+            v = LONG_MIN;
+        }
+        fclose(f);
+    }
+    return v;
+}
+
+// maximum of each zone file since the last take(), sampled every 250 ms
+struct zone_watch {
+    const std::vector<list_zone> & z;
+    std::vector<std::atomic<long>> mx;
+    std::atomic<bool>              stop{false};
+    std::thread                    th;
+    explicit zone_watch(const std::vector<list_zone> & zones) : z(zones), mx(zones.size()) {
+        for (auto & m : mx) {
+            m = LONG_MIN;
+        }
+        if (!z.empty()) {
+            th = std::thread([this] {
+                while (!stop.load()) {
+                    sample();
+                    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+                }
+            });
+        }
+    }
+    void sample() {
+        for (size_t i = 0; i < z.size(); ++i) {
+            const long v = read_long(z[i].file);
+            long cur = mx[i].load();
+            while (v > cur && !mx[i].compare_exchange_weak(cur, v)) {
+            }
+        }
+    }
+    std::vector<long> take() {
+        sample();
+        std::vector<long> r;
+        for (auto & m : mx) {
+            r.push_back(m.exchange(LONG_MIN));
+        }
+        return r;
+    }
+    // after a prompt: 0 = go on (after waiting for the zones with a resume value), 1 = stop the list
+    int gate(const std::vector<long> & zm, double & paused_ms) {
+        bool wait = false;
+        for (size_t i = 0; i < z.size(); ++i) {
+            if (zm[i] > z[i].limit) {
+                if (z[i].resume < 0) {
+                    return 1;
+                }
+                wait = true;
+            }
+        }
+        const int64_t t = ggml_time_us();
+        while (wait) {
+            std::this_thread::sleep_for(std::chrono::seconds(5));
+            wait = false;
+            for (size_t i = 0; i < z.size(); ++i) {
+                wait = wait || (z[i].resume >= 0 && read_long(z[i].file) > z[i].resume);
+            }
+        }
+        const double ms = ms_since(t);
+        if (ms > 1000) {
+            fprintf(stderr, "hyb_list: paused %.0f s for a zone over its limit\n", ms / 1000);
+            paused_ms += ms;
+            take();
+        }
+        return 0;
+    }
+    ~zone_watch() {
+        stop = true;
+        if (th.joinable()) {
+            th.join();
+        }
+    }
+};
+
+static bool decode_range(llama_context * ctx, const std::vector<llama_token> & tok, int from, int to, int n_batch, bool last_output);
+
+static int run_list(const common_params & params, const list_opts & lo, const std::string & prefill, const std::string & stage,
+                    int hyb_ub, int hyb_ngl, int hyb_sets, int hyb_split) {
+    if (prefill == "cpu") {
+        fprintf(stderr, "error: --hybrid-list works with --hybrid-prefill gpu or off\n");
+        return 2;
+    }
+    const bool gpu = prefill == "gpu";
+    struct item {
+        std::string id; int n_predict; bool letters; std::string path;
+        // filled by the first phase
+        std::vector<llama_token> tok;
+        std::vector<uint8_t>     state;
+        int    n_g = 0;
+        double prompt_ms = 0;
+        std::vector<long> zm;
+    };
+    std::vector<item> items;
+    {
+        std::vector<std::string> done;
+        std::ifstream fd(lo.out + "/done.tsv");
+        std::string line;
+        while (std::getline(fd, line)) {
+            done.push_back(line.substr(0, line.find('\t')));
+        }
+        std::ifstream f(lo.file);
+        size_t n_all = 0;
+        while (std::getline(f, line)) {
+            const size_t a = line.find('\t'), b = line.find('\t', a + 1), c = line.find('\t', b + 1);
+            if (a == std::string::npos || b == std::string::npos || c == std::string::npos) {
+                continue;
+            }
+            n_all++;
+            item it;
+            it.id = line.substr(0, a);
+            it.n_predict = atoi(line.substr(a + 1, b - a - 1).c_str());
+            it.letters = line[b + 1] == '1';
+            it.path = line.substr(c + 1);
+            bool skip = false;
+            for (const std::string & d : done) {
+                skip = skip || d == it.id;
+            }
+            if (!skip) {
+                items.push_back(std::move(it));
+            }
+        }
+        fprintf(stderr, "hyb_list: mode %s, %zu prompts, %zu to do\n", prefill.c_str(), n_all, items.size());
+    }
+    FILE * fdone = fopen((lo.out + "/done.tsv").c_str(), "a");
+    if (!fdone) {
+        fprintf(stderr, "error: cannot write %s/done.tsv\n", lo.out.c_str());
+        return 2;
+    }
+
+    mem_watch mw;
+    mw.start();
+    zone_watch zw(lo.zones);
+
+    // the decode side: model C stays loaded for the whole list
+    common_params p2 = params;
+    p2.devices = { nullptr };
+    p2.n_gpu_layers = 0;
+    llama_model * model2 = llama_model_load_from_file(p2.model.path.c_str(), common_model_params_to_llama(p2));
+    if (!model2) {
+        fprintf(stderr, "error: cannot load the CPU model\n");
+        return 1;
+    }
+    const llama_vocab * vocab = llama_model_get_vocab(model2);
+    llama_token letter_id[4];
+    for (int i = 0; i < 4; ++i) {
+        const std::vector<llama_token> lt = common_tokenize(vocab, std::string(1, "ABCD"[i]), false, false);
+        letter_id[i] = lt.size() == 1 ? lt[0] : -1;
+    }
+    common_params p1 = params;
+    p1.n_ubatch       = hyb_ub;
+    p1.n_batch        = std::max(params.n_batch, hyb_ub);
+    p1.n_gpu_layers   = hyb_ngl;
+    p1.moe_flash      = true;
+    p1.moe_flash_size = 0;
+    p1.warmup         = false;
+    const int n_ctx = (int) params.n_ctx;
+
+    int n_run = 0, n_cycles = 0;
+    double paused_ms = 0;
+    const char * why = "done";
+    size_t next = 0;
+    bool stop = false;
+    while (next < items.size() && !stop) {
+        // ---- first phase: which prompts this cycle takes; in gpu mode their prompt pass and state
+        const size_t first = next;
+        size_t state_bytes = 0;
+        double load_ms = 0;
+        common_init_result_ptr i1;
+        llama_context * ctx1 = nullptr;
+        int ub1 = 0, nb1 = 0;
+        while (next < items.size()) {
+            if (lo.max_items > 0 && n_run + (int) (next - first) >= lo.max_items) {
+                why = "max";
+                stop = true;
+                break;
+            }
+            if (lo.max_secs > 0 && ms_since(g_t0) > lo.max_secs * 1000.0) {
+                why = "budget";
+                stop = true;
+                break;
+            }
+            if (next > first && (!gpu ? true : state_bytes >= (size_t) (lo.state_mib * 1048576.0))) {
+                break; // off mode: one prompt per cycle
+            }
+            item & it = items[next];
+            std::string text;
+            if (!read_text(it.path, text)) {
+                fprintf(stderr, "error: cannot read %s\n", it.path.c_str());
+                return 1;
+            }
+            it.tok = common_tokenize(vocab, text, true, true);
+            const int n = (int) it.tok.size();
+            if (n < 4 || n + 1 > n_ctx) {
+                fprintf(stderr, "error: %s: prompt of %d tokens does not fit the context of %d\n", it.id.c_str(), n, n_ctx);
+                return 1;
+            }
+            next++;
+            if (!gpu) {
+                continue;
+            }
+            if (!ctx1) {
+                // model G + context G: once per cycle
+                set_env("MOE_FLASH_GPU_STAGE", stage.c_str());
+                set_env("MOE_FLASH_STAGE_ONLY", "1");
+                if (hyb_sets == 2) {
+                    set_env("MOE_FLASH_GPU_STAGE_SETS", "2");
+                }
+                const int64_t t = ggml_time_us();
+                i1 = common_init_from_params(p1);
+                unsetenv("MOE_FLASH_GPU_STAGE");
+                unsetenv("MOE_FLASH_STAGE_ONLY");
+                unsetenv("MOE_FLASH_GPU_STAGE_SETS");
+                if (!i1 || !i1->model() || !i1->context()) {
+                    fprintf(stderr, "error: cannot create the first model / context\n");
+                    return 1;
+                }
+                ctx1 = i1->context();
+                ub1 = (int) llama_n_ubatch(ctx1);
+                nb1 = std::max(ub1, (int) llama_n_batch(ctx1) / ub1 * ub1);
+                const std::vector<llama_token> w = { it.tok[0], it.tok[1] };
+                if (!decode_range(ctx1, w, 0, 2, 2, false)) {
+                    fprintf(stderr, "error: warm-up failed\n");
+                    return 1;
+                }
+                llama_synchronize(ctx1);
+                load_ms = ms_since(t);
+            }
+            zw.take();
+            llama_memory_clear(llama_get_memory(ctx1), true);
+            it.n_g = n - hyb_split;
+            if (it.n_g % ub1 == 1) {
+                it.n_g--;
+            }
+            const int64_t t = ggml_time_us();
+            if (it.n_g < 2 || !decode_range(ctx1, it.tok, 0, it.n_g, nb1, false)) {
+                fprintf(stderr, "error: %s: prompt eval failed (first phase %d tokens)\n", it.id.c_str(), it.n_g);
+                return 1;
+            }
+            llama_synchronize(ctx1);
+            it.prompt_ms = ms_since(t);
+            it.state.resize(llama_state_seq_get_size(ctx1, 0));
+            const size_t nb = llama_state_seq_get_data(ctx1, it.state.data(), it.state.size(), 0);
+            if (nb == 0) {
+                fprintf(stderr, "error: %s: llama_state_seq_get_data failed\n", it.id.c_str());
+                return 1;
+            }
+            it.state.resize(nb);
+            state_bytes += nb;
+            it.zm = zw.take();
+            if (zw.gate(it.zm, paused_ms)) {
+                why = "zone";
+                stop = true;
+                break;
+            }
+        }
+        if (next == first) {
+            break;
+        }
+        i1.reset(); // context G, then model G, before the CPU context (and its pool) exists
+        ctx1 = nullptr;
+        n_cycles++;
+
+        // ---- second phase: the CPU context reads the rest of each prompt and decodes
+        common_threadpools tp;
+        llama_context * ctx = llama_init_from_model(model2, common_context_params_to_llama(p2));
+        if (!ctx) {
+            fprintf(stderr, "error: cannot create the CPU context\n");
+            return 1;
+        }
+        tp.init(ctx, p2);
+        // off mode keeps this context for the rest of the list
+        for (size_t k = first; k < (gpu ? next : items.size()); ++k) {
+            item & it = items[k];
+            if (stop && k > first && strcmp(why, "zone") == 0) {
+                break; // a zone passed its limit in this phase: the rest of the cycle is not decoded (not in done.tsv)
+            }
+            if (!gpu && k > first) {
+                if (lo.max_items > 0 && n_run >= lo.max_items) {
+                    why = "max";
+                    stop = true;
+                    break;
+                }
+                if (lo.max_secs > 0 && ms_since(g_t0) > lo.max_secs * 1000.0) {
+                    why = "budget";
+                    stop = true;
+                    break;
+                }
+                std::string text;
+                if (!read_text(it.path, text)) {
+                    fprintf(stderr, "error: cannot read %s\n", it.path.c_str());
+                    return 1;
+                }
+                it.tok = common_tokenize(vocab, text, true, true);
+                if ((int) it.tok.size() < 4 || (int) it.tok.size() + 1 > n_ctx) {
+                    fprintf(stderr, "error: %s: prompt of %d tokens does not fit the context of %d\n", it.id.c_str(), (int) it.tok.size(), n_ctx);
+                    return 1;
+                }
+                next = k + 1;
+            }
+            const int n = (int) it.tok.size();
+            const int n_predict = std::min(it.n_predict, n_ctx - n);
+            mw.take();
+            zw.take();
+            const int64_t t_item = ggml_time_us();
+            double hand_ms = 0;
+            llama_memory_clear(llama_get_memory(ctx), true);
+            if (gpu) {
+                if (llama_state_seq_set_data(ctx, it.state.data(), it.state.size(), 0) == 0 ||
+                    (int) llama_memory_seq_pos_max(llama_get_memory(ctx), 0) != it.n_g - 1) {
+                    fprintf(stderr, "error: %s: llama_state_seq_set_data failed\n", it.id.c_str());
+                    return 1;
+                }
+                std::vector<uint8_t>().swap(it.state);
+                hand_ms = ms_since(t_item);
+            }
+            int64_t t = ggml_time_us();
+            if (!decode_range(ctx, it.tok, it.n_g, n, std::max(1, (int) llama_n_batch(ctx)), true)) {
+                fprintf(stderr, "error: %s: eval of the prompt on the CPU context failed\n", it.id.c_str());
+                return 1;
+            }
+            const double tail_ms = ms_since(t);
+
+            common_params_sampling sp = params.sampling;
+            if (it.letters) {
+                sp.grammar = common_grammar(COMMON_GRAMMAR_TYPE_USER, "root ::= [ABCD]");
+            }
+            common_sampler * smpl = common_sampler_init(model2, sp);
+            std::string reply, first_tok;
+            int  n_gen = 0;
+            bool eog = false;
+            t = ggml_time_us();
+            while (n_gen < n_predict) {
+                if (n_gen == 0) {
+                    // top 5 of the first token, and the four letters: the margins the prompt pass decides
+                    const float * lg = llama_get_logits_ith(ctx, -1);
+                    const int nv = llama_vocab_n_tokens(vocab);
+                    int best[5] = { -1, -1, -1, -1, -1 };
+                    for (int v = 0; v < nv; v++) {
+                        for (int j = 0; j < 5; j++) {
+                            if (best[j] < 0 || lg[v] > lg[best[j]]) {
+                                for (int m = 4; m > j; m--) { best[m] = best[m - 1]; }
+                                best[j] = v;
+                                break;
+                            }
+                        }
+                    }
+                    char buf[64];
+                    first_tok = "top5=";
+                    for (int j = 0; j < 5; j++) {
+                        snprintf(buf, sizeof(buf), "%s%d:%.6f", j ? "," : "", best[j], lg[best[j]]);
+                        first_tok += buf;
+                    }
+                    first_tok += "\tletters=";
+                    for (int j = 0; j < 4; j++) {
+                        snprintf(buf, sizeof(buf), "%s%d:%.6f", j ? "," : "", letter_id[j], letter_id[j] >= 0 ? lg[letter_id[j]] : 0.0f);
+                        first_tok += buf;
+                    }
+                }
+                const llama_token id = common_sampler_sample(smpl, ctx, -1);
+                common_sampler_accept(smpl, id, true);
+                n_gen++;
+                if (llama_vocab_is_eog(vocab, id)) {
+                    eog = true;
+                    break;
+                }
+                reply += common_token_to_piece(ctx, id, true);
+                if (n_gen >= n_predict) {
+                    break;
+                }
+                common_batch b(ctx);
+                b.add(id, n + n_gen - 1, 0, true);
+                if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, b.get())) {
+                    fprintf(stderr, "error: %s: decode failed at token %d\n", it.id.c_str(), n_gen);
+                    return 1;
+                }
+            }
+            const double dec_ms = ms_since(t);
+            common_sampler_free(smpl);
+            const long mem_min = mw.take();
+            std::vector<long> zm = zw.take();
+            for (size_t i = 0; i < zm.size() && i < it.zm.size(); ++i) {
+                zm[i] = std::max(zm[i], it.zm[i]);
+            }
+            {
+                std::ofstream o(lo.out + "/" + it.id + ".txt", std::ios::binary);
+                o.write(reply.data(), (std::streamsize) reply.size());
+            }
+            std::string zs;
+            for (size_t i = 0; i < zm.size(); ++i) {
+                zs += (i ? "," : "") + std::to_string(zm[i]);
+            }
+            const double item_ms = it.prompt_ms + ms_since(t_item);
+            fprintf(fdone, "%s\tmode=%s\tn_prompt=%d\tn_first=%d\tn_gen=%d\teog=%d\tn_predict=%d\tload_ms=%.0f\tprompt_ms=%.0f\thand_ms=%.0f\tdec_ms=%.0f\titem_ms=%.0f\tmemavail_min_kb=%ld\trss_peak_mib=%.0f\tzones=%s\t%s\tprompt_first_ms=%.0f\tcycle=%d\n",
+                    it.id.c_str(), prefill.c_str(), n, it.n_g, n_gen, eog ? 1 : 0, n_predict, k == first ? load_ms : 0.0, it.prompt_ms + tail_ms, hand_ms, dec_ms, item_ms,
+                    mem_min, peak_rss_mib(), zs.c_str(), first_tok.c_str(), it.prompt_ms, n_cycles);
+            fflush(fdone);
+            fprintf(stderr, "hyb_list: %s n_prompt=%d n_gen=%d eog=%d item_ms=%.0f memavail_min_kb=%ld zones=%s\n", it.id.c_str(), n, n_gen, eog ? 1 : 0,
+                    item_ms, mem_min, zs.c_str());
+            std::vector<llama_token>().swap(it.tok);
+            n_run++;
+            if (zw.gate(zm, paused_ms)) {
+                why = "zone";
+                stop = true;
+            }
+        }
+        llama_free(ctx);
+        if (!gpu) {
+            break;
+        }
+    }
+    fclose(fdone);
+    fprintf(stderr, "hyb_list: stop=%s\nmetric: hyb_list_ran=%d\nmetric: hyb_list_cycles=%d\nmetric: hyb_list_paused_ms=%.0f\nmetric: hyb_list_total_ms=%.0f\n",
+            why, n_run, n_cycles, paused_ms, ms_since(g_t0));
+    llama_model_free(model2);
+    return 0;
+}
+
 static bool decode_range(llama_context * ctx, const std::vector<llama_token> & tok, int from, int to, int n_batch, bool last_output) {
     for (int off = from; off < to; off += n_batch) {
         const int end = std::min(to, off + n_batch);
@@ -165,6 +628,7 @@ int main(int argc, char ** argv) {
     std::string state_file;
     int  hyb_ub = 0, hyb_ngl = 99, hyb_sets = 1, hyb_split = 1;
     bool keep_first = false, verify = false, preload = false;
+    list_opts lo;
     std::vector<char *> args;
     for (int i = 0; i < argc; ++i) {
         const std::string a = argv[i];
@@ -179,6 +643,17 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-keep-first")        { keep_first = true; }
         else if (a == "--hybrid-verify")            { verify = true; }
         else if (a == "--hybrid-preload")           { preload = true; }
+        else if (a == "--hybrid-list" && has)       { lo.file = argv[++i]; }
+        else if (a == "--hybrid-out" && has)        { lo.out = argv[++i]; }
+        else if (a == "--hybrid-list-max" && has)   { lo.max_items = atoi(argv[++i]); }
+        else if (a == "--hybrid-list-secs" && has)  { lo.max_secs = atof(argv[++i]); }
+        else if (a == "--hybrid-state-mib" && has)  { lo.state_mib = atof(argv[++i]); }
+        else if (a == "--hybrid-zone-stop" && has)  {
+            const std::string z = argv[++i];
+            const size_t c = z.find(':');
+            const size_t c2 = c != std::string::npos ? z.find(':', c + 1) : c;
+            if (c != std::string::npos) { lo.zones.push_back({ z.substr(0, c), atol(z.c_str() + c + 1), c2 != std::string::npos ? atol(z.c_str() + c2 + 1) : -1 }); }
+        }
         else                                        { args.push_back(argv[i]); }
     }
     if (prefill != "gpu" && prefill != "cpu" && prefill != "off") {
@@ -210,6 +685,11 @@ int main(int argc, char ** argv) {
     }
     if (hyb_ub <= 0) {
         hyb_ub = params.n_ubatch;
+    }
+    if (!lo.file.empty()) {
+        const int rc = run_list(params, lo, prefill, stage, hyb_ub, hyb_ngl, hyb_sets, hyb_split);
+        llama_backend_free();
+        return rc;
     }
     const int topk_n = getenv("MOE_LOG_TOPK") ? atoi(getenv("MOE_LOG_TOPK")) : 0;
 
