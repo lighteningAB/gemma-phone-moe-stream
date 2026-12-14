@@ -16,12 +16,23 @@
 #   2d. GPU staging on the host test device (MOE_FLASH_GPU_STAGE=host, gs-* rows), one and two staging sets,
 #   2e. the hybrid driver (tools/moe-hybrid, hy-* rows): the sequence state handed from a first context to a fresh
 #       CPU context, CPU -> CPU and from a stage-only context (MOE_FLASH_STAGE_ONLY, no pool) on the host test device,
-# Run scripts/apply-patches.sh first. Env: E2E=0 skips steps 2-3; GPU=1 adds step 3; MODEL overrides the model.
+#   2f. the hybrid session (engine/moe-flash/moe-hybrid.h through llama-moe-session, hs-* rows), host staging device:
+#       routing by chunk length / GPU temperature / memory, fallback to the CPU on an injected and on a real GPU-side
+#       failure (first chunk and later chunks), three chunks in one process with decode between them (model G
+#       reloaded, kept, preloaded), the off switch equal to llama-completion,
+#   1b. the session's routing policy (tests/test-hybrid-policy.cpp) and the expert file's integrity block
+#       (moe-gpupack selftest: pack, stamp, check on a synthetic model and on damaged copies).
+# Run scripts/apply-patches.sh first. Env: E2E=0 skips steps 2-3; GPU=1 adds step 3; MODEL overrides the model;
+# BUILD overrides the build directory (default build/host-cpu; an existing CPU-only build of this tree).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BUILD="$ROOT/build/host-cpu"
+BUILD="${BUILD:-$ROOT/build/host-cpu}"
 [ -f "$BUILD/build.ninja" ] || METAL=OFF "$ROOT/scripts/build-host.sh"
-cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target test-moe-flash-remap llama-completion llama-moe-hybrid
+cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target test-moe-flash-remap llama-completion llama-moe-hybrid llama-moe-session test-moe-hybrid-policy moe-gpupack
+"$BUILD/bin/test-moe-hybrid-policy"
+mkdir -p "$BUILD/gpupack"
+"$BUILD/bin/moe-gpupack" selftest "$BUILD/gpupack" > "$BUILD/gpupack/selftest.log" 2>&1 || { cat "$BUILD/gpupack/selftest.log"; echo "moe-gpupack selftest failed" >&2; exit 1; }
+tail -1 "$BUILD/gpupack/selftest.log"
 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
 # again with 4 KiB read chunks, so each expert is read as several pieces on several threads
 MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
@@ -31,6 +42,13 @@ MOE_FLASH_HITS_FIRST=1 MOE_FLASH_HITS_FIRST_SPIN_US=0 MOE_FLASH_CHUNK_KIB=4 "$BU
 
 [ "${E2E:-1}" = 1 ] || exit 0
 MODEL="${MODEL:-$ROOT/models/granite-3.1-1b-a400m/granite-3.1-1b-a400m-instruct-Q4_0.gguf}"
+if [ ! -f "$MODEL" ]; then
+  echo "test-engine: model file not found: $MODEL" >&2
+  echo "  The end-to-end rows need the small Granite MoE (granite-3.1-1b-a400m-instruct-Q4_0.gguf)." >&2
+  echo "  Set MODEL=/path/to/that.gguf (a worktree has no models/: point it at the main checkout's models/)," >&2
+  echo "  or E2E=0 to run the unit tests only (they passed above)." >&2
+  exit 1
+fi
 OUT="$BUILD/e2e"
 mkdir -p "$OUT"
 COMMON=(-m "$MODEL" -f "$ROOT/bench/prompts/prose.txt" -n 96 -c 2048 -t 8 --temp 0 --seed 1 -no-cnv --no-display-prompt --no-repack)
@@ -148,6 +166,93 @@ grep -q '^metric: gpu_stage_sets=2$' "$OUT/hy-host2.err" || { echo "hy-host2: no
 refused so-1row    'stage only'                  env MOE_FLASH_GPU_STAGE=host MOE_FLASH_STAGE_ONLY=1 "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash-mib 64
 refused so-nostage 'needs MOE_FLASH_GPU_STAGE'   env MOE_FLASH_STAGE_ONLY=1 "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash-mib 64
 if grep -q 'stage_only' "$OUT/pool-io4.err"; then echo "pool-io4: stage-only is on without the flag" >&2; fail=1; fi
+# the refusal is an error return of the decode call, not an uncaught exception (abort, exit code 134)
+env MOE_FLASH_GPU_STAGE=host MOE_FLASH_STAGE_ONLY=1 "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash-mib 64 > /dev/null 2> "$OUT/so-1row-rc.err" && rc=0 || rc=$?
+if [ "$rc" -ge 128 ] || grep -qi 'terminat\|abort' "$OUT/so-1row-rc.err"; then echo "so-1row: the process was killed by a signal (exit $rc), expected an error return" >&2; fail=1; else echo "so-1row        error return, exit $rc"; fi
+# Hybrid session (llama-moe-session, hs-* rows): three chunks in one process (prompt, a turn, the prompt again), 96
+# tokens generated after each. Reference hs-ref: GPU off, the CPU reading each chunk in the GPU route's batches
+# (--hybrid-same-split). Against it must be identical: the text, every sampled id, the top-5 logits of every token.
+# The GPU side is the host test device (stage-only context, no pool), so the rows test routing, hand-offs in both
+# directions, the fallback and the bookkeeping; not the OpenCL kernels.
+HS="$BUILD/bin/llama-moe-session"
+T2="$ROOT/bench/prompts/prose-turn.txt"
+hs() { # name, reference, options
+  local name="$1" ref="$2"; shift 2
+  MOE_LOG_TOPK=400 "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-then "$T2" --hybrid-then "$ROOT/bench/prompts/prose.txt" "$@" > "$OUT/$name.txt" 2> "$OUT/$name.err" || { echo "$name: exit $?" >&2; fail=1; }
+  grep -E '^moe_to(k|pk):' "$OUT/$name.err" > "$OUT/$name.tok" || true
+  if [ -s "$OUT/$name.tok" ] && cmp -s "$OUT/$ref.txt" "$OUT/$name.txt" && cmp -s "$OUT/$ref.tok" "$OUT/$name.tok"; then r=identical; else r=DIFFERS; fail=1; fi
+  printf '%-14s %-9s %s | %s\n' "$name" "$r" "$*" \
+    "$(sed -n -E 's/^metric: hyb_(c[0-9]_route|n_gpu_loads|n_fallbacks)=/\1=/p' "$OUT/$name.err" | tr '\n' ' ')"
+}
+hs_is() { # name, routes of the three chunks ("gpu cpu cpu"), fallbacks, model G loads
+  local got; got="$(sed -n -E 's/^metric: hyb_c[0-9]_route=//p' "$OUT/$1.err" | tr '\n' ' ' | sed 's/ $//')"
+  got="$got / $(sed -n 's/^metric: hyb_n_fallbacks=//p' "$OUT/$1.err") / $(sed -n 's/^metric: hyb_n_gpu_loads=//p' "$OUT/$1.err")"
+  [ "$got" = "$2 / $3 / $4" ] || { echo "$1: routes / fallbacks / model G loads = $got, expected $2 / $3 / $4" >&2; fail=1; }
+}
+hs_why() { # name, chunk, reason
+  grep -q "^metric: hyb_c$2_why=$3\$" "$OUT/$1.err" || { echo "$1: chunk $2 reason is not $3" >&2; fail=1; }
+}
+G=(--hybrid-stage host --hybrid-same-split)
+hs hs-ref      hs-ref --hybrid-gpu off --hybrid-same-split
+# all three chunks on the GPU side: model G reloaded per chunk, kept, loaded on a thread at start
+hs hs-gpu      hs-ref "${G[@]}" --hybrid-gpu on --hybrid-min-tokens 2
+hs hs-keep     hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-keep-g 1
+hs hs-pre      hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-keep-g 1 --hybrid-preload
+hs hs-direct   hs-ref "${G[@]}" --hybrid-min-tokens 2 --moe-flash-direct --moe-flash-policy lfu
+hs hs-sets2    hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-sets 2
+MOE_FLASH_HITS_FIRST=1 MOE_FLASH_LOOKAHEAD=2 MOE_FLASH_HEAD_SCREEN=64 hs hs-dec hs-ref "${G[@]}" --hybrid-min-tokens 2
+# the environment's staging switches must not reach either context of a session
+MOE_FLASH_GPU_STAGE=host MOE_FLASH_GPU_STAGE_SETS=2 MOE_FLASH_STAGE_ONLY=1 hs hs-env hs-ref --hybrid-stage host --hybrid-same-split --hybrid-min-tokens 2
+for n in hs-gpu hs-direct hs-sets2 hs-dec hs-env; do hs_is $n "gpu gpu gpu" 0 3; done
+for n in hs-keep hs-pre; do hs_is $n "gpu gpu gpu" 0 1; done
+grep -q '^metric: gpu_stage_sets=2$' "$OUT/hs-sets2.err" || { echo "hs-sets2: not two staging sets" >&2; fail=1; }
+if grep -q '^metric: gpu_stage_sets=2$' "$OUT/hs-env.err"; then echo "hs-env: MOE_FLASH_GPU_STAGE_SETS reached a session context" >&2; fail=1; fi
+# routing: by length (the prompt has 39 tokens, the turn 54, default threshold over 1,000), by GPU temperature, by memory
+hs hs-auto     hs-ref "${G[@]}"
+hs hs-len50    hs-ref "${G[@]}" --hybrid-min-tokens 50
+hs hs-hot      hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-temp 60
+hs hs-warm     hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-temp 47
+hs hs-mem      hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-mem 3000000
+hs_is hs-auto  "cpu cpu cpu" 0 0; hs_why hs-auto 0 short
+hs_is hs-len50 "cpu gpu cpu" 0 1; hs_why hs-len50 0 short
+hs_is hs-hot   "cpu cpu cpu" 0 0; hs_why hs-hot 0 hot
+hs_is hs-warm  "gpu gpu gpu" 0 3
+hs_is hs-mem   "cpu cpu cpu" 0 0; hs_why hs-mem 0 memory
+grep -q '^metric: hyb_c0_first_ubatch=512$' "$OUT/hs-warm.err" || { echo "hs-warm: 47 C did not select 512 rows" >&2; fail=1; }
+# fallback: the GPU path fails at each step of the first chunk; at a later chunk (the conversation is restored from
+# the state saved before the GPU was tried); for a real reason (the engine refuses GPU staging with
+# --moe-flash-concurrent when the GPU context is made). One log line, exit 0, same tokens, GPU off afterwards.
+hs hs-fail1    hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-fail 1
+hs hs-fail2    hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-fail 2
+hs hs-fail3    hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-fail 3
+hs hs-fail4    hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-fail 4
+hs hs-fail3c1  hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-fail 3 --hybrid-fail-chunk 1
+hs hs-fail4c2  hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-fail 4 --hybrid-fail-chunk 2 --hybrid-keep-g 1
+hs hs-real     hs-ref "${G[@]}" --hybrid-min-tokens 2 --moe-flash-concurrent
+hs_is hs-fail1 "cpu cpu cpu" 1 0
+for n in hs-fail2 hs-fail3 hs-fail4 hs-real; do hs_is $n "cpu cpu cpu" 1 1; done
+hs_is hs-fail3c1 "gpu cpu cpu" 1 2
+hs_is hs-fail4c2 "gpu gpu cpu" 1 1
+for n in hs-fail1 hs-fail2 hs-fail3 hs-fail4 hs-fail3c1 hs-fail4c2 hs-real; do
+  [ "$(grep -c '^moe-hybrid: GPU prompt path failed' "$OUT/$n.err")" = 1 ] || { echo "$n: expected one fallback log line" >&2; fail=1; }
+done
+grep -q 'cannot be combined' "$OUT/hs-real.err" || { echo "hs-real: the engine's refusal is not in the log" >&2; fail=1; }
+# not available at start: no expert file / a file this build has no device for -> CPU, one line; "on" refuses to start
+hs hs-nofile   hs-ref --hybrid-same-split --hybrid-min-tokens 2 --hybrid-stage "$OUT/no-such-file.gpux"
+hs_is hs-nofile "cpu cpu cpu" 0 0
+[ "$(grep -c '^moe-hybrid: GPU prompt path not available' "$OUT/hs-nofile.err")" = 1 ] || { echo "hs-nofile: expected one log line" >&2; fail=1; }
+refused hs-on-nodev 'GPU prompt path not available' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-gpu on --hybrid-stage "$OUT/no-such-file.gpux"
+# the off switch: one chunk, CPU route in one pass = llama-completion with the same pool (ids and top-5 logits)
+MOE_LOG_TOPK=96 "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash-mib 64 > "$OUT/hs-lc.txt" 2> "$OUT/hs-lc.err"
+MOE_LOG_TOPK=96 "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-gpu off > "$OUT/hs-off1.txt" 2> "$OUT/hs-off1.err"
+MOE_LOG_TOPK=96 "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-stage host > "$OUT/hs-auto1.txt" 2> "$OUT/hs-auto1.err"
+grep -E '^moe_to(k|pk):' "$OUT/hs-lc.err" > "$OUT/hs-lc.tok"
+for n in hs-off1 hs-auto1; do
+  grep -E '^moe_to(k|pk):' "$OUT/$n.err" > "$OUT/$n.tok"
+  if [ -s "$OUT/hs-lc.tok" ] && cmp -s "$OUT/hs-lc.tok" "$OUT/$n.tok"; then r=identical; else r=DIFFERS; fail=1; fi
+  printf '%-14s %-9s to llama-completion (ids, top-5 logits)\n' "$n" "$r"
+done
+if ! cmp -s "$OUT/stock.txt" "$OUT/hs-lc.txt"; then echo "hs-lc: llama-completion with MOE_LOG_TOPK differs from stock" >&2; fail=1; fi
 # repacked experts: stock WITH repack is the reference (the engine then runs the same kernels on the same layout).
 #   rp-*: MOE_FLASH_REPACK=1, experts repacked after each read
 #   pp-*: a copy of the model converted in place by tools/moe-repack (the engine sees the file's layout key)
