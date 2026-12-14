@@ -1,0 +1,1 @@
+rc=0 pid=8887 up_start=583478.63 up_end=583555.44 samples=136 sh_ticks=75 child_ticks=44436 abort=none

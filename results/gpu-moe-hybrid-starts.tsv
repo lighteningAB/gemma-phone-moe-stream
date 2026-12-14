@@ -1,0 +1,46 @@
+10:46:51	h512-q	batt_start=290	memavail_kb=10559136	engine_app_pid=none
+10:47:41	h512-q	batt_end=300	memavail_min_kb=3919476	gpu_zone_max=80.1	throttled=no	dir=results/gpu-moe-hybrid-20261214-104652	 decode 8.8 t/s prompt 91.04 t/s rss 8013.3 MB dT 1.04 C throttled=no cooldown 0.1s
+10:48:29	c-q	batt_start=320	memavail_kb=10947852	engine_app_pid=none
+10:49:48	c-q	batt_end=350	memavail_min_kb=3589836	gpu_zone_max=75.3	throttled=yes	dir=results/gpu-moe-hybrid-20261214-104830	 decode 7.53 t/s prompt 39.99 t/s rss 6965.9 MB dT 3.63 C throttled=yes cooldown 0.1s
+10:50:27	h512-q2	batt_start=360	memavail_kb=11080736	engine_app_pid=none
+10:51:39	h512-q2	batt_end=360	memavail_min_kb=4037448	gpu_zone_max=89.9	throttled=yes	dir=results/gpu-moe-hybrid-20261214-105027	 decode 7.76 t/s prompt 90.98 t/s rss 8002.9 MB dT -0.99 C throttled=yes cooldown 15.3s
+10:51:39	c-q2	batt_start=360	memavail_kb=11467680	engine_app_pid=none
+10:54:20	c-q2	batt_end=390	memavail_min_kb=3879560	gpu_zone_max=77.7	throttled=yes	dir=results/gpu-moe-hybrid-20261214-105140	 decode 8.08 t/s prompt 38.65 t/s rss 6960.1 MB dT 2.9 C throttled=yes cooldown 76.0s
+10:56:01	h1024-q	batt_start=380	memavail_kb=11308408	engine_app_pid=none
+10:58:11	h1024-q	batt_end=360	memavail_min_kb=4160700	gpu_zone_max=100.2	throttled=yes	dir=results/gpu-moe-hybrid-20261214-105601	 decode 8.57 t/s prompt 121.98 t/s rss 8005.3 MB dT 0.52 C throttled=yes cooldown 86.1s
+10:58:11	h1024-q2	batt_start=360	memavail_kb=11509160	engine_app_pid=none
+11:01:36	h1024-q2	batt_end=380	memavail_min_kb=4184420	gpu_zone_max=101.0	throttled=yes	dir=results/gpu-moe-hybrid-20261214-105812	 decode 8.11 t/s prompt 124.06 t/s rss 8006.2 MB dT -0.48 C throttled=yes cooldown 157.0s
+11:01:36	o-q	batt_start=380	memavail_kb=11377340	engine_app_pid=none
+11:05:02	o-q	batt_end=390	memavail_min_kb=4790328	gpu_zone_max=76.9	throttled=yes	dir=results/gpu-moe-hybrid-20261214-110136	 decode 7.73 t/s prompt 39.28 t/s rss 7853.3 MB dT 2.58 C throttled=yes cooldown 126.6s
+11:08:23	o-q2	batt_start=380	memavail_kb=11273736	engine_app_pid=none
+11:10:41	o-q2	batt_end=410	memavail_min_kb=4791036	gpu_zone_max=77.7	throttled=yes	dir=results/gpu-moe-hybrid-20261214-110823	 decode 8.05 t/s prompt 39.7 t/s rss 7854.2 MB dT 3.47 C throttled=yes cooldown 55.7s
+11:14:15	sp-cpu	batt_start=380	memavail_kb=11243852	engine_app_pid=none
+11:16:45	sp-cpu	batt_end=410	memavail_min_kb=3677740	gpu_zone_max=78.1	throttled=yes	dir=results/gpu-moe-hybrid-20261214-111416	 decode 8.23 t/s prompt 38.26 t/s rss 6968.6 MB dT 4.25 C throttled=yes cooldown 65.9s
+11:21:06	sp-h512	batt_start=380	memavail_kb=11227540	engine_app_pid=none
+11:23:18	sp-h512	batt_end=390	memavail_min_kb=4150352	gpu_zone_max=87.6	throttled=yes	dir=results/gpu-moe-hybrid-20261214-112107	 decode 7.72 t/s prompt 90.9 t/s rss 8004.3 MB dT -0.16 C throttled=yes cooldown 76.0s
+11:25:39	sp-h1024	batt_start=380	memavail_kb=11260536	engine_app_pid=none
+11:26:30	sp-h1024	batt_end=380	memavail_min_kb=4649100	gpu_zone_max=96.7	throttled=yes	dir=results/gpu-moe-hybrid-20261214-112540	 decode 5.74 t/s prompt 122.34 t/s rss 8009.1 MB dT -0.45 C throttled=yes cooldown 0.1s
+11:26:30	sp-h512	batt_start=380	memavail_kb=11348028	engine_app_pid=none
+11:29:22	sp-h512	batt_end=380	memavail_min_kb=4437864	gpu_zone_max=86.8	throttled=yes	dir=results/gpu-moe-hybrid-20261214-112631	 decode 7.32 t/s prompt 91.06 t/s rss 8007.0 MB dT -0.28 C throttled=yes cooldown 116.5s
+11:29:23	sp-h1024	batt_start=380	memavail_kb=11425048	engine_app_pid=none
+11:32:36	sp-h1024	batt_end=380	memavail_min_kb=4430980	gpu_zone_max=93.5	throttled=yes	dir=results/gpu-moe-hybrid-20261214-112923	 decode 8.85 t/s prompt 123.63 t/s rss 7999.5 MB dT 0.48 C throttled=yes cooldown 146.8s
+11:32:36	sp-cpu	batt_start=380	memavail_kb=11420952	engine_app_pid=none
+11:35:45	sp-cpu	batt_end=400	memavail_min_kb=3950888	gpu_zone_max=77.3	throttled=yes	dir=results/gpu-moe-hybrid-20261214-113236	 decode 7.57 t/s prompt 39.14 t/s rss 6970.2 MB dT 3.08 C throttled=yes cooldown 106.3s
+11:37:06	sp-h512-pre	batt_start=380	memavail_kb=11386832	engine_app_pid=none
+11:40:34	sp-h512-pre	batt_end=390	memavail_min_kb=4404704	gpu_zone_max=88.4	throttled=yes	dir=results/gpu-moe-hybrid-20261214-113706	 decode 9.02 t/s prompt 91.1 t/s rss 8079.7 MB dT -0.2 C throttled=yes cooldown 157.1s
+11:42:15	sp-h1024-pre	batt_start=380	memavail_kb=11290976	engine_app_pid=none
+11:43:44	sp-h1024-pre	batt_end=380	memavail_min_kb=4293068	gpu_zone_max=97.8	throttled=yes	dir=results/gpu-moe-hybrid-20261214-114215	 decode 9.12 t/s prompt 123.68 t/s rss 8079.2 MB dT -0.23 C throttled=yes cooldown 45.7s
+11:45:30	sp-cpu-short	batt_start=380	memavail_kb=11301712	engine_app_pid=none
+11:46:12	sp-cpu-short	batt_end=380	memavail_min_kb=3871524	gpu_zone_max=68.6	throttled=yes	dir=results/gpu-moe-hybrid-20261214-114530	 decode 13.94 t/s prompt 21.15 t/s rss 6891.6 MB dT -1.39 C throttled=yes cooldown 25.4s
+11:46:13	sp-h512-short	batt_start=380	memavail_kb=11294164	engine_app_pid=none
+11:47:57	sp-h512-short	batt_end=370	memavail_min_kb=4720960	gpu_zone_max=68.2	throttled=yes	dir=results/gpu-moe-hybrid-20261214-114613	 decode 13.74 t/s prompt 18.95 t/s rss 7758.7 MB dT -1.28 C throttled=yes cooldown 76.0s
+11:47:57	tm-h1024-pre	batt_start=370	memavail_kb=11384572	engine_app_pid=none
+11:49:46	tm-h1024-pre	batt_end=380	memavail_min_kb=4117664	gpu_zone_max=97.1	throttled=yes	dir=results/gpu-moe-hybrid-20261214-114758	 decode 9.06 t/s prompt 123.96 t/s rss 8082.3 MB dT 0.38 C throttled=yes cooldown 65.9s
+11:49:47	tm-off	batt_start=380	memavail_kb=11332560	engine_app_pid=none
+11:53:05	tm-off	batt_end=410	memavail_min_kb=4776588	gpu_zone_max=77.7	throttled=yes	dir=results/gpu-moe-hybrid-20261214-114947	 decode 8.05 t/s prompt 39.23 t/s rss 7854.2 MB dT 3.3 C throttled=yes cooldown 116.6s
+11:56:46	sp-h1024-verify	batt_start=380	memavail_kb=11246840	engine_app_pid=none
+11:57:51	sp-h1024-verify	batt_end=390	memavail_min_kb=4071412	gpu_zone_max=97.1	throttled=yes	dir=results/gpu-moe-hybrid-20261214-115647	 decode 7.1 t/s prompt 123.79 t/s rss 8001.3 MB dT 1.51 C throttled=yes cooldown 25.3s
+11:59:11	tm-h512-pre	batt_start=380	memavail_kb=11313960	engine_app_pid=none
+12:00:38	tm-h512-pre	batt_end=380	memavail_min_kb=4276204	gpu_zone_max=89.9	throttled=yes	dir=results/gpu-moe-hybrid-20261214-115912	 decode 8.86 t/s prompt 90.97 t/s rss 8066.5 MB dT 0.68 C throttled=yes cooldown 35.5s
+12:00:38	tm-h1024	batt_start=380	memavail_kb=11231560	engine_app_pid=none
+12:03:40	tm-h1024	batt_end=390	memavail_min_kb=4116720	gpu_zone_max=99.8	throttled=yes	dir=results/gpu-moe-hybrid-20261214-120039	 decode 9.14 t/s prompt 123.62 t/s rss 8001.5 MB dT -0.3 C throttled=yes cooldown 136.7s

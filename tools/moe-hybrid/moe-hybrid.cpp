@@ -25,7 +25,7 @@
 //   --hybrid-preload      load the CPU model on a thread while the first phase reads the prompt (the CPU context,
 //                         with its pool, is still made after the first context and model are freed; no warm-up decode)
 //   --hybrid-verify       read the state back from the decode context and compare the bytes (test; not timed)
-// Environment: MOE_LOG_TOPK=n prints the top-5 logits of the first n generated tokens and every sampled id
+// Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of the first n generated tokens and every sampled id
 // (same lines as llama-completion with patch 0021).
 //
 // Output: generated text on stdout; llama-style perf lines and `metric: hyb_*` lines on stderr.
@@ -413,6 +413,7 @@ int main(int argc, char ** argv) {
     const int64_t t_dec = ggml_time_us();
     int64_t t_after_first = 0;
     std::vector<llama_token> out_ids;
+    std::vector<int64_t> t_tok; // time each token was sampled
     while (n_gen < n_predict) {
         if (n_gen < topk_n) {
             const float * lg = llama_get_logits_ith(ctx, -1);
@@ -445,6 +446,7 @@ int main(int argc, char ** argv) {
         }
         n_gen++;
         out_ids.push_back(id);
+        t_tok.push_back(ggml_time_us());
         if (llama_vocab_is_eog(vocab, id)) {
             break;
         }
@@ -503,6 +505,16 @@ int main(int argc, char ** argv) {
     fprintf(stderr, "metric: hyb_first_token_ms=%.1f\n", first_tok_ms);
     fprintf(stderr, "metric: hyb_ttft_ms=%.1f\n", ttft_ms);
     fprintf(stderr, "metric: hyb_decode_tps=%.2f\n", n_runs ? n_runs / dec_ms * 1000.0 : 0.0);
+    // the decode rate without its start (the pool of a fresh CPU context is empty): runs 1-8, then the rest
+    if (n_gen > 9) {
+        fprintf(stderr, "metric: hyb_decode_first8_ms=%.1f\n", (t_tok[8] - t_tok[0]) / 1000.0);
+        fprintf(stderr, "metric: hyb_decode_rest_tps=%.2f\n", (n_gen - 9) / ((t_tok[n_gen - 1] - t_tok[8]) / 1e6));
+    }
+    if (getenv("MOE_HYBRID_TOKEN_MS")) {
+        for (int i = 1; i < n_gen; ++i) {
+            fprintf(stderr, "hyb_tok_ms: i=%d ms=%.1f\n", i, (t_tok[i] - t_tok[i - 1]) / 1000.0);
+        }
+    }
     fprintf(stderr, "metric: hyb_n_gen=%d\n", n_gen);
     fprintf(stderr, "metric: hyb_total_ms=%.1f\n", total_ms);
     fprintf(stderr, "metric: hyb_peak_rss_first_mib=%.0f\n", rss_prompt1);

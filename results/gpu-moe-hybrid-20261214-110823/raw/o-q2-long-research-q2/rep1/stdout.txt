@@ -1,0 +1,4 @@
+thought
+<channel|>1. 27.4 pp64 t/s (CPU, 4 threads)
+2. 41.5 pp64 t/s (CPU, 6 threads)
+3. 200.8 pp64 t/s (OpenCL, Ad
