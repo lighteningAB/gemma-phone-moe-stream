@@ -5,6 +5,7 @@
 #include "ggml-backend.h"
 
 #include "../../tools/moe-gpu-bench/moe-gpu-layout.h"
+#include "moe-gpu-stage-file.h"
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -537,6 +538,19 @@ void moe_flash_engine::init_gpu_stage(const moe_flash_params & params) {
             if (!e) {
                 throw std::runtime_error("moe-flash: " + path + ": layer " + std::to_string(L.il) + " is missing or has other region sizes");
             }
+        }
+        // integrity block (moe-gpu-stage-file.h): the file must be whole and packed from this model
+        {
+            std::string why;
+            const double t0 = ggml_time_us() / 1000.0;
+            const mgl::stage_check chk = mgl::moe_gpu_stage_check(path, params.model_path, &why);
+            if (chk == mgl::STAGE_BAD) {
+                throw std::runtime_error("moe-flash: GPU-layout expert file refused: " + why);
+            }
+            if (chk == mgl::STAGE_NO_SUM) {
+                fprintf(stderr, "moe-flash: warning: %s has no integrity block (tools/moe-gpupack stamp); it is not checked against the model\n", path.c_str());
+            }
+            fprintf(stderr, "metric: gpu_stage_file_checked=%d\nmetric: gpu_stage_file_check_ms=%.1f\n", chk == mgl::STAGE_OK ? 1 : 0, ggml_time_us() / 1000.0 - t0);
         }
         gio = std::make_unique<moe_flash_io>(path, params.direct, params.io_threads);
     }

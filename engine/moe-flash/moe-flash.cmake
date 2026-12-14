@@ -46,3 +46,8 @@ target_link_libraries(fa-bench PRIVATE ggml)
 # hybrid driver: prompt on the GPU (stage-only context), decode on the CPU engine, in one process (tools/moe-hybrid)
 add_executable(llama-moe-hybrid EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-hybrid/moe-hybrid.cpp)
 target_link_libraries(llama-moe-hybrid PRIVATE llama-common llama ggml ${CMAKE_THREAD_LIBS_INIT})
+
+# builds, stamps and checks the GPU-layout expert file (tools/moe-gpupack); CPU only
+add_executable(moe-gpupack EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-gpupack/moe-gpupack.cpp)
+target_link_libraries(moe-gpupack PRIVATE ggml ${CMAKE_THREAD_LIBS_INIT})
+target_include_directories(moe-gpupack PRIVATE ${LLAMA_MOE_FLASH_DIR})
