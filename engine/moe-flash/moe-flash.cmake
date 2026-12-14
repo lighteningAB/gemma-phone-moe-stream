@@ -9,6 +9,10 @@ target_sources(llama PRIVATE
     ${LLAMA_MOE_FLASH_DIR}/moe-trace.cpp
 )
 target_include_directories(llama PRIVATE ${LLAMA_MOE_FLASH_DIR})
+# GPU staging (MOE_FLASH_GPU_STAGE) talks to the OpenCL backend's Q4_0 MoE map / unmap calls
+if (GGML_OPENCL)
+    target_compile_definitions(llama PRIVATE MOE_FLASH_OPENCL)
+endif()
 
 # slot remap unit test, built on request: scripts/test-engine.sh
 add_executable(test-moe-flash-remap EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/tests/test-remap.cpp)

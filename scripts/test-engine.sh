@@ -13,6 +13,7 @@
 #   2c. hits first (MOE_FLASH_HITS_FIRST=1, hf-* rows): no wait in the join, per-slot waits in the expert matmuls;
 #       plain and converted experts, thread 0 sleeping at once (SPIN_US=0) or only spinning (-1); with
 #       MOE_FLASH_REPACK=1 it must fall back to the blocking join,
+#   2d. GPU staging on the host test device (MOE_FLASH_GPU_STAGE=host, gs-* rows), one and two staging sets,
 # Run scripts/apply-patches.sh first. Env: E2E=0 skips steps 2-3; GPU=1 adds step 3; MODEL overrides the model.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -48,6 +49,12 @@ hf_on() { # name, 1 = the run must have skipped joins, 0 = it must have fallen b
   if [ "$2" = 0 ] && [ "${n:-0}" = 0 ]; then return; fi
   echo "$1: hf_joins=${n:-none}, expected $([ "$2" = 1 ] && echo '> 0' || echo 0)" >&2; fail=1
 }
+refused() { # name, text the error must contain, command that must fail
+  local name="$1" want="$2"; shift 2
+  if "$@" > "$OUT/$name.txt" 2> "$OUT/$name.err"; then r="NOT REFUSED"; fail=1
+  elif grep -q "$want" "$OUT/$name.err"; then r=refused; else r="WRONG ERROR"; fail=1; fi
+  printf '%-14s %s\n' "$name" "$r"
+}
 # a smaller ubatch changes the prompt's numerics, so -ub 1 is compared with stock -ub 1
 run no-pool    stock     --moe-flash
 run pool-io1   stock     --moe-flash-mib 64 --moe-flash-io-threads 1
@@ -69,6 +76,33 @@ run hf-conc     stock     --moe-flash-mib 64 --moe-flash-concurrent
 unset MOE_FLASH_HITS_FIRST
 for n in hf-pool-io1 hf-direct hf-ub1 hf-no-ovl hf-sleep hf-spin; do hf_on $n 1; done
 hf_on hf-conc 0
+# GPU staging with the host test device (MOE_FLASH_GPU_STAGE=host, gs-* rows): the graph layout, ops and fills of
+# the OpenCL staging path on staging tensors in host memory. Prompt batches take the router's own top-k ids and a
+# join nothing reads (one set), or one op per layer with whole-layer fills one layer ahead (two sets).
+gs_on() { # name, expected staging sets: the run must have filled staging sets
+  local n k; n="$(sed -n 's/^metric: gpu_fills=//p' "$OUT/$1.err")"; k="$(sed -n 's/^metric: gpu_stage_sets=//p' "$OUT/$1.err")"
+  if [ "${n:-0}" -gt 0 ] && [ "${k:-0}" = "$2" ]; then return; fi
+  echo "$1: gpu_fills=${n:-none} gpu_stage_sets=${k:-none}, expected > 0 and $2" >&2; fail=1
+}
+export MOE_FLASH_GPU_STAGE=host
+run gs-pool     stock     --moe-flash-mib 64
+run gs-direct   stock     --moe-flash-mib 64 --moe-flash-direct --moe-flash-policy lfu
+run gs-no-ovl   stock     --moe-flash-mib 64 --moe-flash-no-overlap
+run gs-ub1      stock-ub1 --moe-flash-mib 64 -ub 1
+MOE_FLASH_GPU_STAGE_FULL=1 run gs-full stock --moe-flash-mib 64 --moe-flash-io-threads 1
+MOE_FLASH_HITS_FIRST=1 MOE_FLASH_LOOKAHEAD=2 run gs-hf-la stock --moe-flash-mib 64 --moe-flash-direct
+export MOE_FLASH_GPU_STAGE_SETS=2
+run gs2-pool    stock     --moe-flash-mib 64
+run gs2-direct  stock     --moe-flash-mib 64 --moe-flash-direct --moe-flash-io-threads 1
+run gs2-no-ovl  stock     --moe-flash-mib 64 --moe-flash-no-overlap
+MOE_FLASH_HITS_FIRST=1 run gs2-hf stock --moe-flash-mib 64 --moe-flash-direct
+unset MOE_FLASH_GPU_STAGE_SETS
+refused gs-conc 'cannot be combined' "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash-mib 64 --moe-flash-concurrent
+unset MOE_FLASH_GPU_STAGE
+for n in gs-pool gs-direct gs-no-ovl gs-full gs-hf-la; do gs_on $n 1; done
+for n in gs2-pool gs2-direct gs2-no-ovl gs2-hf; do gs_on $n 2; done
+grep -q 'metric: gpu_fills_ahead=[1-9]' "$OUT/gs2-pool.err" || { echo "gs2-pool: no fill was started one layer ahead" >&2; fail=1; }
+if grep -q '^metric: gpu_fills=' "$OUT/pool-io4.err"; then echo "pool-io4: GPU staging is on without the flag" >&2; fail=1; fi
 # repacked experts: stock WITH repack is the reference (the engine then runs the same kernels on the same layout).
 #   rp-*: MOE_FLASH_REPACK=1, experts repacked after each read
 #   pp-*: a copy of the model converted in place by tools/moe-repack (the engine sees the file's layout key)
@@ -98,12 +132,6 @@ run hf-pp-ub1    stock-rp-ub1 --moe-flash-mib 64 -ub 1
 unset MOE_FLASH_HITS_FIRST
 for n in hf-pp-direct hf-pp-io1 hf-pp-ub1; do hf_on $n 1; done
 grep -q 'metric: file_prepacked=1' "$OUT/pp-pool.err" || { echo "pp-pool: the engine did not see the layout key" >&2; fail=1; }
-refused() { # name, text the error must contain, command that must fail
-  local name="$1" want="$2"; shift 2
-  if "$@" > "$OUT/$name.txt" 2> "$OUT/$name.err"; then r="NOT REFUSED"; fail=1
-  elif grep -q "$want" "$OUT/$name.err"; then r=refused; else r="WRONG ERROR"; fail=1; fi
-  printf '%-14s %s\n' "$name" "$r"
-}
 refused pp-stock   'stores its experts repacked' "$BUILD/bin/llama-completion" "${COMMON[@]}"
 refused pp-no-pool 'stores its experts repacked' "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash
 refused pp-twice   'already converted'           "$BUILD/bin/moe-repack" "$OUT/prepacked.gguf"

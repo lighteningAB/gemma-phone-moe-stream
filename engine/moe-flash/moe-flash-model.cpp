@@ -11,7 +11,43 @@
 
 #include <stdexcept>
 
-std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, const llama_context_params & cp) {
+#ifdef MOE_FLASH_OPENCL
+#include "ggml-opencl.h"
+
+// GPU staging device: Q4_0 MoE weight tensors of the OpenCL backend, mapped in the Adreno kernels' layout
+static bool cl_stage_map(void * ctx, ggml_tensor * t, moe_stage_region r[2]) {
+    ggml_opencl_moe_q4_0_regions R;
+    if (!ggml_backend_opencl_moe_q4_0_map((ggml_backend_t) ctx, t, &R)) {
+        return false;
+    }
+    r[0] = { R.d, R.size_d };
+    r[1] = { R.q, R.size_q };
+    return true;
+}
+
+static void cl_stage_unmap(void * ctx, ggml_tensor * t, moe_stage_region r[2]) {
+    ggml_opencl_moe_q4_0_regions R = { r[0].p, r[0].size, r[1].p, r[1].size };
+    ggml_backend_opencl_moe_q4_0_unmap((ggml_backend_t) ctx, t, &R);
+    r[0] = {};
+    r[1] = {};
+}
+#endif
+
+// host test device (MOE_FLASH_GPU_STAGE=host): staging tensors in host memory, in the model file's layout.
+// It runs the same graph layout, ops and fills as the OpenCL device on a build without OpenCL (scripts/test-engine.sh).
+static bool host_stage_map(void *, ggml_tensor * t, moe_stage_region r[2]) {
+    r[0] = { t->data, ggml_nbytes(t) };
+    r[1] = {};
+    return true;
+}
+
+static void host_stage_unmap(void *, ggml_tensor *, moe_stage_region r[2]) {
+    r[0] = {};
+    r[1] = {};
+}
+
+std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, const llama_context_params & cp,
+                                                 ggml_backend ** backends, size_t n_backends) {
     const auto & hp = model.hparams;
     // no_alloc: the memory-fit pass, which has no tensor data to read
     if (model.no_alloc()) {
@@ -72,7 +108,8 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
                     throw std::runtime_error(std::string("moe-flash: tensor not in file: ") + ggml_get_name(w));
                 }
                 moe_flash_tensor t = { w, gguf_get_data_offset(g) + gguf_get_tensor_offset(g, id), {} };
-                if (const ggml_tensor * s = model.w_scales.get(w)) {
+                if (ggml_tensor * s = model.w_scales.get(w)) {
+                    t.scale_t = s;
                     // mul_mat_id indexes a per-expert scale by the matmul ids, so the pool keeps its own copy in slot order
                     std::vector<float> v(ggml_nelements(s));
                     if (s->type != GGML_TYPE_F32 || (v.size() != 1 && v.size() != hp.n_expert)) {
@@ -86,6 +123,37 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
             }
         }
         gguf_free(g);
+
+        // GPU staging, off unless MOE_FLASH_GPU_STAGE names the expert file in the GPU layout (or "host")
+        if (const char * gs = getenv("MOE_FLASH_GPU_STAGE"); gs && gs[0] && p.pool_bytes > 0) {
+            p.gpu_stage_path = gs;
+            if (const char * n = getenv("MOE_FLASH_GPU_STAGE_SETS")) {
+                p.gpu_stage_sets = atoi(n);
+            }
+            if (p.gpu_stage_path == "host") {
+                p.gpu_stage_dev.buft  = ggml_backend_cpu_buffer_type();
+                p.gpu_stage_dev.map   = host_stage_map;
+                p.gpu_stage_dev.unmap = host_stage_unmap;
+                p.gpu_stage_dev.plain = true;
+            }
+#ifdef MOE_FLASH_OPENCL
+            for (size_t i = 0; i < n_backends && !p.gpu_stage_dev.map; ++i) {
+                if (ggml_backend_is_opencl(backends[i])) {
+                    p.gpu_stage_dev.ctx   = backends[i];
+                    p.gpu_stage_dev.buft  = ggml_backend_get_default_buffer_type(backends[i]); // ggml_backend_opencl_buffer_type() is declared but not defined
+                    p.gpu_stage_dev.map   = cl_stage_map;
+                    p.gpu_stage_dev.unmap = cl_stage_unmap;
+                    // the batched GEMM with int8 dot products (Gate 1: 30.5 ms against 120 ms per layer, 0.41% error);
+                    // GGML_OPENCL_Q4_0_MOE_DP4A=0 in the environment still selects the fp16 kernel
+                    ggml_backend_opencl_set_moe_q4_0_dp4a(backends[i], 1);
+                }
+            }
+#else
+            (void) backends;
+            (void) n_backends;
+#endif
+            LLAMA_LOG_INFO("%s: moe-flash GPU staging from %s, %d set(s)\n", __func__, gs, p.gpu_stage_sets == 2 ? 2 : 1);
+        }
     }
 
     auto engine = std::make_unique<moe_flash_engine>(p, hp.n_expert, hp.n_expert_used_max(), std::move(layers));
