@@ -1,0 +1,6 @@
+12:10:30	k3-h1024-pre	batt_start=350	memavail_kb=11231972	engine_app_pid=none
+12:11:15	k3-h1024-pre	batt_end=360	memavail_min_kb=3842524	gpu_zone_max=95.9	throttled=yes	dir=results/gpu-moe-skeptic3-20261214-121031	 decode 8.55 t/s prompt 127.23 t/s rss 8084.3 MB dT 0.39 C throttled=yes cooldown 0.1s
+12:11:15	k3-cpu	batt_start=360	memavail_kb=11208632	engine_app_pid=none
+12:13:25	k3-cpu	batt_end=400	memavail_min_kb=3683188	gpu_zone_max=78.1	throttled=yes	dir=results/gpu-moe-skeptic3-20261214-121116	 decode 7.52 t/s prompt 40.24 t/s rss 6969.4 MB dT 2.6 C throttled=yes cooldown 45.6s
+12:15:46	k3-h512-pre	batt_start=380	memavail_kb=11136724	engine_app_pid=none
+12:17:43	k3-h512-pre	batt_end=380	memavail_min_kb=4193960	gpu_zone_max=94.3	throttled=yes	dir=results/gpu-moe-skeptic3-20261214-121547	 decode 8.32 t/s prompt 98.01 t/s rss 8084.1 MB dT -0.08 C throttled=yes cooldown 65.7s

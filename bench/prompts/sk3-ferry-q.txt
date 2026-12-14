@@ -1,0 +1,80 @@
+# Estuary ferry fleet: winter maintenance and service log, weeks 1 to 7
+Kept by the fleet engineer's office. Figures are taken from the bridge logs and the fuel dock meter and were not audited. Eight vessels work three routes across the estuary: the North Pier shuttle (11 minutes), the Saltings crossing (24 minutes) and the Outer Bar run (52 minutes, open water, suspended above 28 knots of wind).
+## Summary
+The winter was the windiest of the last six. The Outer Bar run was suspended on 19 days of 49, against 8 days in the previous winter. Fuel use per crossing rose on every route because the masters were told to hold schedule against the ebb; the fuel dock recorded 4.2% more diesel than budget. Two engines were replaced: the starboard main of Osprey in week 3 (crankcase breather failure at 21,340 running hours) and the port main of Corbel in week 5 (planned, at 24,000 hours). Kestrel carried the Saltings crossing alone for nine days while Sandpiper was on the slip. No passenger injuries were recorded. One crew injury (a crushed finger on the Marrow ramp winch, week 4) led to a guard being fitted on all four ramp winches of that type.
+## Notes on the vessels
+- Kestrel: 31 m, twin waterjets, built for the Saltings crossing. Highest utilisation in the fleet. Waterjet impeller clearance is at 1.9 mm, limit 2.5 mm.
+- Marrow: 38 m, vehicle deck for 12 cars, bow and stern ramps. Hull defect found by diver in week 2 and not yet repaired.
+- Osprey: 27 m, the oldest hull (launched 1998). New starboard main in week 3; ran on one engine for two days at reduced speed.
+- Tindale: 38 m, sister of Marrow. Bow thruster tunnel grating reported loose in week 5; thruster locked out since.
+- Brackwater: 22 m, spare boat, North Pier shuttle only. Certificate limits her to 6 nautical miles from the pier.
+- Sandpiper: 31 m, sister of Kestrel. On the slip from day 3 of week 2 to day 4 of week 3 for a shaft-line survey; nothing found.
+- Ilex: 44 m, the only vessel certified for the Outer Bar run in winter besides Corbel. Stern tube seal began to weep in week 6; bilge alarm set to the lower level.
+- Corbel: 44 m, sister of Ilex. Port main replaced in week 5, three days out of service.
+## Weekly figures
+Format: week | vessel | engine hours | fuel in litres | crossings made | crossings cancelled | hull
+W1 | Kestrel | 87.2 h | 1,585 L | 227 made | 5 cancelled | hull: none
+W1 | Marrow | 62.8 h | 1,456 L | 175 made | 5 cancelled | hull: none
+W1 | Osprey | 68.6 h | 1,261 L | 210 made | 5 cancelled | hull: none
+W1 | Tindale | 61.1 h | 1,153 L | 186 made | 3 cancelled | hull: none
+W1 | Brackwater | 36.4 h | 855 L | 80 made | 0 cancelled | hull: none
+W1 | Sandpiper | 92.9 h | 2,119 L | 236 made | 0 cancelled | hull: none
+W1 | Ilex | 75.9 h | 1,495 L | 253 made | 0 cancelled | hull: none
+W1 | Corbel | 81.0 h | 1,620 L | 239 made | 0 cancelled | hull: none
+W2 | Kestrel | 118.2 h | 2,662 L | 302 made | 0 cancelled | hull: none
+W2 | Marrow | 64.7 h | 1,440 L | 167 made | 0 cancelled | hull: open: port rubbing strake cracked at frame 14
+W2 | Osprey | 68.2 h | 1,549 L | 201 made | 0 cancelled | hull: none
+W2 | Tindale | 63.7 h | 1,280 L | 164 made | 1 cancelled | hull: none
+W2 | Brackwater | 40.5 h | 762 L | 87 made | 1 cancelled | hull: none
+W2 | Sandpiper | 21.5 h | 450 L | 58 made | 5 cancelled | hull: none
+W2 | Ilex | 85.1 h | 1,978 L | 286 made | 6 cancelled | hull: none
+W2 | Corbel | 82.2 h | 1,589 L | 191 made | 9 cancelled | hull: none
+W3 | Kestrel | 117.8 h | 2,655 L | 292 made | 0 cancelled | hull: none
+W3 | Marrow | 65.5 h | 1,507 L | 188 made | 5 cancelled | hull: open: port rubbing strake cracked at frame 14
+W3 | Osprey | 50.6 h | 1,087 L | 124 made | 1 cancelled | hull: none
+W3 | Tindale | 71.7 h | 1,681 L | 168 made | 2 cancelled | hull: none
+W3 | Brackwater | 32.6 h | 636 L | 85 made | 0 cancelled | hull: none
+W3 | Sandpiper | 33.0 h | 600 L | 73 made | 5 cancelled | hull: none
+W3 | Ilex | 72.1 h | 1,346 L | 182 made | 5 cancelled | hull: none
+W3 | Corbel | 85.8 h | 1,580 L | 186 made | 3 cancelled | hull: none
+W4 | Kestrel | 101.2 h | 1,939 L | 261 made | 3 cancelled | hull: none
+W4 | Marrow | 70.8 h | 1,490 L | 227 made | 2 cancelled | hull: open: port rubbing strake cracked at frame 14
+W4 | Osprey | 57.5 h | 1,256 L | 172 made | 8 cancelled | hull: none
+W4 | Tindale | 73.8 h | 1,404 L | 228 made | 2 cancelled | hull: none
+W4 | Brackwater | 35.3 h | 619 L | 91 made | 1 cancelled | hull: none
+W4 | Sandpiper | 87.0 h | 2,041 L | 197 made | 3 cancelled | hull: none
+W4 | Ilex | 85.6 h | 1,523 L | 248 made | 6 cancelled | hull: none
+W4 | Corbel | 82.2 h | 1,905 L | 265 made | 11 cancelled | hull: none
+W5 | Kestrel | 90.3 h | 1,826 L | 271 made | 3 cancelled | hull: none
+W5 | Marrow | 74.8 h | 1,534 L | 179 made | 0 cancelled | hull: open: port rubbing strake cracked at frame 14
+W5 | Osprey | 67.9 h | 1,376 L | 205 made | 2 cancelled | hull: none
+W5 | Tindale | 65.9 h | 1,299 L | 183 made | 1 cancelled | hull: open: bow thruster tunnel grating loose
+W5 | Brackwater | 42.4 h | 982 L | 127 made | 3 cancelled | hull: none
+W5 | Sandpiper | 92.9 h | 1,649 L | 275 made | 5 cancelled | hull: none
+W5 | Ilex | 77.6 h | 1,424 L | 201 made | 1 cancelled | hull: none
+W5 | Corbel | 39.4 h | 900 L | 98 made | 3 cancelled | hull: none
+W6 | Kestrel | 91.4 h | 2,025 L | 279 made | 8 cancelled | hull: none
+W6 | Marrow | 62.7 h | 1,274 L | 199 made | 1 cancelled | hull: open: port rubbing strake cracked at frame 14
+W6 | Osprey | 59.7 h | 1,116 L | 188 made | 1 cancelled | hull: none
+W6 | Tindale | 63.8 h | 1,129 L | 170 made | 5 cancelled | hull: open: bow thruster tunnel grating loose
+W6 | Brackwater | 32.6 h | 611 L | 83 made | 5 cancelled | hull: none
+W6 | Sandpiper | 96.3 h | 1,749 L | 229 made | 0 cancelled | hull: none
+W6 | Ilex | 85.9 h | 1,861 L | 279 made | 8 cancelled | hull: open: stern tube seal weeping
+W6 | Corbel | 84.8 h | 1,625 L | 198 made | 6 cancelled | hull: none
+W7 | Kestrel | 88.2 h | 1,625 L | 277 made | 8 cancelled | hull: none
+W7 | Marrow | 62.1 h | 1,086 L | 161 made | 8 cancelled | hull: open: port rubbing strake cracked at frame 14
+W7 | Osprey | 60.1 h | 1,372 L | 145 made | 1 cancelled | hull: none
+W7 | Tindale | 67.3 h | 1,490 L | 161 made | 3 cancelled | hull: open: bow thruster tunnel grating loose
+W7 | Brackwater | 31.6 h | 672 L | 97 made | 8 cancelled | hull: none
+W7 | Sandpiper | 80.7 h | 1,690 L | 189 made | 1 cancelled | hull: none
+W7 | Ilex | 86.3 h | 1,765 L | 215 made | 2 cancelled | hull: open: stern tube seal weeping
+W7 | Corbel | 77.3 h | 1,751 L | 193 made | 2 cancelled | hull: none
+
+## Open actions
+- Slip Marrow before week 10 for the strake repair; the diver's estimate is two days.
+- Order a second set of waterjet impellers; lead time 14 weeks.
+- Decide whether Brackwater's certificate should be extended to cover the Saltings crossing; the surveyor's fee is not in the budget.
+- The wind limit of 28 knots for the Outer Bar run was set for the old boats; nobody has tested whether Ilex and Corbel could run safely at 32.
+<|turn>user
+Using only the log above: which vessel logged the most engine hours in week 3, and how many? Then name every vessel that has an open hull defect, one per line, with the defect. Then say which engine replacement was not planned.<turn|>
+<|turn>model
