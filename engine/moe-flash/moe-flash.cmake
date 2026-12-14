@@ -6,6 +6,7 @@ target_sources(llama PRIVATE
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-head.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-model.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-policy.cpp
+    ${LLAMA_MOE_FLASH_DIR}/moe-hybrid-policy.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-trace.cpp
 )
 target_include_directories(llama PRIVATE ${LLAMA_MOE_FLASH_DIR})
@@ -51,3 +52,7 @@ target_link_libraries(llama-moe-hybrid PRIVATE llama-common llama ggml ${CMAKE_T
 add_executable(moe-gpupack EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-gpupack/moe-gpupack.cpp)
 target_link_libraries(moe-gpupack PRIVATE ggml ${CMAKE_THREAD_LIBS_INIT})
 target_include_directories(moe-gpupack PRIVATE ${LLAMA_MOE_FLASH_DIR})
+
+# routing policy unit test of the hybrid session, built on request: scripts/test-engine.sh
+add_executable(test-moe-hybrid-policy EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/tests/test-hybrid-policy.cpp ${LLAMA_MOE_FLASH_DIR}/moe-hybrid-policy.cpp)
+target_include_directories(test-moe-hybrid-policy PRIVATE ${LLAMA_MOE_FLASH_DIR})

@@ -1,0 +1,112 @@
+#pragma once
+
+// Routing policy of the hybrid session (moe-hybrid.h): which new prompt chunks are read on the GPU, with which
+// ubatch, and whether the GPU core weights ("model G") may stay loaded next to the CPU slot pool.
+// Pure functions of numbers: no model, no device (scripts/test-engine.sh runs them through test-hybrid-policy).
+//
+// Defaults: Gemma 4 26B, k = 6, Adreno 825 phone, one staging set (notes: Gate 2 / Gate 3, 2026-12-14).
+// Measured there (m) or estimated from those runs (e):
+//   CPU engine prompt speed                 39 tok/s   (m: 38.3-40.2, -ub 512, 4 GB pool)
+//   GPU prompt speed, -ub 1024             125 tok/s   (m: 122-129, prompts of 2.7k-2.8k tokens)
+//   GPU prompt speed, -ub 512               91 tok/s   (m: 91-98; 80-93 on prompts of 516-610 tokens)
+//   model G load                           6.5 s       (e: 10.3 s (m) for load + first graph, minus the kernel build)
+//   first GPU graph of the process         4.0 s       (m: 4.5-4.6 s kernel build + staging mappings; the OpenCL binary
+//                                                       cache should remove most of it on a second process: not measured)
+//   GPU context creation                   0.5 s       (e: part of the 10.3 s, not timed alone)
+//   hand-off GPU -> CPU                    2.1 s       (m: state out 0.17, free 0.28, CPU context 1.6 (pool pre-fault), state in 0.02)
+//   of it the CPU context                  1.6 s       (m), which the CPU path pays too when no CPU context exists yet
+//   CPU -> GPU before the chunk            0.7 s       (e: state out 0.2, free of the CPU context 0.3, state into the GPU context 0.2;
+//                                                       only when a CPU context exists: a later chunk)
+// The chunk goes to the GPU when   margin * t_gpu <= t_cpu   with
+//   t_cpu = n / cpu_tps + (CPU context exists ? 0 : cpu_ctx_s)
+//   t_gpu = (model G loaded ? 0 : gpu_load_s) + gpu_ctx_s + (GPU used before in this process ? 0 : gpu_first_use_s)
+//           + (CPU context exists ? cpu_to_gpu_s : 0) + n / gpu_tps + handoff_s
+//   gpu_tps = the -ub 1024 rate when the ubatch is 1024 and n >= 1024, else the -ub 512 rate
+// With the defaults (margin 1.15) the smallest n that goes to the GPU is
+//   first prompt, model G not loaded:            1,036 tokens   (1.15 * (6.5 + 0.5 + 4.0 + 2.1) - 1.6 = 13.47 s; / (1/39 - 1.15/91))
+//   first prompt, model G loaded in background:    461 tokens   (1.15 * 6.6 - 1.6 = 5.99 s)
+//   later chunk, model G reloaded:                 867 tokens   (1.15 * (6.5 + 0.5 + 0.7 + 2.1) = 11.27 s)
+//   later chunk, model G kept:                     292 tokens   (1.15 * 3.3 = 3.80 s)
+// moe_hybrid_threshold() computes these; min_tokens / max_cpu_tokens override them.
+//
+// Heat (GPU zone, limit 105 C in the bench rules): -ub 1024 raised the zone by 53-62 C in 21 s, -ub 512 by 46-54 C,
+// from starts of 33-41 C (m; hotter starts were never run). Defaults: -ub 1024 up to 43 C at the start, -ub 512 up
+// to 51 C, CPU above (43 + 62 = 105, 51 + 54 = 105). Temperature unknown (not readable, not given): -ub 512.
+//
+// Memory (MemAvailable, kB; the bench watchdog floor is 2,000,000 kB): measured with 11.2-11.3 GB at the start:
+// G side (model G + GPU context at -ub 1024 + staging set) 3.4 GB, CPU side (context with the 4 GB pool) 5.2-6.0 GB,
+// minimum during CPU context creation 3.9-4.3 GB with model G freed. Model G is about 1.6 GB of that 3.4 GB.
+//   GPU route allowed:  avail (+ pool, if a CPU context exists and will be freed) - g_side >= floor + margin
+//   model G kept next to the pool:  avail (model G loaded, no CPU context) - cpu_side >= floor + keep_margin
+// On the test phone the second rule says "free it" (9.1-10.3 GB - 1.6 - 6.0 = 1.5-2.7 GB < 3.0 GB).
+
+#include <cstdint>
+
+struct moe_hybrid_policy {
+    // speeds and fixed costs (see above)
+    float cpu_tps         = 39.0f;
+    float gpu_tps_1024    = 125.0f;
+    float gpu_tps_512     = 91.0f;
+    float gpu_load_s      = 6.5f;
+    float gpu_first_use_s = 4.0f;
+    float gpu_ctx_s       = 0.5f;
+    float handoff_s       = 2.1f;
+    float cpu_ctx_s       = 1.6f;
+    float cpu_to_gpu_s    = 0.7f;
+    float margin          = 1.15f; // the GPU path must win by this factor
+    int   min_tokens      = 0;     // > 0: fixed threshold, the cost model is not used
+    int   min_rows        = 64;    // never the GPU below this many new tokens
+    // heat
+    float temp_ub1024_max_c = 43.0f;
+    float temp_ub512_max_c  = 51.0f;
+    int   ubatch_cool       = 1024;
+    int   ubatch_warm       = 512;
+    // memory, kB
+    int64_t mem_floor_kb       = 2000000;
+    int64_t mem_margin_kb      = 500000;
+    int64_t mem_keep_margin_kb = 1000000;
+    int64_t g_side_1024_kb     = 3400000;
+    int64_t g_side_512_kb      = 2600000; // e: 0.85 GB less than -ub 1024 (Gate 2, pool 800: minimum 5.6 against 4.75 GB)
+    int64_t g_model_kb         = 1600000;
+    int64_t cpu_side_kb        = 6000000;
+};
+
+struct moe_hybrid_situation {
+    int     n_new            = 0;     // tokens the GPU would read (the chunk without its last token)
+    bool    gpu_model_loaded = false; // model G is loaded or its background load is running
+    bool    gpu_used         = false; // a GPU graph ran in this process (kernels built)
+    bool    cpu_ctx          = false; // a CPU context exists (with its pool)
+    float   gpu_temp_c       = -1000; // GPU zone at the start; below -500 = unknown
+    int64_t mem_avail_kb     = -1;    // MemAvailable now; < 0 = unknown (no rule applied)
+    int64_t pool_kb          = 0;     // the CPU context's pool (returned when it is freed)
+    int     ubatch_forced    = 0;     // > 0: the caller's ubatch, the temperature only decides GPU or CPU
+};
+
+enum moe_hybrid_why {
+    MOE_HYBRID_GPU = 0,      // chunk goes to the GPU
+    MOE_HYBRID_SHORT,        // below the threshold
+    MOE_HYBRID_HOT,          // GPU zone above the -ub 512 limit
+    MOE_HYBRID_MEMORY,       // not enough MemAvailable for the G side
+};
+
+struct moe_hybrid_decision {
+    bool           gpu       = false;
+    moe_hybrid_why why       = MOE_HYBRID_SHORT;
+    int            ubatch    = 0;   // of the GPU context
+    int            threshold = 0;   // smallest n_new that would go to the GPU in this situation
+    float          t_cpu_s   = 0;   // model estimates for this chunk
+    float          t_gpu_s   = 0;
+};
+
+// ubatch for a GPU context at this zone temperature: 0 = too hot, stay on the CPU
+int moe_hybrid_ubatch(const moe_hybrid_policy & p, float gpu_temp_c, int forced = 0);
+// estimated seconds for n new tokens on either path
+float moe_hybrid_t_cpu(const moe_hybrid_policy & p, const moe_hybrid_situation & s, int n);
+float moe_hybrid_t_gpu(const moe_hybrid_policy & p, const moe_hybrid_situation & s, int n, int ubatch);
+// smallest n that goes to the GPU (ignores heat and memory); INT32_MAX when the GPU never wins
+int moe_hybrid_threshold(const moe_hybrid_policy & p, const moe_hybrid_situation & s, int ubatch);
+moe_hybrid_decision moe_hybrid_decide(const moe_hybrid_policy & p, const moe_hybrid_situation & s);
+// whether model G may stay loaded while a CPU context (with its pool) is created and used.
+// mem_avail_kb: now, model G loaded; cpu_ctx: the CPU context exists already (its memory is in use)
+bool moe_hybrid_keep_gpu_model(const moe_hybrid_policy & p, int64_t mem_avail_kb, bool cpu_ctx);
+const char * moe_hybrid_why_str(moe_hybrid_why w);
