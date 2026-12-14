@@ -1,0 +1,202 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Mon, 14 Dec 2026 03:10:06 +0000
+Subject: [PATCH 17/18] ggml-opencl: map a Q4_0 MoE weight tensor for a fill in
+ the kernels' layout
+
+ggml_backend_tensor_set of one 26B layer's experts (428 MB) takes about
+250 ms on the Adreno 825: a host-to-GPU copy, a temporary buffer and the
+conversion kernel. A staging tensor that is refilled per layer per batch
+cannot pay that.
+
+ggml_backend_opencl_moe_q4_0_map / _unmap give the caller host pointers
+to the tensor's scales and quants regions (one clEnqueueMapBuffer of the
+parent buffer, CL_MAP_WRITE_INVALIDATE_REGION), so bytes that are already
+in the layout of kernel_convert_block_q4_0_trans4_ns can be copied or
+read from a file straight into GPU memory. The first map of a tensor that
+was never set creates the regions and the q image, as set_tensor does,
+without an upload. unmap also sets the router re-sort flag, so expert ids
+that do not come from the backend's argsort are sorted again by the next
+batched MoE MUL_MAT_ID.
+
+Layout and contract are in ggml-opencl.h. No change to existing paths.
+
+diff --git a/ggml/include/ggml-opencl.h b/ggml/include/ggml-opencl.h
+index 6b61771..a7d9b3a 100644
+--- a/ggml/include/ggml-opencl.h
++++ b/ggml/include/ggml-opencl.h
+@@ -19,6 +19,49 @@ GGML_BACKEND_API ggml_backend_buffer_type_t ggml_backend_opencl_host_buffer_type
+ 
+ GGML_BACKEND_API ggml_backend_reg_t ggml_backend_opencl_reg(void);
+ 
++//
++// Q4_0 MoE expert weights, written by the caller in the layout the Adreno MoE kernels read
++//
++// For a Q4_0 expert tensor [n_in, n_out, n_expert] that the Adreno MoE kernels handle, the backend
++// does not keep block_q4_0 structs. It keeps two regions (nb = n_in / 32; e expert, r row, b block):
++//   d: n_expert * nb * n_out scales (fp16):   d[(e * nb + b) * n_out + r]
++//   q: n_expert * nb * n_out * 4 uint32 (LE): q[((e * nb + b) * 4 + j) * n_out + r], j = 0..3
++//      word j holds elements 8j..8j+7 of the block in natural order, 4 bits each
++//      (byte m of the word = element(8j + 2m) | element(8j + 2m + 1) << 4)
++// This is what ggml_backend_tensor_set produces from block_q4_0 data, with a host-to-GPU copy and
++// a conversion kernel. The two calls below skip both: the caller gets host pointers to the regions
++// and writes them itself (memcpy, or a file read straight into the mapping).
++//
++// ggml_backend_opencl_moe_q4_0_map
++//   tensor: Q4_0, not a view, allocated in an OpenCL buffer, with a name and shape for which the
++//   backend uses its MoE kernels (name contains "ffn" and "exps", n_out % 32 == 0, GPU class with
++//   these kernels). Otherwise the call returns false and changes nothing.
++//   The tensor does not have to be set with ggml_backend_tensor_set first: the first map creates the
++//   regions. Their content is undefined until the caller has written it. After the first map (as
++//   after a first ggml_backend_tensor_set) do not call ggml_backend_tensor_set on the tensor.
++//   Blocks until the GPU has finished all work that was queued before the call.
++//   The mapping is write-only and discards the old content as far as OpenCL is concerned
++//   (CL_MAP_WRITE_INVALIDATE_REGION): write every byte a later compute will read. Experts that no
++//   later MUL_MAT_ID selects may be left unwritten.
++//   regions->d starts at the tensor's offset in its buffer and regions->q right after d, each rounded
++//   up to the device's base alignment. For O_DIRECT reads into the mapping give the tensor a buffer
++//   of its own and check the two pointers (page aligned on the Adreno 825).
++// ggml_backend_opencl_moe_q4_0_unmap
++//   Ends the mapping (queued, not waited for) and clears *regions. The pointers are invalid after
++//   the call. It also makes the next MUL_MAT_ID of the batched MoE kernels sort its expert ids
++//   again, so ids that do not come from the backend's own top-k (argsort) are picked up.
++// Between map and unmap no graph that uses the tensor may be computed; other tensors may be used.
++// Both calls must be serialised with graph_compute on this backend (same thread, or a lock).
++struct ggml_opencl_moe_q4_0_regions {
++    void * d;      // scales
++    size_t size_d; // bytes
++    void * q;      // quants
++    size_t size_q; // bytes
++};
++
++GGML_BACKEND_API bool ggml_backend_opencl_moe_q4_0_map(ggml_backend_t backend, struct ggml_tensor * tensor, struct ggml_opencl_moe_q4_0_regions * regions);
++GGML_BACKEND_API bool ggml_backend_opencl_moe_q4_0_unmap(ggml_backend_t backend, struct ggml_tensor * tensor, struct ggml_opencl_moe_q4_0_regions * regions);
++
+ #ifdef  __cplusplus
+ }
+ #endif
+diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
+index 4bd20b5..56768ee 100644
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -19271,6 +19271,120 @@ static bool ggml_cl_is_q4_0_soa(const ggml_tensor * tensor) {
+     return ctx->q4_0_soa_tensors.count(key) > 0;
+ }
+ 
++//
++// Q4_0 MoE weights written by the caller in the kernels' layout (contract in ggml-opencl.h)
++//
++#ifdef GGML_OPENCL_USE_ADRENO_KERNELS
++static bool ggml_cl_moe_q4_0_fillable(ggml_backend_t backend, const ggml_tensor * tensor) {
++    return ggml_backend_is_opencl(backend) && tensor != nullptr && tensor->type == GGML_TYPE_Q4_0 &&
++           tensor->view_src == nullptr && tensor->extra != nullptr && tensor->buffer != nullptr &&
++           tensor->buffer->iface.set_tensor == ggml_backend_opencl_buffer_set_tensor &&
++           use_adreno_moe_kernels((ggml_backend_opencl_context *) backend->context, tensor);
++}
++
++// The d and q sub-buffers and the q image of a Q4_0 MoE tensor, as set_tensor creates them
++// (same origins, same image), without the upload and the conversion kernel.
++static void ggml_cl_moe_q4_0_init_regions(ggml_backend_opencl_context * backend_ctx, ggml_tensor * tensor) {
++    ggml_backend_opencl_buffer_context * ctx = (ggml_backend_opencl_buffer_context *) tensor->buffer->context;
++    ggml_tensor_extra_cl * extra_orig = (ggml_tensor_extra_cl *) tensor->extra;
++    ggml_tensor_extra_cl_q4_0 * extra = ctx->ggml_opencl_alloc_temp_tensor_extra_q4_0();
++
++    const size_t n_blk  = ggml_nelements(tensor) / ggml_blck_size(tensor->type);
++    const size_t size_d = n_blk * sizeof(ggml_fp16_t);
++    const size_t size_q = n_blk * ggml_blck_size(tensor->type) / 2;
++    GGML_ASSERT(size_d + size_q == ggml_nbytes(tensor) && "Incorrect tensor size");
++
++    cl_int err;
++    cl_buffer_region region;
++    region.origin = align_to(extra_orig->offset + tensor->view_offs, backend_ctx->alignment);
++    region.size   = size_d;
++    extra->d = clCreateSubBuffer(extra_orig->data_device, CL_MEM_READ_WRITE, CL_BUFFER_CREATE_TYPE_REGION, &region, &err);
++    CL_CHECK(err);
++    region.origin = align_to(region.origin + size_d, backend_ctx->alignment);
++    region.size   = size_q;
++    extra->q = clCreateSubBuffer(extra_orig->data_device, CL_MEM_READ_WRITE, CL_BUFFER_CREATE_TYPE_REGION, &region, &err);
++    CL_CHECK(err);
++
++    cl_image_format img_format_q = {CL_R, CL_UNSIGNED_INT32};
++    cl_image_desc img_desc_q = {
++        CL_MEM_OBJECT_IMAGE1D_BUFFER,
++        static_cast<size_t>(ggml_nelements(tensor) / 8),
++        0, 0, 0, 0, 0, 0, 0,
++        { extra->q }
++    };
++    extra->q_img = clCreateImage(backend_ctx->context, CL_MEM_READ_ONLY, &img_format_q, &img_desc_q, NULL, &err);
++    CL_CHECK(err);
++
++    tensor->extra = extra;
++    ctx->q4_0_soa_tensors.insert(tensor);
++}
++#endif // GGML_OPENCL_USE_ADRENO_KERNELS
++
++bool ggml_backend_opencl_moe_q4_0_map(ggml_backend_t backend, struct ggml_tensor * tensor, struct ggml_opencl_moe_q4_0_regions * regions) {
++    GGML_ASSERT(regions != nullptr);
++    *regions = {};
++#ifdef GGML_OPENCL_USE_ADRENO_KERNELS
++    if (!ggml_cl_moe_q4_0_fillable(backend, tensor)) {
++        return false;
++    }
++    ggml_backend_opencl_context * backend_ctx = (ggml_backend_opencl_context *) backend->context;
++    if (!ggml_cl_is_q4_0_soa(tensor)) {
++        ggml_cl_moe_q4_0_init_regions(backend_ctx, tensor);
++    }
++    ggml_tensor_extra_cl_q4_0 * extra = (ggml_tensor_extra_cl_q4_0 *) tensor->extra;
++
++    // one mapping of the parent buffer from the start of d to the end of q
++    cl_mem parent = nullptr;
++    size_t off_d = 0, off_q = 0, size_d = 0, size_q = 0;
++    CL_CHECK(clGetMemObjectInfo(extra->d, CL_MEM_ASSOCIATED_MEMOBJECT, sizeof(parent), &parent, NULL));
++    CL_CHECK(clGetMemObjectInfo(extra->d, CL_MEM_OFFSET, sizeof(off_d), &off_d, NULL));
++    CL_CHECK(clGetMemObjectInfo(extra->d, CL_MEM_SIZE, sizeof(size_d), &size_d, NULL));
++    CL_CHECK(clGetMemObjectInfo(extra->q, CL_MEM_OFFSET, sizeof(off_q), &off_q, NULL));
++    CL_CHECK(clGetMemObjectInfo(extra->q, CL_MEM_SIZE, sizeof(size_q), &size_q, NULL));
++    GGML_ASSERT(parent != nullptr && off_q >= off_d + size_d);
++
++    cl_int err;
++    void * p = clEnqueueMapBuffer(backend_ctx->queue, parent, CL_TRUE, CL_MAP_WRITE_INVALIDATE_REGION, off_d,
++                                  off_q + size_q - off_d, 0, NULL, NULL, &err);
++    if (err != CL_SUCCESS || p == nullptr) {
++        GGML_LOG_ERROR("%s: clEnqueueMapBuffer failed for %s (err=%d)\n", __func__, tensor->name, err);
++        return false;
++    }
++    regions->d      = p;
++    regions->size_d = size_d;
++    regions->q      = (char *) p + (off_q - off_d);
++    regions->size_q = size_q;
++    return true;
++#else
++    GGML_UNUSED(backend);
++    GGML_UNUSED(tensor);
++    return false;
++#endif // GGML_OPENCL_USE_ADRENO_KERNELS
++}
++
++bool ggml_backend_opencl_moe_q4_0_unmap(ggml_backend_t backend, struct ggml_tensor * tensor, struct ggml_opencl_moe_q4_0_regions * regions) {
++    GGML_ASSERT(regions != nullptr);
++#ifdef GGML_OPENCL_USE_ADRENO_KERNELS
++    if (regions->d == nullptr || !ggml_cl_moe_q4_0_fillable(backend, tensor) || !ggml_cl_is_q4_0_soa(tensor)) {
++        return false;
++    }
++    ggml_backend_opencl_context * backend_ctx = (ggml_backend_opencl_context *) backend->context;
++    ggml_tensor_extra_cl_q4_0 * extra = (ggml_tensor_extra_cl_q4_0 *) tensor->extra;
++
++    cl_mem parent = nullptr;
++    CL_CHECK(clGetMemObjectInfo(extra->d, CL_MEM_ASSOCIATED_MEMOBJECT, sizeof(parent), &parent, NULL));
++    CL_CHECK(clEnqueueUnmapMemObject(backend_ctx->queue, parent, regions->d, 0, NULL, NULL));
++    // new weights come with new routing: the next batched MoE MUL_MAT_ID sorts its ids again
++    backend_ctx->toggle_reorder = true;
++    *regions = {};
++    return true;
++#else
++    GGML_UNUSED(backend);
++    GGML_UNUSED(tensor);
++    return false;
++#endif // GGML_OPENCL_USE_ADRENO_KERNELS
++}
++
+ static void ggml_cl_set_rows(ggml_backend_t backend, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
+     GGML_ASSERT(src0);
+     GGML_ASSERT(src0->extra);
