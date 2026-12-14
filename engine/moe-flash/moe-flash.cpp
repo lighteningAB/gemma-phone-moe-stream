@@ -922,7 +922,7 @@ bool moe_flash_engine::fits(int64_t n_rows) const {
     return n_slot > 0 && (n_slot >= n_expert || n_rows * n_used <= n_slot);
 }
 
-void moe_flash_engine::begin_ubatch(uint32_t n_tokens, const int32_t * ubatch_pos, const int8_t * output) {
+bool moe_flash_engine::begin_ubatch(uint32_t n_tokens, const int32_t * ubatch_pos, const int8_t * output) {
     if (trace) {
         trace->flush(); // previous ubatch is complete; keeps the file usable if the process is killed
     }
@@ -937,8 +937,10 @@ void moe_flash_engine::begin_ubatch(uint32_t n_tokens, const int32_t * ubatch_po
     }
     if (stage_only && ((n_tokens > 0 && !gpu_rows(n_tokens)) || (!out_rows.empty() && !gpu_rows((int64_t) out_rows.size())))) {
         // no pool and no CPU staging copy: such a graph would read the experts through the mmap (wrong for a prepacked file)
-        throw std::runtime_error("moe-flash: stage only: a ubatch of " + std::to_string(n_tokens) + " row(s) with " + std::to_string(out_rows.size()) +
-                " output row(s) has no GPU staging path (minimum " + std::to_string(gpu_min_rows) + " rows) and this context has no slot pool");
+        // (an error return, not an exception: llama_decode() has no handler and the process would abort)
+        fprintf(stderr, "moe-flash: stage only: a ubatch of %u row(s) with %zu output row(s) has no GPU staging path (minimum %lld rows) "
+                "and this context has no slot pool: refused\n", n_tokens, out_rows.size(), (long long) gpu_min_rows);
+        return false;
     }
     if (two_sets && n_tokens > 1) {
         // two sets: the first GPU layer's whole-layer fill starts now and overlaps that layer's attention.
@@ -955,6 +957,7 @@ void moe_flash_engine::begin_ubatch(uint32_t n_tokens, const int32_t * ubatch_po
             }
         }
     }
+    return true;
 }
 
 ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf, int il, ggml_tensor * ids, ggml_tensor * weights, ggml_tensor ** slots) {

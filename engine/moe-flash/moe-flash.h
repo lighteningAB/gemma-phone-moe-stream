@@ -60,11 +60,12 @@ struct moe_flash_params {
     bool        overlap    = true;     // false (--moe-flash-no-overlap): kick, join and the expert matmuls run back to back
     bool        concurrent = false;    // --moe-flash-concurrent: with a GPU core, the expert matmuls run while the GPU computes the overlap
     std::string expert_layout;         // the file's MOE_FLASH_LAYOUT_KEY value; empty = experts stored in the plain layout
-    // GPU staging: MOE_FLASH_GPU_STAGE=<expert file in the GPU layout> ("host" = the host test device), empty = off
+    // GPU staging: llama_context_params::moe_flash_gpu_stage, or MOE_FLASH_GPU_STAGE when that is NULL:
+    // <expert file in the GPU layout> ("host" = the host test device), empty = off
     std::string         gpu_stage_path;
-    int                 gpu_stage_sets = 1; // MOE_FLASH_GPU_STAGE_SETS: 2 = two staging sets, whole-layer fills one layer ahead
+    int                 gpu_stage_sets = 1; // moe_flash_gpu_stage_sets / MOE_FLASH_GPU_STAGE_SETS: 2 = two staging sets, whole-layer fills one layer ahead
     moe_flash_stage_dev gpu_stage_dev;
-    // MOE_FLASH_STAGE_ONLY=1 (with GPU staging): no slot pool, no CPU staging copy, no head screen / hits first /
+    // llama_context_params::moe_flash_stage_only / MOE_FLASH_STAGE_ONLY=1 (with GPU staging): no slot pool, no CPU staging copy, no head screen / hits first /
     // lookahead; pool_bytes is ignored. For a context that only reads prompts in batches (the hybrid's prefill
     // context); a prepacked file is accepted, since no CPU kernel ever reads an expert.
     bool                stage_only = false;
@@ -88,7 +89,9 @@ public:
 
     // called by llama_context before each ubatch is computed
     // pos and output are the ubatch's arrays, n_tokens entries each (output may be null)
-    void begin_ubatch(uint32_t n_tokens, const int32_t * pos, const int8_t * output);
+    // false: the engine has no path for this ubatch (stage only: fewer than 2 rows, or fewer than 2 output rows);
+    // one line is logged and nothing was computed. The context then fails the decode call with an error.
+    bool begin_ubatch(uint32_t n_tokens, const int32_t * pos, const int8_t * output);
 
     // called by build_moe_ffn for layer il with the selected experts
     // ids: I32 [n_expert_used, n_rows], weights: F32 [1, n_expert_used, n_rows] or [n_expert_used, n_rows]

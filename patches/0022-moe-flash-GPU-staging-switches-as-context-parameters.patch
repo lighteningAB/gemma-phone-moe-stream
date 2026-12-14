@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Mon, 14 Dec 2026 12:58:05 +0000
+Subject: [PATCH] moe-flash: GPU staging switches as context parameters; a
+ ubatch the engine refuses fails the decode call
+
+llama_context_params gets moe_flash_gpu_stage, moe_flash_gpu_stage_sets and moe_flash_stage_only, so that two
+contexts of one process (the hybrid's prompt context on the GPU and its decode context on the CPU) do not share
+the MOE_FLASH_GPU_STAGE* environment. NULL keeps the environment as before.
+begin_ubatch() returns false for a ubatch the engine has no path for (stage only, fewer than 2 rows):
+process_ubatch() then fails with GGML_STATUS_FAILED and llama_decode() returns -3, in place of an exception
+that no caller handles.
+
+diff --git a/include/llama.h b/include/llama.h
+index b6fffa0..1c131bb 100644
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -416,6 +416,12 @@ extern "C" {
+         int32_t      moe_flash_io_threads; // moe-flash: expert read threads, 0 = default (4)
+         bool         moe_flash_no_overlap; // moe-flash: do not overlap the expert reads with the shared expert
+         bool         moe_flash_concurrent; // moe-flash: expert matmuls on the CPU run while the GPU computes the shared expert
++        // moe-flash GPU staging of prompt batches (engine/moe-flash). NULL = the MOE_FLASH_GPU_STAGE* environment (as before);
++        // "" = off whatever the environment says; else the expert file in the GPU layout ("host" = the host test device),
++        // and then the two fields below apply and the environment is not read
++        const char * moe_flash_gpu_stage;
++        int32_t      moe_flash_gpu_stage_sets; // moe-flash: staging sets, 0 or 1 = one, 2 = two
++        bool         moe_flash_stage_only;     // moe-flash: prompt batches only: no slot pool, no decode features; a ubatch with fewer than 2 rows fails with an error
+ 
+         // Abort callback
+         // if it returns true, execution of llama_decode() will be aborted
+diff --git a/src/llama-context.cpp b/src/llama-context.cpp
+index e6815af..ce7c7b3 100644
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -1884,8 +1884,10 @@ llm_graph_result * llama_context::process_ubatch(const llama_ubatch & ubatch, ll
+         //LLAMA_LOG_INFO("graph set inputs time: %.3f ms\n", (ggml_time_us() - t_start_us)/1000.0);
+     }
+ 
+-    if (moe_flash) {
+-        moe_flash->begin_ubatch(ubatch.n_tokens, ubatch.pos, ubatch.output);
++    if (moe_flash && !moe_flash->begin_ubatch(ubatch.n_tokens, ubatch.pos, ubatch.output)) {
++        // moe-flash: the engine has no path for this ubatch (stage-only context, fewer than 2 rows); it logged why
++        ret = GGML_STATUS_FAILED;
++        return nullptr;
+     }
+ 
+     const auto status = graph_compute(res->get_gf(), ubatch.n_tokens > 1);
+@@ -4495,6 +4497,9 @@ llama_context_params llama_context_default_params() {
+         /*.moe_flash_io_threads        =*/ 0,
+         /*.moe_flash_no_overlap        =*/ false,
+         /*.moe_flash_concurrent        =*/ false,
++        /*.moe_flash_gpu_stage         =*/ nullptr,
++        /*.moe_flash_gpu_stage_sets    =*/ 0,
++        /*.moe_flash_stage_only        =*/ false,
+         /*.abort_callback              =*/ nullptr,
+         /*.abort_callback_data         =*/ nullptr,
+         /*.embeddings                  =*/ false,

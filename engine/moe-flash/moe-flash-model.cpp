@@ -124,15 +124,29 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
         }
         gguf_free(g);
 
-        // GPU staging, off unless MOE_FLASH_GPU_STAGE names the expert file in the GPU layout (or "host")
-        if (const char * so = getenv("MOE_FLASH_STAGE_ONLY"); so && atoi(so) != 0) {
-            p.stage_only = true; // the engine refuses it without MOE_FLASH_GPU_STAGE
-        }
-        if (const char * gs = getenv("MOE_FLASH_GPU_STAGE"); gs && gs[0] && (p.pool_bytes > 0 || p.stage_only)) {
-            p.gpu_stage_path = gs;
-            if (const char * n = getenv("MOE_FLASH_GPU_STAGE_SETS")) {
-                p.gpu_stage_sets = atoi(n);
+        // GPU staging, off unless the context parameters or MOE_FLASH_GPU_STAGE name the expert file in the GPU layout
+        // (or "host"). Parameters win: with moe_flash_gpu_stage set (also to ""), the environment is not read, so two
+        // contexts of one process (the hybrid's prompt context and its decode context) do not share these switches.
+        std::string gs;
+        int         gs_sets = 1;
+        if (cp.moe_flash_gpu_stage) {
+            gs           = cp.moe_flash_gpu_stage;
+            gs_sets      = cp.moe_flash_gpu_stage_sets;
+            p.stage_only = cp.moe_flash_stage_only; // the engine refuses it without a staging file
+        } else {
+            if (const char * so = getenv("MOE_FLASH_STAGE_ONLY"); so && atoi(so) != 0) {
+                p.stage_only = true;
             }
+            if (const char * e = getenv("MOE_FLASH_GPU_STAGE")) {
+                gs = e;
+            }
+            if (const char * n = getenv("MOE_FLASH_GPU_STAGE_SETS")) {
+                gs_sets = atoi(n);
+            }
+        }
+        if (!gs.empty() && (p.pool_bytes > 0 || p.stage_only)) {
+            p.gpu_stage_path = gs;
+            p.gpu_stage_sets = gs_sets;
             if (p.gpu_stage_path == "host") {
                 p.gpu_stage_dev.buft  = ggml_backend_cpu_buffer_type();
                 p.gpu_stage_dev.map   = host_stage_map;
@@ -155,7 +169,7 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
             (void) backends;
             (void) n_backends;
 #endif
-            LLAMA_LOG_INFO("%s: moe-flash GPU staging from %s, %d set(s)\n", __func__, gs, p.gpu_stage_sets == 2 ? 2 : 1);
+            LLAMA_LOG_INFO("%s: moe-flash GPU staging from %s, %d set(s)\n", __func__, gs.c_str(), p.gpu_stage_sets == 2 ? 2 : 1);
         }
     }
 
