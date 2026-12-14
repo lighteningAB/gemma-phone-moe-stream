@@ -1,0 +1,521 @@
+0.00.028.258 I ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+0.00.032.523 I 
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+0.00.032.596 I ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+0.00.033.842 I llama_completion: llama backend init
+0.00.033.851 I llama_completion: load the model and apply lora adapter, if any
+0.00.033.863 I cmn  common_fit_a: fitting params to device memory ...
+0.00.033.864 I cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
+0.00.033.874 I common_params_fit_impl: getting device memory data for initial parameters:
+0.00.723.204 I common_memory_breakdown_print: | memory breakdown [MiB]                  | total   free     self   model   context   compute    unaccounted |
+0.00.723.223 I common_memory_breakdown_print: |   - GPUOpenCL (QUALCOMM Adreno(TM) 825) |  7595 = 6571 + ( 2425 =  1504 +     380 +     541) +       -1401 |
+0.00.723.224 I common_memory_breakdown_print: |   - Host                                |                 12903 = 12828 +       0 +      74                |
+0.00.808.438 I common_params_fit_impl: projected to use 2425 MiB of device memory vs. 6571 MiB of free device memory
+0.00.808.481 I common_params_fit_impl: will leave 4145 >= 1024 MiB of free device memory, no changes needed
+0.00.808.483 I common_fit_params: successfully fit params to free device memory
+0.00.808.487 I common_fit_params: fitting params to free memory took 0.77 seconds
+0.00.909.850 I llama_model_loader: loaded meta data with 53 key-value pairs and 658 tensors from /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf (version GGUF V3 (latest))
+0.00.909.879 I llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+0.00.909.881 I llama_model_loader: - kv   0:                       general.architecture str              = gemma4
+0.00.909.884 I llama_model_loader: - kv   1:                               general.type str              = model
+0.00.909.886 I llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 64
+0.00.909.890 I llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+0.00.909.891 I llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+0.00.909.892 I llama_model_loader: - kv   5:                               general.name str              = Hf
+0.00.909.893 I llama_model_loader: - kv   6:                         general.size_label str              = 128x2.6B
+0.00.909.893 I llama_model_loader: - kv   7:                            general.license str              = apache-2.0
+0.00.909.895 I llama_model_loader: - kv   8:                       general.license.link str              = https://ai.google.dev/gemma/docs/gemm...
+0.00.909.896 I llama_model_loader: - kv   9:                   general.base_model.count u32              = 1
+0.00.909.897 I llama_model_loader: - kv  10:                  general.base_model.0.name str              = Gemma 4 26B A4B It
+0.00.909.897 I llama_model_loader: - kv  11:          general.base_model.0.organization str              = Google
+0.00.909.899 I llama_model_loader: - kv  12:              general.base_model.0.repo_url str              = https://huggingface.co/google/gemma-4...
+0.00.909.901 I llama_model_loader: - kv  13:                               general.tags arr[str,1]       = ["image-text-to-text"]
+0.00.909.902 I llama_model_loader: - kv  14:                         gemma4.block_count u32              = 30
+0.00.909.903 I llama_model_loader: - kv  15:                      gemma4.context_length u32              = 262144
+0.00.909.904 I llama_model_loader: - kv  16:                    gemma4.embedding_length u32              = 2816
+0.00.909.904 I llama_model_loader: - kv  17:                 gemma4.feed_forward_length u32              = 2112
+0.00.909.905 I llama_model_loader: - kv  18:                gemma4.attention.head_count u32              = 16
+0.00.909.908 I llama_model_loader: - kv  19:             gemma4.attention.head_count_kv arr[i32,30]      = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, ...
+0.00.909.909 I llama_model_loader: - kv  20:                      gemma4.rope.freq_base f32              = 1000000.000000
+0.00.909.910 I llama_model_loader: - kv  21:                  gemma4.rope.freq_base_swa f32              = 10000.000000
+0.00.909.912 I llama_model_loader: - kv  22:    gemma4.attention.layer_norm_rms_epsilon f32              = 0.000001
+0.00.909.913 I llama_model_loader: - kv  23:                        gemma4.expert_count u32              = 128
+0.00.909.913 I llama_model_loader: - kv  24:                   gemma4.expert_used_count u32              = 8
+0.00.909.914 I llama_model_loader: - kv  25:                gemma4.attention.key_length u32              = 512
+0.00.909.914 I llama_model_loader: - kv  26:              gemma4.attention.value_length u32              = 512
+0.00.909.915 I llama_model_loader: - kv  27:             gemma4.final_logit_softcapping f32              = 30.000000
+0.00.909.916 I llama_model_loader: - kv  28:            gemma4.attention.sliding_window u32              = 1024
+0.00.909.917 I llama_model_loader: - kv  29:          gemma4.attention.shared_kv_layers u32              = 0
+0.00.909.917 I llama_model_loader: - kv  30:    gemma4.embedding_length_per_layer_input u32              = 0
+0.00.909.919 I llama_model_loader: - kv  31:    gemma4.attention.sliding_window_pattern arr[bool,30]     = [true, true, true, true, true, false,...
+0.00.909.920 I llama_model_loader: - kv  32:            gemma4.attention.key_length_swa u32              = 256
+0.00.909.920 I llama_model_loader: - kv  33:          gemma4.attention.value_length_swa u32              = 256
+0.00.909.921 I llama_model_loader: - kv  34:          gemma4.expert_feed_forward_length u32              = 704
+0.00.909.922 I llama_model_loader: - kv  35:                gemma4.rope.dimension_count u32              = 512
+0.00.909.922 I llama_model_loader: - kv  36:            gemma4.rope.dimension_count_swa u32              = 256
+0.00.909.923 I llama_model_loader: - kv  37:                       tokenizer.ggml.model str              = gemma4
+0.00.909.925 I llama_model_loader: - kv  38:                      tokenizer.ggml.tokens arr[str,262144]  = ["<pad>", "<eos>", "<bos>", "<unk>", ...
+0.00.909.928 I llama_model_loader: - kv  39:                      tokenizer.ggml.scores arr[f32,262144]  = [-1000.000000, -1000.000000, -1000.00...
+0.00.909.930 I llama_model_loader: - kv  40:                  tokenizer.ggml.token_type arr[i32,262144]  = [3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, ...
+0.00.909.935 I llama_model_loader: - kv  41:                      tokenizer.ggml.merges arr[str,514906]  = ["\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n \n", ...
+0.00.909.936 I llama_model_loader: - kv  42:                tokenizer.ggml.bos_token_id u32              = 2
+0.00.909.937 I llama_model_loader: - kv  43:                tokenizer.ggml.eos_token_id u32              = 1
+0.00.909.937 I llama_model_loader: - kv  44:            tokenizer.ggml.unknown_token_id u32              = 3
+0.00.909.937 I llama_model_loader: - kv  45:            tokenizer.ggml.padding_token_id u32              = 0
+0.00.909.938 I llama_model_loader: - kv  46:               tokenizer.ggml.mask_token_id u32              = 4
+0.00.909.941 I llama_model_loader: - kv  47:                    tokenizer.chat_template str              = {#\n  Template: Google Gemma 4 Canonic...
+0.00.909.942 I llama_model_loader: - kv  48:            tokenizer.ggml.add_space_prefix bool             = false
+0.00.909.942 I llama_model_loader: - kv  49:               tokenizer.ggml.add_bos_token bool             = true
+0.00.909.943 I llama_model_loader: - kv  50:               general.quantization_version u32              = 2
+0.00.909.943 I llama_model_loader: - kv  51:                          general.file_type u32              = 2
+0.00.909.944 I llama_model_loader: - kv  52:                    moe_flash.expert_layout str              = q4_0:2cabca0d345ab51c
+0.00.909.944 I llama_model_loader: - type  f32:  392 tensors
+0.00.909.945 I llama_model_loader: - type q4_0:  265 tensors
+0.00.909.945 I llama_model_loader: - type q6_K:    1 tensors
+0.00.909.947 I print_info: file format = GGUF V3 (latest)
+0.00.909.948 I print_info: file type   = Q4_0
+0.00.909.949 I print_info: file size   = 13.43 GiB (4.57 BPW) 
+0.00.909.960 I llama_prepare_model_devices: using device GPUOpenCL (QUALCOMM Adreno(TM) 825) (unknown id) - 6571 MiB free
+0.00.909.996 I validate_override: Using metadata override (  int) 'gemma4.expert_used_count' = 0.00.909.997 I 6
+0.01.157.363 I load: 0 unused tokens
+0.01.189.121 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.189.200 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.201.027 I load: printing all EOG tokens:
+0.01.201.043 I load:   - 1 ('<eos>')
+0.01.201.043 I load:   - 50 ('<|tool_response>')
+0.01.201.044 I load:   - 106 ('<turn|>')
+0.01.201.045 I load:   - 212 ('</s>')
+0.01.201.047 W load: '</s>' is a normal token here, removing it from EOG list
+0.01.201.388 I load: special tokens cache size = 24
+0.01.221.413 I load: token to piece cache size = 1.9445 MB
+0.01.221.445 I print_info: arch                  = gemma4
+0.01.221.446 I print_info: vocab_only            = 0
+0.01.221.447 I print_info: no_alloc              = 0
+0.01.221.449 I print_info: n_ctx_train           = 262144
+0.01.221.450 I print_info: n_embd_inp            = 2816
+0.01.221.451 I print_info: n_embd                = 2816
+0.01.221.452 I print_info: n_embd_out            = 2816
+0.01.221.453 I print_info: n_layer               = 30
+0.01.221.454 I print_info: n_layer_all           = 30
+0.01.221.468 I print_info: n_head                = 16
+0.01.221.477 I print_info: n_head_kv             = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2]
+0.01.221.478 I print_info: n_rot                 = 512
+0.01.221.479 I print_info: n_swa                 = 1024
+0.01.221.479 I print_info: is_swa_any            = 1
+0.01.221.480 I print_info: non_causal_type       = 1
+0.01.221.481 I print_info: n_embd_head_k         = 512
+0.01.221.482 I print_info: n_embd_head_v         = 512
+0.01.221.487 I print_info: n_gqa                 = [2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8]
+0.01.221.495 I print_info: n_embd_k_gqa          = [2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024]
+0.01.221.500 I print_info: n_embd_v_gqa          = [2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024]
+0.01.221.503 I print_info: f_norm_eps            = 0.0e+00
+0.01.221.504 I print_info: f_norm_rms_eps        = 1.0e-06
+0.01.221.505 I print_info: f_clamp_kqv           = 0.0e+00
+0.01.221.505 I print_info: f_max_alibi_bias      = 0.0e+00
+0.01.221.506 I print_info: f_logit_scale         = 0.0e+00
+0.01.221.507 I print_info: f_attn_scale          = 1.0e+00
+0.01.221.507 I print_info: f_attn_value_scale    = 0.0000
+0.01.221.509 I print_info: n_ff                  = 2112
+0.01.221.510 I print_info: n_expert              = 128
+0.01.221.511 I print_info: n_expert_used         = 6
+0.01.221.512 I print_info: n_expert_groups       = 0
+0.01.221.512 I print_info: n_group_used          = 0
+0.01.221.513 I print_info: causal attn           = 1
+0.01.221.513 I print_info: pooling type          = -1
+0.01.221.514 I print_info: rope type             = 2
+0.01.221.515 I print_info: rope scaling          = linear
+0.01.221.516 I print_info: freq_base_train       = 1000000.0
+0.01.221.517 I print_info: freq_scale_train      = 1
+0.01.221.518 I print_info: freq_base_swa         = 10000.0
+0.01.221.519 I print_info: freq_scale_swa        = 1
+0.01.221.519 I print_info: n_embd_head_k_swa     = 256
+0.01.221.520 I print_info: n_embd_head_v_swa     = 256
+0.01.221.520 I print_info: n_rot_swa             = 256
+0.01.221.521 I print_info: n_ctx_orig_yarn       = 262144
+0.01.221.522 I print_info: rope_yarn_log_mul     = 0.0000
+0.01.221.522 I print_info: rope_finetuned        = unknown
+0.01.221.524 I print_info: model type            = 26B.A4B
+0.01.221.525 I print_info: model params          = 25.23 B
+0.01.221.525 I print_info: general.name          = Hf
+0.01.221.527 I print_info: vocab type            = BPE
+0.01.221.527 I print_info: n_vocab               = 262144
+0.01.221.528 I print_info: n_merges              = 514906
+0.01.221.529 I print_info: BOS token             = 2 '<bos>'
+0.01.221.530 I print_info: EOS token             = 1 '<eos>'
+0.01.221.530 I print_info: UNK token             = 3 '<unk>'
+0.01.221.531 I print_info: PAD token             = 0 '<pad>'
+0.01.221.531 I print_info: MASK token            = 4 '<mask>'
+0.01.221.532 I print_info: LF token              = 107 '
+'
+0.01.221.533 I print_info: EOG token             = 1 '<eos>'
+0.01.221.533 I print_info: EOG token             = 50 '<|tool_response>'
+0.01.221.534 I print_info: EOG token             = 106 '<turn|>'
+0.01.221.534 I print_info: max token length      = 93
+0.01.221.538 I load_tensors: loading model tensors, this can take a while... (load_mode = none)
+0.01.221.905 I add: tensor blk.0.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.221.937 I add: tensor blk.0.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.222.103 I add: tensor blk.1.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.222.140 I add: tensor blk.1.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.222.296 I add: tensor blk.2.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.222.309 I add: tensor blk.2.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.222.457 I add: tensor blk.3.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.222.476 I add: tensor blk.3.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.222.630 I add: tensor blk.4.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.222.648 I add: tensor blk.4.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.222.789 I add: tensor blk.5.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.222.807 I add: tensor blk.5.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.222.945 I add: tensor blk.6.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.222.962 I add: tensor blk.6.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.223.105 I add: tensor blk.7.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.223.124 I add: tensor blk.7.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.223.278 I add: tensor blk.8.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.223.291 I add: tensor blk.8.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.223.433 I add: tensor blk.9.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.223.451 I add: tensor blk.9.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.223.611 I add: tensor blk.10.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.223.634 I add: tensor blk.10.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.223.790 I add: tensor blk.11.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.223.807 I add: tensor blk.11.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.223.972 I add: tensor blk.12.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.223.990 I add: tensor blk.12.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.224.149 I add: tensor blk.13.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.224.168 I add: tensor blk.13.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.224.319 I add: tensor blk.14.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.224.332 I add: tensor blk.14.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.224.490 I add: tensor blk.15.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.224.509 I add: tensor blk.15.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.224.683 I add: tensor blk.16.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.224.701 I add: tensor blk.16.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.224.856 I add: tensor blk.17.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.224.876 I add: tensor blk.17.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.225.037 I add: tensor blk.18.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.225.059 I add: tensor blk.18.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.225.225 I add: tensor blk.19.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.225.245 I add: tensor blk.19.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.225.428 I add: tensor blk.20.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.225.450 I add: tensor blk.20.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.225.624 I add: tensor blk.21.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.225.645 I add: tensor blk.21.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.225.815 I add: tensor blk.22.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.225.834 I add: tensor blk.22.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.225.984 I add: tensor blk.23.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.226.004 I add: tensor blk.23.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.226.191 I add: tensor blk.24.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.226.210 I add: tensor blk.24.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.226.376 I add: tensor blk.25.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.226.396 I add: tensor blk.25.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.226.556 I add: tensor blk.26.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.226.577 I add: tensor blk.26.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.226.739 I add: tensor blk.27.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.226.757 I add: tensor blk.27.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.226.920 I add: tensor blk.28.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.226.935 I add: tensor blk.28.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.227.089 I add: tensor blk.29.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.227.105 I add: tensor blk.29.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.227.941 I ggml_opencl: kernel cache enabled at '/data/local/tmp/llama.cpp/cl-cache'
+0.01.227.955 I ggml_opencl: loading OpenCL kernels.........................................................................................................................................................................................................................................................................
+0.01.894.715 I load_tensors: offloading output layer to GPU
+0.01.894.742 I load_tensors: offloading 29 repeating layers to GPU
+0.01.894.743 I load_tensors: offloaded 31/31 layers to GPU
+0.01.894.747 I load_tensors:          CPU model buffer size =   577.51 MiB
+0.01.894.748 I load_tensors:       OpenCL model buffer size =  1504.20 MiB
+0.01.894.751 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.751 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.753 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.755 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.756 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.756 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.757 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.757 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.758 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.759 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.759 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.760 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.760 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.761 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.762 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.762 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.763 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.763 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.764 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.764 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.765 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.766 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.766 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.767 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.767 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.768 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.769 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.769 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.770 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.770 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.771 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.771 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.772 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.773 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.773 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.774 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.774 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.775 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.775 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.776 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.777 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.777 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.778 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.778 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.779 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.779 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.780 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.780 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.781 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.781 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.782 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.783 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.783 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.784 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.784 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.785 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.785 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.786 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.894.787 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.894.787 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+...................................................................
+0.07.645.545 I cmn  common_init_: added <eos> logit bias = -inf
+0.07.645.555 I cmn  common_init_: added <|tool_response> logit bias = -inf
+0.07.645.556 I cmn  common_init_: added <turn|> logit bias = -inf
+0.07.646.344 I llama_context: constructing llama_context
+0.07.646.352 I llama_context: n_seq_max             = 1
+0.07.646.352 I llama_context: n_ctx                 = 4096
+0.07.646.353 I llama_context: n_ctx_seq             = 4096
+0.07.646.353 I llama_context: n_batch               = 2048
+0.07.646.354 I llama_context: n_ubatch              = 512
+0.07.646.355 I llama_context: causal_attn           = 1
+0.07.646.356 I llama_context: flash_attn            = auto
+0.07.646.357 I llama_context: kv_unified            = false
+0.07.646.359 I llama_context: freq_base             = 1000000.0
+0.07.646.360 I llama_context: freq_scale            = 1
+0.07.646.360 I llama_context: n_rs_seq              = 0
+0.07.646.361 I llama_context: rs_replay             = false
+0.07.646.361 I llama_context: n_outputs_max         = 2048
+0.07.646.362 I llama_context: n_outputs_max_per_seq = 1
+0.07.646.362 I llama_context: n_ctx_seq (4096) < n_ctx_train (262144) -- the full capacity of the model will not be utilized
+0.07.646.428 I ggml_opencl: OpenCL device: QUALCOMM Adreno(TM) 825
+0.07.646.429 I ggml_opencl: OpenCL driver: OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50
+0.07.646.429 I ggml_opencl: vector subgroup broadcast support: true
+0.07.646.430 I ggml_opencl: subgroup shuffle support: true
+0.07.646.430 I ggml_opencl: device FP16 support: true
+0.07.646.431 I ggml_opencl: khr dot product support: true
+0.07.646.431 I ggml_opencl: mem base addr align: 128
+0.07.646.432 I ggml_opencl: global mem size: 7595 MB
+0.07.646.433 I ggml_opencl: max mem alloc size: 1024 MB
+0.07.646.434 I ggml_opencl: device max image buffer size (pixels): 134217728
+0.07.646.434 I ggml_opencl: device max image2d size: 16384 x 16384
+0.07.646.435 I ggml_opencl: device max workgroup size: 1024
+0.07.646.435 I ggml_opencl: SVM coarse grain buffer support: true
+0.07.646.435 I ggml_opencl: SVM fine grain buffer support: true
+0.07.646.436 I ggml_opencl: SVM fine grain system support: false
+0.07.646.436 I ggml_opencl: SVM atomics support: true
+0.07.646.437 I ggml_opencl: cl_qcom_subgroup_shuffle support: true
+0.07.646.437 I ggml_opencl: flattening quantized weights representation as struct of arrays (GGML_OPENCL_SOA_Q)
+0.07.646.438 I ggml_opencl: using kernels optimized for Adreno (GGML_OPENCL_USE_ADRENO_KERNELS)
+0.07.646.438 I ggml_opencl: Adreno xmem F16xF32 GEMM enabled (temporary weight prepack)
+0.07.646.504 I llama_context:        CPU  output buffer size =     1.00 MiB
+0.07.646.508 I llama_kv_cache_iswa: creating non-SWA KV cache, size = 4096 cells
+0.07.671.280 I llama_kv_cache:     OpenCL KV buffer size =    80.00 MiB
+0.07.671.317 I llama_kv_cache: size =   80.00 MiB (  4096 cells,   5 layers,  1/1 seqs), K (f16):   40.00 MiB, V (f16):   40.00 MiB
+0.07.671.325 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 512
+0.07.671.327 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 512
+0.07.671.334 I llama_kv_cache_iswa: creating     SWA KV cache, size = 1536 cells
+0.07.749.091 I llama_kv_cache:     OpenCL KV buffer size =   300.00 MiB
+0.07.749.111 I llama_kv_cache: size =  300.00 MiB (  1536 cells,  25 layers,  1/1 seqs), K (f16):  150.00 MiB, V (f16):  150.00 MiB
+0.07.749.115 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+0.07.749.116 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+0.07.855.582 I moe_flash_init: moe-flash GPU staging from /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin, 2 set(s)
+metric: prefault_mib=766
+metric: prefault_ms=180
+moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x69a51d8000 + 31719424, 0x69a7018000 + 253755392
+moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x699c9b7000 + 15859712, 0x699d8d7000 + 126877696
+moe-flash: gpu stage set 1 moe_gstage1.ffn_gate_up_exps: 0x698b976000 + 31719424, 0x698d7b6000 + 253755392
+moe-flash: gpu stage set 1 moe_gstage1.ffn_down_exps: 0x6983155000 + 15859712, 0x6984075000 + 126877696
+metric: gpu_stage_sets=2
+metric: gpu_stage_classes=1
+metric: gpu_stage_ptrs_page_aligned=1
+metric: gpu_stage_min_rows=2
+0.08.197.536 I moe_flash_init: moe-flash /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf: 8 slots per layer, policy lfu, 4 I/O threads, direct reads
+0.08.197.543 I sched_reserve: reserving ...
+0.08.199.247 I resolve_fused_ops: Flash Attention enabled
+0.08.199.276 I resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+0.08.200.127 I resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+0.08.200.947 I resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+0.08.201.761 I resolve_fused_ops: fused DeepSeek V4 HC post enabled
+0.08.314.147 I sched_reserve:     OpenCL compute buffer size =   541.02 MiB
+0.08.314.161 I sched_reserve:        CPU compute buffer size =    27.53 MiB
+0.08.314.165 I sched_reserve: graph (pp bs=512, tg bs=1): nodes = 2438 / 2468, splits = 92 / 122, input objects = 4 / 4, input tensors = 13 / 13
+0.08.314.167 I sched_reserve: reserve took 116.62 ms, sched copies = 1
+0.08.314.265 I cmn          init: llama threadpool init, n_threads = 6
+0.08.314.272 I cmn  common_init_: warming up the model with an empty run - please wait ... (--no-warmup to disable)
+0.08.320.111 I ggml_opencl: lazy-compiling flash_attn prepass for DK=256 DV=256
+0.08.320.129 I ggml_opencl: compiling fa prepass f16
+0.08.389.425 I ggml_opencl: compiling fa f32_f16
+0.09.158.809 I ggml_opencl: flash_attn_f32_f16_q1_vec_mq_split_c8 DK=256 DV=256 per-kernel max 192 < required 256; skipping registration (will fall back)
+0.09.158.852 I ggml_opencl: compiling fa f32_f16 MQ_GQA=8
+0.09.642.179 I ggml_opencl: flash_attn_f32_f16_q1_vec_mq (g8) DK=256 DV=256 per-kernel max 128 < required 192; skipping registration (will fall back)
+0.09.642.196 I ggml_opencl: flash_attn_f32_f16_q1_vec_mq_split (g8) DK=256 DV=256 per-kernel max 128 < required 192; skipping registration (will fall back)
+0.09.642.201 I ggml_opencl: flash_attn_f32_f16_q1_vec_mq_split_c8 (g8) DK=256 DV=256 per-kernel max 128 < required 192; skipping registration (will fall back)
+0.09.642.205 I ggml_opencl: compiling fa f32_f16 c8 NSG2
+0.09.984.007 I ggml_opencl: compiling fa f32_f16 c32 g8 d256 NSG2
+0.10.439.133 I ggml_opencl: compiling fa f32_f16 c8 g8 NSG2
+0.10.920.716 I ggml_opencl: compiling fa f32_f16 split
+0.12.119.332 I ggml_opencl: lazy-compiling flash_attn prepass for DK=512 DV=512
+0.12.119.346 I ggml_opencl: compiling fa prepass f16
+0.12.187.746 I ggml_opencl: compiling fa f32_f16
+0.12.722.379 I ggml_opencl: compiling fa f32_f16 prefill512 split
+0.12.786.260 I ggml_opencl: compiling fa f32_f16 mq decode
+0.15.368.202 I 
+0.15.368.324 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | OPENMP = 1 | REPACK = 1 | 
+0.15.368.324 I 
+0.15.376.482 I sampler seed: 4294967295
+0.15.376.518 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.15.376.535 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.15.376.536 I generate: n_ctx = 4096, n_batch = 2048, n_predict = 1, n_keep = 1
+0.15.376.537 I 
+0.15.384.159 I sched_graph_realloc: graph reallocation: nodes = 2529 (changed = 0), splits = 93, n_same = 1, n_diff = 0
+sched_pp_graph: n=1 splits=93 to_cpu=2 to_dev=31 mib=5.5 wait_to_cpu_ms=57.5 copy_to_cpu_ms=0.0 wait_to_dev_ms=0.2 copy_to_dev_ms=2.0 inputs_ms=37.4 idle_sync_ms=1746.8 cpu_compute_ms=710.2 dev_enqueue_ms=84.1 sync_first_ms=0.0 t_end_ms=209222304.0
+0.18.532.758 I sched_graph_realloc: graph reallocation: nodes = 2529 (changed = 0), splits = 93, n_same = 2, n_diff = 0
+sched_pp_graph: n=2 splits=93 to_cpu=2 to_dev=31 mib=5.5 wait_to_cpu_ms=68.6 copy_to_cpu_ms=0.0 wait_to_dev_ms=0.2 copy_to_dev_ms=0.9 inputs_ms=38.7 idle_sync_ms=1937.0 cpu_compute_ms=543.4 dev_enqueue_ms=69.2 sync_first_ms=0.0 t_end_ms=209225464.5
+0.21.699.286 I sched_graph_realloc: graph reallocation: nodes = 2529 (changed = 0), splits = 93, n_same = 3, n_diff = 0
+sched_pp_graph: n=3 splits=93 to_cpu=2 to_dev=31 mib=5.5 wait_to_cpu_ms=80.9 copy_to_cpu_ms=0.0 wait_to_dev_ms=0.2 copy_to_dev_ms=1.5 inputs_ms=38.7 idle_sync_ms=2147.9 cpu_compute_ms=371.0 dev_enqueue_ms=76.4 sync_first_ms=0.0 t_end_ms=209228701.9
+0.24.937.353 I sched_graph_realloc: graph reallocation: nodes = 2529 (changed = 0), splits = 93, n_same = 4, n_diff = 0
+sched_pp_graph: n=4 splits=93 to_cpu=2 to_dev=31 mib=5.6 wait_to_cpu_ms=95.2 copy_to_cpu_ms=0.4 wait_to_dev_ms=0.2 copy_to_dev_ms=0.7 inputs_ms=39.7 idle_sync_ms=2281.6 cpu_compute_ms=320.8 dev_enqueue_ms=86.0 sync_first_ms=0.0 t_end_ms=209232048.2
+0.28.297.602 I sched_graph_realloc: graph reallocation: nodes = 2529 (changed = 0), splits = 93, n_same = 5, n_diff = 0
+sched_pp_graph: n=5 splits=93 to_cpu=2 to_dev=31 mib=5.5 wait_to_cpu_ms=116.8 copy_to_cpu_ms=0.0 wait_to_dev_ms=0.2 copy_to_dev_ms=0.7 inputs_ms=41.3 idle_sync_ms=2463.5 cpu_compute_ms=174.2 dev_enqueue_ms=79.2 sync_first_ms=0.0 t_end_ms=209235495.5
+0.31.727.255 I sched_graph_realloc: graph reallocation: nodes = 2529 (changed = 0), splits = 93, n_same = 6, n_diff = 0
+sched_pp_graph: n=6 splits=93 to_cpu=2 to_dev=31 mib=1.3 wait_to_cpu_ms=30.0 copy_to_cpu_ms=0.1 wait_to_dev_ms=0.1 copy_to_dev_ms=0.8 inputs_ms=13.0 idle_sync_ms=635.1 cpu_compute_ms=2160.5 dev_enqueue_ms=54.4 sync_first_ms=0.0 t_end_ms=209238610.5
+0.34.852.330 I common_perf_print:    sampling time =       3.41 ms
+0.34.852.333 I common_perf_print:    samplers time =       0.54 ms /  2675 tokens
+0.34.852.354 I common_perf_print:        load time =   14451.96 ms
+0.34.852.357 I common_perf_print: prompt eval time =   19471.02 ms /  2674 tokens (    7.28 ms per token,   137.33 tokens per second)
+0.34.852.360 I common_perf_print:        eval time =       0.00 ms /     1 runs   (    0.00 ms per token,      inf tokens per second)
+0.34.852.362 I common_perf_print:       total time =   19484.15 ms /  2675 tokens
+0.34.852.364 I common_perf_print: unaccounted time =       9.72 ms /   0.0 %      (total - sampling - prompt eval - eval) / (total)
+0.34.852.377 I common_perf_print:    graphs reused =          0
+0.34.852.378 I common_perf_print:   graph reallocs =          6    /     0        (same size) / (changed size)
+0.34.852.430 I common_memory_breakdown_print: | memory breakdown [MiB]                  | total   free     self   model   context   compute    unaccounted |
+0.34.852.432 I common_memory_breakdown_print: |   - GPUOpenCL (QUALCOMM Adreno(TM) 825) |  7595 = 6571 + ( 2425 =  1504 +     380 +     541) +       -1401 |
+0.34.852.433 I common_memory_breakdown_print: |   - Host                                |                 12856 = 12828 +       0 +      27                |
+metric: hits=1
+metric: misses=17
+metric: hit_rate=0.0556
+metric: hit_rate_decode=0.0000
+metric: bytes_read=56871936
+metric: read_ms_sum=139.6
+metric: read_ms_p50=8.287
+metric: read_ms_p99=13.387
+metric: io_threads=4
+metric: io_busy_ms=119.9
+metric: io_wall_ms=32.3
+metric: join_wait_ms=6739.5
+metric: io_overlap_ms=-6707.2
+metric: kick_join_gap_ms=15.7
+metric: staged_ubatches=7
+metric: staged_experts=0
+metric: n_slots_per_layer=8
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=0
+metric: decode_kick_n=0
+metric: decode_kick_ms=0.0
+metric: decode_join_hit_n=0
+metric: decode_join_hit_ms=0.0
+metric: decode_join_miss_n=0
+metric: decode_join_miss_ms=0.0
+metric: hits_first=0
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=0
+metric: hf_waits=0
+metric: hf_sleeps=0
+metric: hf_wait_ms=0.0
+metric: decode_hf_waits=0
+metric: decode_hf_wait_ms=0.0
+metric: decode_hf_waits_per_token=0.000
+metric: decode_hf_wait_ms_per_token=0.000
+metric: decode_blocked_ms_per_token=0.000
+metric: decode_gate_wait_t0_ms_per_token=0.000
+metric: decode_gate_wait_t0_per_token=0.000
+metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=0.000
+metric: decode_gate_wait_t1_per_token=0.000
+metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=0.000
+metric: decode_gate_wait_spec_per_token=0.000
+metric: decode_misses_per_token=0.000
+metric: decode_miss_never_predicted_per_token=0.000
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=0.000
+metric: read_bounce_bytes=56871936
+metric: read_direct_bytes=0
+metric: read_bounce_copy_ms=7.8
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=0
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=0
+metric: gate_up_fill_ms_p50=0.000
+metric: gate_up_fill_ms_p90=0.000
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=0
+metric: spec_used=0
+metric: gpu_fills=203
+metric: gpu_fills_ahead=203
+metric: gpu_experts=25984
+metric: gpu_stage_bytes=86927081472
+metric: gpu_map_ms=47.6
+metric: gpu_fill_wait_ms=6723.3
+metric: gpu_io_bytes=86927081472
+metric: gpu_io_busy_ms=84936.8
+metric: gpu_io_wall_ms=21409.4
+metric: gpu_io_direct_bytes=86927081472
+metric: gpu_io_bounce_bytes=0
+metric: sched_graphs=1
+metric: sched_splits=93.0
+metric: sched_hops_to_cpu=2.0
+metric: sched_hops_to_dev=31.0
+metric: sched_hop_kib=113.5
+metric: sched_wait_to_cpu_ms=2.903
+metric: sched_copy_to_cpu_ms=0.120
+metric: sched_wait_to_dev_ms=0.111
+metric: sched_copy_to_dev_ms=0.233
+metric: sched_inputs_ms=16.341
+metric: sched_idle_sync_ms=105.159
+metric: sched_cpu_compute_ms=2565.736
+metric: sched_dev_enqueue_ms=4142.458
+metric: sched_sync_rt_us=1.0
+metric: sched_pp_graphs=6
+metric: sched_pp_splits=558
+metric: sched_pp_hops_to_cpu=12
+metric: sched_pp_hops_to_dev=186
+metric: sched_pp_hop_mib=29.0
+metric: sched_pp_wait_to_cpu_ms=449.0
+metric: sched_pp_copy_to_cpu_ms=0.4
+metric: sched_pp_wait_to_dev_ms=1.2
+metric: sched_pp_copy_to_dev_ms=6.5
+metric: sched_pp_inputs_ms=208.8
+metric: sched_pp_idle_sync_ms=11211.9
+metric: sched_pp_cpu_compute_ms=4280.1
+metric: sched_pp_dev_enqueue_ms=449.2
+metric: sched_pp_sync_first_ms=0.0
