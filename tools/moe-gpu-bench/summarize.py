@@ -12,7 +12,11 @@ import sys
 
 COLS = ["n_rows", "k", "gpu_kernel_path", "gpu_ms", "gpu_upload_ms", "gpu_upload_writebuffer_ms", "zc_refill_ms", "gpuzc_ms", "cpu_ms",
         "cpur_ms", "err_gpu_gate_up_rel_rms", "err_gpu_out_rel_rms", "err_gpuzc_out_rel_rms", "gpu_set_inputs_ms", "gpu_get_out_ms",
-        "memcpy_total_ms", "rss_hwm_mb"]
+        "memcpy_total_ms", "rss_hwm_mb",
+        # backend patches (gpu-moe-bench-patched): workarounds compiled in or not, fills through ggml_backend_opencl_moe_q4_0_map
+        "tool_workarounds", "gpu_dp4a_api", "gpu_roundtrip_gate_up_diff_bytes", "gpu_roundtrip_down_diff_bytes",
+        "p3_upload_vs_cpu_convert_diff_bytes", "p3_refill_ms", "gpup3_ms", "err_p3_vs_gpu_out_maxabs", "p3new_refill_ms", "gpup3new_ms",
+        "err_p3new_out_rel_rms", "err_p3new_vs_gpu_out_maxabs", "err_p3stale_out_rel_rms", "err_p3direct_out_rel_rms"]
 # Gate 1.5 (gpu-moe-bench-fill): shown instead when the directory holds none of the columns above except n_rows / k / rss
 FILL = ["n_rows", "k", "pack_layers", "pack_total_s", "pack_convert_ms", "cvt_t1_ms", "cvt_t6_ms", "cvt_vs_gpu_diff_bytes", "file_vs_gpu_diff_bytes",
         "fio_direct_host_ms", "fio_direct_map_ms", "fio_bounce_map_ms", "fio_buffered_map_ms", "fio_memcpy_map_1t_ms", "fio_convert_into_map_t6_ms",

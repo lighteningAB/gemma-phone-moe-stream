@@ -12,7 +12,14 @@ set(GGML_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GGML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 add_subdirectory(${LLAMA_DIR}/ggml ggml)
 
+# ON: compile the tool's own workarounds for an unpatched backend (clGetDeviceInfo interposer that reports the Adreno 825
+# as another part, replacement of the Q4_0 MoE conversion kernel). OFF (default): the backend patches 0015-0018 do that.
+option(MOE_GPU_BENCH_WORKAROUNDS "moe-gpu-bench: --spoof and --fix-cvt" OFF)
+
 add_executable(moe-gpu-bench moe-gpu-bench.cpp)
+if (MOE_GPU_BENCH_WORKAROUNDS)
+    target_compile_definitions(moe-gpu-bench PRIVATE MOE_GPU_BENCH_WORKAROUNDS)
+endif()
 target_link_libraries(moe-gpu-bench PRIVATE ggml)
 target_include_directories(moe-gpu-bench PRIVATE ${LLAMA_DIR}/ggml/src) # ggml-impl.h (ggml_graph_view)
 if (GGML_OPENCL)

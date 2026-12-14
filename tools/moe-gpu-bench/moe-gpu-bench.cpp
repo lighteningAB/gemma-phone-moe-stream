@@ -38,6 +38,20 @@
 //   --io-threads 4  --chunk-kib 2048  --fill-path direct|bounce|buffered|memcpy
 //   --fio-layers 13,14,15  --fio-reps 3  --fio-sweep 0|1    --proof-layers 13,15
 //   --cycles 180  --overlap 0|1  --fill-mode full|used  --busy 0|1  --verify-every 6      (sustain)
+//
+// Backend patches (branch gpu-experts, patches 0015-0018). The two workarounds above (--spoof, --fix-cvt) are compiled
+// in only with -DMOE_GPU_BENCH_WORKAROUNDS=ON (build.sh: WORKAROUNDS=1); without it this executable has no
+// clGetDeviceInfo and no clSetKernelArg interposer and no replacement kernel, and --spoof / --fix-cvt are refused.
+// The remaining interposers only observe (kernel names, write time, sub-buffer regions) or serve --hostptr-mb.
+//   --dp4a 1|0|-1   ggml_backend_opencl_set_moe_q4_0_dp4a (instead of GGML_OPENCL_Q4_0_MOE_DP4A in the environment)
+//   Phases "p3" (a) and "p3new" (b, c): ggml_backend_opencl_moe_q4_0_map / _unmap.
+//     a. refill the uploaded tensors through the API with bytes from the CPU converter (moe-gpu-layout.h): time
+//        (p3_refill_ms, against zc_refill_ms = the tool's own clEnqueueMapBuffer fill), output against the upload's;
+//     b. fresh tensors that never saw ggml_backend_tensor_set, each in a buffer of its own, filled only through the
+//        API: pointer alignment, time, output against the CPU and against the upload's;
+//     c. re-sort flag: ids as a plain input tensor (no argsort on the GPU), rows N..2N-1 of the ids file. Without a
+//        fill in between the backend keeps the router sort of the run before (p3stale: wrong output expected);
+//        after an unmap the next MUL_MAT_ID sorts again (p3direct: must match the CPU).
 // Output: `metric: name=value` lines (bench/run.py generic parser) plus `info:` lines.
 
 #include "ggml.h"
@@ -68,6 +82,7 @@ ggml_backend_buffer_type_t ggml_backend_cpu_repack_buffer_type(void); // ggml-cp
 #include <CL/cl.h>
 #include <dlfcn.h>
 #endif
+#include "moe-gpu-layout.h"
 
 static double now_ms() {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -126,13 +141,16 @@ static cl_command_queue g_queue = nullptr; // the backend's queue (seen in clEnq
 // the kernel below at enqueue time: same arguments, same output layout, no pointer aliasing (vload16 + as_uint4).
 static bool        g_fix_cvt       = false;
 static int         g_fix_cvt_calls = 0;
+#ifdef MOE_GPU_BENCH_WORKAROUNDS
 static cl_kernel   g_cvt_kernel    = nullptr; // the backend's convert kernel, once seen
 static cl_kernel   g_cvt_fixed     = nullptr; // ours
 static std::map<cl_kernel, bool>                g_is_cvt;
 static std::map<cl_uint, std::vector<uint8_t>>  g_cvt_args;
+#endif
 static size_t      g_hostptr_min = 0; // --hostptr-mb: buffers at least this big are created with CL_MEM_ALLOC_HOST_PTR
 static int         g_hostptr_hits = 0;
 
+#ifdef MOE_GPU_BENCH_WORKAROUNDS
 static const char * k_cvt_fixed_src = R"CLC(
 #pragma OPENCL EXTENSION cl_khr_fp16 : enable
 struct block_q4_0 { half d; uchar qs[16]; };
@@ -163,6 +181,7 @@ kernel void moe_bench_convert_block_q4_0_trans4_ns(global struct block_q4_0 * sr
     dst_q[offset + ne01 * 3] = q_block.w;
 }
 )CLC";
+#endif // MOE_GPU_BENCH_WORKAROUNDS
 
 static void * real_sym(const char * name, void * self) {
     static void * h = nullptr;
@@ -177,6 +196,7 @@ static void * real_sym(const char * name, void * self) {
     return p;
 }
 
+#ifdef MOE_GPU_BENCH_WORKAROUNDS
 extern "C" CL_API_ENTRY cl_int CL_API_CALL clGetDeviceInfo(cl_device_id device, cl_device_info param_name, size_t param_value_size,
         void * param_value, size_t * param_value_size_ret) CL_API_SUFFIX__VERSION_1_0 {
     typedef cl_int (CL_API_CALL * fn_t)(cl_device_id, cl_device_info, size_t, void *, size_t *);
@@ -198,12 +218,14 @@ extern "C" CL_API_ENTRY cl_int CL_API_CALL clGetDeviceInfo(cl_device_id device, 
     }
     return rc;
 }
+#endif // MOE_GPU_BENCH_WORKAROUNDS
 
 extern "C" CL_API_ENTRY cl_int CL_API_CALL clEnqueueNDRangeKernel(cl_command_queue q, cl_kernel kernel, cl_uint work_dim, const size_t * gwo,
         const size_t * gws, const size_t * lws, cl_uint n_wait, const cl_event * wait, cl_event * evt) CL_API_SUFFIX__VERSION_1_0 {
     typedef cl_int (CL_API_CALL * fn_t)(cl_command_queue, cl_kernel, cl_uint, const size_t *, const size_t *, const size_t *, cl_uint,
             const cl_event *, cl_event *);
     static fn_t real = (fn_t) real_sym("clEnqueueNDRangeKernel", (void *) &clEnqueueNDRangeKernel);
+#ifdef MOE_GPU_BENCH_WORKAROUNDS
     if (g_fix_cvt && kernel == g_cvt_kernel && g_cvt_kernel) {
         if (!g_cvt_fixed) {
             cl_context ctx = nullptr;
@@ -230,6 +252,7 @@ extern "C" CL_API_ENTRY cl_int CL_API_CALL clEnqueueNDRangeKernel(cl_command_que
         g_fix_cvt_calls++;
         kernel = g_cvt_fixed;
     }
+#endif // MOE_GPU_BENCH_WORKAROUNDS
     if (g_trace) {
         char name[256] = "?";
         clGetKernelInfo(kernel, CL_KERNEL_FUNCTION_NAME, sizeof(name), name, nullptr);
@@ -257,6 +280,7 @@ extern "C" CL_API_ENTRY cl_int CL_API_CALL clEnqueueWriteBuffer(cl_command_queue
     return rc;
 }
 
+#ifdef MOE_GPU_BENCH_WORKAROUNDS
 extern "C" CL_API_ENTRY cl_int CL_API_CALL clSetKernelArg(cl_kernel kernel, cl_uint arg_index, size_t arg_size, const void * arg_value)
         CL_API_SUFFIX__VERSION_1_0 {
     typedef cl_int (CL_API_CALL * fn_t)(cl_kernel, cl_uint, size_t, const void *);
@@ -277,6 +301,7 @@ extern "C" CL_API_ENTRY cl_int CL_API_CALL clSetKernelArg(cl_kernel kernel, cl_u
     }
     return real(kernel, arg_index, arg_size, arg_value);
 }
+#endif // MOE_GPU_BENCH_WORKAROUNDS
 
 extern "C" CL_API_ENTRY cl_mem CL_API_CALL clCreateBuffer(cl_context context, cl_mem_flags flags, size_t size, void * host_ptr, cl_int * errcode_ret)
         CL_API_SUFFIX__VERSION_1_0 {
@@ -874,8 +899,13 @@ static bool has(const std::string & list, const char * item) {
 
 int main(int argc, char ** argv) {
     setvbuf(stdout, nullptr, _IOLBF, 0);
-    std::string model, ids_path, spoof = "830", phases = "memcpy,gpu,cpu,cpur", ids_mode = "topk", wname = "real";
-    int layer = 14, uploads = 3;
+#ifdef MOE_GPU_BENCH_WORKAROUNDS
+    const bool workarounds = true;
+#else
+    const bool workarounds = false;
+#endif
+    std::string model, ids_path, spoof = workarounds ? "830" : "none", phases = "memcpy,gpu,cpu,cpur", ids_mode = "topk", wname = "real";
+    int layer = 14, uploads = 3, dp4a = -1;
     bool verify_upload = false, fix_cvt = false;
     int  hostptr_mb = 0;
     run_opts o;
@@ -896,6 +926,7 @@ int main(int argc, char ** argv) {
         else if (a == "--verify-upload") verify_upload = atoi(v) != 0;
         else if (a == "--fix-cvt")  fix_cvt = atoi(v) != 0;
         else if (a == "--hostptr-mb") hostptr_mb = atoi(v);
+        else if (a == "--dp4a")     dp4a = atoi(v);
         else if (a == "--ids-mode") ids_mode = v;
         else if (a == "--wname")    wname = v;
         else if (a == "--gpu-file")     fo.gpu_file = v;
@@ -920,6 +951,11 @@ int main(int argc, char ** argv) {
         fprintf(stderr, "usage: moe-gpu-bench --model FILE.gguf [--ids IDS.bin] [--layer 14] [--n 512] [--k 8] ...\n");
         return 2;
     }
+    if (!workarounds && (spoof != "none" || fix_cvt)) {
+        fprintf(stderr, "this build has no workarounds (--spoof %s, --fix-cvt %d): rebuild with WORKAROUNDS=1\n", spoof.c_str(), (int) fix_cvt);
+        return 2;
+    }
+    printf("metric: tool_workarounds=%d\n", (int) workarounds);
     o.topk = ids_mode == "topk";
     o.keep = o.N <= 1024; // keep gate_up and down for the comparison (more memory)
     if (has(phases, "pack")) { // CPU only: plain GGUF -> GPU-layout expert file
@@ -988,7 +1024,17 @@ int main(int argc, char ** argv) {
         printf("info: memcpy check byte sum %u\n", sink);
     }
 
-    outputs out_gpu, out_gpuzc, out_cpu, out_cpur;
+    outputs out_gpu, out_gpuzc, out_cpu, out_cpur, out_p3, out_p3new, out_p3stale, out_p3direct, out_cpu2;
+    // phase p3c: the next N rows of the ids file, given to the GPU as a plain ids tensor
+    routing r2;
+    host_inputs H2;
+    if (has(phases, "p3new") && r.n_rows >= 2 * o.N) {
+        r2 = r;
+        r2.n_rows = o.N;
+        r2.ids.assign(r.ids.begin() + (size_t) o.N * r.k, r.ids.begin() + (size_t) 2 * o.N * r.k);
+        r2.w.assign(r.w.begin() + (size_t) o.N * r.k, r.w.begin() + (size_t) 2 * o.N * r.k);
+        H2 = make_inputs(r2, o.N, o.k, n_embd, n_expert);
+    }
 
     // (a) + (c) OpenCL
     if (has(phases, "gpu")) {
@@ -1010,6 +1056,10 @@ int main(int argc, char ** argv) {
             ggml_set_name(dn, nm_dn.c_str());
             ggml_backend_buffer_t wbuf = ggml_backend_alloc_ctx_tensors(wctx, gpu); // first call also compiles the kernels
             printf("metric: gpu_init_ms=%.1f\n", now_ms() - t0);
+            if (dp4a >= 0) {
+                ggml_backend_opencl_set_moe_q4_0_dp4a(gpu, dp4a);
+            }
+            printf("metric: gpu_dp4a_api=%d\nmetric: gpu_dp4a_env=%d\n", dp4a, getenv("GGML_OPENCL_Q4_0_MOE_DP4A") ? atoi(getenv("GGML_OPENCL_Q4_0_MOE_DP4A")) : -1);
             printf("info: device '%s', spoof '%s' (%d strings rewritten)\n", ggml_backend_dev_description(ggml_backend_get_device(gpu)),
                     g_spoof_to.empty() ? "none" : g_spoof_to.c_str(), g_spoof_hits);
             printf("metric: gpu_spoof=%d\nmetric: gpu_spoof_hits=%d\n", g_spoof_to.empty() ? 0 : atoi(g_spoof_to.c_str()), g_spoof_hits);
@@ -1152,6 +1202,138 @@ int main(int argc, char ** argv) {
                         out_gpuzc = run_graph("gpuzc", gpu, gu, dn, sc, H, r, o, false);
                     }
                 }
+                if (has(phases, "p3") || has(phases, "p3new")) {
+                    // bytes in the kernels' layout from the CPU converter: [0] gu d, [1] gu q, [2] dn d, [3] dn q
+                    const size_t rs[4] = { mgl::d_bytes(W.ne_gu[0], W.ne_gu[1], W.ne_gu[2]), mgl::q_bytes(W.ne_gu[0], W.ne_gu[1], W.ne_gu[2]),
+                                           mgl::d_bytes(W.ne_dn[0], W.ne_dn[1], W.ne_dn[2]), mgl::q_bytes(W.ne_dn[0], W.ne_dn[1], W.ne_dn[2]) };
+                    std::vector<std::vector<uint8_t>> img(4);
+                    for (int i = 0; i < 4; ++i) img[i].resize(rs[i]);
+                    double tc = now_ms();
+                    mgl::convert_mt((const uint8_t *) W.gu, W.ne_gu[0], W.ne_gu[1], W.ne_gu[2], img[0].data(), img[1].data(), o.threads);
+                    mgl::convert_mt((const uint8_t *) W.dn, W.ne_dn[0], W.ne_dn[1], W.ne_dn[2], img[2].data(), img[3].data(), o.threads);
+                    printf("metric: p3_cpu_convert_ms=%.1f\n", now_ms() - tc);
+                    // what the backend's conversion kernel wrote at the upload, against the CPU converter (read through the
+                    // sub-buffers that set_tensor created)
+                    if (g_queue && g_subs.size() == 4) {
+                        size_t diff = 0;
+                        std::vector<uint8_t> back;
+                        for (int i = 0; i < 4; ++i) {
+                            back.resize(g_subs[i].size);
+                            const cl_int e = clEnqueueReadBuffer(g_queue, g_subs[i].parent, CL_TRUE, g_subs[i].origin, g_subs[i].size, back.data(), 0, nullptr, nullptr);
+                            if (e != CL_SUCCESS || g_subs[i].size != rs[i]) { diff += rs[i]; continue; }
+                            for (size_t b = 0; b < rs[i]; ++b) diff += back[b] != img[i][b];
+                        }
+                        printf("metric: p3_upload_vs_cpu_convert_diff_bytes=%zu\n", diff);
+                    }
+                    // one fill through the API: map both tensors, memcpy on one thread, unmap, wait
+                    double ms_map = 0, ms_copy = 0, ms_unmap = 0;
+                    bool   p3_ok = true;
+                    auto api_fill = [&](ggml_tensor * tg, ggml_tensor * td, const char * tag, bool report) {
+                        ggml_opencl_moe_q4_0_regions R[2];
+                        ggml_tensor * ts[2] = { tg, td };
+                        const double t0f = now_ms();
+                        for (int t = 0; t < 2; ++t) {
+                            if (!ggml_backend_opencl_moe_q4_0_map(gpu, ts[t], &R[t]) || R[t].size_d != rs[2 * t] || R[t].size_q != rs[2 * t + 1]) {
+                                printf("info: %s: map of %s failed (sizes %zu / %zu, expected %zu / %zu)\nmetric: %s_map_failed=1\n", tag, ts[t]->name,
+                                        R[t].size_d, R[t].size_q, rs[2 * t], rs[2 * t + 1], tag);
+                                p3_ok = false;
+                                return;
+                            }
+                        }
+                        const double t1f = now_ms();
+                        if (report) {
+                            for (int t = 0; t < 2; ++t) {
+                                printf("info: %s %s: d %p (mod 4096: %zu) %zu bytes, q %p (mod 4096: %zu) %zu bytes\n", tag, ts[t]->name, R[t].d,
+                                        (size_t) ((uintptr_t) R[t].d % 4096), R[t].size_d, R[t].q, (size_t) ((uintptr_t) R[t].q % 4096), R[t].size_q);
+                                printf("metric: %s_ptr_mod4096_%s=%zu\n", tag, t ? "dn" : "gu", (size_t) (((uintptr_t) R[t].d % 4096) + ((uintptr_t) R[t].q % 4096)));
+                            }
+                        }
+                        for (int t = 0; t < 2; ++t) {
+                            memcpy(R[t].d, img[2 * t].data(), rs[2 * t]);
+                            memcpy(R[t].q, img[2 * t + 1].data(), rs[2 * t + 1]);
+                        }
+                        const double t2f = now_ms();
+                        for (int t = 0; t < 2; ++t) {
+                            if (!ggml_backend_opencl_moe_q4_0_unmap(gpu, ts[t], &R[t]) || R[t].d != nullptr) {
+                                printf("info: %s: unmap of %s failed\nmetric: %s_unmap_failed=1\n", tag, ts[t]->name, tag);
+                                p3_ok = false;
+                            }
+                        }
+                        ggml_backend_synchronize(gpu);
+                        const double t3f = now_ms();
+                        ms_map = t1f - t0f; ms_copy = t2f - t1f; ms_unmap = t3f - t2f;
+                    };
+                    auto timed_fills = [&](ggml_tensor * tg, ggml_tensor * td, const char * tag) {
+                        std::vector<double> v_all, v_map, v_copy, v_unmap;
+                        char nm[64];
+                        for (int it = 0; it < 5 && p3_ok; ++it) {
+                            api_fill(tg, td, tag, it == 0);
+                            if (it == 0) {
+                                printf("metric: %s_refill_first_ms=%.2f\n", tag, ms_map + ms_copy + ms_unmap);
+                            } else {
+                                v_all.push_back(ms_map + ms_copy + ms_unmap); v_map.push_back(ms_map); v_copy.push_back(ms_copy); v_unmap.push_back(ms_unmap);
+                            }
+                        }
+                        snprintf(nm, sizeof(nm), "%s_refill", tag);       stats(nm, v_all);   // map + memcpy (1 thread) + unmap + wait, both tensors
+                        snprintf(nm, sizeof(nm), "%s_refill_map", tag);   stats(nm, v_map);
+                        snprintf(nm, sizeof(nm), "%s_refill_copy", tag);  stats(nm, v_copy);
+                        snprintf(nm, sizeof(nm), "%s_refill_unmap", tag); stats(nm, v_unmap);
+                    };
+                    // negative checks of the contract: tensors the API must refuse
+                    {
+                        ggml_opencl_moe_q4_0_regions R;
+                        const bool bad_type = sc ? ggml_backend_opencl_moe_q4_0_map(gpu, sc, &R) : false;
+                        ggml_backend_t cpu_be = ggml_backend_cpu_init();
+                        const bool bad_backend = ggml_backend_opencl_moe_q4_0_map(cpu_be, gu, &R);
+                        ggml_backend_free(cpu_be);
+                        printf("metric: p3_refused_wrong_type=%d\nmetric: p3_refused_wrong_backend=%d\n", (int) !bad_type, (int) !bad_backend);
+                    }
+                    // a. the tensors of the upload (regions created by set_tensor)
+                    run_opts o1 = o;
+                    o1.reps = 3;
+                    if (has(phases, "p3")) {
+                        timed_fills(gu, dn, "p3");
+                        if (p3_ok) {
+                            out_p3 = run_graph("gpup3", gpu, gu, dn, sc, H, r, o1, false);
+                        }
+                    }
+                    // b. fresh tensors, one buffer each, never set: the API creates the regions
+                    ggml_init_params ip1 = { ggml_tensor_overhead() * 4, nullptr, true };
+                    ggml_context * nctx[2] = { ggml_init(ip1), ggml_init(ip1) };
+                    ggml_tensor * ngu = ggml_new_tensor_3d(nctx[0], GGML_TYPE_Q4_0, W.ne_gu[0], W.ne_gu[1], W.ne_gu[2]);
+                    ggml_tensor * ndn = ggml_new_tensor_3d(nctx[1], GGML_TYPE_Q4_0, W.ne_dn[0], W.ne_dn[1], W.ne_dn[2]);
+                    ggml_set_name(ngu, nm_gu.c_str());
+                    ggml_set_name(ndn, nm_dn.c_str());
+                    ggml_backend_buffer_t nbuf[2] = { nullptr, nullptr };
+                    if (has(phases, "p3new")) {
+                        for (int t = 0; t < 2; ++t) nbuf[t] = ggml_backend_alloc_ctx_tensors(nctx[t], gpu);
+                        printf("metric: p3new_alloc_ok=%d\nmetric: p3new_memavail_mb=%.0f\n", (int) (nbuf[0] && nbuf[1]), avail_mb());
+                    }
+                    if (p3_ok && nbuf[0] && nbuf[1]) {
+                        timed_fills(ngu, ndn, "p3new");
+                        if (p3_ok) {
+                            out_p3new = run_graph("gpup3new", gpu, ngu, ndn, sc, H, r, o1, false);
+                        }
+                        // c. ids from the host (no GPU argsort), other rows than the run before
+                        if (p3_ok && !H2.ids.empty()) {
+                            run_opts od = o;
+                            od.reps = 1;
+                            od.topk = false;
+                            out_p3stale = run_graph("gpup3stale", gpu, ngu, ndn, sc, H2, r2, od, false); // no fill since the last sort
+                            api_fill(ngu, ndn, "p3direct", false);                                      // unmap sets the re-sort flag
+                            if (p3_ok) {
+                                out_p3direct = run_graph("gpup3direct", gpu, ngu, ndn, sc, H2, r2, od, false);
+                            }
+                        } else if (H2.ids.empty()) {
+                            printf("info: p3c skipped: the ids file has fewer than 2 x n rows\n");
+                        }
+                    }
+                    printf("metric: p3_ok=%d\n", (int) p3_ok);
+                    for (int t = 0; t < 2; ++t) {
+                        if (nbuf[t]) ggml_backend_buffer_free(nbuf[t]);
+                        ggml_free(nctx[t]);
+                    }
+                }
                 if (has(phases, "map")) {
                     const size_t keep_min = g_hostptr_min;
                     g_hostptr_min = 0;
@@ -1188,6 +1370,29 @@ int main(int argc, char ** argv) {
         ggml_backend_tensor_alloc(b1, dn, W.dn);
         if (sc) ggml_backend_tensor_alloc(b2, sc, W.dn_scale);
         out_cpu = run_graph("cpu", cpu, gu, dn, sc, H, r, o, false);
+        ggml_backend_buffer_free(b0);
+        ggml_backend_buffer_free(b1);
+        if (b2) ggml_backend_buffer_free(b2);
+        ggml_free(wctx);
+    }
+
+    if (has(phases, "cpu") && !H2.ids.empty() && !out_p3direct.out.empty()) { // reference for phase p3c (rows N..2N-1)
+        ggml_init_params ip = { ggml_tensor_overhead() * 8, nullptr, true };
+        ggml_context * wctx = ggml_init(ip);
+        ggml_tensor * gu = ggml_new_tensor_3d(wctx, GGML_TYPE_Q4_0, W.ne_gu[0], W.ne_gu[1], W.ne_gu[2]);
+        ggml_tensor * dn = ggml_new_tensor_3d(wctx, GGML_TYPE_Q4_0, W.ne_dn[0], W.ne_dn[1], W.ne_dn[2]);
+        ggml_tensor * sc = !W.dn_scale ? nullptr : ggml_new_tensor_1d(wctx, GGML_TYPE_F32, W.n_dn_scale);
+        ggml_set_name(gu, nm_gu.c_str());
+        ggml_set_name(dn, nm_dn.c_str());
+        ggml_backend_buffer_t b0 = ggml_backend_cpu_buffer_from_ptr(W.gu, W.nb_gu);
+        ggml_backend_buffer_t b1 = ggml_backend_cpu_buffer_from_ptr(W.dn, W.nb_dn);
+        ggml_backend_buffer_t b2 = sc ? ggml_backend_cpu_buffer_from_ptr(W.dn_scale, W.n_dn_scale * 4) : nullptr;
+        ggml_backend_tensor_alloc(b0, gu, W.gu);
+        ggml_backend_tensor_alloc(b1, dn, W.dn);
+        if (sc) ggml_backend_tensor_alloc(b2, sc, W.dn_scale);
+        run_opts o2 = o;
+        o2.reps = 1;
+        out_cpu2 = run_graph("cpu2", cpu, gu, dn, sc, H2, r2, o2, false);
         ggml_backend_buffer_free(b0);
         ggml_backend_buffer_free(b1);
         if (b2) ggml_backend_buffer_free(b2);
@@ -1232,6 +1437,14 @@ int main(int argc, char ** argv) {
     compare("err_gpuzc_down", out_gpuzc.down, out_cpu.down);
     compare("err_gpuzc_vs_gpu_out", out_gpuzc.out, out_gpu.out); // 0 expected: same weights, same kernels
     breakdown("gate_up", out_gpu.gate_up, out_cpu.gate_up, (int) W.ne_gu[1], o.k, o.N, r);
+    // phase p3 (fills through ggml_backend_opencl_moe_q4_0_map)
+    compare("err_p3_out", out_p3.out, out_cpu.out);
+    compare("err_p3_vs_gpu_out", out_p3.out, out_gpu.out);             // 0 expected: same bytes as the upload produced
+    compare("err_p3new_out", out_p3new.out, out_cpu.out);
+    compare("err_p3new_gate_up", out_p3new.gate_up, out_cpu.gate_up);
+    compare("err_p3new_vs_gpu_out", out_p3new.out, out_gpu.out);       // 0 expected
+    compare("err_p3stale_out", out_p3stale.out, out_cpu2.out);         // large expected: router sort of other rows
+    compare("err_p3direct_out", out_p3direct.out, out_cpu2.out);       // as err_gpu_out
     compare("err_cpur_out", out_cpur.out, out_cpu.out);
     compare("err_cpur_down", out_cpur.down, out_cpu.down);
     printf("metric: rss_hwm_mb=%.0f\nmetric: memavail_end_mb=%.0f\n", hwm_mb(), avail_mb());
