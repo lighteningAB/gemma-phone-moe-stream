@@ -18,8 +18,17 @@ cl_khr_integer_dot_product: present), kernel_mul_mv_f32_f32_r2 and the
 f32 mcr GEMV, flash_attn_pv_direct and the "measured generation" flash
 attention paths, tiled K-quant lm_head GEMV, BK=16/half options of the
 q2_K/q3_K GEMM. None of them needs an extension the 825 lacks, and the
-kernels built at start-up build on its driver (E031.47.18.50). Only the
-MoE path was checked for correct output on the 825; the others were not.
+kernels built at start-up build on its driver (E031.47.18.50).
+
+Run on the 825 with the class on: the MoE path (one 26B layer, output
+against the CPU), and a dense Gemma 4 E4B (Q4_0) with all layers on the
+GPU. The E4B text is sane; against GGML_OPENCL_ADRENO_GEN=unknown it is
+identical on a 2,674-token prompt (31 tokens) and a different, equally
+sane continuation on a 42-token prompt (the class changes the numerics).
+Prompt speed 255-266 against 210-213 tok/s, decode 12.9-14.2 against
+12.0-13.6. The K-quant paths (tiled lm_head GEMV, q2_K/q3_K options) and
+the 26B's own core were not run.
+
 The cooperative-matrix kernels stay off: they are loaded only when the
 device name contains "850", and the binary kernel library is not present
 on Android.
