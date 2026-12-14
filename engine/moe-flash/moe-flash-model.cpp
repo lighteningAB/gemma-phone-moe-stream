@@ -125,7 +125,10 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
         gguf_free(g);
 
         // GPU staging, off unless MOE_FLASH_GPU_STAGE names the expert file in the GPU layout (or "host")
-        if (const char * gs = getenv("MOE_FLASH_GPU_STAGE"); gs && gs[0] && p.pool_bytes > 0) {
+        if (const char * so = getenv("MOE_FLASH_STAGE_ONLY"); so && atoi(so) != 0) {
+            p.stage_only = true; // the engine refuses it without MOE_FLASH_GPU_STAGE
+        }
+        if (const char * gs = getenv("MOE_FLASH_GPU_STAGE"); gs && gs[0] && (p.pool_bytes > 0 || p.stage_only)) {
             p.gpu_stage_path = gs;
             if (const char * n = getenv("MOE_FLASH_GPU_STAGE_SETS")) {
                 p.gpu_stage_sets = atoi(n);
@@ -157,7 +160,7 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
     }
 
     auto engine = std::make_unique<moe_flash_engine>(p, hp.n_expert, hp.n_expert_used_max(), std::move(layers));
-    if (const char * hs = getenv("MOE_FLASH_HEAD_SCREEN"); cp.moe_flash && hs && atoi(hs) > 0) {
+    if (const char * hs = getenv("MOE_FLASH_HEAD_SCREEN"); cp.moe_flash && !p.stage_only && hs && atoi(hs) > 0) {
         const char * chk = getenv("MOE_FLASH_HEAD_CHECK");
         // the exact rows come from the input embedding: the same matrix as a tied head, and kept in the file's
         // plain layout (the head itself may sit in a repacked buffer, which has no per-row access)
@@ -169,7 +172,7 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
             engine->set_head(moe_flash_head::create(rows, atoi(hs), chk && atoi(chk) != 0));
         }
     }
-    if (const char * q8 = getenv("MOE_FLASH_LOOKAHEAD_Q8"); cp.moe_flash && q8 && atoi(q8) != 0) {
+    if (const char * q8 = getenv("MOE_FLASH_LOOKAHEAD_Q8"); cp.moe_flash && !p.stage_only && q8 && atoi(q8) != 0) {
         std::vector<const ggml_tensor *> routers(hp.n_layer_all, nullptr);
         for (uint32_t il = 0; il < hp.n_layer_all; ++il) {
             routers[il] = model.layers[il].ffn_gate_inp;
@@ -177,8 +180,8 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
         engine->build_la_routers(routers);
     }
     if (cp.moe_flash) {
-        LLAMA_LOG_INFO("%s: moe-flash %s: %u slots per layer, policy %s, %d I/O threads%s\n", __func__, p.model_path.c_str(),
-                engine->n_slots(), p.policy.c_str(), p.io_threads, p.direct ? ", direct reads" : "");
+        LLAMA_LOG_INFO("%s: moe-flash %s: %u slots per layer, policy %s, %d I/O threads%s%s\n", __func__, p.model_path.c_str(),
+                engine->n_slots(), p.policy.c_str(), p.io_threads, p.direct ? ", direct reads" : "", p.stage_only ? ", stage only (no pool)" : "");
     }
     return engine;
 }

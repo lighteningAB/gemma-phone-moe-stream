@@ -146,6 +146,33 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     }
 
     flash = !params.model_path.empty();
+    if (flash && params.stage_only && slot_bytes > 0) {
+        // Stage only (MOE_FLASH_STAGE_ONLY=1, the prefill context of the hybrid): every graph with experts runs them
+        // on the GPU staging sets. No slot pool, no CPU staging copy, none of the decode features (head screen,
+        // hits first, lookahead). A graph with 1 .. gpu_min_rows - 1 rows is refused in build_route().
+        if (params.gpu_stage_path.empty()) {
+            throw std::runtime_error("moe-flash: MOE_FLASH_STAGE_ONLY needs MOE_FLASH_GPU_STAGE");
+        }
+        if (trace) {
+            throw std::runtime_error("moe-flash: MOE_FLASH_STAGE_ONLY cannot be combined with --moe-trace");
+        }
+        stage_only = true;
+        for (auto & L : layers) {
+            for (uint32_t ti = 0; ti < L.tensors.size(); ++ti) {
+                const ggml_tensor * w = L.tensors[ti].w;
+                L.pre.push_back(!moe_flash_layout_find(params.expert_layout, w->type).empty() && moe_flash_repackable(w));
+                L.rp.push_back(L.pre.back());
+                n_prepacked += L.pre.back();
+                pooled[w] = { L.il, ti };
+            }
+        }
+        if (params.gpu_stage_dev.plain) {
+            io = std::make_unique<moe_flash_io>(params.model_path, params.direct, params.io_threads); // the host test device reads the model file
+        }
+        init_gpu_stage(params);
+        fprintf(stderr, "metric: stage_only=1\n");
+        return;
+    }
     if (!flash || params.pool_bytes == 0 || slot_bytes == 0) {
         if (!params.expert_layout.empty()) {
             throw std::runtime_error("moe-flash: this file stores its experts repacked (tools/moe-repack); it needs a slot pool (--moe-flash-mib)");
@@ -908,6 +935,11 @@ void moe_flash_engine::begin_ubatch(uint32_t n_tokens, const int32_t * ubatch_po
             out_rows.push_back((int32_t) i);
         }
     }
+    if (stage_only && ((n_tokens > 0 && !gpu_rows(n_tokens)) || (!out_rows.empty() && !gpu_rows((int64_t) out_rows.size())))) {
+        // no pool and no CPU staging copy: such a graph would read the experts through the mmap (wrong for a prepacked file)
+        throw std::runtime_error("moe-flash: stage only: a ubatch of " + std::to_string(n_tokens) + " row(s) with " + std::to_string(out_rows.size()) +
+                " output row(s) has no GPU staging path (minimum " + std::to_string(gpu_min_rows) + " rows) and this context has no slot pool");
+    }
     if (two_sets && n_tokens > 1) {
         // two sets: the first GPU layer's whole-layer fill starts now and overlaps that layer's attention.
         // The graph of this ubatch is built already, so layer::gpu says how it runs each layer.
@@ -937,7 +969,14 @@ ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf
         return ids;
     }
     layer & L = layers[il];
-    if (L.pool.empty()) {
+    if (stage_only && !L.tensors.empty()) {
+        if (!gpu_rows(ids->ne[1])) {
+            // 0 rows (the last layer of a ubatch without output): the matmuls read nothing. 1 .. gpu_min_rows - 1
+            // rows: only the graphs a context reserves at creation; begin_ubatch() refuses to compute one.
+            L.gpu = false;
+            return ids;
+        }
+    } else if (L.pool.empty()) {
         if (!trace) {
             return ids;
         }
@@ -1229,10 +1268,12 @@ void moe_flash_engine::route_op(ggml_tensor * dst, const ggml_tensor * ids, cons
     if (E.trace) {
         E.trace_rows(L.il, ids, weights);
     }
-    if (!L.pool.empty()) {
+    if (!L.pool.empty() || E.stage_only) {
         const int64_t  t0 = ggml_time_us();
         const uint64_t m0 = E.st.decode_misses;
-        E.io->wait(); // normally a no-op: the previous layer's join waited already
+        if (E.io) {
+            E.io->wait(); // normally a no-op: the previous layer's join waited already
+        }
         if (E.gpu_rows(ids->ne[1])) {
             E.stage_gpu(L, ids, dst);
             E.kick_end_us = ggml_time_us();

@@ -42,3 +42,7 @@ endif()
 # decode flash-attention microbenchmark at Gemma 4 26B's shapes (tools/fa-bench)
 add_executable(fa-bench EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/fa-bench/fa-bench.cpp)
 target_link_libraries(fa-bench PRIVATE ggml)
+
+# hybrid driver: prompt on the GPU (stage-only context), decode on the CPU engine, in one process (tools/moe-hybrid)
+add_executable(llama-moe-hybrid EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-hybrid/moe-hybrid.cpp)
+target_link_libraries(llama-moe-hybrid PRIVATE llama-common llama ggml ${CMAKE_THREAD_LIBS_INIT})

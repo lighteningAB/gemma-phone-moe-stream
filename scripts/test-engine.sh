@@ -14,12 +14,14 @@
 #       plain and converted experts, thread 0 sleeping at once (SPIN_US=0) or only spinning (-1); with
 #       MOE_FLASH_REPACK=1 it must fall back to the blocking join,
 #   2d. GPU staging on the host test device (MOE_FLASH_GPU_STAGE=host, gs-* rows), one and two staging sets,
+#   2e. the hybrid driver (tools/moe-hybrid, hy-* rows): the sequence state handed from a first context to a fresh
+#       CPU context, CPU -> CPU and from a stage-only context (MOE_FLASH_STAGE_ONLY, no pool) on the host test device,
 # Run scripts/apply-patches.sh first. Env: E2E=0 skips steps 2-3; GPU=1 adds step 3; MODEL overrides the model.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$ROOT/build/host-cpu"
 [ -f "$BUILD/build.ninja" ] || METAL=OFF "$ROOT/scripts/build-host.sh"
-cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target test-moe-flash-remap llama-completion
+cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target test-moe-flash-remap llama-completion llama-moe-hybrid
 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
 # again with 4 KiB read chunks, so each expert is read as several pieces on several threads
 MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
@@ -103,6 +105,49 @@ for n in gs-pool gs-direct gs-no-ovl gs-full gs-hf-la; do gs_on $n 1; done
 for n in gs2-pool gs2-direct gs2-no-ovl gs2-hf; do gs_on $n 2; done
 grep -q 'metric: gpu_fills_ahead=[1-9]' "$OUT/gs2-pool.err" || { echo "gs2-pool: no fill was started one layer ahead" >&2; fail=1; }
 if grep -q '^metric: gpu_fills=' "$OUT/pool-io4.err"; then echo "pool-io4: GPU staging is on without the flag" >&2; fail=1; fi
+# Hybrid driver (llama-moe-hybrid): the first context reads the prompt but its last token(s) without logits, its
+# sequence state goes into a fresh CPU context, which reads the rest and decodes. hy-off does the same batches in
+# one context (the reference: reading the last token alone changes the numerics against llama-completion, so that
+# is not the reference). Against it must be identical: the text, every sampled id and the top-5 logits of every
+# generated token (printed with 6 decimals); the state read back from the second context must be the bytes that
+# went in. hy-cpu: CPU -> CPU. hy-host*: first context stage-only on the host test device (no slot pool).
+HB="$BUILD/bin/llama-moe-hybrid"
+hy() { # name, reference, options
+  local name="$1" ref="$2"; shift 2
+  MOE_LOG_TOPK=96 "$HB" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-verify "$@" > "$OUT/$name.txt" 2> "$OUT/$name.err" || { echo "$name: exit $?" >&2; fail=1; }
+  grep -E '^moe_to(k|pk):' "$OUT/$name.err" > "$OUT/$name.tok" || true
+  if [ -s "$OUT/$name.tok" ] && cmp -s "$OUT/$ref.txt" "$OUT/$name.txt" && cmp -s "$OUT/$ref.tok" "$OUT/$name.tok"; then r=identical; else r=DIFFERS; fail=1; fi
+  printf '%-14s %-9s %s | %s\n' "$name" "$r" "$*" \
+    "$(grep -E 'metric: (hyb_n_first|hyb_n_cpu_prompt_tokens|hyb_verify_bytes_differ|stage_only|gpu_fills)=' "$OUT/$name.err" | sed 's/metric: //' | tr '\n' ' ')"
+}
+hy_ok() { # name, 1 = the first context must have been stage-only with staging fills
+  grep -q '^metric: hyb_verify_bytes_differ=0$' "$OUT/$1.err" || { echo "$1: the state read back differs from the state handed over" >&2; fail=1; }
+  [ "$2" = 0 ] || { grep -q '^metric: stage_only=1$' "$OUT/$1.err" && grep -q '^metric: gpu_fills=[1-9]' "$OUT/$1.err"; } || { echo "$1: not stage-only or no staging fill" >&2; fail=1; }
+}
+hy hy-off      hy-off   --hybrid-prefill off
+hy hy-cpu      hy-off   --hybrid-prefill cpu
+MOE_FLASH_HITS_FIRST=1 MOE_FLASH_LOOKAHEAD=2 hy hy-cpu-hf hy-off --hybrid-prefill cpu --moe-flash-direct
+hy hy-host     hy-off   --hybrid-prefill gpu --hybrid-stage host
+hy hy-host-dir hy-off   --hybrid-prefill gpu --hybrid-stage host --moe-flash-direct --moe-flash-policy lfu
+hy hy-host2    hy-off   --hybrid-prefill gpu --hybrid-stage host --hybrid-sets 2
+MOE_FLASH_HITS_FIRST=1 MOE_FLASH_LOOKAHEAD=2 MOE_FLASH_HEAD_SCREEN=64 hy hy-host-dec hy-off --hybrid-prefill gpu --hybrid-stage host
+# --hybrid-preload: the CPU model loads on a thread while the first phase runs
+hy hy-cpu-pre  hy-off   --hybrid-prefill cpu --hybrid-preload
+MOE_FLASH_HITS_FIRST=1 MOE_FLASH_LOOKAHEAD=2 MOE_FLASH_HEAD_SCREEN=64 hy hy-host-pre hy-off --hybrid-prefill gpu --hybrid-stage host --hybrid-preload
+# first-phase ubatch of 37 rows on the 39-token prompt: 38 tokens would leave a 1-row ubatch, so the first phase
+# takes 37 and the CPU context reads 2; and a first context with another ubatch size than the decode context
+hy hy-off37    hy-off37 --hybrid-prefill off --hybrid-ub 37
+hy hy-cpu37    hy-off37 --hybrid-prefill cpu --hybrid-ub 37
+hy hy-host37   hy-off37 --hybrid-prefill gpu --hybrid-stage host --hybrid-ub 37
+for n in hy-cpu hy-cpu-hf hy-cpu37 hy-cpu-pre; do hy_ok $n 0; done
+for n in hy-host hy-host-dir hy-host2 hy-host-dec hy-host37 hy-host-pre; do hy_ok $n 1; done
+grep -q '^metric: hyb_preload=1$' "$OUT/hy-host-pre.err" || { echo "hy-host-pre: the CPU model was not preloaded" >&2; fail=1; }
+grep -q '^metric: hyb_n_cpu_prompt_tokens=2$' "$OUT/hy-host37.err" || { echo "hy-host37: expected 2 prompt tokens on the CPU context" >&2; fail=1; }
+grep -q '^metric: gpu_stage_sets=2$' "$OUT/hy-host2.err" || { echo "hy-host2: not two staging sets" >&2; fail=1; }
+# stage-only refuses what it has no path for: a 1-row graph (llama-completion's warm-up asks for logits), no staging file
+refused so-1row    'stage only'                  env MOE_FLASH_GPU_STAGE=host MOE_FLASH_STAGE_ONLY=1 "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash-mib 64
+refused so-nostage 'needs MOE_FLASH_GPU_STAGE'   env MOE_FLASH_STAGE_ONLY=1 "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash-mib 64
+if grep -q 'stage_only' "$OUT/pool-io4.err"; then echo "pool-io4: stage-only is on without the flag" >&2; fail=1; fi
 # repacked experts: stock WITH repack is the reference (the engine then runs the same kernels on the same layout).
 #   rp-*: MOE_FLASH_REPACK=1, experts repacked after each read
 #   pp-*: a copy of the model converted in place by tools/moe-repack (the engine sees the file's layout key)

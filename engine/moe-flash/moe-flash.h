@@ -64,6 +64,10 @@ struct moe_flash_params {
     std::string         gpu_stage_path;
     int                 gpu_stage_sets = 1; // MOE_FLASH_GPU_STAGE_SETS: 2 = two staging sets, whole-layer fills one layer ahead
     moe_flash_stage_dev gpu_stage_dev;
+    // MOE_FLASH_STAGE_ONLY=1 (with GPU staging): no slot pool, no CPU staging copy, no head screen / hits first /
+    // lookahead; pool_bytes is ignored. For a context that only reads prompts in batches (the hybrid's prefill
+    // context); a prepacked file is accepted, since no CPU kernel ever reads an expert.
+    bool                stage_only = false;
 };
 
 // one expert tensor of a MoE layer, [ne0, ne1, n_expert]
@@ -291,6 +295,7 @@ private:
     std::unique_ptr<moe_flash_io>                      gio;      // reads of the GPU-layout expert file (null: host test device)
     int64_t                                            gpu_min_rows = 2;
     bool                                               two_sets = false; // whole-layer fills one layer ahead
+    bool                                               stage_only = false; // moe_flash_params::stage_only
     ggml_context *                                     gdummy_ctx = nullptr; // input of the two-set op: a constant
     ggml_backend_buffer *                              gdummy_buf = nullptr;
     ggml_tensor *                                      gdummy     = nullptr;
