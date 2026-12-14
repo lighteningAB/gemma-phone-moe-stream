@@ -1,0 +1,3 @@
+thought
+<channel|>On a replica, a point lookup spends **190 microseconds** on disk reads before the change (one 95 $\mu$s read for an inner page and one 95 $\mu$s read for
+

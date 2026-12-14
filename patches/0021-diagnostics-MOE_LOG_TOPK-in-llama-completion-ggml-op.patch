@@ -1,0 +1,111 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Mon, 14 Dec 2026 08:25:54 +0000
+Subject: [PATCH] diagnostics: MOE_LOG_TOPK in llama-completion, ggml-opencl
+ log lines for the Adreno class, the attention path and the Q4_0 MoE GEMM
+ kernel
+
+---
+ ggml/src/ggml-opencl/ggml-opencl.cpp | 29 ++++++++++++++++++++++++++++
+ tools/completion/completion.cpp      | 29 ++++++++++++++++++++++++++++
+ 2 files changed, 58 insertions(+)
+
+diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
+index 3a87ee2..0afe5ea 100644
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -9884,6 +9884,12 @@ static bool ggml_opencl_is_device_supported(ggml_backend_dev_t dev) {
+         if (get_adreno_gpu_gen_override(dev_ctx->adreno_gen)) {
+             GGML_LOG_INFO("ggml_opencl: Adreno generation set by GGML_OPENCL_ADRENO_GEN=%s\n", getenv("GGML_OPENCL_ADRENO_GEN"));
+         }
++        {
++            const ADRENO_GPU_GEN g = dev_ctx->adreno_gen;
++            GGML_LOG_INFO("ggml_opencl: Adreno class in use: %s\n",
++                g == ADRENO_GPU_GEN::A8X ? "A8X" : g == ADRENO_GPU_GEN::X2E ? "X2E" : g == ADRENO_GPU_GEN::X1E ? "X1E" :
++                g == ADRENO_GPU_GEN::A7X ? "A7X" : g == ADRENO_GPU_GEN::A6X ? "A6X" : "unknown");
++        }
+     } else if (strstr(dev_ctx->device_name.c_str(), "Intel")) {
+         dev_ctx->gpu_family = GPU_FAMILY::INTEL;
+     } else {
+@@ -24740,6 +24746,16 @@ static bool ggml_cl_flash_attn_decompose_dispatch(
+     const int64_t n_chunks = (n_q + n_q_chunk - 1) / n_q_chunk;
+     n_q_chunk = MIN(n_q_chunk, ((n_q + n_chunks - 1) / n_chunks + 31) & ~(int64_t) 31);
+ 
++    {
++        static bool logged = false;
++        if (!logged) {
++            logged = true;
++            GGML_LOG_INFO("ggml_opencl: flash_attn path in use: %s (kqv_direct=%d kq_int8=%d n_q=%d n_kv=%d dk=%d)\n",
++                kq_p8 ? "decomposed, 8-bit probabilities (kernel_mul_mm_f16_f32_kq_p8 + kernel_mul_mm_q8_f32_kqv)"
++                      : "decomposed, float probabilities",
++                (int) kqv_direct, (int) kq_int8, (int) n_q, (int) n_kv, (int) dk);
++        }
++    }
+     if (kq_p8) {
+         ggml_cl_flash_attn_decompose_kq_p8(backend, q, k, dst, n_q_chunk, scale, max_bias, kqv_direct, kq_int8);
+     } else {
+@@ -37361,6 +37377,19 @@ static void ggml_cl_mul_mat_id(ggml_backend_t backend, const ggml_tensor * src0,
+                     kernel = use_bin_kernel
+                         ? backend_ctx->kernel_gemm_moe_q4_0_f32_ns_bin
+                         : backend_ctx->kernel_gemm_moe_q4_0_f32_ns;
++                    {
++                        static int logged = -1;
++                        if (logged != (int) use_moe_dp4a) {
++                            logged = (int) use_moe_dp4a;
++                            GGML_LOG_INFO("ggml_opencl: Q4_0 MoE GEMM kernel in use: %s (rows=%d k=%d; A850 malu kernel loaded=%d, coopmat kernel loaded=%d)\n",
++                                use_moe_dp4a ? (backend_ctx->kernel_gemm_moe_q4_0_q8_1_dp4a_bin ? "kernel_gemm_moe_q4_0_q8_1_dp4a (bin)"
++                                                                                                 : "kernel_gemm_moe_q4_0_q8_1_dp4a")
++                                             : (use_bin_kernel ? "kernel_gemm_moe_q4_0_f32_ns (bin)" : "kernel_gemm_moe_q4_0_f32_ns"),
++                                (int) ne21, (int) ne20,
++                                (int) (backend_ctx->kernel_gemm_moe_q4_0_q8_1_dp4a_malu_bin != nullptr),
++                                (int) (backend_ctx->kernel_gemm_moe_q4_0_f32_ns_coopmat != nullptr));
++                        }
++                    }
+ 
+                     // Reorder router if called from test-backend-ops or when new router is generated.
+                     // Otherwise reuse the reordered result from previous mul_mat_id call.
+diff --git a/tools/completion/completion.cpp b/tools/completion/completion.cpp
+index b5b5daf..90c2614 100644
+--- a/tools/completion/completion.cpp
++++ b/tools/completion/completion.cpp
+@@ -664,8 +664,37 @@ int llama_completion(int argc, char ** argv) {
+ 
+         if ((int) embd_inp.size() <= n_consumed && !is_interacting) {
+ 
++            // MOE_LOG_TOPK=<n>: for the first n generated tokens print the top-5 logits and the sampled id
++            static const int moe_topk_n = getenv("MOE_LOG_TOPK") ? atoi(getenv("MOE_LOG_TOPK")) : 0;
++            static int moe_topk_i = 0;
++            if (moe_topk_i < moe_topk_n) {
++                const float * lg = llama_get_logits_ith(ctx, -1);
++                const int nv = llama_vocab_n_tokens(vocab);
++                int best[5] = {-1, -1, -1, -1, -1};
++                for (int t = 0; t < nv; t++) {
++                    for (int j = 0; j < 5; j++) {
++                        if (best[j] < 0 || lg[t] > lg[best[j]]) {
++                            for (int m = 4; m > j; m--) { best[m] = best[m - 1]; }
++                            best[j] = t;
++                            break;
++                        }
++                    }
++                }
++                for (int j = 0; j < 5; j++) {
++                    std::string pc = common_token_to_piece(ctx, best[j], true);
++                    for (auto & ch : pc) { if (ch == '\n') { ch = ' '; } }
++                    fprintf(stderr, "moe_topk: tok=%d rank=%d id=%d logit=%.6f piece='%s'\n", moe_topk_i, j, best[j], lg[best[j]], pc.c_str());
++                }
++            }
++
+             const llama_token id = common_sampler_sample(smpl, ctx, -1);
+ 
++            if (moe_topk_n != 0) {
++                // sampled ids of every generated token (MOE_LOG_TOPK set)
++                fprintf(stderr, "moe_tok: i=%d id=%d\n", moe_topk_i, id);
++                moe_topk_i++;
++            }
++
+             common_sampler_accept(smpl, id, /* accept_grammar= */ true);
+ 
+             // LOG_DBG("last: %s\n", string_from(ctx, smpl->prev.to_vector()).c_str());
+-- 
+2.51.0
+
