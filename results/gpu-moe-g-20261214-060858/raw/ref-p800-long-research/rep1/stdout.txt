@@ -1,0 +1,6 @@
+
+| backend-end-<|channel>thought
+<channel|>This is a highly professional and technically dense research document. It reads like a high-level engineering post-mortem or a technical specification for a specialized AI research project.
+
+Based on the content provided, here is a summary of the current state of your research and the technical
+

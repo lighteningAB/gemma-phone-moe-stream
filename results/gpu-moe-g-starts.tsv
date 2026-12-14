@@ -1,0 +1,24 @@
+06:11:54	gt-a8x	batt_start=340	memavail_kb=10791292	engine_app_pid=none
+06:13:16	gt-a8x	batt_end=370	 decode None t/s prompt 51.48 t/s rss 2159.3 MB dT 2.47 C throttled=yes cooldown 15.2s
+06:13:16	gt-unk	batt_start=370	memavail_kb=10791436	engine_app_pid=none
+06:16:14	gt-unk	batt_end=390	 decode None t/s prompt 42.89 t/s rss 2162.0 MB dT 3.9 C throttled=yes cooldown 96.2s
+06:17:25	gt-a8x	batt_start=380	memavail_kb=10736156	engine_app_pid=none
+06:19:28	gt-a8x	batt_end=380	 decode None t/s prompt 51.49 t/s rss 2163.1 MB dT 2.85 C throttled=yes cooldown 55.7s
+06:19:28	gt-a8x-q	batt_start=380	memavail_kb=10823744	engine_app_pid=none
+06:23:00	gt-a8x-q	batt_end=390	 decode 4.63 t/s prompt 51.22 t/s rss 2163.2 MB dT 3.48 C throttled=yes cooldown 136.7s
+06:25:41	gt-unk-q	batt_start=380	memavail_kb=10794032	engine_app_pid=none
+06:27:26	gt-unk-q	batt_end=410	 decode 4.55 t/s prompt 42.63 t/s rss 2162.1 MB dT 4.4 C throttled=yes cooldown 15.2s
+06:30:27	gp-a8x	batt_start=380	memavail_kb=10786612	engine_app_pid=none
+06:31:49	gp-a8x	batt_end=400	 decode None t/s prompt 51.57 t/s rss 2163.8 MB dT 3.21 C throttled=yes cooldown 15.2s
+06:34:32	ref-q	batt_start=380	memavail_kb=10790300	engine_app_pid=none
+06:36:43	ref-q	batt_end=390	 decode 4.91 t/s prompt 22.85 t/s rss 3717.8 MB dT 3.91 C throttled=yes cooldown 0.1s
+06:38:43	a86t-unk	batt_start=380	memavail_kb=10803628	engine_app_pid=none
+06:42:14	a86t-unk	batt_end=420	 decode None t/s prompt 31.0 t/s rss 2158.9 MB dT 5.2 C throttled=yes cooldown 106.2s
+06:45:55	gt-a8x-ub1024	batt_start=380	memavail_kb=10774796	engine_app_pid=none
+06:46:54	gt-a8x-ub1024	batt_end=390	 decode None t/s prompt 60.56 t/s rss 2290.8 MB dT 3.42 C throttled=yes cooldown 0.1s
+06:49:25	ref-t	batt_start=380	memavail_kb=10818728	engine_app_pid=none
+06:50:39	ref-t	batt_end=410	 decode None t/s prompt 38.86 t/s rss 3715.8 MB dT 2.74 C throttled=yes cooldown 0.1s
+06:53:20	ref-noenv-prof	batt_start=380	memavail_kb=10848720	engine_app_pid=none
+06:54:49	ref-noenv-prof	batt_end=390	 decode None t/s prompt 38.86 t/s rss 3883.3 MB dT 2.58 C throttled=yes cooldown 15.2s
+06:57:30	gp-unk	batt_start=380	memavail_kb=10738984	engine_app_pid=none
+06:59:06	gp-unk	batt_end=400	 decode None t/s prompt 42.71 t/s rss 2162.8 MB dT 4.28 C throttled=yes cooldown 15.2s

@@ -41,6 +41,8 @@ case "$VARIANT" in
 esac
 
 [ -z "${ARM_ARCH:-}" ] || EXTRA+=(-DGGML_CPU_ARM_ARCH="$ARM_ARCH")
+# CMAKE_EXTRA: more cmake -D options, space separated, e.g. CMAKE_EXTRA="-DGGML_OPENCL_PROFILING=ON"
+[ -z "${CMAKE_EXTRA:-}" ] || EXTRA+=(${CMAKE_EXTRA})
 BUILD="$ROOT/build/android-$VARIANT${SUFFIX:-}"
 cmake -S "$LLAMA" -B "$BUILD" "${COMMON[@]}" ${EXTRA[@]+"${EXTRA[@]}"}
 cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target llama-cli llama-bench llama-server llama-completion moe-repack fa-bench
