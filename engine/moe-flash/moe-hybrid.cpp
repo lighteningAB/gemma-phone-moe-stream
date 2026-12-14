@@ -1,0 +1,593 @@
+#include "moe-hybrid.h"
+
+#include "moe-gpu-stage-file.h"
+
+#include "ggml.h"
+#include "ggml-backend.h"
+
+#include <atomic>
+#include <climits>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
+#include <exception>
+#include <thread>
+#include <vector>
+
+#include <dirent.h>
+
+static double now_ms() { return ggml_time_us() / 1000.0; }
+
+long long moe_hybrid_mem_avail_kb() {
+    FILE * f = fopen("/proc/meminfo", "r");
+    if (!f) {
+        return -1;
+    }
+    char k[64];
+    long long v, res = -1;
+    while (fscanf(f, "%63s %lld%*[^\n]", k, &v) == 2) {
+        if (strcmp(k, "MemAvailable:") == 0) {
+            res = v;
+            break;
+        }
+    }
+    fclose(f);
+    return res;
+}
+
+float moe_hybrid_read_gpu_temp_c() {
+    float best = -1000;
+    DIR * d = opendir("/sys/class/thermal");
+    if (!d) {
+        return best;
+    }
+    while (dirent * e = readdir(d)) {
+        if (strncmp(e->d_name, "thermal_zone", 12) != 0) {
+            continue;
+        }
+        char path[320], type[64] = { 0 };
+        snprintf(path, sizeof(path), "/sys/class/thermal/%s/type", e->d_name);
+        FILE * f = fopen(path, "r");
+        if (!f) {
+            continue;
+        }
+        const bool ok = fscanf(f, "%63s", type) == 1;
+        fclose(f);
+        if (!ok || strncmp(type, "gpu", 3) != 0) {
+            continue;
+        }
+        snprintf(path, sizeof(path), "/sys/class/thermal/%s/temp", e->d_name);
+        f = fopen(path, "r");
+        long milli = 0;
+        if (f && fscanf(f, "%ld", &milli) == 1 && milli / 1000.0f > best) {
+            best = milli / 1000.0f;
+        }
+        if (f) {
+            fclose(f);
+        }
+    }
+    closedir(d);
+    return best;
+}
+
+struct moe_hybrid_session::impl {
+    moe_hybrid_params P;
+    std::string       policy_str, trace_str;
+    ggml_backend_dev_t no_dev[1] = { nullptr };
+
+    llama_model *   model_c = nullptr;
+    llama_context * ctx_c   = nullptr;
+    llama_model *   model_g = nullptr;
+
+    std::thread       g_thread;          // background load of model G
+    std::atomic<bool> g_cancel{false};
+    llama_model *     g_result = nullptr; // written by g_thread, read after join
+
+    bool        gpu_ok   = false; // long chunks may go to the GPU
+    std::string gpu_why  = "off"; // why not
+    bool        gpu_used = false; // a GPU graph ran in this process
+    int         ctx_gen  = 0;
+    void hook(llama_context * c, bool created, bool gpu) const {
+        if (P.ctx_hook) {
+            P.ctx_hook(c, created, gpu, P.ctx_hook_user_data);
+        }
+    }
+    moe_hybrid_stats st;
+
+    void log(const char * fmt, ...) const {
+        va_list ap;
+        va_start(ap, fmt);
+        fputs("moe-hybrid: ", stderr);
+        vfprintf(stderr, fmt, ap);
+        fputc('\n', stderr);
+        va_end(ap);
+    }
+
+    long long mem_avail() const { return P.test_mem_avail_kb >= -1 ? P.test_mem_avail_kb : moe_hybrid_mem_avail_kb(); }
+
+    static bool progress_cb(float, void * ud) { return !((impl *) ud)->g_cancel.load(); }
+
+    llama_model_params g_mparams() {
+        llama_model_params mp = P.mparams;
+        mp.devices      = nullptr;                 // all devices of the build (the OpenCL one on the phone)
+        mp.n_gpu_layers = P.gpu_ngl;
+        mp.lazy_mode    = LLAMA_LAZY_MODE_ON;      // the experts must never be placed on the GPU by the loader
+        mp.progress_callback           = progress_cb;
+        mp.progress_callback_user_data = this;
+        return mp;
+    }
+
+    llama_model * load_g() {
+        if (P.test_fail == 1) {
+            return nullptr;
+        }
+        try {
+            return llama_model_load_from_file(P.model_path.c_str(), g_mparams());
+        } catch (const std::exception & e) {
+            log("model G load: %s", e.what());
+            return nullptr;
+        }
+    }
+
+    // joins a background load; model_g is then the result (or stays as it was)
+    void join_g() {
+        if (g_thread.joinable()) {
+            g_thread.join();
+            if (g_result) {
+                model_g  = g_result;
+                g_result = nullptr;
+                st.n_gpu_loads++;
+            }
+        }
+    }
+
+    void free_g() {
+        g_cancel = true;
+        join_g();
+        g_cancel = false;
+        if (model_g) {
+            llama_model_free(model_g);
+            model_g = nullptr;
+        }
+    }
+
+    void free_c_ctx() {
+        if (ctx_c) {
+            llama_free(ctx_c);
+            hook(ctx_c, false, false);
+            ctx_c = nullptr;
+        }
+    }
+
+    bool make_c_ctx() {
+        if (ctx_c) {
+            return true;
+        }
+        const double t = now_ms();
+        try {
+            ctx_c = llama_init_from_model(model_c, P.cparams);
+        } catch (const std::exception & e) {
+            log("decode context: %s", e.what());
+            ctx_c = nullptr;
+        }
+        st.cpu_ctx_ms += now_ms() - t;
+        if (ctx_c) {
+            ctx_gen++;
+            hook(ctx_c, true, false);
+        }
+        return ctx_c != nullptr;
+    }
+
+    int n_past() const {
+        return ctx_c ? (int) llama_memory_seq_pos_max(llama_get_memory(ctx_c), 0) + 1 : 0;
+    }
+
+    // tokens [from, to) of tok at positions pos0 + i, in batches of the context's n_batch; logits for the last
+    // one when `last`. fail_batch >= 0: the test hook's batch index that reports an error.
+    static int read(llama_context * ctx, const llama_token * tok, int from, int to, int pos0, bool last, int fail_batch = -1) {
+        const int nb = std::max(1, (int) llama_n_batch(ctx));
+        llama_batch_ext * b = llama_batch_ext_init(ctx);
+        int rc = 0, ib = 0;
+        for (int off = from; off < to && rc == 0; off += nb, ++ib) {
+            const int end = std::min(to, off + nb);
+            llama_batch_ext_clear(b);
+            for (int i = off; i < end && rc == 0; ++i) {
+                const int32_t   idx = llama_batch_ext_add_token(b, 0, tok[i]);
+                const llama_pos pos = pos0 + i;
+                if (idx < 0 || !llama_batch_ext_set_pos(b, idx, &pos) || !llama_batch_ext_set_output_logits(b, idx, last && i == to - 1)) {
+                    rc = -1;
+                }
+            }
+            if (rc == 0 && ib == fail_batch) {
+                rc = -3;
+            }
+            if (rc == 0) {
+                rc = llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, b);
+            }
+        }
+        llama_batch_ext_free(b);
+        return rc;
+    }
+
+    // The GPU route for tokens [0, n_g) of the chunk. true: the decode context holds the conversation plus
+    // those tokens. false: `why` says what failed; the decode context holds the conversation as before the call
+    // (restored from the saved state), or does not exist if even that failed (*fatal).
+    bool gpu_read(const llama_token * tok, int n_g, int ubatch, std::string & why, bool * fatal) {
+        *fatal = false;
+        const int pos0 = n_past();
+        std::vector<uint8_t> saved, state;
+        llama_context * ctx_g = nullptr;
+        auto fail = [&](const std::string & m) {
+            why = m;
+            if (ctx_g) {
+                llama_free(ctx_g);
+                hook(ctx_g, false, true);
+                ctx_g = nullptr;
+            }
+            free_g();
+            if (!make_c_ctx()) {
+                *fatal = true;
+                return false;
+            }
+            if (!saved.empty() && (llama_state_seq_set_data(ctx_c, saved.data(), saved.size(), 0) == 0 || n_past() != pos0)) {
+                *fatal = true; // the conversation cannot be restored
+            }
+            return false;
+        };
+
+        // 1. the conversation so far leaves the decode context; the context (its pool) is freed
+        double t = now_ms();
+        if (ctx_c && pos0 > 0) {
+            saved.resize(llama_state_seq_get_size(ctx_c, 0));
+            const size_t n = llama_state_seq_get_data(ctx_c, saved.data(), saved.size(), 0);
+            if (n == 0) {
+                why = "state out of the decode context failed";
+                return false; // nothing was changed
+            }
+            saved.resize(n);
+        }
+        free_c_ctx();
+        st.to_gpu_ms = now_ms() - t;
+
+        // 2. model G
+        t = now_ms();
+        join_g();
+        if (!model_g) {
+            model_g = load_g();
+            st.n_gpu_loads += model_g != nullptr;
+        }
+        st.gpu_load_ms = now_ms() - t;
+        if (!model_g) {
+            return fail("model G did not load");
+        }
+
+        // 3. the stage-only context, and the conversation into it
+        t = now_ms();
+        llama_context_params cg = P.cparams;
+        cg.n_ubatch = (uint32_t) ubatch;
+        cg.n_batch  = std::max(cg.n_batch, cg.n_ubatch) / cg.n_ubatch * cg.n_ubatch; // whole ubatches: no short one in the middle of a chunk
+        cg.moe_trace                = nullptr;
+        cg.moe_flash                = P.model_path.c_str();
+        cg.moe_flash_size           = 0;
+        cg.moe_flash_gpu_stage      = P.stage_path.c_str();
+        cg.moe_flash_gpu_stage_sets = P.gpu_sets == 2 ? 2 : 1;
+        cg.moe_flash_stage_only     = true;
+        if (P.test_fail != 2) {
+            try {
+                ctx_g = llama_init_from_model(model_g, cg);
+            } catch (const std::exception & e) {
+                return fail(std::string("GPU context: ") + e.what());
+            }
+        }
+        if (ctx_g) {
+            hook(ctx_g, true, true);
+        }
+        if (!ctx_g) {
+            return fail("GPU context was not created (see the log line above: device, memory or expert file)");
+        }
+        if (!saved.empty()) {
+            if (llama_state_seq_set_data(ctx_g, saved.data(), saved.size(), 0) == 0 ||
+                    (int) llama_memory_seq_pos_max(llama_get_memory(ctx_g), 0) + 1 != pos0) {
+                return fail("state into the GPU context failed");
+            }
+        }
+        st.gpu_ctx_ms = now_ms() - t;
+
+        // 4. the chunk. The last ubatch must have 2 rows or more (the engine refuses a 1-row graph): the caller
+        // chose n_g so; a refusal comes back as an error code, an exception of a backend is caught here.
+        t = now_ms();
+        int rc;
+        try {
+            const int nbg = (int) llama_n_batch(ctx_g);
+            rc = read(ctx_g, tok, 0, n_g, pos0, false, P.test_fail == 3 ? (n_g > nbg ? 1 : 0) : -1);
+            if (rc == 0) {
+                llama_synchronize(ctx_g);
+            }
+        } catch (const std::exception & e) {
+            return fail(std::string("GPU prompt batch: ") + e.what());
+        }
+        if (rc != 0) {
+            return fail("GPU prompt batch failed with code " + std::to_string(rc));
+        }
+        gpu_used = true;
+        st.gpu_read_ms = now_ms() - t;
+
+        // 5. hand-off: state out, GPU context freed, model G freed unless it may stay, decode context, state in
+        t = now_ms();
+        size_t n = 0;
+        if (P.test_fail != 4) {
+            state.resize(llama_state_seq_get_size(ctx_g, 0));
+            n = state.empty() ? 0 : llama_state_seq_get_data(ctx_g, state.data(), state.size(), 0);
+        }
+        if (n == 0) {
+            return fail("state out of the GPU context failed");
+        }
+        state.resize(n);
+        st.state_bytes = n;
+        llama_free(ctx_g);
+        hook(ctx_g, false, true);
+        ctx_g = nullptr;
+        const bool keep = P.keep_gpu_model == 1 || (P.keep_gpu_model < 0 && moe_hybrid_keep_gpu_model(P.policy, mem_avail(), false));
+        if (!keep) {
+            free_g();
+        }
+        st.gpu_model_kept = keep;
+        std::vector<uint8_t>().swap(saved); // the GPU's state is complete: the old one is not needed for a fallback
+        if (!make_c_ctx()) {
+            why    = "decode context was not created after the GPU read";
+            *fatal = true;
+            return false;
+        }
+        if (llama_state_seq_set_data(ctx_c, state.data(), state.size(), 0) == 0 || n_past() != pos0 + n_g) {
+            why    = "state into the decode context failed";
+            *fatal = true;
+            return false;
+        }
+        st.handoff_ms = now_ms() - t;
+        return true;
+    }
+};
+
+moe_hybrid_session::moe_hybrid_session() : p(new impl) {}
+
+moe_hybrid_session::~moe_hybrid_session() {
+    p->free_c_ctx();
+    p->free_g();
+    if (p->model_c) {
+        llama_model_free(p->model_c);
+    }
+}
+
+std::unique_ptr<moe_hybrid_session> moe_hybrid_session::create(const moe_hybrid_params & params, std::string * err) {
+    std::unique_ptr<moe_hybrid_session> s(new moe_hybrid_session());
+    impl & I = *s->p;
+    I.P = params;
+    // strings the parameters point at are copied; other pointers (kv_overrides, callbacks) must outlive the session
+    if (params.cparams.moe_flash_policy) {
+        I.policy_str = params.cparams.moe_flash_policy;
+        I.P.cparams.moe_flash_policy = I.policy_str.c_str();
+    }
+    if (params.cparams.moe_trace) {
+        I.trace_str = params.cparams.moe_trace;
+        I.P.cparams.moe_trace = I.trace_str.c_str();
+    }
+    if (params.cparams.moe_flash) {
+        I.P.cparams.moe_flash = I.P.model_path.c_str();
+    }
+    I.P.cparams.moe_flash_gpu_stage  = ""; // no GPU staging in the decode context, whatever the environment says
+    I.P.cparams.moe_flash_stage_only = false;
+    I.P.mparams.devices      = I.no_dev;
+    I.P.mparams.n_gpu_layers = 0;
+
+    // the GPU side: every reason not to use it is known before anything is loaded
+    std::string why;
+    if (params.gpu == MOE_HYBRID_GPU_OFF) {
+        why = "off";
+    } else if (params.stage_path.empty()) {
+        why = "no expert file in the GPU layout";
+    } else if (!params.cparams.moe_flash) {
+        why = "the decode context does not use the engine (moe_flash is not set): the experts would be placed on the GPU";
+    } else if (params.stage_path != "host") {
+        bool have_cl = false;
+        for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
+            ggml_backend_reg_t reg = ggml_backend_dev_backend_reg(ggml_backend_dev_get(i));
+            have_cl = have_cl || (reg && strstr(ggml_backend_reg_name(reg), "OpenCL") != nullptr);
+        }
+        if (!have_cl) {
+            why = "this build has no OpenCL device";
+        } else {
+            std::string e;
+            const auto chk = moe_gpu_layout::moe_gpu_stage_check(params.stage_path, params.model_path, &e);
+            if (chk == moe_gpu_layout::STAGE_BAD) {
+                why = "expert file refused: " + e;
+            } else if (chk == moe_gpu_layout::STAGE_NO_SUM && params.require_sum) {
+                why = "expert file " + params.stage_path + " has no integrity block (tools/moe-gpupack stamp)";
+            }
+        }
+    }
+    I.gpu_ok  = why.empty();
+    I.gpu_why = why;
+    if (!I.gpu_ok && params.gpu == MOE_HYBRID_GPU_ON) {
+        if (err) { *err = "GPU prompt path not available: " + why; }
+        return nullptr;
+    }
+    if (!I.gpu_ok && params.gpu != MOE_HYBRID_GPU_OFF) {
+        I.log("GPU prompt path not available (%s); prompts stay on the CPU", why.c_str());
+    }
+
+    // model G starts loading next to the decode model when asked for (2), or when memory lets it stay (1)
+    if (params.preload_gpu > 0) {
+        s->preload_gpu(params.preload_gpu == 2);
+    }
+    try {
+        I.model_c = llama_model_load_from_file(I.P.model_path.c_str(), I.P.mparams);
+    } catch (const std::exception & e) {
+        if (err) { *err = e.what(); }
+        return nullptr;
+    }
+    if (!I.model_c) {
+        if (err) { *err = "cannot load " + I.P.model_path; }
+        return nullptr;
+    }
+    return s;
+}
+
+llama_model * moe_hybrid_session::model() { return p->model_c; }
+
+llama_context * moe_hybrid_session::ctx() {
+    p->make_c_ctx();
+    return p->ctx_c;
+}
+
+int moe_hybrid_session::n_past() { return p->n_past(); }
+
+int moe_hybrid_session::ctx_generation() const { return p->ctx_gen; }
+
+void moe_hybrid_session::clear() {
+    if (p->ctx_c) {
+        llama_memory_clear(llama_get_memory(p->ctx_c), true);
+    }
+}
+
+bool moe_hybrid_session::gpu_available(std::string * why) const {
+    if (why) {
+        *why = p->gpu_why;
+    }
+    return p->gpu_ok;
+}
+
+void moe_hybrid_session::disable_gpu(const char * why) {
+    p->gpu_ok  = false;
+    p->gpu_why = why ? why : "off";
+    release_gpu();
+}
+
+void moe_hybrid_session::preload_gpu(bool force) {
+    impl & I = *p;
+    if (!I.gpu_ok || I.model_g || I.g_thread.joinable()) {
+        return;
+    }
+    if (!force && (I.P.keep_gpu_model == 0 || (I.P.keep_gpu_model < 0 && !moe_hybrid_keep_gpu_model(I.P.policy, I.mem_avail(), I.ctx_c != nullptr)))) {
+        return; // model G could not stay next to the pool: it is loaded when a long chunk arrives
+    }
+    I.g_thread = std::thread([&I] { I.g_result = I.load_g(); });
+}
+
+void moe_hybrid_session::release_gpu() { p->free_g(); }
+
+const moe_hybrid_stats & moe_hybrid_session::stats() const { return p->st; }
+
+void moe_hybrid_session::test_set_fail(int step) { p->P.test_fail = step; }
+
+int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last, float gpu_temp_c) {
+    impl & I = *p;
+    moe_hybrid_stats & st = I.st;
+    const double t0 = now_ms();
+    st.gpu = st.fell_back = st.gpu_model_kept = false;
+    st.total_ms = 0;
+    st.n_tokens = n; st.n_gpu = 0; st.ubatch = 0; st.threshold = 0; st.state_bytes = 0;
+    st.to_gpu_ms = st.gpu_load_ms = st.gpu_ctx_ms = st.gpu_read_ms = st.handoff_ms = st.cpu_ctx_ms = st.cpu_read_ms = 0;
+    st.why = "gpu-off";
+    st.n_ingest++;
+    if (n <= 0) {
+        return 0;
+    }
+
+    const long long mem = I.mem_avail();
+    st.mem_avail_kb = mem;
+    float temp = gpu_temp_c > -500 ? gpu_temp_c : I.P.gpu_temp_c;
+    if (temp < -500) {
+        temp = moe_hybrid_read_gpu_temp_c();
+    }
+    st.gpu_temp_c = temp;
+
+    int n_g = 0;
+    if (I.gpu_ok) {
+        // the GPU reads the chunk but its last token (the CPU reads that one with logits); its last ubatch
+        // must not be a single row
+        moe_hybrid_situation s;
+        s.gpu_model_loaded = I.model_g != nullptr || I.g_thread.joinable();
+        s.gpu_used         = I.gpu_used;
+        s.cpu_ctx          = I.ctx_c != nullptr;
+        s.gpu_temp_c       = temp;
+        s.mem_avail_kb     = mem;
+        s.pool_kb          = (long long) (I.P.cparams.moe_flash_size / 1024);
+        s.ubatch_forced    = I.P.gpu_ubatch;
+        s.n_new            = n - 1;
+        moe_hybrid_decision d = moe_hybrid_decide(I.P.policy, s);
+        st.why       = moe_hybrid_why_str(d.why);
+        st.threshold = d.threshold;
+        st.ubatch    = d.ubatch;
+        if (d.gpu) {
+            n_g = n - 1;
+            if (n_g % d.ubatch == 1) {
+                n_g--;
+            }
+            if (n_g < 2) {
+                n_g = 0;
+                st.why = "short";
+            }
+        }
+        if (n_g > 0) {
+            std::string why;
+            bool fatal = false;
+            if (I.gpu_read(tok, n_g, d.ubatch, why, &fatal)) {
+                st.gpu   = true;
+                st.n_gpu = n_g;
+                st.n_gpu_chunks++;
+            } else {
+                // one line; the GPU stays off for this session (a second failure would cost the same seconds again)
+                I.log("GPU prompt path failed (%s); this chunk and later ones are read on the CPU", why.c_str());
+                I.gpu_ok  = false;
+                I.gpu_why = "failed earlier: " + why;
+                st.fell_back = true;
+                st.why       = "gpu-failed";
+                st.n_fallbacks++;
+                n_g = 0;
+                if (fatal) {
+                    I.log("the conversation could not be restored on the decode context");
+                    return -4;
+                }
+            }
+        }
+    }
+    if (!st.gpu && (I.model_g || I.g_thread.joinable()) && I.P.keep_gpu_model != 1 &&
+            !(I.P.keep_gpu_model < 0 && moe_hybrid_keep_gpu_model(I.P.policy, mem, I.ctx_c != nullptr))) {
+        // the chunk stays on the CPU (it never waits for a background load of model G), and model G may not
+        // stay, or finish loading, next to the pool: memory got short since it was started
+        I.free_g();
+    }
+
+    if (!I.make_c_ctx()) {
+        return -5;
+    }
+    double t = now_ms();
+    const int pos0 = I.n_past() - n_g;
+    int rc = 0;
+    st.n_cpu_logits_alone = 0;
+    if (!st.gpu && I.P.cpu_same_split && logits_last && n >= 3) {
+        // the GPU route's split: [0, m) without logits, then the rest with logits on the last token
+        const int ub = std::max(1, (int) I.P.cparams.n_ubatch);
+        int m = n - 1;
+        if (m % ub == 1) {
+            m--;
+        }
+        rc = impl::read(I.ctx_c, tok, 0, m, pos0, false);
+        if (rc == 0) {
+            rc = impl::read(I.ctx_c, tok, m, n, pos0, true);
+        }
+        st.n_cpu_logits_alone = 1;
+    } else {
+        rc = impl::read(I.ctx_c, tok, n_g, n, pos0, logits_last);
+        st.n_cpu_logits_alone = st.gpu ? 1 : 0;
+    }
+    st.cpu_read_ms = now_ms() - t;
+    st.total_ms    = now_ms() - t0;
+    if (I.P.verbose) {
+        I.log("chunk %d tokens: %s (%s), threshold %d, ubatch %d, GPU zone %.1f C, MemAvailable %lld kB; gpu %d tokens in %.0f ms "
+              "(to-gpu %.0f, model G %.0f, context %.0f, hand-off %.0f, kept %d), cpu %d tokens in %.0f ms, total %.0f ms",
+              n, st.gpu ? "GPU" : "CPU", st.why, st.threshold == INT_MAX ? -1 : st.threshold, st.ubatch, temp, mem, st.n_gpu, st.gpu_read_ms,
+              st.to_gpu_ms, st.gpu_load_ms, st.gpu_ctx_ms, st.handoff_ms, st.gpu_model_kept ? 1 : 0, n - n_g, st.cpu_read_ms, st.total_ms);
+    }
+    return rc;
+}

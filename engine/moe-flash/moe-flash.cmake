@@ -6,6 +6,7 @@ target_sources(llama PRIVATE
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-head.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-model.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-policy.cpp
+    ${LLAMA_MOE_FLASH_DIR}/moe-hybrid.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-hybrid-policy.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-trace.cpp
 )
@@ -47,6 +48,11 @@ target_link_libraries(fa-bench PRIVATE ggml)
 # hybrid driver: prompt on the GPU (stage-only context), decode on the CPU engine, in one process (tools/moe-hybrid)
 add_executable(llama-moe-hybrid EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-hybrid/moe-hybrid.cpp)
 target_link_libraries(llama-moe-hybrid PRIVATE llama-common llama ggml ${CMAKE_THREAD_LIBS_INIT})
+
+# hybrid session driver: routing policy, fallback, more than one chunk per process (tools/moe-hybrid/moe-session.cpp)
+add_executable(llama-moe-session EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-hybrid/moe-session.cpp)
+target_link_libraries(llama-moe-session PRIVATE llama-common llama ggml ${CMAKE_THREAD_LIBS_INIT})
+target_include_directories(llama-moe-session PRIVATE ${LLAMA_MOE_FLASH_DIR})
 
 # builds, stamps and checks the GPU-layout expert file (tools/moe-gpupack); CPU only
 add_executable(moe-gpupack EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-gpupack/moe-gpupack.cpp)

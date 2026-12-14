@@ -1,0 +1,142 @@
+#pragma once
+
+// Hybrid session: one conversation (sequence 0) whose long prompt chunks are read on the GPU and whose decode
+// runs on the CPU engine. Library code in the llama target; callers: tools/moe-hybrid (llama-moe-hybrid) and the
+// Android service's JNI layer. Uses the public llama.h API only.
+//
+//   decode side ("C"): the caller's model and context parameters, no GPU device. The context holds the slot pool.
+//   prompt side ("G"): the same file loaded with GPU layers and lazy experts ("model G"), and a stage-only
+//                      context (llama_context_params::moe_flash_stage_only) that lives for one chunk.
+//
+// ingest(tokens) appends a chunk to the conversation and leaves logits for its last token on the decode context:
+//   - policy (moe-hybrid-policy.h): short chunks, a hot GPU, too little memory, GPU not available -> the CPU
+//     context reads the chunk, as without this layer.
+//   - else: state of the decode context -> host buffer, decode context freed (the pool and the G side do not fit
+//     together), model G loaded if it is not, GPU context made, state in, chunk but its last token read in
+//     ubatches of 1,024 or 512 rows without logits, state out, GPU context freed (model G too, unless the memory
+//     rule lets it stay), decode context made again, state in, last token(s) with logits on the CPU.
+//   - any failure on the GPU side (model G load, context creation: missing OpenCL extension, allocation, expert
+//     file refused; a failed decode call; a failed state copy): one log line, the GPU is switched off for this
+//     session, the decode context is restored from the saved state and reads the whole chunk. No abort, no
+//     token is lost. Not catchable here: a kernel build failure inside ggml-opencl (it calls exit(1)).
+// The caller samples and decodes single tokens on ctx() itself; the session reads the position back from the
+// context. ctx() changes whenever a chunk went to the GPU: fetch it again after every ingest().
+//
+// Threads: all calls from one thread. Model G may load on a thread of the session's own (preload_gpu()).
+
+#include "moe-hybrid-policy.h"
+
+#include "llama.h"
+
+#include <memory>
+#include <string>
+
+enum moe_hybrid_gpu_mode {
+    MOE_HYBRID_GPU_AUTO = -1, // on when available (the default)
+    MOE_HYBRID_GPU_OFF  = 0,  // the off switch: CPU only, nothing of the G side is touched
+    MOE_HYBRID_GPU_ON   = 1,  // as auto; create() fails if the GPU is not available (tests, benchmarks)
+};
+
+struct moe_hybrid_params {
+    std::string          model_path;
+    llama_model_params   mparams; // decode model. The session forces: no devices, n_gpu_layers 0
+    llama_context_params cparams; // decode context (n_ctx, n_batch, n_ubatch, threads, moe_flash* ...). The session
+                                  // forces moe_flash_gpu_stage = "" on it (no GPU staging in the decode context)
+    int                  gpu = MOE_HYBRID_GPU_AUTO;
+    std::string          stage_path;         // expert file in the GPU layout; "host" = the engine's host test device; "" = GPU off
+    bool                 require_sum = true; // the expert file must carry an integrity block that matches the model
+    int                  gpu_ngl     = 99;   // GPU layers of model G
+    int                  gpu_sets    = 1;    // staging sets (2 passes 105 C on the test phone: not a default)
+    int                  gpu_ubatch  = 0;    // 0 = by GPU temperature (policy), else fixed
+    int                  keep_gpu_model = -1;// model G after a chunk: -1 = memory rule, 0 = always freed, 1 = always kept
+    int                  preload_gpu = 1;    // model G at create(): 0 = not loaded, 1 = on a thread if memory lets it stay next to
+                                             // the pool (preload_gpu()), 2 = on a thread in any case (a long chunk is known to come first)
+    moe_hybrid_policy    policy;
+    // GPU zone temperature in C for the heat rule; < -500 = read /sys/class/thermal (works from a shell; an app
+    // context usually may not read it: then the rule sees "unknown" and takes the cooler ubatch). Per ingest
+    // the caller can pass a fresher value.
+    float                gpu_temp_c = -1000;
+    // CPU route: read the chunk as the GPU route splits it (all but the last token without logits, then the last
+    // one alone). Logits depend on the batch split (Gate 3: 0.1-0.6 logits), so with this on the two routes differ
+    // only by the GPU's arithmetic. Off (default): one pass, as llama-completion reads a prompt. Costs one more
+    // single-token graph per chunk.
+    bool                 cpu_same_split = false;
+    // called right after a context is created (created = true) and right after it was freed (created = false; ctx
+    // is then only a key). gpu: the stage-only context. For thread pools and the like, which must outlive the context.
+    void (*ctx_hook)(llama_context * ctx, bool created, bool gpu, void * user_data) = nullptr;
+    void *               ctx_hook_user_data = nullptr;
+    // test hooks (scripts/test-engine.sh): fail the GPU path at a step, pretend a MemAvailable value
+    int                  test_fail = 0;            // 1 = model G load, 2 = GPU context, 3 = second GPU batch (first if only one), 4 = state out of the GPU context
+    long long            test_mem_avail_kb = -2;   // >= -1: used in place of /proc/meminfo
+    bool                 verbose = true;           // one `moe-hybrid:` line per ingest on stderr
+};
+
+struct moe_hybrid_stats {
+    // the last ingest()
+    bool   gpu         = false;       // the chunk (but its tail) was read on the GPU
+    bool   fell_back   = false;       // the GPU path failed and the CPU read the chunk
+    const char * why   = "";          // policy reason, or "gpu-off", "gpu-failed"
+    int    n_tokens    = 0;           // chunk
+    int    n_gpu       = 0;           // of them on the GPU
+    int    ubatch      = 0;           // GPU context
+    int    threshold   = 0;           // policy threshold in that situation
+    float  gpu_temp_c  = -1000;
+    long long mem_avail_kb = -1;
+    double to_gpu_ms   = 0;           // state out of the decode context + its free
+    double gpu_load_ms = 0;           // model G load (or the wait for the background load)
+    double gpu_ctx_ms  = 0;           // GPU context creation + state in
+    double gpu_read_ms = 0;           // the chunk on the GPU
+    double handoff_ms  = 0;           // state out, free, decode context, state in
+    double cpu_ctx_ms  = 0;           // decode context creation (inside handoff_ms on the GPU route)
+    double cpu_read_ms = 0;           // tokens read on the decode context
+    int    n_cpu_logits_alone = 0;    // 1 when the last token was read in a batch of its own
+    double total_ms    = 0;
+    size_t state_bytes = 0;
+    bool   gpu_model_kept = false;
+    // session totals
+    int    n_ingest = 0, n_gpu_chunks = 0, n_fallbacks = 0, n_gpu_loads = 0;
+};
+
+class moe_hybrid_session {
+public:
+    // never throws. nullptr (and *err) only when the decode model cannot be loaded, or with MOE_HYBRID_GPU_ON
+    // when the GPU side is not available. In auto mode an unavailable GPU is logged in one line.
+    static std::unique_ptr<moe_hybrid_session> create(const moe_hybrid_params & params, std::string * err = nullptr);
+    ~moe_hybrid_session();
+
+    llama_model *   model();           // decode model (vocabulary, chat template, sampler)
+    // decode context; created on first use (nullptr if that fails). Valid until the next ingest() / clear().
+    llama_context * ctx();
+    // Appends n tokens at the end of sequence 0; the last one gets logits when logits_last.
+    // gpu_temp_c: fresher GPU zone temperature for this chunk (< -500 = the params' value / sysfs).
+    // 0 = ok; else llama_process()'s code from the decode context (the conversation is then as far as it got).
+    int ingest(const llama_token * tokens, int n, bool logits_last = true, float gpu_temp_c = -1000);
+    int n_past();                      // next position of sequence 0
+    int ctx_generation() const;        // counts decode contexts made so far (changes when ctx() changed)
+    void clear();                      // new conversation: the memory of the decode context is cleared
+
+    // starts loading model G on a thread, if the GPU is available and the memory rule lets model G stay next to
+    // the pool (else nothing happens: it will be loaded when a long chunk arrives). A short chunk never waits for it.
+    // force: start it whatever the memory rule says (the caller knows a long chunk comes first).
+    void preload_gpu(bool force = false);
+    // frees model G (waits for a running load to stop). For memory pressure callbacks.
+    void release_gpu();
+    // whether long chunks can go to the GPU, and if not, why (one of: off, no expert file, integrity, build has
+    // no device, memory, failed earlier)
+    bool gpu_available(std::string * why = nullptr) const;
+    // closes the GPU route for this session ("off" switch at run time); release_gpu() is called
+    void disable_gpu(const char * why);
+
+    const moe_hybrid_stats & stats() const;
+    void test_set_fail(int step);      // test hook: moe_hybrid_params::test_fail from now on
+
+private:
+    moe_hybrid_session();
+    struct impl;
+    std::unique_ptr<impl> p;
+};
+
+// GPU zone temperature from /sys/class/thermal (hottest zone whose type starts with "gpu"), < -500 if unreadable
+float moe_hybrid_read_gpu_temp_c();
+// MemAvailable from /proc/meminfo in kB, -1 if unreadable (macOS)
+long long moe_hybrid_mem_avail_kb();
