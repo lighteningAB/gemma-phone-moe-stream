@@ -311,6 +311,17 @@ hs hs-tnan30   hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,nan
 hs hs-tnanmid  hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,nan --hybrid-heat-sample-ms -1
 [ "$(grep -c '^moe-hybrid: GPU zone unreadable or not finite inside GPU ubatch 1 (graph stopped) after 0 of' "$OUT/hs-tnanmid.err")" = 3 ] \
   || { echo "hs-tnanmid: expected a stop inside GPU ubatch 1 x3" >&2; fail=1; }
+# first GPU ubatch smaller (policy.ubatch_first, 512 by default; here 8 rows of a 16-row GPU ubatch): the boundary
+# readings come after 8 and 24 rows, so the 96 C reading at call 3 stops after 24 rows (ids = one pass at -ub 8).
+# hs-first5: a first ubatch of 5 rows leaves 38 - 5 = 33 = 2 x 16 + 1: the 1-row tail is avoided (16 + 15 + 2),
+# all rows on the GPU, no fallback (a 1-row graph is refused by the engine). Ids differ by split: not compared.
+hs hs-first    hs-ref8one "${U8[@]}" --hybrid-ub 16 --hybrid-first-ub 8 --hybrid-test-hot-call 3 --hybrid-test-hot-c 96
+[ "$(grep -c '^moe-hybrid: GPU zone 96.0 C >= 95.0 C after 24 of' "$OUT/hs-first.err")" = 3 ] || { echo "hs-first: expected a stop after 8 + 16 GPU rows x3" >&2; fail=1; }
+"$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-then "$T2" --hybrid-then "$ROOT/bench/prompts/prose.txt" "${U8[@]}" --hybrid-ub 16 --hybrid-first-ub 5 \
+  > "$OUT/hs-first5.txt" 2> "$OUT/hs-first5.err" || { echo "hs-first5: exit $?" >&2; fail=1; }
+hs_is hs-first5 "gpu gpu gpu" 0 3
+grep -q '^metric: hyb_c0_n_first=38$' "$OUT/hs-first5.err" || { echo "hs-first5: expected 38 GPU rows in chunk 0" >&2; fail=1; }
+echo "hs-first5      $(sed -n -E 's/^metric: hyb_(c[0-9]_n_first|n_fallbacks)=/\1=/p' "$OUT/hs-first5.err" | tr '\n' ' ')"
 refused hs-heat96 'may only lower' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-heat-stop 96
 # the conversation cannot be put back on the decode context (injected at chunk 1): ingest() -4, ctx() an empty
 # context (n_past 0), the tool stops with an error and no crash

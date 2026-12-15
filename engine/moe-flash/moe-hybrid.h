@@ -16,7 +16,7 @@
 //     gpu_temp_c counts as known: the caller vouches for it, and the heat stop then reads only that value.
 //   - else: state of the decode context -> host buffer, decode context freed (the pool and the G side do not fit
 //     together), model G loaded if it is not, GPU context made, state in, chunk but its last token read in
-//     ubatches of 1,024 or 512 rows without logits, state out, GPU context freed (model G too, unless the memory
+//     ubatches of 1,024 or 512 rows (the first one at most policy.ubatch_first, 512) without logits, state out, GPU context freed (model G too, unless the memory
 //     rule lets it stay), decode context made again, state in, last token(s) with logits on the CPU.
 //   - heat: while a GPU chunk runs a thread reads the GPU zone (fixed gpu_temp_c, else gpu_temp_fn, else sysfs)
 //     every policy.heat_sample_ms (200 ms) and the session thread reads it at each ubatch boundary. Before the next

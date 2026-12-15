@@ -64,6 +64,12 @@ struct moe_hybrid_policy {
     float temp_ub512_max_c  = 51.0f;
     int   ubatch_cool       = 1024;
     int   ubatch_warm       = 512;
+    // rows of the first GPU ubatch of a chunk when the GPU context's ubatch is larger (later ubatches use the full
+    // ubatch; the context is made for the larger one, so this costs no second context). 0 = off. Gate 6: a 1024-row
+    // first ubatch from a cool start (41-46 C) read 94-98.6 C on the phone (n = 2; gate 5: 97.1 C), so at the 95 C
+    // stop it would abort ubatch 1 (TTFT 88.7-92.9 s against 76.0 s GPU off); a 512-row first ubatch read 81.7-82.1 C
+    // (n = 2), whole 512-row chunks 89.2-90.3 C (gate 5, n = 2). Cost estimate: 512 rows at the 512 rate, about 1.5 s per chunk (not measured).
+    int   ubatch_first      = 512;
     // a GPU chunk in progress: a zone reading at this value or more stops the GPU part (inside the running ubatch,
     // else at the next boundary) and the decode context reads the rest of the chunk (moe-hybrid.cpp, gpu_read). A
     // limit on sampled readings, not on the true peak. 95 C (gate 6, phone, 85 C stop x3 at -ub 1024): overshoot

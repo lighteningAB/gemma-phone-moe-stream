@@ -435,7 +435,12 @@ struct moe_hybrid_session::impl {
                         break;
                     }
                 }
-                const int end = std::min(n_g, done + ubatch);
+                // the first ubatch of the chunk is smaller (policy.ubatch_first); no piece may leave a 1-row tail
+                const int first = P.policy.ubatch_first;
+                int end = std::min(n_g, done + (ib == 0 && first > 0 && first < ubatch ? first : ubatch));
+                if (n_g - end == 1 && end - done > 2) {
+                    end--;
+                }
                 rc = read(ctx_g, tok, done, end, pos0, false, P.test_fail == 3 && ib == (n_g > ubatch ? 1 : 0) ? 0 : -1);
                 if (rc == 0) {
                     done = end;

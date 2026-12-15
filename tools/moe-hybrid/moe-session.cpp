@@ -35,6 +35,8 @@
 //                               repeats); overrides --hybrid-test-zone / -hot-call
 //   --hybrid-heat-sample-ms N   zone readings during a GPU chunk every N ms (policy default 200; 0 = boundaries only;
 //                               -1 = test: one reading per CPU graph node of the GPU context, fixed call numbers)
+//   --hybrid-first-ub N         rows of the first GPU ubatch of a chunk when the GPU ubatch is larger (policy default
+//                               512; 0 = off)
 //   --hybrid-heat-predict       also stop by the predictive rule (policy.heat_predict; off by default)
 //   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
@@ -164,7 +166,7 @@ int main(int argc, char ** argv) {
     long  rel_us = -1;
     int   hot_call = 0;
     float test_zone = -1000, test_hot_c = 101.0f, heat_stop = -1000;
-    int   heat_sample_ms = -1000;
+    int   heat_sample_ms = -1000, first_ub = -1;
     std::vector<float> zone_seq;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false, heat_predict = false;
@@ -190,6 +192,7 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-test-hot-c" && has)      { test_hot_c = (float) atof(argv[++i]); }
         else if (a == "--hybrid-heat-stop" && has)       { heat_stop = (float) atof(argv[++i]); }
         else if (a == "--hybrid-heat-sample-ms" && has)  { heat_sample_ms = atoi(argv[++i]); }
+        else if (a == "--hybrid-first-ub" && has)        { first_ub = atoi(argv[++i]); }
         else if (a == "--hybrid-test-zone-seq" && has)   {
             std::stringstream ss(argv[++i]);
             std::string v;
@@ -246,6 +249,9 @@ int main(int argc, char ** argv) {
         hp.policy.heat_sample_ms = heat_sample_ms;
     }
     hp.policy.heat_predict = heat_predict;
+    if (first_ub >= 0) {
+        hp.policy.ubatch_first = first_ub;
+    }
     if (min_tokens > 0 && min_tokens < hp.policy.min_rows) {
         hp.policy.min_rows = min_tokens;
     }
