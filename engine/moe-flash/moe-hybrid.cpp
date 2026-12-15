@@ -5,8 +5,11 @@
 #include "ggml.h"
 #include "ggml-backend.h"
 
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <climits>
+#include <condition_variable>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -111,6 +114,62 @@ struct moe_hybrid_session::impl {
     std::string gpu_why  = "off"; // why not
     bool        gpu_used = false; // a GPU graph ran in this process
     bool        temp_unknown_logged = false;
+    float       heat_rise_c = 0;  // largest zone rise within one GPU ubatch seen in this session (predictive stop)
+
+    // zone readings during one GPU chunk: a thread every policy.heat_sample_ms (none at 0) plus the session
+    // thread at each ubatch boundary. Keeps the max of the current ubatch and of the chunk; stop is set when a
+    // reading reaches the limit or the zone cannot be read.
+    struct heat_watch {
+        impl &                  I;
+        const float             limit;
+        std::mutex              mu;
+        std::condition_variable cv;
+        bool                    quit = false;
+        std::thread             th;
+        float                   last, max_ub, max_chunk;
+        int                     n_samples = 0;
+        bool                    unreadable = false;
+        std::atomic<bool>       stop{false};
+        heat_watch(impl & i, float start) : I(i), limit(i.P.policy.temp_gpu_stop_c), last(start), max_ub(start), max_chunk(start) {
+            const int ms = I.P.policy.heat_sample_ms;
+            if (ms > 0) {
+                th = std::thread([this, ms] {
+                    std::unique_lock<std::mutex> l(mu);
+                    while (!cv.wait_for(l, std::chrono::milliseconds(ms), [this] { return quit; })) {
+                        l.unlock();
+                        sample();
+                        l.lock();
+                    }
+                });
+            }
+        }
+        ~heat_watch() {
+            {
+                std::lock_guard<std::mutex> l(mu);
+                quit = true;
+            }
+            cv.notify_all();
+            if (th.joinable()) {
+                th.join();
+            }
+        }
+        void sample() {
+            const float z = I.read_temp(); // gpu_temp_fn: called from this thread too (see moe-hybrid.h)
+            std::lock_guard<std::mutex> l(mu);
+            n_samples++;
+            if (z < -500) {
+                unreadable = true;
+                stop       = true;
+                return;
+            }
+            last      = z;
+            max_ub    = std::max(max_ub, z);
+            max_chunk = std::max(max_chunk, z);
+            if (z >= limit) {
+                stop = true;
+            }
+        }
+    };
     int         ctx_gen  = 0;
     void hook(llama_context * c, bool created, bool gpu) const {
         if (P.ctx_hook) {
@@ -243,7 +302,7 @@ struct moe_hybrid_session::impl {
     // The GPU route for tokens [0, n_g) of the chunk. true: the decode context holds the conversation plus
     // tokens [0, n_g), n_g possibly made smaller (heat stop at a ubatch boundary). false: `why` says what failed; the decode context holds the conversation as before the call
     // (restored from the saved state), or does not exist if even that failed (*fatal).
-    bool gpu_read(const llama_token * tok, int & n_g, int ubatch, std::string & why, bool * fatal) {
+    bool gpu_read(const llama_token * tok, int & n_g, int ubatch, float temp0, std::string & why, bool * fatal) {
         *fatal = false;
         const int pos0 = n_past();
         std::vector<uint8_t> saved, state;
@@ -326,29 +385,59 @@ struct moe_hybrid_session::impl {
 
         // 4. the chunk, one ubatch per call. The last ubatch must have 2 rows or more (the engine refuses a 1-row
         // graph): the caller chose n_g so; a refusal comes back as an error code, an exception of a backend is caught
-        // here. Between ubatches the GPU zone is read: at temp_gpu_stop_c or more the GPU part ends there.
+        // here. The zone is read during the chunk (heat_watch); before each ubatch the GPU part ends when a reading
+        // reached temp_gpu_stop_c, or when the last reading + the largest rise within one ubatch would reach it.
         t = now_ms();
         int rc = 0, done = 0;
         try {
+            heat_watch hw(*this, temp0);
+            const float lim = P.policy.temp_gpu_stop_c;
+            float ub_start = temp0;
+            auto boundary = [&]() { // after a ubatch: one reading, the rise of that ubatch learned
+                hw.sample();
+                std::lock_guard<std::mutex> l(hw.mu);
+                if (!hw.unreadable) {
+                    heat_rise_c = std::max(heat_rise_c, hw.max_ub - ub_start);
+                }
+                ub_start  = hw.last;
+                hw.max_ub = hw.last;
+            };
             for (int ib = 0; done < n_g && rc == 0; ++ib) {
+                if (ib > 0) {
+                    boundary();
+                    std::lock_guard<std::mutex> l(hw.mu);
+                    const int rest = n_g - done;
+                    if (hw.unreadable) {
+                        log("GPU zone unreadable during the chunk after %d of %d GPU rows: the decode context reads the other %d", done, n_g, rest);
+                        st.heat_stop = true;
+                    } else if (hw.stop) {
+                        log("GPU zone %.1f C >= %.1f C after %d of %d GPU rows: the decode context reads the other %d (now %.1f C, %d readings)",
+                            hw.max_chunk, lim, done, n_g, rest, hw.last, hw.n_samples);
+                        st.heat_stop = true;
+                    } else if (hw.last + heat_rise_c >= lim) {
+                        log("GPU zone %.1f C + largest rise in one ubatch %.1f C >= %.1f C after %d of %d GPU rows: the decode context reads the other %d",
+                            hw.last, heat_rise_c, lim, done, n_g, rest);
+                        st.heat_stop = st.heat_pred = true;
+                    }
+                    if (st.heat_stop) {
+                        break;
+                    }
+                }
                 const int end = std::min(n_g, done + ubatch);
                 rc = read(ctx_g, tok, done, end, pos0, false, P.test_fail == 3 && ib == (n_g > ubatch ? 1 : 0) ? 0 : -1);
                 if (rc == 0) {
                     done = end;
                 }
-                if (rc == 0 && done < n_g) {
-                    const float z = read_temp();
-                    if (z >= P.policy.temp_gpu_stop_c) {
-                        log("GPU zone %.1f C >= %.1f C after %d of %d GPU rows: the decode context reads the other %d",
-                            z, P.policy.temp_gpu_stop_c, done, n_g, n_g - done);
-                        st.heat_stop = true;
-                        break;
-                    }
-                }
+            }
+            if (rc == 0 && !st.heat_stop) {
+                boundary(); // the last ubatch's rise
             }
             if (rc == 0) {
                 llama_synchronize(ctx_g);
             }
+            std::lock_guard<std::mutex> l(hw.mu);
+            st.heat_max_c   = hw.max_chunk;
+            st.heat_samples = hw.n_samples;
         } catch (const std::exception & e) {
             return fail(std::string("GPU prompt batch: ") + e.what());
         }
@@ -570,7 +659,8 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
     impl::busy_scope busy(I);
     moe_hybrid_stats & st = I.st;
     const double t0 = now_ms();
-    st.gpu = st.fell_back = st.gpu_model_kept = st.heat_stop = false;
+    st.gpu = st.fell_back = st.gpu_model_kept = st.heat_stop = st.heat_pred = false;
+    st.heat_max_c = -1000; st.heat_samples = 0;
     st.total_ms = 0;
     st.n_tokens = n; st.n_gpu = 0; st.ubatch = 0; st.threshold = 0; st.state_bytes = 0;
     st.to_gpu_ms = st.gpu_load_ms = st.gpu_ctx_ms = st.gpu_read_ms = st.handoff_ms = st.cpu_ctx_ms = st.cpu_read_ms = 0;
@@ -622,7 +712,7 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
         if (n_g > 0) {
             std::string why;
             bool fatal = false;
-            if (I.gpu_read(tok, n_g, d.ubatch, why, &fatal)) {
+            if (I.gpu_read(tok, n_g, d.ubatch, temp, why, &fatal)) {
                 st.gpu   = true;
                 st.n_gpu = n_g;
                 st.n_gpu_chunks++;

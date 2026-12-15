@@ -18,8 +18,11 @@
 //     together), model G loaded if it is not, GPU context made, state in, chunk but its last token read in
 //     ubatches of 1,024 or 512 rows without logits, state out, GPU context freed (model G too, unless the memory
 //     rule lets it stay), decode context made again, state in, last token(s) with logits on the CPU.
-//   - heat: between GPU ubatches the GPU zone is read again (gpu_temp_fn, else sysfs); at policy.temp_gpu_stop_c
-//     (100 C) or more the GPU part stops at that ubatch boundary and the decode context reads the rest. One log line.
+//   - heat: while a GPU chunk runs a thread reads the GPU zone (fixed gpu_temp_c, else gpu_temp_fn, else sysfs)
+//     every policy.heat_sample_ms (200 ms) and the session thread reads it at each ubatch boundary. Before the next
+//     ubatch the GPU part stops when any reading reached policy.temp_gpu_stop_c (100 C), when the zone became
+//     unreadable, or when  last reading + largest rise within one ubatch seen in this session  reaches it
+//     (predictive). The decode context reads the rest of the chunk. One log line.
 //   - any failure on the GPU side (model G load, context creation: missing OpenCL extension, allocation, expert
 //     file refused; a failed decode call; a failed state copy): one log line, the GPU is switched off for this
 //     session, the decode context is restored from the saved state and reads the whole chunk. No abort, no
@@ -69,8 +72,9 @@ struct moe_hybrid_params {
     // context usually may not read it: then the rule sees "unknown" and takes the cooler ubatch). Per ingest
     // the caller can pass a fresher value.
     float                gpu_temp_c = -1000;
-    // GPU zone source used where sysfs would be read (gpu_temp_c < -500 and no per-ingest value; between GPU
-    // ubatches): for an app context that cannot read /sys/class/thermal. nullptr = sysfs.
+    // GPU zone source used where sysfs would be read (gpu_temp_c < -500; routing and during a GPU chunk): for an
+    // app context that cannot read /sys/class/thermal. nullptr = sysfs. Called from the session thread and, during
+    // a GPU chunk, from the session's sampler thread: it must be thread-safe and return quickly (< -500 = unknown).
     float (*gpu_temp_fn)(void * user_data) = nullptr;
     void *               gpu_temp_user_data = nullptr;
     // CPU route: read the chunk as the GPU route splits it (all but the last token without logits, then the last
@@ -93,7 +97,10 @@ struct moe_hybrid_stats {
     // the last ingest()
     bool   gpu         = false;       // the chunk (but its tail) was read on the GPU
     bool   fell_back   = false;       // the GPU path failed and the CPU read the chunk
-    bool   heat_stop   = false;       // the GPU part stopped early (zone >= policy.temp_gpu_stop_c); n_gpu rows done
+    bool   heat_stop   = false;       // the GPU part stopped early (zone >= policy.temp_gpu_stop_c, predicted, unreadable); n_gpu rows done
+    bool   heat_pred   = false;       // of it: by the predictive rule (last reading + largest rise in one ubatch)
+    float  heat_max_c  = -1000;       // max zone reading during the GPU chunk (incl. the routing reading)
+    int    heat_samples = 0;          // zone readings during the GPU chunk (thread + boundaries)
     const char * why   = "";          // policy reason, or "gpu-off", "gpu-failed"
     int    n_tokens    = 0;           // chunk
     int    n_gpu       = 0;           // of them on the GPU

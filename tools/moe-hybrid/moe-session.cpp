@@ -31,6 +31,9 @@
 //   --hybrid-test-hot-call N    test: that source (30 C without --hybrid-test-zone) reads 101 C from its N-th call in
 //                               each chunk on (call 1 = the routing decision, call k+1 = after GPU ubatch k)
 //   --hybrid-test-hot-c C       test: the hot value of that source (default 101)
+//   --hybrid-test-zone-seq A,B,..  test: that source reads A at call 1, B at call 2, ... in each chunk (the last value
+//                               repeats); overrides --hybrid-test-zone / -hot-call
+//   --hybrid-heat-sample-ms N   zone readings during a GPU chunk every N ms (policy default 200; 0 = boundaries only)
 //   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
 // the first n generated tokens and every sampled id (same lines as llama-completion with patch 0021).
@@ -47,6 +50,7 @@
 
 #include "moe-hybrid.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <climits>
@@ -158,6 +162,8 @@ int main(int argc, char ** argv) {
     long  rel_us = -1;
     int   hot_call = 0;
     float test_zone = -1000, test_hot_c = 101.0f, heat_stop = -1000;
+    int   heat_sample_ms = -1;
+    std::vector<float> zone_seq;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false;
     std::vector<char *> args;
@@ -181,6 +187,12 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-test-zone" && has)       { test_zone = (float) atof(argv[++i]); }
         else if (a == "--hybrid-test-hot-c" && has)      { test_hot_c = (float) atof(argv[++i]); }
         else if (a == "--hybrid-heat-stop" && has)       { heat_stop = (float) atof(argv[++i]); }
+        else if (a == "--hybrid-heat-sample-ms" && has)  { heat_sample_ms = atoi(argv[++i]); }
+        else if (a == "--hybrid-test-zone-seq" && has)   {
+            std::stringstream ss(argv[++i]);
+            std::string v;
+            while (std::getline(ss, v, ',')) { zone_seq.push_back((float) atof(v.c_str())); }
+        }
         else if (a == "--hybrid-preload")           { preload = true; }
         else if (a == "--hybrid-same-split")        { same_split = true; }
         else if (a == "--hybrid-no-sum")            { no_sum = true; }
@@ -227,6 +239,9 @@ int main(int argc, char ** argv) {
     if (heat_stop > -500) {
         hp.policy.temp_gpu_stop_c = heat_stop;
     }
+    if (heat_sample_ms >= 0) {
+        hp.policy.heat_sample_ms = heat_sample_ms;
+    }
     if (min_tokens > 0 && min_tokens < hp.policy.min_rows) {
         hp.policy.min_rows = min_tokens;
     }
@@ -238,18 +253,23 @@ int main(int argc, char ** argv) {
         int after = 0; // 0: never hot
         float base = 30.0f, hot = 101.0f;
         std::atomic<int> calls{0};
+        std::vector<float> seq;
         static float fn(void * u) {
             hot_src * h = (hot_src *) u;
             const int c = ++h->calls;
+            if (!h->seq.empty()) {
+                return h->seq[std::min((size_t) c, h->seq.size()) - 1];
+            }
             return h->after > 0 && c >= h->after ? h->hot : h->base;
         }
     } hot;
     hot.after = hot_call;
     hot.hot   = test_hot_c;
+    hot.seq   = zone_seq;
     if (test_zone > -500) {
         hot.base = test_zone;
     }
-    if (hot_call > 0 || test_zone > -500) {
+    if (hot_call > 0 || test_zone > -500 || !zone_seq.empty()) {
         hp.gpu_temp_fn        = hot_src::fn;
         hp.gpu_temp_user_data = &hot;
     }
@@ -444,6 +464,9 @@ int main(int argc, char ** argv) {
         M("n_cpu_prompt_tokens", n - st.n_gpu, "%.0f");
         M("fell_back", st.fell_back ? 1 : 0, "%.0f");
         M("heat_stop", st.heat_stop ? 1 : 0, "%.0f");
+        M("heat_pred", st.heat_pred ? 1 : 0, "%.0f");
+        M("heat_max_c", st.heat_max_c);
+        M("heat_samples", st.heat_samples, "%.0f");
         M("threshold", st.threshold == INT_MAX ? -1 : st.threshold, "%.0f");
         M("first_ubatch", st.ubatch, "%.0f");
         M("gpu_temp_c", st.gpu_temp_c);
