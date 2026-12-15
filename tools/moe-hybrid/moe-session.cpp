@@ -405,7 +405,7 @@ int main(int argc, char ** argv) {
         M("memavail_min_decode_kb", (double) mem_dec_kb, "%.0f");
         if (getenv("MOE_HYBRID_TOKEN_MS")) {
             for (size_t i = tok0 + 1; i < t_tok.size(); ++i) {
-                fprintf(stderr, "hyb_tok_ms: chunk=%zu i=%zu ms=%.1f\n", ci, i - tok0, (t_tok[i] - t_tok[i - 1]) / 1000.0);
+                fprintf(stderr, "hyb_tok_ms: chunk=%zu i=%zu ms=%.1f at=%.0f\n", ci, i - tok0, (t_tok[i] - t_tok[i - 1]) / 1000.0, t_tok[i] / 1000.0);
             }
         }
     }
@@ -414,6 +414,7 @@ int main(int argc, char ** argv) {
     const double total_ms = ms_since(g_t0);
     fprintf(stderr, "hybrid:        load time = %10.2f ms\n", load_ms);
     fprintf(stderr, "hybrid:       total time = %10.2f ms\n", total_ms);
+    fprintf(stderr, "metric: hyb_clock0_ms=%.0f\n", g_t0 / 1000.0); // ggml clock at main(): hyb_tok_ms at= and model G load times minus this
     fprintf(stderr, "metric: hyb_load_ms=%.1f\n", load_ms); // decode model (model G: hyb_c*_gpu_load_ms)
     fprintf(stderr, "metric: hyb_gpu_available=%d\n", gpu_avail ? 1 : 0);
     fprintf(stderr, "metric: hyb_n_chunks=%zu\n", chunks.size());

@@ -473,7 +473,12 @@ void moe_hybrid_session::preload_gpu(bool force) {
     if (!force && (I.P.keep_gpu_model == 0 || (I.P.keep_gpu_model < 0 && !moe_hybrid_keep_gpu_model(I.P.policy, mem_after_g, I.ctx_c != nullptr)))) {
         return; // model G could not stay next to the pool: it is loaded when a long chunk arrives
     }
-    I.g_thread = std::thread([&I] { I.g_result = I.load_g(); });
+    I.g_thread = std::thread([&I] {
+        const double t = now_ms();
+        I.g_result = I.load_g();
+        // ggml clock (ggml_time_us / 1000): lets a log line up per-token times with the end of the background read
+        I.log("model G background load: start %.0f ms, end %.0f ms (ggml clock), %s", t, now_ms(), I.g_result ? "ok" : "failed");
+    });
 }
 
 void moe_hybrid_session::release_gpu() { p->free_g(); }
