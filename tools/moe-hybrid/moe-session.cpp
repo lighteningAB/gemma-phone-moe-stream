@@ -25,7 +25,7 @@
 //                         5 state into the decode context: conversation lost, exit 1)
 //   --hybrid-fail-chunk K test: apply --hybrid-fail from chunk K on (default 0)
 //   --hybrid-mem KB       test: MemAvailable value the policy sees
-//   --hybrid-heat-stop C  stop a GPU chunk when the GPU zone reaches C (default and maximum: the policy's 100 C;
+//   --hybrid-heat-stop C  stop a GPU chunk when the GPU zone reaches C (default and maximum: the policy's 95 C;
 //                         only a lower value is accepted)
 //   --hybrid-test-zone C        test: GPU zone source (gpu_temp_fn) that reads C (where sysfs has no zone: the Mac)
 //   --hybrid-test-hot-call N    test: that source (30 C without --hybrid-test-zone) reads 101 C from its N-th call in

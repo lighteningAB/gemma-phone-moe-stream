@@ -64,10 +64,13 @@ struct moe_hybrid_policy {
     float temp_ub512_max_c  = 51.0f;
     int   ubatch_cool       = 1024;
     int   ubatch_warm       = 512;
-    // a GPU chunk in progress: the zone is read between ubatches; at this value or more the GPU part stops at that
-    // ubatch boundary and the decode context reads the rest of the chunk (moe-hybrid.cpp, gpu_read). A maximum:
-    // create() caps a higher value at this default (llama-moe-session --hybrid-heat-stop may only lower it)
-    float temp_gpu_stop_c   = 100.0f;
+    // a GPU chunk in progress: a zone reading at this value or more stops the GPU part (inside the running ubatch,
+    // else at the next boundary) and the decode context reads the rest of the chunk (moe-hybrid.cpp, gpu_read). A
+    // limit on sampled readings, not on the true peak. 95 C (gate 6, phone, 85 C stop x3 at -ub 1024): overshoot
+    // from the first reading >= limit to the abort +0.6 to +6.9 C (105 - 7 = 98 C), and the 0.13-0.2 s samplers
+    // miss peaks of the 20-30 C sawtooth by about 4 C (engine 98.6 vs trace 94.3 C): 3 C more margin. n = 3.
+    // A maximum: create() caps a higher value at this default (llama-moe-session --hybrid-heat-stop may only lower it)
+    float temp_gpu_stop_c   = 95.0f;
     // zone readings while a GPU chunk runs: a thread reads the zone every heat_sample_ms and keeps the max of each
     // ubatch (the zone moved 10-20 C between 0.5 s samples inside a 1024-row ubatch on the phone; one reading per
     // ubatch missed every peak over 100 C, gate 5). 0 = readings at ubatch boundaries only (deterministic tests).
