@@ -467,7 +467,10 @@ void moe_hybrid_session::preload_gpu(bool force) {
     if (!I.gpu_ok || I.model_g || I.g_thread.joinable()) {
         return;
     }
-    if (!force && (I.P.keep_gpu_model == 0 || (I.P.keep_gpu_model < 0 && !moe_hybrid_keep_gpu_model(I.P.policy, I.mem_avail(), I.ctx_c != nullptr)))) {
+    // model G is not loaded yet: count its own size against what is free now
+    const int64_t mem = I.mem_avail();
+    const int64_t mem_after_g = mem < 0 ? mem : mem - I.P.policy.g_model_kb;
+    if (!force && (I.P.keep_gpu_model == 0 || (I.P.keep_gpu_model < 0 && !moe_hybrid_keep_gpu_model(I.P.policy, mem_after_g, I.ctx_c != nullptr)))) {
         return; // model G could not stay next to the pool: it is loaded when a long chunk arrives
     }
     I.g_thread = std::thread([&I] { I.g_result = I.load_g(); });

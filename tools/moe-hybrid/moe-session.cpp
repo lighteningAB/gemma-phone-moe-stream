@@ -201,7 +201,7 @@ int main(int argc, char ** argv) {
     hp.gpu_sets    = hyb_sets;
     hp.gpu_ubatch  = hyb_ub;
     hp.keep_gpu_model = keep_g;
-    hp.preload_gpu = preload ? 2 : 1;
+    hp.preload_gpu = preload ? 2 : 0;
     hp.policy.min_tokens = min_tokens;
     if (min_tokens > 0 && min_tokens < hp.policy.min_rows) {
         hp.policy.min_rows = min_tokens;
