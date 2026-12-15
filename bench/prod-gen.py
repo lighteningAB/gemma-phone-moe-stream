@@ -69,6 +69,11 @@ runs += [
     run("h-chat-t40-nopre", T, 96, ["--hybrid-temp", "40", "--hybrid-keep-g", "0", "--hybrid-then", f"{P}/chat-doc.txt", "--hybrid-then", f"{P}/chat-follow.txt"], note="as h-chat-t40, model G not loaded ahead: loaded at the document turn"),
     run("k-heat", L, 64, note="as b-long; 4 back to back, harness cool-down only: GPU zone at start and first ubatch per run"),
     run("b-long-lc", L, 64, binary="llama-completion", note="reference for b-long-off: off switch ids equal to llama-completion on the long prompt"),
+    # J (Gate 4c): slow-decode isolation after preload_gpu default 0; alternate j-short / j-short-pre, 4 each
+    run("j-short", T, 128, note="default (no model G): no 'model G background load' line; decode as the CPU path (11.5-12.0 tok/s)"),
+    run("j-short-pre", T, 128, ["--hybrid-preload"], note="model G forced on a thread at create: compare hyb_tok_ms at= with the log's background load end. "
+        "Found on the phone: the first (short) chunk cancels the load when MemAvailable - 6.0 GB < 3.0 GB at the decision (log: 'failed')"),
+    run("j-short-prekeep", T, 128, ["--hybrid-preload", "--hybrid-keep-g", "1"], note="as j-short-pre, model G never cancelled or freed: the load runs to its end (during or before decode)"),
 ]
 cfg["runs"] = runs
 json.dump(cfg, open(os.path.join(ROOT, "bench/configs/gpu-moe-session.json"), "w"), indent=1)

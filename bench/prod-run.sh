@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Hybrid session validation: one phone job of bench/configs/gpu-moe-session.json per id (gates as bench/hyb-run.sh: battery <= 38.0 C, MemAvailable >= 6 GB, no other job).
-# Stop rule: refuses to start once two runs of this series passed 105 C on the GPU zone (build/prod-phone-logs/gpu-hot.count).
+# NOWAIT=1: no battery wait (heat series). Stop rule: refuses to start once two runs of this series passed 105 C on the GPU zone (build/prod-phone-logs/gpu-hot.count).
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 S="${SERIAL:-${ANDROID_SERIAL:?set SERIAL or ANDROID_SERIAL}}"; LOG=build/prod-phone-logs; mkdir -p "$LOG"; ST=results/gpu-moe-session-starts.tsv
@@ -10,6 +10,7 @@ for ID in "$@"; do
   while :; do
     T=$(adb -s "$S" shell dumpsys battery | awk '/temperature/{print $2}')
     [ "${T:-999}" -le 380 ] && break
+    [ "${NOWAIT:-0}" = 1 ] && break   # back-to-back heat series: only bench/run.py's own cool-down (the 105 C stop rule still applies)
     sleep 20
   done
   MEM=$(adb -s "$S" shell cat /proc/meminfo | awk '/MemAvailable/{print $2}')
