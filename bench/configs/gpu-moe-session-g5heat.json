@@ -1,0 +1,84 @@
+{
+ "name": "gpu-moe-session-g5heat",
+ "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+ "repeats": 1,
+ "warmup": 0,
+ "sample_interval_s": 0.5,
+ "current": true,
+ "timeout_s": 600,
+ "low_samples": 2,
+ "min_avail_kb": 2000000,
+ "cooldown": {
+  "zone": "shell_max",
+  "target_c": 38,
+  "cpu_target_c": 50,
+  "timeout_s": 300,
+  "poll_s": 10,
+  "min_wait_s": 5,
+  "enabled": false
+ },
+ "_about": "Gate 5 back-to-back heat series: cooldown.enabled=false (run.py records the zones, never waits). NOWAIT=1 bench/prod-run.sh; stop after 2 runs over 105 C.",
+ "runs": [
+  {
+   "id": "g5-heat",
+   "variant": "opencl-prod",
+   "binary": "llama-moe-session",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "long-research-q"
+   ],
+   "_expect": "2. back to back, harness cool-down off: ub, zone at chunk, heat stop line, rows on GPU",
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+    "-f",
+    "{prompt}",
+    "-c",
+    "4096",
+    "-b",
+    "2048",
+    "-ub",
+    "512",
+    "-t",
+    "6",
+    "--temp",
+    "0",
+    "--seed",
+    "1",
+    "-no-cnv",
+    "--no-display-prompt",
+    "--moe-flash-mib",
+    "4096",
+    "--moe-flash-policy",
+    "lfu",
+    "--moe-flash-direct",
+    "--moe-flash-io-threads",
+    "4",
+    "--override-kv",
+    "gemma4.expert_used_count=int:6",
+    "-ngl",
+    "0",
+    "-n",
+    "64",
+    "--hybrid-stage",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin"
+   ],
+   "env": {
+    "MOE_FLASH_HEAD_SCREEN": "1024",
+    "MOE_FLASH_LOOKAHEAD": "4",
+    "MOE_FLASH_HITS_FIRST": "1",
+    "MOE_FLASH_LOOKAHEAD_Q8": "1",
+    "MOE_LOG_TOPK": "64",
+    "MOE_HYBRID_TOKEN_MS": "1"
+   },
+   "wrap": [
+    "sh",
+    "-c",
+    "L=$0; V=$1; shift; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; s=\"$u\"; while read k v _; do case $k in MemFree:|MemAvailable:|Cached:) s=\"$s ${k%:}=$v\";; esac; [ \"$k\" = Cached: ] && break; done < /proc/meminfo; a=${s#*MemAvailable=}; echo \"$u ${a%% *}\" >> \"$L\"; while read k v; do case $k in pgscan_kswapd|pgscan_direct|pgsteal_kswapd|pgsteal_direct|pgsteal_file|pgsteal_anon|workingset_refault_file|workingset_refault_anon|pgmajfault|allocstall_normal|allocstall_movable) s=\"$s $k=$v\";; esac; done < /proc/vmstat; echo \"$s\" >> \"$V\"; sleep 0.5; done ) 2>/dev/null & exec \"$@\"",
+    "/data/local/tmp/gemma/bench/out/mem-g5-heat.tsv",
+    "/data/local/tmp/gemma/bench/out/vm-g5-heat.tsv"
+   ]
+  }
+ ]
+}

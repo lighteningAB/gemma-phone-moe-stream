@@ -196,6 +196,8 @@ def cooldown(phone, ctx, cfg):
         skin = phone.temp_c(ctx["zpath"])
         return skin, max(int(x) for x in phone.sh(cpu_cmd).split()) / 1000
     first = cur = read()
+    if cfg.get("enabled", True) is False:  # back-to-back heat series: record the zones, never wait
+        return first[0], cur[0], cur[1], 0.0, "off"
     ok = lambda c: c[0] <= cfg["target_c"] and c[1] <= cfg.get("cpu_target_c", 50)
     if not ok(cur):
         time.sleep(cfg.get("min_wait_s", 5))
