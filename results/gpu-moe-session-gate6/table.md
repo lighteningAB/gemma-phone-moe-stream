@@ -1,0 +1,214 @@
+# Gate 6: heat stop on the phone (llama-moe-session fd4031a, md5 abb25701)
+
+ids reference: g6-off (152526, GPU off, CPU one pass -ub 512). Long regression ids also = gate 4c b-long (110230).
+
+```
+## gpu-moe-session-g6-20261215-143700
+- dir: 20261215-143700
+- id: g6-long
+- route: gpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 1/1/0
+- heat_max_c: 82.1
+- heat_samples: 46
+- gpu_rows/cpu_rows: 512/2209
+- gpu_read_ms: 9268.5
+- gpu_rows_per_s: 55.24
+- tail_ms: 62484.6
+- ttft_ms: 79928.1
+- decode_tps: 6.81
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.4/77.3
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: GPU zone 75.3 C + largest rise in one ubatch 38.7 C >= 100.0 C after 512 of 2720 GPU rows: the decode context reads the other 2208
+## gpu-moe-session-g6-20261215-144530
+- dir: 20261215-144530
+- id: g6-long
+- route: gpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 1/1/0
+- heat_max_c: 81.7
+- heat_samples: 46
+- gpu_rows/cpu_rows: 512/2209
+- gpu_read_ms: 9229.6
+- gpu_rows_per_s: 55.47
+- tail_ms: 62161.8
+- ttft_ms: 80152.9
+- decode_tps: 6.91
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.0/83.6
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: GPU zone 75.3 C + largest rise in one ubatch 38.3 C >= 100.0 C after 512 of 2720 GPU rows: the decode context reads the other 2208
+## gpu-moe-session-g6-20261215-145332
+- dir: 20261215-145332
+- id: g6-stop85
+- route: gpu/1024
+- zone_at_chunk: 43.0
+- stop/pred/mid: 1/0/1
+- heat_max_c: 85.6
+- heat_samples: 38
+- gpu_rows/cpu_rows: 0/2721
+- gpu_read_ms: 7735.4
+- gpu_rows_per_s: 0.00
+- tail_ms: 76891.1
+- ttft_ms: 92851.0
+- decode_tps: 6.75
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.8/85.2
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: GPU zone 85.6 C >= 85.0 C inside GPU ubatch 1 (graph stopped) after 0 of 2720 GPU rows: the decode context reads the other 2720 (38 readings)
+- trace: zt-g6-stop85-145627.tsv n=781 dt_med=0.13s
+- gpu_read_s: 6.2-13.9
+- zone_at_gpu_start: 46.5
+- stop_at_s: 14.00 (log line seen; GPU read started 6.2)
+- zone_at_stop: 67.4
+- max_before_stop: 91.9
+- max_after_stop_to_ttft: 74.6 at 92.6 s
+- max_after_stop_all: 77.7 at 97.8 s
+- abort_at_s (llama clock): 13.88
+- trace_first_ge_limit_s: 13.23 (stop seen 0.77 s later)
+- peak_from_crossing_to_stop+1s: 91.9 at 13.49 s (limit + 6.9)
+- max_in_5s_after_stop: 62.7
+## gpu-moe-session-g6-20261215-150310
+- dir: 20261215-150310
+- id: g6-stop85
+- route: gpu/1024
+- zone_at_chunk: 43.8
+- stop/pred/mid: 1/0/1
+- heat_max_c: 91.1
+- heat_samples: 35
+- gpu_rows/cpu_rows: 0/2721
+- gpu_read_ms: 7177.8
+- gpu_rows_per_s: 0.00
+- tail_ms: 75483.1
+- ttft_ms: 90816.5
+- decode_tps: 6.48
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.8/81.7
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: GPU zone 91.1 C >= 85.0 C inside GPU ubatch 1 (graph stopped) after 0 of 2720 GPU rows: the decode context reads the other 2720 (35 readings)
+- trace: zt-g6-stop85-150448.tsv n=767 dt_med=0.13s
+- gpu_read_s: 6.2-13.4
+- zone_at_gpu_start: 46.1
+- stop_at_s: 13.50 (log line seen; GPU read started 6.2)
+- zone_at_stop: 62.7
+- max_before_stop: 86.4
+- max_after_stop_to_ttft: 74.2 at 90.6 s
+- max_after_stop_all: 77.7 at 95.8 s
+- abort_at_s (llama clock): 13.29
+- trace_first_ge_limit_s: 12.99 (stop seen 0.51 s later)
+- peak_from_crossing_to_stop+1s: 86.4 at 13.24 s (limit + 1.4)
+- max_in_5s_after_stop: 61.5
+## gpu-moe-session-g6-20261215-151110
+- dir: 20261215-151110
+- id: g6-stop85
+- route: gpu/1024
+- zone_at_chunk: 43.4
+- stop/pred/mid: 1/0/1
+- heat_max_c: 85.6
+- heat_samples: 31
+- gpu_rows/cpu_rows: 0/2721
+- gpu_read_ms: 6367.3
+- gpu_rows_per_s: 0.00
+- tail_ms: 74301.5
+- ttft_ms: 88679.2
+- decode_tps: 6.62
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.8/77.7
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: GPU zone 85.6 C >= 85.0 C inside GPU ubatch 1 (graph stopped) after 0 of 2720 GPU rows: the decode context reads the other 2720 (31 readings)
+- trace: zt-g6-stop85-151245.tsv n=749 dt_med=0.13s
+- gpu_read_s: 6.1-12.4
+- zone_at_gpu_start: 45.7
+- stop_at_s: 12.46 (log line seen; GPU read started 6.1)
+- zone_at_stop: 63.1
+- max_before_stop: 81.7
+- max_after_stop_to_ttft: 74.2 at 88.5 s
+- max_after_stop_all: 77.7 at 93.7 s
+- abort_at_s (llama clock): 12.37
+- max_in_5s_after_stop: 61.1
+## gpu-moe-session-g6-20261215-151848
+- dir: 20261215-151848
+- id: g6-stop100
+- route: gpu/1024
+- zone_at_chunk: 43.4
+- stop/pred/mid: 1/1/0
+- heat_max_c: 98.6
+- heat_samples: 57
+- gpu_rows/cpu_rows: 1024/1697
+- gpu_read_ms: 11467.1
+- gpu_rows_per_s: 89.30
+- tail_ms: 49325.6
+- ttft_ms: 69116.3
+- decode_tps: 6.83
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.4/94.3
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: GPU zone 85.6 C + largest rise in one ubatch 55.2 C >= 100.0 C after 1024 of 2720 GPU rows: the decode context reads the other 1696
+- trace: zt-g6-stop100-152003.tsv n=590 dt_med=0.13s
+- gpu_read_s: 6.2-17.6
+- zone_at_gpu_start: 46.1
+- stop_at_s: 17.73 (log line seen; GPU read started 6.2)
+- zone_at_stop: 73.4
+- max_before_stop: 94.3
+- max_after_stop_to_ttft: 73.0 at 68.7 s
+- max_after_stop_all: 76.5 at 74.0 s
+- max_in_5s_after_stop: 66.7
+## gpu-moe-session-g6-20261215-152526
+- dir: 20261215-152526
+- id: g6-off
+- route: cpu/0
+- zone_at_chunk: 42.6
+- stop/pred/mid: 0/0/0
+- heat_max_c: -1000.0
+- heat_samples: 0
+- gpu_rows/cpu_rows: 0/2721
+- gpu_read_ms: 0.0
+- gpu_rows_per_s: 0.00
+- tail_ms: 73536.9
+- ttft_ms: 76025.9
+- decode_tps: 6.79
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.0/76.9
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: none
+- trace: zt-g6-off-152648.tsv n=648 dt_med=0.13s
+- gpu_read_s: 0.9-0.9
+- zone_at_gpu_start: 42.6
+- max_all: 76.9 at 80.8 s
+- n_trace_ge_100: 0
+## gpu-moe-session-g6-20261215-145259
+- dir: 20261215-145259
+- id: g6-short
+- route: cpu/1024
+- zone_at_chunk: 43.0
+- stop/pred/mid: 0/0/0
+- heat_max_c: -1000.0
+- heat_samples: 0
+- gpu_rows/cpu_rows: 0/42
+- gpu_read_ms: 0.0
+- gpu_rows_per_s: 0.00
+- tail_ms: 2395.4
+- ttft_ms: 5236.6
+- decode_tps: 11.52
+- n_gen: 64
+- ids: 64/64
+- gpu_zone_start/max: 41.0/66.7
+- cpu_zone_max: 105.1
+- throttled: yes
+- stop_line: none
+```

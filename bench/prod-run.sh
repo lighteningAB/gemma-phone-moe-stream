@@ -24,6 +24,7 @@ for ID in "$@"; do
   MF="$LOG/mem-$ID-$(date +%H%M%S).tsv"
   adb -s "$S" pull "/data/local/tmp/gemma/bench/out/mem-$ID.tsv" "$MF" > /dev/null 2>&1 && adb -s "$S" shell rm -f "/data/local/tmp/gemma/bench/out/mem-$ID.tsv"
   adb -s "$S" pull "/data/local/tmp/gemma/bench/out/vm-$ID.tsv" "$LOG/vm-$ID-${MF##*-}" > /dev/null 2>&1 && adb -s "$S" shell rm -f "/data/local/tmp/gemma/bench/out/vm-$ID.tsv"   # optional /proc/vmstat trace (gate 5 ids)
+  adb -s "$S" pull "/data/local/tmp/gemma/bench/out/zt-$ID.tsv" "$LOG/zt-$ID-${MF##*-}" > /dev/null 2>&1 && adb -s "$S" shell rm -f "/data/local/tmp/gemma/bench/out/zt-$ID.tsv"   # optional fast zone trace (gate 6 ids)
   MINMEM=$(awk 'NF==2 && (m=="" || $2<m){m=$2} END{print m}' "$MF" 2>/dev/null)
   T2=$(adb -s "$S" shell dumpsys battery | awk '/temperature/{print $2}')
   D=$(ls -d results/"$NAME"-2* | tail -1)
