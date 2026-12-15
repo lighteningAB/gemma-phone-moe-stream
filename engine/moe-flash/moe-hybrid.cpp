@@ -110,6 +110,7 @@ struct moe_hybrid_session::impl {
     bool        gpu_ok   = false; // long chunks may go to the GPU
     std::string gpu_why  = "off"; // why not
     bool        gpu_used = false; // a GPU graph ran in this process
+    bool        temp_unknown_logged = false;
     int         ctx_gen  = 0;
     void hook(llama_context * c, bool created, bool gpu) const {
         if (P.ctx_hook) {
@@ -455,6 +456,9 @@ std::unique_ptr<moe_hybrid_session> moe_hybrid_session::create(const moe_hybrid_
             }
         }
     }
+    if (why.empty() && params.gpu == MOE_HYBRID_GPU_ON && I.read_temp() < -500) {
+        why = "GPU zone unknown (no gpu_temp_fn, /sys/class/thermal not readable)"; // auto: logged at the first long chunk
+    }
     I.gpu_ok  = why.empty();
     I.gpu_why = why;
     if (!I.gpu_ok && params.gpu == MOE_HYBRID_GPU_ON) {
@@ -574,7 +578,10 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
 
     const long long mem = I.mem_avail();
     st.mem_avail_kb = mem;
-    const float temp = gpu_temp_c > -500 ? gpu_temp_c : I.read_temp();
+    // src: the zone source a GPU chunk would read while it runs (heat stop). Unknown there = no GPU chunk, even
+    // when the caller passed a value for the routing.
+    const float src  = I.read_temp();
+    const float temp = gpu_temp_c > -500 ? gpu_temp_c : src;
     st.gpu_temp_c = temp;
 
     int n_g = 0;
@@ -585,12 +592,16 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
         s.gpu_model_loaded = I.model_g != nullptr || I.g_thread.joinable();
         s.gpu_used         = I.gpu_used;
         s.cpu_ctx          = I.ctx_c != nullptr;
-        s.gpu_temp_c       = temp;
+        s.gpu_temp_c       = src < -500 ? -1000 : temp;
         s.mem_avail_kb     = mem;
         s.pool_kb          = (long long) (I.P.cparams.moe_flash_size / 1024);
         s.ubatch_forced    = I.P.gpu_ubatch;
         s.n_new            = n - 1;
         moe_hybrid_decision d = moe_hybrid_decide(I.P.policy, s);
+        if (d.why == MOE_HYBRID_TEMP_UNKNOWN && !I.temp_unknown_logged) {
+            I.temp_unknown_logged = true;
+            I.log("GPU zone unknown (no gpu_temp_fn, /sys/class/thermal not readable): temp unknown, long chunks stay on the CPU");
+        }
         st.why       = moe_hybrid_why_str(d.why);
         st.threshold = d.threshold;
         st.ubatch    = d.ubatch;

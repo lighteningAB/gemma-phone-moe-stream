@@ -25,7 +25,8 @@
 //                         5 state into the decode context: conversation lost, exit 1)
 //   --hybrid-fail-chunk K test: apply --hybrid-fail from chunk K on (default 0)
 //   --hybrid-mem KB       test: MemAvailable value the policy sees
-//   --hybrid-test-hot-call N    test: GPU zone source (gpu_temp_fn) that reads 30 C, and 101 C from its N-th call in
+//   --hybrid-test-zone C        test: GPU zone source (gpu_temp_fn) that reads C (where sysfs has no zone: the Mac)
+//   --hybrid-test-hot-call N    test: that source (30 C without --hybrid-test-zone) reads 101 C from its N-th call in
 //                               each chunk on (call 1 = the routing decision, call k+1 = after GPU ubatch k)
 //   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
@@ -153,6 +154,7 @@ int main(int argc, char ** argv) {
     long long test_mem = -2;
     long  rel_us = -1;
     int   hot_call = 0;
+    float test_zone = -1000;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false;
     std::vector<char *> args;
@@ -173,6 +175,7 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-mem" && has)        { test_mem = atoll(argv[++i]); }
         else if (a == "--hybrid-test-release-us" && has) { rel_us = atol(argv[++i]); }
         else if (a == "--hybrid-test-hot-call" && has)   { hot_call = atoi(argv[++i]); }
+        else if (a == "--hybrid-test-zone" && has)       { test_zone = (float) atof(argv[++i]); }
         else if (a == "--hybrid-preload")           { preload = true; }
         else if (a == "--hybrid-same-split")        { same_split = true; }
         else if (a == "--hybrid-no-sum")            { no_sum = true; }
@@ -219,11 +222,20 @@ int main(int argc, char ** argv) {
     hp.test_fail         = fail_chunk == 0 ? fail : 0;
     hp.test_mem_avail_kb = test_mem;
     struct hot_src {
-        int after = 0, calls = 0;
-        static float fn(void * u) { hot_src * h = (hot_src *) u; return ++h->calls >= h->after ? 101.0f : 30.0f; }
+        int after = 0; // 0: never hot
+        float base = 30.0f;
+        std::atomic<int> calls{0};
+        static float fn(void * u) {
+            hot_src * h = (hot_src *) u;
+            const int c = ++h->calls;
+            return h->after > 0 && c >= h->after ? 101.0f : h->base;
+        }
     } hot;
     hot.after = hot_call;
-    if (hot_call > 0) {
+    if (test_zone > -500) {
+        hot.base = test_zone;
+    }
+    if (hot_call > 0 || test_zone > -500) {
         hp.gpu_temp_fn        = hot_src::fn;
         hp.gpu_temp_user_data = &hot;
     }

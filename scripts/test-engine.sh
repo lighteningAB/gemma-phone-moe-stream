@@ -192,7 +192,8 @@ hs_is() { # name, routes of the three chunks ("gpu cpu cpu"), fallbacks, model G
 hs_why() { # name, chunk, reason
   grep -q "^metric: hyb_c$2_why=$3\$" "$OUT/$1.err" || { echo "$1: chunk $2 reason is not $3" >&2; fail=1; }
 }
-G=(--hybrid-stage host --hybrid-same-split)
+# the Mac has no GPU zone in sysfs, and an unknown zone keeps every chunk on the CPU: GPU rows read a 30 C test zone
+G=(--hybrid-stage host --hybrid-same-split --hybrid-test-zone 30)
 hs hs-ref      hs-ref --hybrid-gpu off --hybrid-same-split
 # all three chunks on the GPU side: model G reloaded per chunk, kept, loaded on a thread at start
 hs hs-gpu      hs-ref "${G[@]}" --hybrid-gpu on --hybrid-min-tokens 2
@@ -202,7 +203,7 @@ hs hs-direct   hs-ref "${G[@]}" --hybrid-min-tokens 2 --moe-flash-direct --moe-f
 hs hs-sets2    hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-sets 2
 MOE_FLASH_HITS_FIRST=1 MOE_FLASH_LOOKAHEAD=2 MOE_FLASH_HEAD_SCREEN=64 hs hs-dec hs-ref "${G[@]}" --hybrid-min-tokens 2
 # the environment's staging switches must not reach either context of a session
-MOE_FLASH_GPU_STAGE=host MOE_FLASH_GPU_STAGE_SETS=2 MOE_FLASH_STAGE_ONLY=1 hs hs-env hs-ref --hybrid-stage host --hybrid-same-split --hybrid-min-tokens 2
+MOE_FLASH_GPU_STAGE=host MOE_FLASH_GPU_STAGE_SETS=2 MOE_FLASH_STAGE_ONLY=1 hs hs-env hs-ref --hybrid-stage host --hybrid-same-split --hybrid-min-tokens 2 --hybrid-test-zone 30
 for n in hs-gpu hs-direct hs-sets2 hs-dec hs-env; do hs_is $n "gpu gpu gpu" 0 3; done
 for n in hs-keep hs-pre; do hs_is $n "gpu gpu gpu" 0 1; done
 grep -q '^metric: gpu_stage_sets=2$' "$OUT/hs-sets2.err" || { echo "hs-sets2: not two staging sets" >&2; fail=1; }
@@ -218,6 +219,12 @@ hs_is hs-len50 "cpu gpu cpu" 0 1; hs_why hs-len50 0 short
 hs_is hs-hot   "cpu cpu cpu" 0 0; hs_why hs-hot 0 hot
 hs_is hs-warm  "gpu gpu gpu" 0 3
 hs_is hs-mem   "cpu cpu cpu" 0 0; hs_why hs-mem 0 memory
+# zone unknown (no test zone, no sysfs zone on the Mac): CPU, reason temp-unknown, one log line for the session;
+# "on" refuses to start. (--hybrid-temp sets the fixed params value: a known zone, as in hs-hot / hs-warm.)
+hs hs-tunk     hs-ref --hybrid-stage host --hybrid-same-split --hybrid-min-tokens 2
+hs_is hs-tunk "cpu cpu cpu" 0 0; hs_why hs-tunk 0 temp-unknown; hs_why hs-tunk 2 temp-unknown
+[ "$(grep -c '^moe-hybrid: GPU zone unknown' "$OUT/hs-tunk.err")" = 1 ] || { echo "hs-tunk: expected one temp unknown log line" >&2; fail=1; }
+refused hs-on-tunk 'GPU zone unknown' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-gpu on --hybrid-stage host
 grep -q '^metric: hyb_c0_first_ubatch=512$' "$OUT/hs-warm.err" || { echo "hs-warm: 47 C did not select 512 rows" >&2; fail=1; }
 # fallback: the GPU path fails at each step of the first chunk; at a later chunk (the conversation is restored from
 # the state saved before the GPU was tried); for a real reason (the engine refuses GPU staging with
@@ -248,7 +255,7 @@ for n in hs-rel hs-rel-off; do grep -q '^metric: hyb_test_release_calls=[1-9]' "
 # 101 C from its 3rd call in each chunk (1 = routing, 2 = after ubatch 1, 3 = after ubatch 2), so every chunk reads
 # 16 rows on the GPU and the rest on the decode context. Reference: GPU off, -ub 8, one pass (the same ubatches).
 # hs-ub8: the same GPU ubatches without a stop against the CPU in the GPU route's split.
-U8=(--hybrid-stage host --hybrid-min-tokens 2 --hybrid-ub 8 -ub 8)
+U8=(--hybrid-stage host --hybrid-min-tokens 2 --hybrid-ub 8 -ub 8 --hybrid-test-zone 30)
 hs hs-ref8one  hs-ref8one --hybrid-gpu off -ub 8
 hs hs-ref8     hs-ref8    --hybrid-gpu off -ub 8 --hybrid-same-split
 hs hs-ub8      hs-ref8    "${U8[@]}" --hybrid-same-split

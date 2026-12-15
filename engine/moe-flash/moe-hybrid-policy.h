@@ -31,7 +31,9 @@
 //
 // Heat (GPU zone, limit 105 C in the bench rules): -ub 1024 raised the zone by 53-62 C in 21 s, -ub 512 by 46-54 C,
 // from starts of 33-41 C (m; hotter starts were never run). Defaults: -ub 1024 up to 43 C at the start, -ub 512 up
-// to 51 C, CPU above (43 + 62 = 105, 51 + 54 = 105). Temperature unknown (not readable, not given): -ub 512.
+// to 51 C, CPU above (43 + 62 = 105, 51 + 54 = 105). Temperature unknown (not readable, not given): CPU
+// (MOE_HYBRID_TEMP_UNKNOWN): without a zone reading the heat stop inside a GPU chunk cannot work either.
+// moe_hybrid_ubatch() alone still answers -ub 512 for an unknown zone; moe_hybrid_decide() refuses first.
 //
 // Memory (MemAvailable, kB; the bench watchdog floor is 2,000,000 kB): measured with 11.2-11.3 GB at the start:
 // G side (model G + GPU context at -ub 1024 + staging set) 3.4 GB, CPU side (context with the 4 GB pool) 5.2-6.0 GB,
@@ -90,6 +92,7 @@ enum moe_hybrid_why {
     MOE_HYBRID_SHORT,        // below the threshold
     MOE_HYBRID_HOT,          // GPU zone above the -ub 512 limit
     MOE_HYBRID_MEMORY,       // not enough MemAvailable for the G side
+    MOE_HYBRID_TEMP_UNKNOWN, // GPU zone unknown (< -500): no heat rule and no heat stop possible
 };
 
 struct moe_hybrid_decision {

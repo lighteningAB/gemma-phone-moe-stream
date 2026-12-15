@@ -9,8 +9,11 @@
 //                      context (llama_context_params::moe_flash_stage_only) that lives for one chunk.
 //
 // ingest(tokens) appends a chunk to the conversation and leaves logits for its last token on the decode context:
-//   - policy (moe-hybrid-policy.h): short chunks, a hot GPU, too little memory, GPU not available -> the CPU
-//     context reads the chunk, as without this layer.
+//   - policy (moe-hybrid-policy.h): short chunks, a hot GPU, too little memory, GPU not available, GPU zone
+//     unknown -> the CPU context reads the chunk, as without this layer. Zone unknown: the source a GPU chunk reads
+//     (fixed gpu_temp_c, else gpu_temp_fn, else sysfs) gives < -500; reason "temp-unknown", one log line per
+//     session. A per-ingest value does not lift it (the heat stop needs the source during the chunk). A fixed
+//     gpu_temp_c counts as known: the caller vouches for it, and the heat stop then reads only that value.
 //   - else: state of the decode context -> host buffer, decode context freed (the pool and the G side do not fit
 //     together), model G loaded if it is not, GPU context made, state in, chunk but its last token read in
 //     ubatches of 1,024 or 512 rows without logits, state out, GPU context freed (model G too, unless the memory
@@ -40,8 +43,11 @@
 enum moe_hybrid_gpu_mode {
     MOE_HYBRID_GPU_AUTO = -1, // on when available (the default)
     MOE_HYBRID_GPU_OFF  = 0,  // the off switch: CPU only, nothing of the G side is touched
-    MOE_HYBRID_GPU_ON   = 1,  // as auto; create() fails if the GPU is not available (tests, benchmarks)
+    MOE_HYBRID_GPU_ON   = 1,  // as auto; create() fails if the GPU is not available (tests, benchmarks), the GPU
+                              // zone unknown included. "on" does not lift the heat rules: per chunk the policy, the
+                              // zone and the heat stop still decide (a chunk may go to the CPU).
 };
+// GPU_OFF: no GPU zone rule applies; the zone is still read once per ingest for stats.gpu_temp_c.
 
 struct moe_hybrid_params {
     std::string          model_path;

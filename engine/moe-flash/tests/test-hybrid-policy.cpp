@@ -47,7 +47,8 @@ int main() {
     s.n_new = 2673;
     CHECK(moe_hybrid_decide(p, s).gpu && moe_hybrid_decide(p, s).ubatch == 1024);
 
-    // heat: 1,024 rows up to 43 C, 512 rows up to 51 C, CPU above; unknown temperature: 512 rows
+    // heat: 1,024 rows up to 43 C, 512 rows up to 51 C, CPU above; unknown temperature: 512 rows from
+    // moe_hybrid_ubatch() alone, but moe_hybrid_decide() keeps the chunk on the CPU
     CHECK(moe_hybrid_ubatch(p, 43.0f) == 1024);
     CHECK(moe_hybrid_ubatch(p, 43.5f) == 512);
     CHECK(moe_hybrid_ubatch(p, 51.0f) == 512);
@@ -60,7 +61,10 @@ int main() {
     s.gpu_temp_c = 70; // the zone after a decode phase (72-78 C measured at the end of CPU runs)
     CHECK(!moe_hybrid_decide(p, s).gpu && moe_hybrid_decide(p, s).why == MOE_HYBRID_HOT);
     s.gpu_temp_c = -1000;
-    CHECK(moe_hybrid_decide(p, s).gpu && moe_hybrid_decide(p, s).ubatch == 512);
+    CHECK(!moe_hybrid_decide(p, s).gpu && moe_hybrid_decide(p, s).why == MOE_HYBRID_TEMP_UNKNOWN);
+    s.n_new = 42; // short stays short (the reason a chunk is not on the GPU is its length first)
+    CHECK(moe_hybrid_decide(p, s).why == MOE_HYBRID_SHORT);
+    s.n_new = 2673;
 
     // memory: the G side (3.4 GB at 1,024 rows) must leave floor + margin (2.5 GB)
     s.gpu_temp_c = 40;

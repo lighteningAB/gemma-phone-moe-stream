@@ -77,6 +77,10 @@ moe_hybrid_decision moe_hybrid_decide(const moe_hybrid_policy & p, const moe_hyb
         d.why = MOE_HYBRID_SHORT;
         return d;
     }
+    if (s.gpu_temp_c < -500) {
+        d.why = MOE_HYBRID_TEMP_UNKNOWN;
+        return d;
+    }
     if (d.ubatch == 0) {
         d.why = MOE_HYBRID_HOT;
         return d;
@@ -108,6 +112,7 @@ const char * moe_hybrid_why_str(moe_hybrid_why w) {
         case MOE_HYBRID_SHORT:  return "short";
         case MOE_HYBRID_HOT:    return "hot";
         case MOE_HYBRID_MEMORY: return "memory";
+        case MOE_HYBRID_TEMP_UNKNOWN: return "temp-unknown"; // one word: metric lines are name=value
     }
     return "?";
 }
