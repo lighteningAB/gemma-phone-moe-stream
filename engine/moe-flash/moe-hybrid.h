@@ -51,7 +51,7 @@ struct moe_hybrid_params {
     int                  keep_gpu_model = -1;// model G after a chunk: -1 = memory rule, 0 = always freed, 1 = always kept
     int                  preload_gpu = 0;    // model G at create(): 0 = not loaded (default: keeps ~1.6 GB free for decode; gate 4b saw
                                              // slow decode near 2.7 GB free with reclaim, cause open), 1 = on a thread if memory lets it stay next to
-                                             // the pool (preload_gpu()), 2 = on a thread in any case (a long chunk is known to come first)
+                                             // the pool (preload_gpu(), decided after the decode model is loaded), 2 = on a thread in any case (a long chunk is known to come first)
     moe_hybrid_policy    policy;
     // GPU zone temperature in C for the heat rule; < -500 = read /sys/class/thermal (works from a shell; an app
     // context usually may not read it: then the rule sees "unknown" and takes the cooler ubatch). Per ingest
@@ -95,7 +95,8 @@ struct moe_hybrid_stats {
     size_t state_bytes = 0;
     bool   gpu_model_kept = false;
     // session totals
-    int    n_ingest = 0, n_gpu_chunks = 0, n_fallbacks = 0, n_gpu_loads = 0;
+    int    n_ingest = 0, n_gpu_chunks = 0, n_fallbacks = 0;
+    int    n_gpu_loads = 0;           // model G loads that finished: in ingest() or on the background thread (used or not)
 };
 
 class moe_hybrid_session {

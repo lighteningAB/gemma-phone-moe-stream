@@ -82,6 +82,8 @@ struct moe_hybrid_session::impl {
     std::thread       g_thread;          // background load of model G
     std::atomic<bool> g_cancel{false};
     llama_model *     g_result = nullptr; // written by g_thread, read after join
+    std::atomic<int>  n_bg_loads{0};      // background loads of model G that finished (joined or not)
+    int               n_fg_loads = 0;     // loads of model G in ingest()
 
     bool        gpu_ok   = false; // long chunks may go to the GPU
     std::string gpu_why  = "off"; // why not
@@ -136,7 +138,6 @@ struct moe_hybrid_session::impl {
             if (g_result) {
                 model_g  = g_result;
                 g_result = nullptr;
-                st.n_gpu_loads++;
             }
         }
     }
@@ -254,7 +255,7 @@ struct moe_hybrid_session::impl {
         join_g();
         if (!model_g) {
             model_g = load_g();
-            st.n_gpu_loads += model_g != nullptr;
+            n_fg_loads += model_g != nullptr;
         }
         st.gpu_load_ms = now_ms() - t;
         if (!model_g) {
@@ -416,8 +417,8 @@ std::unique_ptr<moe_hybrid_session> moe_hybrid_session::create(const moe_hybrid_
     }
 
     // model G starts loading next to the decode model when asked for (2), or when memory lets it stay (1)
-    if (params.preload_gpu > 0) {
-        s->preload_gpu(params.preload_gpu == 2);
+    if (params.preload_gpu == 2) {
+        s->preload_gpu(true);
     }
     try {
         I.model_c = llama_model_load_from_file(I.P.model_path.c_str(), I.P.mparams);
@@ -428,6 +429,12 @@ std::unique_ptr<moe_hybrid_session> moe_hybrid_session::create(const moe_hybrid_
     if (!I.model_c) {
         if (err) { *err = "cannot load " + I.P.model_path; }
         return nullptr;
+    }
+    // 1: decided only now, so that this check and the one at the first chunk (ingest()) see the same state: decode
+    // model loaded, no decode context. Model G counts in full here and in part there (its load runs), so the
+    // first chunk does not cancel a load this check allowed unless MemAvailable really fell meanwhile.
+    if (params.preload_gpu == 1) {
+        s->preload_gpu(false);
     }
     return s;
 }
@@ -476,14 +483,20 @@ void moe_hybrid_session::preload_gpu(bool force) {
     I.g_thread = std::thread([&I] {
         const double t = now_ms();
         I.g_result = I.load_g();
+        if (I.g_result) {
+            I.n_bg_loads++;
+        }
         // ggml clock (ggml_time_us / 1000): lets a log line up per-token times with the end of the background read
-        I.log("model G background load: start %.0f ms, end %.0f ms (ggml clock), %s", t, now_ms(), I.g_result ? "ok" : "failed");
+        I.log("model G background load: start %.0f ms, end %.0f ms (ggml clock), %s", t, now_ms(), I.g_result ? "ok" : I.g_cancel.load() ? "cancelled" : "failed");
     });
 }
 
 void moe_hybrid_session::release_gpu() { p->free_g(); }
 
-const moe_hybrid_stats & moe_hybrid_session::stats() const { return p->st; }
+const moe_hybrid_stats & moe_hybrid_session::stats() const {
+    p->st.n_gpu_loads = p->n_fg_loads + p->n_bg_loads.load();
+    return p->st;
+}
 
 void moe_hybrid_session::test_set_fail(int step) { p->P.test_fail = step; }
 
