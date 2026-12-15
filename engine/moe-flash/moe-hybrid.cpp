@@ -164,7 +164,7 @@ struct moe_hybrid_session::impl {
             return h->stop.load(std::memory_order_relaxed);
         }
         void sample() {
-            const float z = I.read_temp(); // gpu_temp_fn: called from this thread too (see moe-hybrid.h)
+            const float z = I.read_watch(); // gpu_temp_fn: called from this thread too (see moe-hybrid.h)
             std::lock_guard<std::mutex> l(mu);
             n_samples++;
             if (!moe_hybrid_zone_known(z)) { // < -500, NaN, +-inf
@@ -197,11 +197,15 @@ struct moe_hybrid_session::impl {
         va_end(ap);
     }
 
-    float read_temp() const {
-        if (moe_hybrid_zone_known(P.gpu_temp_c)) {
-            return P.gpu_temp_c;
-        }
-        return P.gpu_temp_fn ? P.gpu_temp_fn(P.gpu_temp_user_data) : moe_hybrid_read_gpu_temp_c();
+    // the real zone: gpu_temp_fn, else sysfs
+    float read_live() const { return P.gpu_temp_fn ? P.gpu_temp_fn(P.gpu_temp_user_data) : moe_hybrid_read_gpu_temp_c(); }
+    // routing: a fixed gpu_temp_c first
+    float read_temp() const { return moe_hybrid_zone_known(P.gpu_temp_c) ? P.gpu_temp_c : read_live(); }
+    // during a GPU chunk (heat stop): the real zone when it is known, so a fixed gpu_temp_c cannot switch the stop
+    // off; the fixed value only where no real zone can be read (then no real reading stops the chunk)
+    float read_watch() const {
+        const float z = read_live();
+        return moe_hybrid_zone_known(z) || !moe_hybrid_zone_known(P.gpu_temp_c) ? z : P.gpu_temp_c;
     }
 
     long long mem_avail() const { return P.test_mem_avail_kb >= -1 ? P.test_mem_avail_kb : moe_hybrid_mem_avail_kb(); }
@@ -403,6 +407,10 @@ struct moe_hybrid_session::impl {
         try {
             heat_watch hw(*this, temp0);
             llama_set_abort_callback(ctx_g, heat_watch::abort_cb, &hw);
+            struct abort_off { // destroyed before hw, also when an exception leaves the block: no callback to a dead hw
+                llama_context * c;
+                ~abort_off() { llama_set_abort_callback(c, nullptr, nullptr); }
+            } abort_guard{ ctx_g };
             const float lim = P.policy.temp_gpu_stop_c;
             float ub_start = temp0;
             auto boundary = [&]() { // after a ubatch: one reading, the rise of that ubatch learned
@@ -712,8 +720,8 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
     st.mem_avail_kb = mem;
     // src: the zone source a GPU chunk would read while it runs (heat stop). Unknown there = no GPU chunk, even
     // when the caller passed a value for the routing.
-    const float src  = I.read_temp();
-    const float temp = moe_hybrid_zone_known(gpu_temp_c) ? gpu_temp_c : src;
+    const float src  = I.read_watch();
+    const float temp = moe_hybrid_zone_known(gpu_temp_c) ? gpu_temp_c : moe_hybrid_zone_known(I.P.gpu_temp_c) ? I.P.gpu_temp_c : src;
     st.gpu_temp_c = temp;
 
     int n_g = 0;

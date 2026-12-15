@@ -13,12 +13,14 @@
 //     unknown -> the CPU context reads the chunk, as without this layer. Zone unknown: the source a GPU chunk reads
 //     (fixed gpu_temp_c, else gpu_temp_fn, else sysfs) gives < -500 or a non-finite value (NaN, inf); reason "temp-unknown", one log line per
 //     session. A per-ingest value does not lift it (the heat stop needs the source during the chunk). A fixed
-//     gpu_temp_c counts as known: the caller vouches for it, and the heat stop then reads only that value.
+//     gpu_temp_c counts as known and decides the routing, but during a GPU chunk the heat stop reads the real zone
+//     (gpu_temp_fn, else sysfs) whenever that is known; only without one it reads the fixed value (no real stop).
 //   - else: state of the decode context -> host buffer, decode context freed (the pool and the G side do not fit
 //     together), model G loaded if it is not, GPU context made, state in, chunk but its last token read in
 //     ubatches of 1,024 or 512 rows (the first one at most policy.ubatch_first, 512) without logits, state out, GPU context freed (model G too, unless the memory
 //     rule lets it stay), decode context made again, state in, last token(s) with logits on the CPU.
-//   - heat: while a GPU chunk runs a thread reads the GPU zone (fixed gpu_temp_c, else gpu_temp_fn, else sysfs)
+//   - heat: while a GPU chunk runs a thread reads the GPU zone (gpu_temp_fn, else sysfs; a fixed gpu_temp_c only
+//     when neither is known)
 //     every policy.heat_sample_ms (200 ms) and the session thread reads it at each ubatch boundary. Before the next
 //     ubatch the GPU part stops when any reading reached policy.temp_gpu_stop_c (95 C) or when the zone became
 //     unreadable (policy.heat_predict, off by default: also when  last reading + largest rise within one ubatch
@@ -70,9 +72,10 @@ struct moe_hybrid_params {
                                              // slow decode near 2.7 GB free with reclaim, cause open), 1 = on a thread if memory lets it stay next to
                                              // the pool (preload_gpu(), decided after the decode model is loaded), 2 = on a thread in any case (a long chunk is known to come first)
     moe_hybrid_policy    policy;
-    // GPU zone temperature in C for the heat rule; < -500 = read /sys/class/thermal (works from a shell; an app
-    // context usually may not read it: then the rule sees "unknown" and takes the cooler ubatch). Per ingest
-    // the caller can pass a fresher value.
+    // GPU zone temperature in C for the routing (heat rule); < -500 = read /sys/class/thermal (works from a shell; an
+    // app context usually may not read it: then gpu_temp_fn, else "unknown" and the CPU). Per ingest the caller can
+    // pass a fresher value. Not used by the heat stop inside a GPU chunk while gpu_temp_fn / sysfs give a known
+    // reading (a fixed value must not switch the stop off); the service should not set it.
     float                gpu_temp_c = -1000;
     // GPU zone source used where sysfs would be read (gpu_temp_c < -500; routing and during a GPU chunk): for an
     // app context that cannot read /sys/class/thermal. nullptr = sysfs. Called from the session thread and, during

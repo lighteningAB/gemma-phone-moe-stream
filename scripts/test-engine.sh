@@ -275,6 +275,11 @@ hs_is hs-heat "gpu gpu gpu" 0 3
   && ! grep -q 'largest rise' "$OUT/hs-heat.err" \
   && grep -q '^metric: hyb_c0_n_first=16$' "$OUT/hs-heat.err" || { echo "hs-heat: expected a stop after 16 GPU rows x3, no predictive stop" >&2; fail=1; }
 if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-ub8.err"; then echo "hs-ub8: heat stop without a hot reading" >&2; fail=1; fi
+# a fixed zone (--hybrid-temp 40, the params' gpu_temp_c) decides the routing only: the stop still reads the real
+# source (here the test source, 96 C from call 3) and stops after 16 rows x3. Before, it read 40 C and never stopped.
+hs hs-fixed    hs-ref8one "${U8[@]}" --hybrid-temp 40 --hybrid-test-hot-call 3 --hybrid-test-hot-c 96
+[ "$(grep -c '^moe-hybrid: GPU zone 96.0 C >= 95.0 C after 16 of' "$OUT/hs-fixed.err")" = 3 ] || { echo "hs-fixed: a fixed --hybrid-temp turned the heat stop off" >&2; fail=1; }
+grep -q '^metric: hyb_c0_gpu_temp_c=40' "$OUT/hs-fixed.err" || { echo "hs-fixed: routing did not use the fixed 40 C" >&2; fail=1; }
 # a lower limit (--hybrid-heat-stop 90): a 95 C reading stops the GPU part; a higher limit is refused
 hs hs-heat90   hs-ref8one "${U8[@]}" --hybrid-test-hot-call 3 --hybrid-test-hot-c 95 --hybrid-heat-stop 90
 [ "$(grep -c '^moe-hybrid: GPU zone 95.0 C >= 90.0 C after 16 of' "$OUT/hs-heat90.err")" = 3 ] || { echo "hs-heat90: expected a stop at 90 C after 16 GPU rows x3" >&2; fail=1; }
