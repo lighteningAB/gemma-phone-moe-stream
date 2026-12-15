@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstring>
 #include <exception>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -84,6 +85,27 @@ struct moe_hybrid_session::impl {
     llama_model *     g_result = nullptr; // written by g_thread, read after join
     std::atomic<int>  n_bg_loads{0};      // background loads of model G that finished (joined or not)
     int               n_fg_loads = 0;     // loads of model G in ingest()
+
+    // release_gpu() may come from another thread. g_mu guards model_g, g_thread and g_result against it: the
+    // session thread holds `busy` (set under g_mu) while it uses them; release_gpu() then only sets release_req,
+    // which the session thread honours when the call ends (model G is not kept after that chunk either).
+    std::mutex        g_mu;
+    bool              busy = false;
+    std::atomic<bool> release_req{false};
+    struct busy_scope {
+        impl & I;
+        explicit busy_scope(impl & i) : I(i) {
+            std::lock_guard<std::mutex> l(I.g_mu);
+            I.busy = true;
+        }
+        ~busy_scope() {
+            std::lock_guard<std::mutex> l(I.g_mu);
+            if (I.release_req.exchange(false)) {
+                I.free_g();
+            }
+            I.busy = false;
+        }
+    };
 
     bool        gpu_ok   = false; // long chunks may go to the GPU
     std::string gpu_why  = "off"; // why not
@@ -328,7 +350,7 @@ struct moe_hybrid_session::impl {
         llama_free(ctx_g);
         hook(ctx_g, false, true);
         ctx_g = nullptr;
-        const bool keep = P.keep_gpu_model == 1 || (P.keep_gpu_model < 0 && moe_hybrid_keep_gpu_model(P.policy, mem_avail(), false));
+        const bool keep = !release_req && (P.keep_gpu_model == 1 || (P.keep_gpu_model < 0 && moe_hybrid_keep_gpu_model(P.policy, mem_avail(), false)));
         if (!keep) {
             free_g();
         }
@@ -353,7 +375,10 @@ moe_hybrid_session::moe_hybrid_session() : p(new impl) {}
 
 moe_hybrid_session::~moe_hybrid_session() {
     p->free_c_ctx();
-    p->free_g();
+    {
+        std::lock_guard<std::mutex> l(p->g_mu);
+        p->free_g();
+    }
     if (p->model_c) {
         llama_model_free(p->model_c);
     }
@@ -471,6 +496,7 @@ void moe_hybrid_session::disable_gpu(const char * why) {
 
 void moe_hybrid_session::preload_gpu(bool force) {
     impl & I = *p;
+    std::lock_guard<std::mutex> l(I.g_mu);
     if (!I.gpu_ok || I.model_g || I.g_thread.joinable()) {
         return;
     }
@@ -491,7 +517,14 @@ void moe_hybrid_session::preload_gpu(bool force) {
     });
 }
 
-void moe_hybrid_session::release_gpu() { p->free_g(); }
+void moe_hybrid_session::release_gpu() {
+    std::lock_guard<std::mutex> l(p->g_mu);
+    if (p->busy) {
+        p->release_req = true; // ingest() runs: model G is freed when it returns
+        return;
+    }
+    p->free_g();
+}
 
 const moe_hybrid_stats & moe_hybrid_session::stats() const {
     p->st.n_gpu_loads = p->n_fg_loads + p->n_bg_loads.load();
@@ -502,6 +535,7 @@ void moe_hybrid_session::test_set_fail(int step) { p->P.test_fail = step; }
 
 int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last, float gpu_temp_c) {
     impl & I = *p;
+    impl::busy_scope busy(I);
     moe_hybrid_stats & st = I.st;
     const double t0 = now_ms();
     st.gpu = st.fell_back = st.gpu_model_kept = false;

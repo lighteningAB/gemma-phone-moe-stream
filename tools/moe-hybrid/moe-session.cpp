@@ -24,6 +24,7 @@
 //   --hybrid-fail N       test: make the GPU path fail at step N (1 model G, 2 context, 3 a prompt batch, 4 state out)
 //   --hybrid-fail-chunk K test: apply --hybrid-fail from chunk K on (default 0)
 //   --hybrid-mem KB       test: MemAvailable value the policy sees
+//   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
 // the first n generated tokens and every sampled id (same lines as llama-completion with patch 0021).
 //
@@ -147,6 +148,7 @@ int main(int argc, char ** argv) {
     std::vector<std::string> then_files;
     int   hyb_ub = 0, hyb_ngl = 99, hyb_sets = 1, min_tokens = 0, keep_g = -1, fail = 0, fail_chunk = 0;
     long long test_mem = -2;
+    long  rel_us = -1;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false;
     std::vector<char *> args;
@@ -165,6 +167,7 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-fail" && has)       { fail = atoi(argv[++i]); }
         else if (a == "--hybrid-fail-chunk" && has) { fail_chunk = atoi(argv[++i]); }
         else if (a == "--hybrid-mem" && has)        { test_mem = atoll(argv[++i]); }
+        else if (a == "--hybrid-test-release-us" && has) { rel_us = atol(argv[++i]); }
         else if (a == "--hybrid-preload")           { preload = true; }
         else if (a == "--hybrid-same-split")        { same_split = true; }
         else if (a == "--hybrid-no-sum")            { no_sum = true; }
@@ -221,6 +224,24 @@ int main(int argc, char ** argv) {
         return 1;
     }
     const double load_ms = ms_since(t);
+    // test: release_gpu() from another thread (as Android's onTrimMemory would) while the chunks run
+    struct releaser {
+        std::atomic<bool> stop{false};
+        std::atomic<long> calls{0};
+        std::thread       th;
+        void join() { stop = true; if (th.joinable()) { th.join(); } }
+        ~releaser() { join(); }
+    } rel; // declared after S: joined before S is destroyed
+    if (rel_us >= 0) {
+        moe_hybrid_session * sp = S.get();
+        rel.th = std::thread([&rel, sp, rel_us] {
+            while (!rel.stop) {
+                sp->release_gpu();
+                rel.calls++;
+                std::this_thread::sleep_for(std::chrono::microseconds(rel_us));
+            }
+        });
+    }
     const llama_vocab * vocab = llama_model_get_vocab(S->model());
     std::string gpu_why;
     const bool gpu_avail = S->gpu_available(&gpu_why);
@@ -410,6 +431,10 @@ int main(int argc, char ** argv) {
         }
     }
 
+    rel.join();
+    if (rel_us >= 0) {
+        fprintf(stderr, "metric: hyb_test_release_calls=%ld\n", rel.calls.load());
+    }
     const moe_hybrid_stats st = S->stats();
     const double total_ms = ms_since(g_t0);
     fprintf(stderr, "hybrid:        load time = %10.2f ms\n", load_ms);

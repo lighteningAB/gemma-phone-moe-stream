@@ -237,6 +237,13 @@ for n in hs-fail1 hs-fail2 hs-fail3 hs-fail4 hs-fail3c1 hs-fail4c2 hs-real; do
   [ "$(grep -c '^moe-hybrid: GPU prompt path failed' "$OUT/$n.err")" = 1 ] || { echo "$n: expected one fallback log line" >&2; fail=1; }
 done
 grep -q 'cannot be combined' "$OUT/hs-real.err" || { echo "hs-real: the engine's refusal is not in the log" >&2; fail=1; }
+# release_gpu() from a second thread in a loop (Android onTrimMemory) while the chunks run: same tokens, no crash.
+# GPU side every chunk (model G freed by the other thread between chunks, or after a chunk when it came during one),
+# and the GPU-less path. scripts/test-engine.sh does not build with a sanitizer; see the gate 5 notes for a TSan run.
+hs hs-rel      hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-keep-g 1 --hybrid-test-release-us 200
+hs hs-rel-off  hs-ref --hybrid-gpu off --hybrid-same-split --hybrid-test-release-us 200
+hs_is hs-rel "gpu gpu gpu" 0 3
+for n in hs-rel hs-rel-off; do grep -q '^metric: hyb_test_release_calls=[1-9]' "$OUT/$n.err" || { echo "$n: release_gpu() was not called" >&2; fail=1; }; done
 # not available at start: no expert file / a file this build has no device for -> CPU, one line; "on" refuses to start
 hs hs-nofile   hs-ref --hybrid-same-split --hybrid-min-tokens 2 --hybrid-stage "$OUT/no-such-file.gpux"
 hs_is hs-nofile "cpu cpu cpu" 0 0

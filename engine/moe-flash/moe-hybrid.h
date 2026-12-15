@@ -22,7 +22,11 @@
 // The caller samples and decodes single tokens on ctx() itself; the session reads the position back from the
 // context. ctx() changes whenever a chunk went to the GPU: fetch it again after every ingest().
 //
-// Threads: all calls from one thread. Model G may load on a thread of the session's own (preload_gpu()).
+// Threads: all calls from one thread (the session thread), except release_gpu(), which any thread may call at any
+// time (Android onTrimMemory) except during the destructor. It never waits for a chunk: while ingest() runs it
+// only marks the request, and ingest() frees model G before it returns (a GPU chunk in progress finishes on the
+// GPU; model G is not kept after it). Otherwise it frees model G at once (waits for a background load to stop).
+// Model G may load on a thread of the session's own (preload_gpu()).
 
 #include "moe-hybrid-policy.h"
 
@@ -121,7 +125,8 @@ public:
     // the pool (else nothing happens: it will be loaded when a long chunk arrives). A short chunk never waits for it.
     // force: start it whatever the memory rule says (the caller knows a long chunk comes first).
     void preload_gpu(bool force = false);
-    // frees model G (waits for a running load to stop). For memory pressure callbacks.
+    // frees model G, now or (while ingest() runs on the session thread) when that ingest() returns; waits for a
+    // running background load to stop. Any thread (see "Threads" above). For memory pressure callbacks.
     void release_gpu();
     // whether long chunks can go to the GPU, and if not, why (one of: off, no expert file, integrity, build has
     // no device, memory, failed earlier)
