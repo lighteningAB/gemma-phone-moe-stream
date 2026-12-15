@@ -1,0 +1,4 @@
+<turn|>
+<|turn>user
+Thanks. Which vessels in that log have an open hull defect? One per line, with the defect.<turn|>
+<|turn>model

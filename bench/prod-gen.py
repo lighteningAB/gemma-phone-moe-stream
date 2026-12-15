@@ -11,9 +11,9 @@ P = "/data/local/tmp/gemma/bench/prompts"
 CPU_ENV = {"MOE_FLASH_HEAD_SCREEN": "1024", "MOE_FLASH_LOOKAHEAD": "4", "MOE_FLASH_HITS_FIRST": "1", "MOE_FLASH_LOOKAHEAD_Q8": "1"}
 WRAP = "L=$0; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; while read k v _; do [ \"$k\" = MemAvailable: ] && break; done < /proc/meminfo; echo \"$u $v\"; sleep 0.5; done ) > \"$L\" 2>/dev/null & exec \"$@\""
 
-def run(rid, prompt, n, extra=(), binary="llama-moe-session", ctx=4096, env=None, note=""):
+def run(rid, prompt, n, extra=(), binary="llama-moe-session", ctx=4096, env=None, note="", stage=X):
     e = dict(CPU_ENV); e.update(env or {}); e["MOE_LOG_TOPK"] = "64"; e["MOE_HYBRID_TOKEN_MS"] = "1"
-    stage = ["--hybrid-stage", X] if binary == "llama-moe-session" else []
+    stage = ["--hybrid-stage", stage] if binary == "llama-moe-session" else []
     return {"id": rid, "variant": "opencl-prod", "binary": binary, "parser": "llama-cli", "threads": 6, "prompts": [prompt], "_expect": note,
             "args": ["-m", M, "-f", "{prompt}", "-c", str(ctx), "-b", "2048", "-ub", "512", "-t", "6", "--temp", "0", "--seed", "1", "-no-cnv",
                      "--no-display-prompt", "--moe-flash-mib", "4096", "--moe-flash-policy", "lfu", "--moe-flash-direct", "--moe-flash-io-threads", "4",
@@ -55,5 +55,20 @@ cfg = {"name": "gpu-moe-session", "model": M, "repeats": 1, "warmup": 0, "sample
                  "Order: a-unstamped, then `moe-gpupack stamp --model <gguf> --file <expert file>` on the phone (no model runs; writes 4 KiB of the file's header page; "
                  "not while another job reads the file), then B..F, G last. One id per bench/prod-run.sh call. Written by bench/prod-gen.py.",
        "runs": runs}
+# H-K: phone validation of the default path (notes: "Default path on the phone"); one id per bench/prod-run.sh call
+runs += [
+    run("h-chat", T, 96, ["--hybrid-then", f"{P}/chat-doc.txt", "--hybrid-then", f"{P}/chat-follow.txt"], note="c0 cpu (short turn), c1 gpu (document turn), c2 cpu (follow-up)"),
+    run("h-chat-off", T, 96, ["--hybrid-gpu", "off", "--hybrid-same-split", "--hybrid-then", f"{P}/chat-doc.txt", "--hybrid-then", f"{P}/chat-follow.txt"], note="token reference for h-chat (same batch split)"),
+    run("d-nofile", L, 16, stage="/data/local/tmp/gemma/models/missing-experts.bin", note="one 'not available' line, c0_route=cpu, rc 0"),
+    run("d-badsum", L, 16, stage="/data/local/tmp/gemma/models/experts-damaged-copy.bin", note="stamped copy with one byte of the first sampled page changed: 'not available (... sample hash)', c0_route=cpu, rc 0"),
+    run("d-lowmem", L, 16, ["--hybrid-mem", "3000000"], note="simulated MemAvailable 3.0 GB (test parameter): c0_route=cpu why=memory"),
+    run("i-ub1024", L, 128, ["--hybrid-ub", "1024"], note="decode after hand-off, per-token times (hyb_tok_ms), 8 runs"),
+    run("b-short-nopre", T, 64, ["--hybrid-keep-g", "0"], note="as b-short, model G never loaded ahead (isolates the background load at create)"),
+    run("b-short-off", T, 64, ["--hybrid-gpu", "off"], note="as b-short, off switch"),
+    run("h-chat-t40", T, 96, ["--hybrid-temp", "40", "--hybrid-then", f"{P}/chat-doc.txt", "--hybrid-then", f"{P}/chat-follow.txt"], note="as h-chat with the GPU zone given as 40 C (the app-passed value): document turn on the GPU"),
+    run("h-chat-t40-nopre", T, 96, ["--hybrid-temp", "40", "--hybrid-keep-g", "0", "--hybrid-then", f"{P}/chat-doc.txt", "--hybrid-then", f"{P}/chat-follow.txt"], note="as h-chat-t40, model G not loaded ahead: loaded at the document turn"),
+    run("k-heat", L, 64, note="as b-long; 4 back to back, harness cool-down only: GPU zone at start and first ubatch per run"),
+]
+cfg["runs"] = runs
 json.dump(cfg, open(os.path.join(ROOT, "bench/configs/gpu-moe-session.json"), "w"), indent=1)
 print(len(runs), "runs")
