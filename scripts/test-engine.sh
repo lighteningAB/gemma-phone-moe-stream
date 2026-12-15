@@ -225,6 +225,10 @@ hs hs-tunk     hs-ref --hybrid-stage host --hybrid-same-split --hybrid-min-token
 hs_is hs-tunk "cpu cpu cpu" 0 0; hs_why hs-tunk 0 temp-unknown; hs_why hs-tunk 2 temp-unknown
 [ "$(grep -c '^moe-hybrid: GPU zone unknown' "$OUT/hs-tunk.err")" = 1 ] || { echo "hs-tunk: expected one temp unknown log line" >&2; fail=1; }
 refused hs-on-tunk 'GPU zone unknown' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-gpu on --hybrid-stage host
+# a non-finite reading is unknown too (a gpu_temp_fn may return NaN as its error value): NaN at routing -> CPU
+hs hs-tnan     hs-ref --hybrid-stage host --hybrid-same-split --hybrid-min-tokens 2 --hybrid-test-zone-seq nan
+hs_is hs-tnan "cpu cpu cpu" 0 0; hs_why hs-tnan 0 temp-unknown; hs_why hs-tnan 2 temp-unknown
+[ "$(grep -c '^moe-hybrid: GPU zone unknown' "$OUT/hs-tnan.err")" = 1 ] || { echo "hs-tnan: expected one temp unknown log line" >&2; fail=1; }
 grep -q '^metric: hyb_c0_first_ubatch=512$' "$OUT/hs-warm.err" || { echo "hs-warm: 47 C did not select 512 rows" >&2; fail=1; }
 # fallback: the GPU path fails at each step of the first chunk; at a later chunk (the conversation is restored from
 # the state saved before the GPU was tried); for a real reason (the engine refuses GPU staging with
@@ -299,6 +303,14 @@ grep -q '^moe-hybrid: GPU zone 101.0 C >= 100.0 C inside GPU ubatch 1 (graph sto
 # GPU rows) or at its end (8 rows), also when the boundary reads 30 C. Which one is timing; the ids are the same.
 hs hs-heatspike hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,101,30 --hybrid-heat-sample-ms 1
 [ "$(grep -c -E '^moe-hybrid: GPU zone 101.0 C >= 100.0 C (after 8 of|inside GPU ubatch 1 \(graph stopped\) after 0 of)' "$OUT/hs-heatspike.err")" = 3 ] || { echo "hs-heatspike: expected a stop in or after GPU ubatch 1 x3" >&2; fail=1; }
+# NaN during a chunk (30 C at routing, then NaN): the GPU part stops at the next boundary (readings at boundaries
+# only: after 8 rows) or inside the running ubatch (one reading per CPU node: ubatch 1, 0 rows); one line per chunk
+hs hs-tnan30   hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,nan
+[ "$(grep -c '^moe-hybrid: GPU zone unreadable or not finite during the chunk after 8 of' "$OUT/hs-tnan30.err")" = 3 ] \
+  && [ "$(grep -c '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-tnan30.err")" = 3 ] || { echo "hs-tnan30: expected a stop after 8 GPU rows x3" >&2; fail=1; }
+hs hs-tnanmid  hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,nan --hybrid-heat-sample-ms -1
+[ "$(grep -c '^moe-hybrid: GPU zone unreadable or not finite inside GPU ubatch 1 (graph stopped) after 0 of' "$OUT/hs-tnanmid.err")" = 3 ] \
+  || { echo "hs-tnanmid: expected a stop inside GPU ubatch 1 x3" >&2; fail=1; }
 refused hs-heat101 'may only lower' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-heat-stop 101
 # the conversation cannot be put back on the decode context (injected at chunk 1): ingest() -4, ctx() an empty
 # context (n_past 0), the tool stops with an error and no crash

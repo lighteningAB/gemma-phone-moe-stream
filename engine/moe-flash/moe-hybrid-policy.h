@@ -42,6 +42,7 @@
 //   model G kept next to the pool:  avail (model G loaded, no CPU context) - cpu_side >= floor + keep_margin
 // On the test phone the second rule says "free it" (9.1-10.3 GB - 1.6 - 6.0 = 1.5-2.7 GB < 3.0 GB).
 
+#include <cmath>
 #include <cstdint>
 
 struct moe_hybrid_policy {
@@ -92,7 +93,7 @@ struct moe_hybrid_situation {
     bool    gpu_model_loaded = false; // model G is loaded or its background load is running
     bool    gpu_used         = false; // a GPU graph ran in this process (kernels built)
     bool    cpu_ctx          = false; // a CPU context exists (with its pool)
-    float   gpu_temp_c       = -1000; // GPU zone at the start; below -500 = unknown
+    float   gpu_temp_c       = -1000; // GPU zone at the start; unknown: see moe_hybrid_zone_known()
     int64_t mem_avail_kb     = -1;    // MemAvailable now; < 0 = unknown (no rule applied)
     int64_t pool_kb          = 0;     // the CPU context's pool (returned when it is freed)
     int     ubatch_forced    = 0;     // > 0: the caller's ubatch, the temperature only decides GPU or CPU
@@ -103,7 +104,7 @@ enum moe_hybrid_why {
     MOE_HYBRID_SHORT,        // below the threshold
     MOE_HYBRID_HOT,          // GPU zone above the -ub 512 limit
     MOE_HYBRID_MEMORY,       // not enough MemAvailable for the G side
-    MOE_HYBRID_TEMP_UNKNOWN, // GPU zone unknown (< -500): no heat rule and no heat stop possible
+    MOE_HYBRID_TEMP_UNKNOWN, // GPU zone unknown (< -500 or not finite): no heat rule and no heat stop possible
 };
 
 struct moe_hybrid_decision {
@@ -117,6 +118,9 @@ struct moe_hybrid_decision {
 
 // ubatch for a GPU context at this zone temperature: 0 = too hot, stay on the CPU
 int moe_hybrid_ubatch(const moe_hybrid_policy & p, float gpu_temp_c, int forced = 0);
+// a GPU zone reading is known when it is finite and >= -500 C; NaN, +-inf and < -500 are unknown (a gpu_temp_fn
+// may return NaN as its error value). Used for routing, for every reading during a chunk, and for per-ingest values.
+inline bool moe_hybrid_zone_known(float t) { return std::isfinite(t) && t >= -500; }
 // estimated seconds for n new tokens on either path
 float moe_hybrid_t_cpu(const moe_hybrid_policy & p, const moe_hybrid_situation & s, int n);
 float moe_hybrid_t_gpu(const moe_hybrid_policy & p, const moe_hybrid_situation & s, int n, int ubatch);

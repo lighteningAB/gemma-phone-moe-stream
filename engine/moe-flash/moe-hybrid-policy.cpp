@@ -4,7 +4,7 @@
 #include <initializer_list>
 
 int moe_hybrid_ubatch(const moe_hybrid_policy & p, float t, int forced) {
-    if (t < -500) {
+    if (!moe_hybrid_zone_known(t)) {
         return forced > 0 ? forced : p.ubatch_warm; // unknown: the cooler setting
     }
     if (t > p.temp_ub512_max_c) {
@@ -77,7 +77,7 @@ moe_hybrid_decision moe_hybrid_decide(const moe_hybrid_policy & p, const moe_hyb
         d.why = MOE_HYBRID_SHORT;
         return d;
     }
-    if (s.gpu_temp_c < -500) {
+    if (!moe_hybrid_zone_known(s.gpu_temp_c)) {
         d.why = MOE_HYBRID_TEMP_UNKNOWN;
         return d;
     }

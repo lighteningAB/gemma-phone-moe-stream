@@ -167,7 +167,7 @@ struct moe_hybrid_session::impl {
             const float z = I.read_temp(); // gpu_temp_fn: called from this thread too (see moe-hybrid.h)
             std::lock_guard<std::mutex> l(mu);
             n_samples++;
-            if (z < -500) {
+            if (!moe_hybrid_zone_known(z)) { // < -500, NaN, +-inf
                 unreadable = true;
                 stop       = true;
                 return;
@@ -198,7 +198,7 @@ struct moe_hybrid_session::impl {
     }
 
     float read_temp() const {
-        if (P.gpu_temp_c > -500) {
+        if (moe_hybrid_zone_known(P.gpu_temp_c)) {
             return P.gpu_temp_c;
         }
         return P.gpu_temp_fn ? P.gpu_temp_fn(P.gpu_temp_user_data) : moe_hybrid_read_gpu_temp_c();
@@ -420,7 +420,7 @@ struct moe_hybrid_session::impl {
                     std::lock_guard<std::mutex> l(hw.mu);
                     const int rest = n_g - done;
                     if (hw.unreadable) {
-                        log("GPU zone unreadable during the chunk after %d of %d GPU rows: the decode context reads the other %d", done, n_g, rest);
+                        log("GPU zone unreadable or not finite during the chunk after %d of %d GPU rows: the decode context reads the other %d", done, n_g, rest);
                         st.heat_stop = true;
                     } else if (hw.stop) {
                         log("GPU zone %.1f C >= %.1f C after %d of %d GPU rows: the decode context reads the other %d (now %.1f C, %d readings)",
@@ -446,7 +446,7 @@ struct moe_hybrid_session::impl {
                     {
                         std::lock_guard<std::mutex> l(hw.mu);
                         if (hw.unreadable) {
-                            log("GPU zone unreadable inside GPU ubatch %d (graph stopped) after %d of %d GPU rows: the decode context reads the other %d",
+                            log("GPU zone unreadable or not finite inside GPU ubatch %d (graph stopped) after %d of %d GPU rows: the decode context reads the other %d",
                                 ib + 1, done, n_g, n_g - done);
                         } else {
                             log("GPU zone %.1f C >= %.1f C inside GPU ubatch %d (graph stopped) after %d of %d GPU rows: the decode context reads the other %d (%d readings)",
@@ -582,8 +582,8 @@ std::unique_ptr<moe_hybrid_session> moe_hybrid_session::create(const moe_hybrid_
             }
         }
     }
-    if (why.empty() && params.gpu == MOE_HYBRID_GPU_ON && I.read_temp() < -500) {
-        why = "GPU zone unknown (no gpu_temp_fn, /sys/class/thermal not readable)"; // auto: logged at the first long chunk
+    if (why.empty() && params.gpu == MOE_HYBRID_GPU_ON && !moe_hybrid_zone_known(I.read_temp())) {
+        why = "GPU zone unknown (no gpu_temp_fn, /sys/class/thermal not readable, or not finite)"; // auto: logged at the first long chunk
     }
     I.gpu_ok  = why.empty();
     I.gpu_why = why;
@@ -708,7 +708,7 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
     // src: the zone source a GPU chunk would read while it runs (heat stop). Unknown there = no GPU chunk, even
     // when the caller passed a value for the routing.
     const float src  = I.read_temp();
-    const float temp = gpu_temp_c > -500 ? gpu_temp_c : src;
+    const float temp = moe_hybrid_zone_known(gpu_temp_c) ? gpu_temp_c : src;
     st.gpu_temp_c = temp;
 
     int n_g = 0;
@@ -719,7 +719,7 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
         s.gpu_model_loaded = I.model_g != nullptr || I.g_thread.joinable();
         s.gpu_used         = I.gpu_used;
         s.cpu_ctx          = I.ctx_c != nullptr;
-        s.gpu_temp_c       = src < -500 ? -1000 : temp;
+        s.gpu_temp_c       = moe_hybrid_zone_known(src) ? temp : -1000;
         s.mem_avail_kb     = mem;
         s.pool_kb          = (long long) (I.P.cparams.moe_flash_size / 1024);
         s.ubatch_forced    = I.P.gpu_ubatch;
@@ -727,7 +727,7 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
         moe_hybrid_decision d = moe_hybrid_decide(I.P.policy, s);
         if (d.why == MOE_HYBRID_TEMP_UNKNOWN && !I.temp_unknown_logged) {
             I.temp_unknown_logged = true;
-            I.log("GPU zone unknown (no gpu_temp_fn, /sys/class/thermal not readable): temp unknown, long chunks stay on the CPU");
+            I.log("GPU zone unknown (no gpu_temp_fn, /sys/class/thermal not readable, or not finite): temp unknown, long chunks stay on the CPU");
         }
         st.why       = moe_hybrid_why_str(d.why);
         st.threshold = d.threshold;

@@ -11,7 +11,7 @@
 // ingest(tokens) appends a chunk to the conversation and leaves logits for its last token on the decode context:
 //   - policy (moe-hybrid-policy.h): short chunks, a hot GPU, too little memory, GPU not available, GPU zone
 //     unknown -> the CPU context reads the chunk, as without this layer. Zone unknown: the source a GPU chunk reads
-//     (fixed gpu_temp_c, else gpu_temp_fn, else sysfs) gives < -500; reason "temp-unknown", one log line per
+//     (fixed gpu_temp_c, else gpu_temp_fn, else sysfs) gives < -500 or a non-finite value (NaN, inf); reason "temp-unknown", one log line per
 //     session. A per-ingest value does not lift it (the heat stop needs the source during the chunk). A fixed
 //     gpu_temp_c counts as known: the caller vouches for it, and the heat stop then reads only that value.
 //   - else: state of the decode context -> host buffer, decode context freed (the pool and the G side do not fit
@@ -76,7 +76,8 @@ struct moe_hybrid_params {
     float                gpu_temp_c = -1000;
     // GPU zone source used where sysfs would be read (gpu_temp_c < -500; routing and during a GPU chunk): for an
     // app context that cannot read /sys/class/thermal. nullptr = sysfs. Called from the session thread and, during
-    // a GPU chunk, from the session's sampler thread: it must be thread-safe and return quickly (< -500 = unknown).
+    // a GPU chunk, from the session's sampler thread: it must be thread-safe and return quickly (< -500, NaN or inf =
+    // unknown: CPU at routing; during a chunk the GPU part stops, inside the running ubatch or at the next boundary).
     float (*gpu_temp_fn)(void * user_data) = nullptr;
     void *               gpu_temp_user_data = nullptr;
     // CPU route: read the chunk as the GPU route splits it (all but the last token without logits, then the last

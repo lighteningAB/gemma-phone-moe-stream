@@ -4,7 +4,9 @@
 #include "moe-hybrid-policy.h"
 
 #include <climits>
+#include <cmath>
 #include <cstdio>
+#include <initializer_list>
 
 static int fails = 0;
 #define CHECK(cond) do { if (!(cond)) { printf("FAIL line %d: %s\n", __LINE__, #cond); fails++; } } while (0)
@@ -54,6 +56,8 @@ int main() {
     CHECK(moe_hybrid_ubatch(p, 51.0f) == 512);
     CHECK(moe_hybrid_ubatch(p, 51.5f) == 0);
     CHECK(moe_hybrid_ubatch(p, -1000.0f) == 512);
+    CHECK(moe_hybrid_ubatch(p, NAN) == 512 && moe_hybrid_ubatch(p, INFINITY) == 512 && moe_hybrid_ubatch(p, -INFINITY) == 512);
+    CHECK(!moe_hybrid_zone_known(NAN) && !moe_hybrid_zone_known(INFINITY) && !moe_hybrid_zone_known(-501.0f) && moe_hybrid_zone_known(30.0f));
     CHECK(moe_hybrid_ubatch(p, 30.0f, 512) == 512);   // a forced ubatch stays
     CHECK(moe_hybrid_ubatch(p, 60.0f, 1024) == 0);    // but the heat limit still applies
     s.gpu_temp_c = 47;
@@ -62,6 +66,11 @@ int main() {
     CHECK(!moe_hybrid_decide(p, s).gpu && moe_hybrid_decide(p, s).why == MOE_HYBRID_HOT);
     s.gpu_temp_c = -1000;
     CHECK(!moe_hybrid_decide(p, s).gpu && moe_hybrid_decide(p, s).why == MOE_HYBRID_TEMP_UNKNOWN);
+    for (float bad : { NAN, INFINITY, -INFINITY }) { // a gpu_temp_fn's error value is not a cool zone
+        s.gpu_temp_c = bad;
+        CHECK(!moe_hybrid_decide(p, s).gpu && moe_hybrid_decide(p, s).why == MOE_HYBRID_TEMP_UNKNOWN);
+    }
+    s.gpu_temp_c = -1000;
     s.n_new = 42; // short stays short (the reason a chunk is not on the GPU is its length first)
     CHECK(moe_hybrid_decide(p, s).why == MOE_HYBRID_SHORT);
     s.n_new = 2673;
