@@ -34,7 +34,7 @@ import tasks_report as TR    # wilson, mcnemar
 DATA = os.path.join(ROOT, "results/quality/tasks/data")
 OUT = os.path.join(ROOT, "results/quality-phone")
 LOCAL = os.path.join(ROOT, "build/quality-phone")
-SERIAL = os.environ.get("SERIAL") or os.environ.get("ANDROID_SERIAL") or sys.exit("set SERIAL or ANDROID_SERIAL")
+SERIAL = os.environ.get("SERIAL") or os.environ.get("ANDROID_SERIAL") or ""  # adb needs one of them; report does not
 DEV = "/data/local/tmp/gemma"
 DQ = DEV + "/bench/quality"
 M = DEV + "/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf"
