@@ -41,3 +41,11 @@
 09:59:12	h-chat-t40-nopre	batt_start=380	memavail_kb=11215748	engine_app_pid=none
 10:00:28	h-chat-t40-nopre	batt_end=400	memavail_min_kb=3979184	gpu_zone_max=106.1	throttled=yes	dir=results/gpu-moe-session-20261215-095913	 decode 12.32 t/s prompt 17.3 t/s rss 8140.1 MB dT 1.67 C throttled=yes cooldown 15.2s
 i-ub1024: GPU zone passed 105 C twice, series stopped
+10:06:49	b-short	batt_start=370	memavail_kb=11176900	engine_app_pid=none
+10:07:03	b-short	batt_end=370	memavail_min_kb=2955284	gpu_zone_max=66.3	throttled=yes	dir=results/gpu-moe-session-20261215-100649	 decode 11.51 t/s prompt 15.6 t/s rss 8564.6 MB dT -0.77 C throttled=yes cooldown 0.1s
+10:07:17	b-long	batt_start=370	memavail_kb=11481076	engine_app_pid=none
+10:11:13	b-long	batt_end=380	memavail_min_kb=4364036	gpu_zone_max=88.8	throttled=yes	dir=results/gpu-moe-session-20261215-100717	 decode 7.96 t/s prompt 79.82 t/s rss 8091.1 MB dT 1.04 C throttled=yes cooldown 187.2s
+10:11:25	d-fail3	batt_start=380	memavail_kb=11325716	engine_app_pid=none
+10:16:04	d-fail3	batt_end=420	memavail_min_kb=3998968	gpu_zone_max=90.3	throttled=yes	dir=results/gpu-moe-session-20261215-101125	 decode 6.22 t/s prompt 36.09 t/s rss 7996.7 MB dT 4.04 C throttled=yes cooldown 166.9s
+10:22:57	b-long-lc	batt_start=380	memavail_kb=11204416	engine_app_pid=none
+10:24:19	b-long-lc	batt_end=420	memavail_min_kb=3679028	gpu_zone_max=77.3	throttled=yes	dir=results/gpu-moe-session-20261215-102258	 decode 7.09 t/s prompt 38.06 t/s rss 6970.8 MB dT 3.7 C throttled=yes cooldown 0.1s

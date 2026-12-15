@@ -68,6 +68,7 @@ runs += [
     run("h-chat-t40", T, 96, ["--hybrid-temp", "40", "--hybrid-then", f"{P}/chat-doc.txt", "--hybrid-then", f"{P}/chat-follow.txt"], note="as h-chat with the GPU zone given as 40 C (the app-passed value): document turn on the GPU"),
     run("h-chat-t40-nopre", T, 96, ["--hybrid-temp", "40", "--hybrid-keep-g", "0", "--hybrid-then", f"{P}/chat-doc.txt", "--hybrid-then", f"{P}/chat-follow.txt"], note="as h-chat-t40, model G not loaded ahead: loaded at the document turn"),
     run("k-heat", L, 64, note="as b-long; 4 back to back, harness cool-down only: GPU zone at start and first ubatch per run"),
+    run("b-long-lc", L, 64, binary="llama-completion", note="reference for b-long-off: off switch ids equal to llama-completion on the long prompt"),
 ]
 cfg["runs"] = runs
 json.dump(cfg, open(os.path.join(ROOT, "bench/configs/gpu-moe-session.json"), "w"), indent=1)
