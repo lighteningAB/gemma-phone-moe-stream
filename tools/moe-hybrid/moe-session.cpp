@@ -33,7 +33,8 @@
 //   --hybrid-test-hot-c C       test: the hot value of that source (default 101)
 //   --hybrid-test-zone-seq A,B,..  test: that source reads A at call 1, B at call 2, ... in each chunk (the last value
 //                               repeats); overrides --hybrid-test-zone / -hot-call
-//   --hybrid-heat-sample-ms N   zone readings during a GPU chunk every N ms (policy default 200; 0 = boundaries only)
+//   --hybrid-heat-sample-ms N   zone readings during a GPU chunk every N ms (policy default 200; 0 = boundaries only;
+//                               -1 = test: one reading per CPU graph node of the GPU context, fixed call numbers)
 //   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
 // the first n generated tokens and every sampled id (same lines as llama-completion with patch 0021).
@@ -162,7 +163,7 @@ int main(int argc, char ** argv) {
     long  rel_us = -1;
     int   hot_call = 0;
     float test_zone = -1000, test_hot_c = 101.0f, heat_stop = -1000;
-    int   heat_sample_ms = -1;
+    int   heat_sample_ms = -1000;
     std::vector<float> zone_seq;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false;
@@ -239,7 +240,7 @@ int main(int argc, char ** argv) {
     if (heat_stop > -500) {
         hp.policy.temp_gpu_stop_c = heat_stop;
     }
-    if (heat_sample_ms >= 0) {
+    if (heat_sample_ms > -1000) {
         hp.policy.heat_sample_ms = heat_sample_ms;
     }
     if (min_tokens > 0 && min_tokens < hp.policy.min_rows) {
@@ -465,6 +466,7 @@ int main(int argc, char ** argv) {
         M("fell_back", st.fell_back ? 1 : 0, "%.0f");
         M("heat_stop", st.heat_stop ? 1 : 0, "%.0f");
         M("heat_pred", st.heat_pred ? 1 : 0, "%.0f");
+        M("heat_mid", st.heat_mid ? 1 : 0, "%.0f");
         M("heat_max_c", st.heat_max_c);
         M("heat_samples", st.heat_samples, "%.0f");
         M("threshold", st.threshold == INT_MAX ? -1 : st.threshold, "%.0f");

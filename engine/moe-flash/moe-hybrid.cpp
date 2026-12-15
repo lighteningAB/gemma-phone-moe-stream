@@ -118,7 +118,10 @@ struct moe_hybrid_session::impl {
 
     // zone readings during one GPU chunk: a thread every policy.heat_sample_ms (none at 0) plus the session
     // thread at each ubatch boundary. Keeps the max of the current ubatch and of the chunk; stop is set when a
-    // reading reaches the limit or the zone cannot be read.
+    // reading reaches the limit or the zone cannot be read. abort_cb (the GPU context's abort callback) returns
+    // stop: the CPU backend asks it after each of its graph nodes, so a ubatch stops at its next CPU node (the
+    // OpenCL backend never asks; the stage-only graph has CPU nodes in every MoE layer: the staging op).
+    // heat_sample_ms < 0 (test): no thread, a reading at every abort_cb call (fixed call numbers).
     struct heat_watch {
         impl &                  I;
         const float             limit;
@@ -152,6 +155,13 @@ struct moe_hybrid_session::impl {
             if (th.joinable()) {
                 th.join();
             }
+        }
+        static bool abort_cb(void * u) {
+            heat_watch * h = (heat_watch *) u;
+            if (h->I.P.policy.heat_sample_ms < 0) {
+                h->sample();
+            }
+            return h->stop.load(std::memory_order_relaxed);
         }
         void sample() {
             const float z = I.read_temp(); // gpu_temp_fn: called from this thread too (see moe-hybrid.h)
@@ -391,6 +401,7 @@ struct moe_hybrid_session::impl {
         int rc = 0, done = 0;
         try {
             heat_watch hw(*this, temp0);
+            llama_set_abort_callback(ctx_g, heat_watch::abort_cb, &hw);
             const float lim = P.policy.temp_gpu_stop_c;
             float ub_start = temp0;
             auto boundary = [&]() { // after a ubatch: one reading, the rise of that ubatch learned
@@ -427,8 +438,29 @@ struct moe_hybrid_session::impl {
                 rc = read(ctx_g, tok, done, end, pos0, false, P.test_fail == 3 && ib == (n_g > ubatch ? 1 : 0) ? 0 : -1);
                 if (rc == 0) {
                     done = end;
+                } else if (rc == 2 && hw.stop) {
+                    // stopped inside the ubatch: llama_decode removed the ubatch's KV cells (positions >= pos0 + done)
+                    rc = 0;
+                    st.heat_stop = st.heat_mid = true;
+                    {
+                        std::lock_guard<std::mutex> l(hw.mu);
+                        if (hw.unreadable) {
+                            log("GPU zone unreadable inside GPU ubatch %d (graph stopped) after %d of %d GPU rows: the decode context reads the other %d",
+                                ib + 1, done, n_g, n_g - done);
+                        } else {
+                            log("GPU zone %.1f C >= %.1f C inside GPU ubatch %d (graph stopped) after %d of %d GPU rows: the decode context reads the other %d (%d readings)",
+                                hw.max_chunk, lim, ib + 1, done, n_g, n_g - done, hw.n_samples);
+                        }
+                        heat_rise_c = std::max(heat_rise_c, hw.max_ub - ub_start);
+                    }
+                    llama_synchronize(ctx_g);
+                    if ((int) llama_memory_seq_pos_max(llama_get_memory(ctx_g), 0) + 1 != pos0 + done) {
+                        rc = -6; // the aborted ubatch left cells behind: not used (fallback below)
+                    }
+                    break;
                 }
             }
+            llama_set_abort_callback(ctx_g, nullptr, nullptr);
             if (rc == 0 && !st.heat_stop) {
                 boundary(); // the last ubatch's rise
             }
@@ -659,7 +691,7 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
     impl::busy_scope busy(I);
     moe_hybrid_stats & st = I.st;
     const double t0 = now_ms();
-    st.gpu = st.fell_back = st.gpu_model_kept = st.heat_stop = st.heat_pred = false;
+    st.gpu = st.fell_back = st.gpu_model_kept = st.heat_stop = st.heat_pred = st.heat_mid = false;
     st.heat_max_c = -1000; st.heat_samples = 0;
     st.total_ms = 0;
     st.n_tokens = n; st.n_gpu = 0; st.ubatch = 0; st.threshold = 0; st.state_bytes = 0;

@@ -22,7 +22,9 @@
 //     every policy.heat_sample_ms (200 ms) and the session thread reads it at each ubatch boundary. Before the next
 //     ubatch the GPU part stops when any reading reached policy.temp_gpu_stop_c (100 C), when the zone became
 //     unreadable, or when  last reading + largest rise within one ubatch seen in this session  reaches it
-//     (predictive). The decode context reads the rest of the chunk. One log line.
+//     (predictive). A reading at the limit also stops the running ubatch's graph at its next CPU node (abort
+//     callback; llama_decode then removes that ubatch's KV cells). The decode context reads the rest of the chunk.
+//     One log line.
 //   - any failure on the GPU side (model G load, context creation: missing OpenCL extension, allocation, expert
 //     file refused; a failed decode call; a failed state copy): one log line, the GPU is switched off for this
 //     session, the decode context is restored from the saved state and reads the whole chunk. No abort, no
@@ -99,6 +101,7 @@ struct moe_hybrid_stats {
     bool   fell_back   = false;       // the GPU path failed and the CPU read the chunk
     bool   heat_stop   = false;       // the GPU part stopped early (zone >= policy.temp_gpu_stop_c, predicted, unreadable); n_gpu rows done
     bool   heat_pred   = false;       // of it: by the predictive rule (last reading + largest rise in one ubatch)
+    bool   heat_mid    = false;       // of it: inside a ubatch (graph stopped by the abort callback; its rows go to the CPU)
     float  heat_max_c  = -1000;       // max zone reading during the GPU chunk (incl. the routing reading)
     int    heat_samples = 0;          // zone readings during the GPU chunk (thread + boundaries)
     const char * why   = "";          // policy reason, or "gpu-off", "gpu-failed"

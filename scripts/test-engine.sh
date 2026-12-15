@@ -283,10 +283,21 @@ hs hs-heatrise hs-ref8    "${U8[@]}" --hybrid-test-zone-seq 30,40,50,60,70,80 --
 [ "$(grep -c '^moe-hybrid: GPU zone 75.0 C + largest rise in one ubatch 30.0 C >= 100.0 C after 16 of' "$OUT/hs-heatpred.err")" = 3 ] \
   && [ "$(grep -c '^metric: hyb_c[0-9]_heat_pred=1$' "$OUT/hs-heatpred.err")" = 3 ] || { echo "hs-heatpred: expected a predictive stop after 16 rows x3" >&2; fail=1; }
 if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heatrise.err"; then echo "hs-heatrise: heat stop under the limit" >&2; fail=1; fi
+# inside a ubatch: a reading at every CPU graph node of the GPU context (--hybrid-heat-sample-ms -1, about 870 per
+# 8-row ubatch here); 101 C from call 2000 stops ubatch 3's graph through the abort callback, llama_decode removes
+# its KV cells, and the decode context reads rows 16.. (ids = one pass from 0). Call 300 stops ubatch 1: 0 GPU rows.
+hs hs-heatmid  hs-ref8one "${U8[@]}" --hybrid-heat-sample-ms -1 --hybrid-test-hot-call 2000
+hs hs-heatmid0 hs-ref8one "${U8[@]}" --hybrid-heat-sample-ms -1 --hybrid-test-hot-call 300
+grep -q '^moe-hybrid: GPU zone 101.0 C >= 100.0 C inside GPU ubatch 3 (graph stopped) after 16 of 38 GPU rows' "$OUT/hs-heatmid.err" \
+  && grep -q '^metric: hyb_c0_heat_mid=1$' "$OUT/hs-heatmid.err" && grep -q '^metric: hyb_c0_n_first=16$' "$OUT/hs-heatmid.err" \
+  || { echo "hs-heatmid: expected a stop inside GPU ubatch 3 with 16 GPU rows kept" >&2; fail=1; }
+grep -q '^moe-hybrid: GPU zone 101.0 C >= 100.0 C inside GPU ubatch 1 (graph stopped) after 0 of 38' "$OUT/hs-heatmid0.err" \
+  && grep -q '^metric: hyb_c0_n_first=0$' "$OUT/hs-heatmid0.err" || { echo "hs-heatmid0: expected a stop inside GPU ubatch 1" >&2; fail=1; }
 # the sampler thread (every 1 ms): a 101 C spike at call 2 only (then 30 C). Whether the thread or the boundary
-# reads it, the max of ubatch 1 is 101 C: stop after 8 rows in each chunk, also when the boundary reads 30 C.
+# reads it, the max of ubatch 1 is 101 C: every chunk stops, inside ubatch 1 (thread reading -> abort callback: 0
+# GPU rows) or at its end (8 rows), also when the boundary reads 30 C. Which one is timing; the ids are the same.
 hs hs-heatspike hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,101,30 --hybrid-heat-sample-ms 1
-[ "$(grep -c '^moe-hybrid: GPU zone 101.0 C >= 100.0 C after 8 of' "$OUT/hs-heatspike.err")" = 3 ] || { echo "hs-heatspike: expected a stop after 8 GPU rows x3" >&2; fail=1; }
+[ "$(grep -c -E '^moe-hybrid: GPU zone 101.0 C >= 100.0 C (after 8 of|inside GPU ubatch 1 \(graph stopped\) after 0 of)' "$OUT/hs-heatspike.err")" = 3 ] || { echo "hs-heatspike: expected a stop in or after GPU ubatch 1 x3" >&2; fail=1; }
 refused hs-heat101 'may only lower' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-heat-stop 101
 # the conversation cannot be put back on the decode context (injected at chunk 1): ingest() -4, ctx() an empty
 # context (n_past 0), the tool stops with an error and no crash
