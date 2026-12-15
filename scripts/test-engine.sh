@@ -244,6 +244,23 @@ hs hs-rel      hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-keep-g 1 --hybrid
 hs hs-rel-off  hs-ref --hybrid-gpu off --hybrid-same-split --hybrid-test-release-us 200
 hs_is hs-rel "gpu gpu gpu" 0 3
 for n in hs-rel hs-rel-off; do grep -q '^metric: hyb_test_release_calls=[1-9]' "$OUT/$n.err" || { echo "$n: release_gpu() was not called" >&2; fail=1; }; done
+# heat stop inside a GPU chunk: GPU ubatch of 8 rows (decode context -ub 8 too); the test temperature source reads
+# 101 C from its 3rd call in each chunk (1 = routing, 2 = after ubatch 1, 3 = after ubatch 2), so every chunk reads
+# 16 rows on the GPU and the rest on the decode context. Reference: GPU off, -ub 8, one pass (the same ubatches).
+# hs-ub8: the same GPU ubatches without a stop against the CPU in the GPU route's split.
+U8=(--hybrid-stage host --hybrid-min-tokens 2 --hybrid-ub 8 -ub 8)
+hs hs-ref8one  hs-ref8one --hybrid-gpu off -ub 8
+hs hs-ref8     hs-ref8    --hybrid-gpu off -ub 8 --hybrid-same-split
+hs hs-ub8      hs-ref8    "${U8[@]}" --hybrid-same-split
+hs hs-heat     hs-ref8one "${U8[@]}" --hybrid-test-hot-call 3
+# the injected failure at the second GPU ubatch (the first one already changed the GPU context): restored, CPU
+hs hs-fail3u8  hs-ref8    "${U8[@]}" --hybrid-same-split --hybrid-fail 3
+hs_is hs-ub8  "gpu gpu gpu" 0 3
+hs_is hs-fail3u8 "cpu cpu cpu" 1 1
+hs_is hs-heat "gpu gpu gpu" 0 3
+[ "$(grep -c '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heat.err")" = 3 ] && [ "$(grep -c '^moe-hybrid: GPU zone 101.0 C >= 100.0 C after 16 of' "$OUT/hs-heat.err")" = 3 ] \
+  && grep -q '^metric: hyb_c0_n_first=16$' "$OUT/hs-heat.err" || { echo "hs-heat: expected a heat stop after 16 GPU rows in each of the 3 chunks" >&2; fail=1; }
+if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-ub8.err"; then echo "hs-ub8: heat stop without a hot reading" >&2; fail=1; fi
 # not available at start: no expert file / a file this build has no device for -> CPU, one line; "on" refuses to start
 hs hs-nofile   hs-ref --hybrid-same-split --hybrid-min-tokens 2 --hybrid-stage "$OUT/no-such-file.gpux"
 hs_is hs-nofile "cpu cpu cpu" 0 0

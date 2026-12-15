@@ -61,6 +61,9 @@ struct moe_hybrid_policy {
     float temp_ub512_max_c  = 51.0f;
     int   ubatch_cool       = 1024;
     int   ubatch_warm       = 512;
+    // a GPU chunk in progress: the zone is read between ubatches; at this value or more the GPU part stops at that
+    // ubatch boundary and the decode context reads the rest of the chunk (moe-hybrid.cpp, gpu_read)
+    float temp_gpu_stop_c   = 100.0f;
     // memory, kB
     int64_t mem_floor_kb       = 2000000;
     int64_t mem_margin_kb      = 500000;

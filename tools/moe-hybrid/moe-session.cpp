@@ -24,6 +24,8 @@
 //   --hybrid-fail N       test: make the GPU path fail at step N (1 model G, 2 context, 3 a prompt batch, 4 state out)
 //   --hybrid-fail-chunk K test: apply --hybrid-fail from chunk K on (default 0)
 //   --hybrid-mem KB       test: MemAvailable value the policy sees
+//   --hybrid-test-hot-call N    test: GPU zone source (gpu_temp_fn) that reads 30 C, and 101 C from its N-th call in
+//                               each chunk on (call 1 = the routing decision, call k+1 = after GPU ubatch k)
 //   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
 // the first n generated tokens and every sampled id (same lines as llama-completion with patch 0021).
@@ -149,6 +151,7 @@ int main(int argc, char ** argv) {
     int   hyb_ub = 0, hyb_ngl = 99, hyb_sets = 1, min_tokens = 0, keep_g = -1, fail = 0, fail_chunk = 0;
     long long test_mem = -2;
     long  rel_us = -1;
+    int   hot_call = 0;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false;
     std::vector<char *> args;
@@ -168,6 +171,7 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-fail-chunk" && has) { fail_chunk = atoi(argv[++i]); }
         else if (a == "--hybrid-mem" && has)        { test_mem = atoll(argv[++i]); }
         else if (a == "--hybrid-test-release-us" && has) { rel_us = atol(argv[++i]); }
+        else if (a == "--hybrid-test-hot-call" && has)   { hot_call = atoi(argv[++i]); }
         else if (a == "--hybrid-preload")           { preload = true; }
         else if (a == "--hybrid-same-split")        { same_split = true; }
         else if (a == "--hybrid-no-sum")            { no_sum = true; }
@@ -213,6 +217,15 @@ int main(int argc, char ** argv) {
     hp.cpu_same_split    = same_split;
     hp.test_fail         = fail_chunk == 0 ? fail : 0;
     hp.test_mem_avail_kb = test_mem;
+    struct hot_src {
+        int after = 0, calls = 0;
+        static float fn(void * u) { hot_src * h = (hot_src *) u; return ++h->calls >= h->after ? 101.0f : 30.0f; }
+    } hot;
+    hot.after = hot_call;
+    if (hot_call > 0) {
+        hp.gpu_temp_fn        = hot_src::fn;
+        hp.gpu_temp_user_data = &hot;
+    }
     hp.ctx_hook           = pools::hook;
     hp.ctx_hook_user_data = &tp;
 
@@ -295,6 +308,7 @@ int main(int argc, char ** argv) {
         if (fail != 0 && (int) ci == fail_chunk) {
             S->test_set_fail(fail);
         }
+        hot.calls = 0;
         const int64_t t_chunk = ggml_time_us();
         const int rc = S->ingest(tok.data(), n, true, temp);
         if (rc != 0) {
@@ -397,6 +411,7 @@ int main(int argc, char ** argv) {
         M("n_first", st.n_gpu, "%.0f");
         M("n_cpu_prompt_tokens", n - st.n_gpu, "%.0f");
         M("fell_back", st.fell_back ? 1 : 0, "%.0f");
+        M("heat_stop", st.heat_stop ? 1 : 0, "%.0f");
         M("threshold", st.threshold == INT_MAX ? -1 : st.threshold, "%.0f");
         M("first_ubatch", st.ubatch, "%.0f");
         M("gpu_temp_c", st.gpu_temp_c);

@@ -15,6 +15,8 @@
 //     together), model G loaded if it is not, GPU context made, state in, chunk but its last token read in
 //     ubatches of 1,024 or 512 rows without logits, state out, GPU context freed (model G too, unless the memory
 //     rule lets it stay), decode context made again, state in, last token(s) with logits on the CPU.
+//   - heat: between GPU ubatches the GPU zone is read again (gpu_temp_fn, else sysfs); at policy.temp_gpu_stop_c
+//     (100 C) or more the GPU part stops at that ubatch boundary and the decode context reads the rest. One log line.
 //   - any failure on the GPU side (model G load, context creation: missing OpenCL extension, allocation, expert
 //     file refused; a failed decode call; a failed state copy): one log line, the GPU is switched off for this
 //     session, the decode context is restored from the saved state and reads the whole chunk. No abort, no
@@ -61,6 +63,10 @@ struct moe_hybrid_params {
     // context usually may not read it: then the rule sees "unknown" and takes the cooler ubatch). Per ingest
     // the caller can pass a fresher value.
     float                gpu_temp_c = -1000;
+    // GPU zone source used where sysfs would be read (gpu_temp_c < -500 and no per-ingest value; between GPU
+    // ubatches): for an app context that cannot read /sys/class/thermal. nullptr = sysfs.
+    float (*gpu_temp_fn)(void * user_data) = nullptr;
+    void *               gpu_temp_user_data = nullptr;
     // CPU route: read the chunk as the GPU route splits it (all but the last token without logits, then the last
     // one alone). Logits depend on the batch split (Gate 3: 0.1-0.6 logits), so with this on the two routes differ
     // only by the GPU's arithmetic. Off (default): one pass, as llama-completion reads a prompt. Costs one more
@@ -71,7 +77,7 @@ struct moe_hybrid_params {
     void (*ctx_hook)(llama_context * ctx, bool created, bool gpu, void * user_data) = nullptr;
     void *               ctx_hook_user_data = nullptr;
     // test hooks (scripts/test-engine.sh): fail the GPU path at a step, pretend a MemAvailable value
-    int                  test_fail = 0;            // 1 = model G load, 2 = GPU context, 3 = second GPU batch (first if only one), 4 = state out of the GPU context
+    int                  test_fail = 0;            // 1 = model G load, 2 = GPU context, 3 = second GPU ubatch (first if only one), 4 = state out of the GPU context
     long long            test_mem_avail_kb = -2;   // >= -1: used in place of /proc/meminfo
     bool                 verbose = true;           // one `moe-hybrid:` line per ingest on stderr
 };
@@ -80,6 +86,7 @@ struct moe_hybrid_stats {
     // the last ingest()
     bool   gpu         = false;       // the chunk (but its tail) was read on the GPU
     bool   fell_back   = false;       // the GPU path failed and the CPU read the chunk
+    bool   heat_stop   = false;       // the GPU part stopped early (zone >= policy.temp_gpu_stop_c); n_gpu rows done
     const char * why   = "";          // policy reason, or "gpu-off", "gpu-failed"
     int    n_tokens    = 0;           // chunk
     int    n_gpu       = 0;           // of them on the GPU

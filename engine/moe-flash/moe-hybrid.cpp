@@ -127,6 +127,13 @@ struct moe_hybrid_session::impl {
         va_end(ap);
     }
 
+    float read_temp() const {
+        if (P.gpu_temp_c > -500) {
+            return P.gpu_temp_c;
+        }
+        return P.gpu_temp_fn ? P.gpu_temp_fn(P.gpu_temp_user_data) : moe_hybrid_read_gpu_temp_c();
+    }
+
     long long mem_avail() const { return P.test_mem_avail_kb >= -1 ? P.test_mem_avail_kb : moe_hybrid_mem_avail_kb(); }
 
     static bool progress_cb(float, void * ud) { return !((impl *) ud)->g_cancel.load(); }
@@ -233,9 +240,9 @@ struct moe_hybrid_session::impl {
     }
 
     // The GPU route for tokens [0, n_g) of the chunk. true: the decode context holds the conversation plus
-    // those tokens. false: `why` says what failed; the decode context holds the conversation as before the call
+    // tokens [0, n_g), n_g possibly made smaller (heat stop at a ubatch boundary). false: `why` says what failed; the decode context holds the conversation as before the call
     // (restored from the saved state), or does not exist if even that failed (*fatal).
-    bool gpu_read(const llama_token * tok, int n_g, int ubatch, std::string & why, bool * fatal) {
+    bool gpu_read(const llama_token * tok, int & n_g, int ubatch, std::string & why, bool * fatal) {
         *fatal = false;
         const int pos0 = n_past();
         std::vector<uint8_t> saved, state;
@@ -316,13 +323,28 @@ struct moe_hybrid_session::impl {
         }
         st.gpu_ctx_ms = now_ms() - t;
 
-        // 4. the chunk. The last ubatch must have 2 rows or more (the engine refuses a 1-row graph): the caller
-        // chose n_g so; a refusal comes back as an error code, an exception of a backend is caught here.
+        // 4. the chunk, one ubatch per call. The last ubatch must have 2 rows or more (the engine refuses a 1-row
+        // graph): the caller chose n_g so; a refusal comes back as an error code, an exception of a backend is caught
+        // here. Between ubatches the GPU zone is read: at temp_gpu_stop_c or more the GPU part ends there.
         t = now_ms();
-        int rc;
+        int rc = 0, done = 0;
         try {
-            const int nbg = (int) llama_n_batch(ctx_g);
-            rc = read(ctx_g, tok, 0, n_g, pos0, false, P.test_fail == 3 ? (n_g > nbg ? 1 : 0) : -1);
+            for (int ib = 0; done < n_g && rc == 0; ++ib) {
+                const int end = std::min(n_g, done + ubatch);
+                rc = read(ctx_g, tok, done, end, pos0, false, P.test_fail == 3 && ib == (n_g > ubatch ? 1 : 0) ? 0 : -1);
+                if (rc == 0) {
+                    done = end;
+                }
+                if (rc == 0 && done < n_g) {
+                    const float z = read_temp();
+                    if (z >= P.policy.temp_gpu_stop_c) {
+                        log("GPU zone %.1f C >= %.1f C after %d of %d GPU rows: the decode context reads the other %d",
+                            z, P.policy.temp_gpu_stop_c, done, n_g, n_g - done);
+                        st.heat_stop = true;
+                        break;
+                    }
+                }
+            }
             if (rc == 0) {
                 llama_synchronize(ctx_g);
             }
@@ -334,6 +356,7 @@ struct moe_hybrid_session::impl {
         }
         gpu_used = true;
         st.gpu_read_ms = now_ms() - t;
+        n_g = done;
 
         // 5. hand-off: state out, GPU context freed, model G freed unless it may stay, decode context, state in
         t = now_ms();
@@ -538,7 +561,7 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
     impl::busy_scope busy(I);
     moe_hybrid_stats & st = I.st;
     const double t0 = now_ms();
-    st.gpu = st.fell_back = st.gpu_model_kept = false;
+    st.gpu = st.fell_back = st.gpu_model_kept = st.heat_stop = false;
     st.total_ms = 0;
     st.n_tokens = n; st.n_gpu = 0; st.ubatch = 0; st.threshold = 0; st.state_bytes = 0;
     st.to_gpu_ms = st.gpu_load_ms = st.gpu_ctx_ms = st.gpu_read_ms = st.handoff_ms = st.cpu_ctx_ms = st.cpu_read_ms = 0;
@@ -550,10 +573,7 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
 
     const long long mem = I.mem_avail();
     st.mem_avail_kb = mem;
-    float temp = gpu_temp_c > -500 ? gpu_temp_c : I.P.gpu_temp_c;
-    if (temp < -500) {
-        temp = moe_hybrid_read_gpu_temp_c();
-    }
+    const float temp = gpu_temp_c > -500 ? gpu_temp_c : I.read_temp();
     st.gpu_temp_c = temp;
 
     int n_g = 0;
@@ -634,7 +654,7 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
         st.n_cpu_logits_alone = 1;
     } else {
         rc = impl::read(I.ctx_c, tok, n_g, n, pos0, logits_last);
-        st.n_cpu_logits_alone = st.gpu ? 1 : 0;
+        st.n_cpu_logits_alone = st.gpu && n - n_g == 1 ? 1 : 0;
     }
     st.cpu_read_ms = now_ms() - t;
     st.total_ms    = now_ms() - t0;
