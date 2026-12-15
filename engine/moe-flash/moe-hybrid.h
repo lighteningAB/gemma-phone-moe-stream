@@ -49,8 +49,8 @@ struct moe_hybrid_params {
     int                  gpu_sets    = 1;    // staging sets (2 passes 105 C on the test phone: not a default)
     int                  gpu_ubatch  = 0;    // 0 = by GPU temperature (policy), else fixed
     int                  keep_gpu_model = -1;// model G after a chunk: -1 = memory rule, 0 = always freed, 1 = always kept
-    int                  preload_gpu = 0;    // model G at create(): 0 = not loaded (default: a load during decode competes for flash
-                                             // reads, 3 of 5 runs decoded 30-50% slower), 1 = on a thread if memory lets it stay next to
+    int                  preload_gpu = 0;    // model G at create(): 0 = not loaded (default: keeps ~1.6 GB free for decode; gate 4b saw
+                                             // slow decode near 2.7 GB free with reclaim, cause open), 1 = on a thread if memory lets it stay next to
                                              // the pool (preload_gpu()), 2 = on a thread in any case (a long chunk is known to come first)
     moe_hybrid_policy    policy;
     // GPU zone temperature in C for the heat rule; < -500 = read /sys/class/thermal (works from a shell; an app
