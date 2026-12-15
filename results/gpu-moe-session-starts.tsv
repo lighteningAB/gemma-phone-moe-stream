@@ -155,3 +155,8 @@ i-ub1024: GPU zone passed 105 C twice, series stopped
 13:38:35	g5-short-off	batt_end=380	memavail_min_kb=4729812	gpu_zone_max=69.0	throttled=yes	dir=results/gpu-moe-session-g5-20261215-133632	 decode 12.6 t/s prompt 17.37 t/s rss 7770.6 MB dT -0.88 C throttled=yes cooldown 106.3s
 13:38:35	g5-short-off	batt_start=380	memavail_kb=11178112	engine_app_pid=none
 13:40:29	g5-short-off	batt_end=380	memavail_min_kb=4838020	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-g5-20261215-133836	 decode 12.73 t/s prompt 17.54 t/s rss 7769.4 MB dT -1.09 C throttled=yes cooldown 96.1s
+--- gate5 skeptic start 13:51:58
+13:51:59	i-ub1024	batt_start=360	memavail_kb=11193256	engine_app_pid=none
+13:52:40	i-ub1024	batt_end=370	memavail_min_kb=4199624	gpu_zone_max=97.4	throttled=yes	dir=results/gpu-moe-session-20261215-135159	 decode 7.68 t/s prompt 102.34 t/s rss 8087.1 MB dT 0.54 C throttled=yes cooldown 0.1s
+13:53:06	i-ub1024	batt_start=380	memavail_kb=11172680	engine_app_pid=none
+13:55:04	i-ub1024	batt_end=380	memavail_min_kb=4175440	gpu_zone_max=102.6	throttled=yes	dir=results/gpu-moe-session-20261215-135307	 decode 7.63 t/s prompt 102.93 t/s rss 8088.2 MB dT 1.97 C throttled=yes cooldown 76.0s
