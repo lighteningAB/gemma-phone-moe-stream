@@ -35,6 +35,7 @@
 //                               repeats); overrides --hybrid-test-zone / -hot-call
 //   --hybrid-heat-sample-ms N   zone readings during a GPU chunk every N ms (policy default 200; 0 = boundaries only;
 //                               -1 = test: one reading per CPU graph node of the GPU context, fixed call numbers)
+//   --hybrid-heat-predict       also stop by the predictive rule (policy.heat_predict; off by default)
 //   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
 // the first n generated tokens and every sampled id (same lines as llama-completion with patch 0021).
@@ -166,7 +167,7 @@ int main(int argc, char ** argv) {
     int   heat_sample_ms = -1000;
     std::vector<float> zone_seq;
     float temp = -1000;
-    bool  preload = false, same_split = false, no_sum = false;
+    bool  preload = false, same_split = false, no_sum = false, heat_predict = false;
     std::vector<char *> args;
     for (int i = 0; i < argc; ++i) {
         const std::string a = argv[i];
@@ -195,6 +196,7 @@ int main(int argc, char ** argv) {
             while (std::getline(ss, v, ',')) { zone_seq.push_back((float) atof(v.c_str())); }
         }
         else if (a == "--hybrid-preload")           { preload = true; }
+        else if (a == "--hybrid-heat-predict")      { heat_predict = true; }
         else if (a == "--hybrid-same-split")        { same_split = true; }
         else if (a == "--hybrid-no-sum")            { no_sum = true; }
         else                                        { args.push_back(argv[i]); }
@@ -243,6 +245,7 @@ int main(int argc, char ** argv) {
     if (heat_sample_ms > -1000) {
         hp.policy.heat_sample_ms = heat_sample_ms;
     }
+    hp.policy.heat_predict = heat_predict;
     if (min_tokens > 0 && min_tokens < hp.policy.min_rows) {
         hp.policy.min_rows = min_tokens;
     }

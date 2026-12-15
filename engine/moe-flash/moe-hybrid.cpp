@@ -396,7 +396,8 @@ struct moe_hybrid_session::impl {
         // 4. the chunk, one ubatch per call. The last ubatch must have 2 rows or more (the engine refuses a 1-row
         // graph): the caller chose n_g so; a refusal comes back as an error code, an exception of a backend is caught
         // here. The zone is read during the chunk (heat_watch); before each ubatch the GPU part ends when a reading
-        // reached temp_gpu_stop_c, or when the last reading + the largest rise within one ubatch would reach it.
+        // reached temp_gpu_stop_c, or (policy.heat_predict, off by default) when the last reading + the largest rise
+        // within one ubatch would reach it.
         t = now_ms();
         int rc = 0, done = 0;
         try {
@@ -425,7 +426,7 @@ struct moe_hybrid_session::impl {
                         log("GPU zone %.1f C >= %.1f C after %d of %d GPU rows: the decode context reads the other %d (now %.1f C, %d readings)",
                             hw.max_chunk, lim, done, n_g, rest, hw.last, hw.n_samples);
                         st.heat_stop = true;
-                    } else if (hw.last + heat_rise_c >= lim) {
+                    } else if (P.policy.heat_predict && hw.last + heat_rise_c >= lim) {
                         log("GPU zone %.1f C + largest rise in one ubatch %.1f C >= %.1f C after %d of %d GPU rows: the decode context reads the other %d",
                             hw.last, heat_rise_c, lim, done, n_g, rest);
                         st.heat_stop = st.heat_pred = true;

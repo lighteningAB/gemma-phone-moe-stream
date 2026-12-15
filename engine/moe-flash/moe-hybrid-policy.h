@@ -70,9 +70,13 @@ struct moe_hybrid_policy {
     // zone readings while a GPU chunk runs: a thread reads the zone every heat_sample_ms and keeps the max of each
     // ubatch (the zone moved 10-20 C between 0.5 s samples inside a 1024-row ubatch on the phone; one reading per
     // ubatch missed every peak over 100 C, gate 5). 0 = readings at ubatch boundaries only (deterministic tests).
-    // Before each ubatch the GPU part also stops when  last reading + largest rise within one ubatch seen in this
-    // session >= temp_gpu_stop_c  (rise = max during the ubatch - reading at its start).
     int   heat_sample_ms    = 200;
+    // predictive stop (off by default): before each ubatch the GPU part also stops when  last reading + largest rise
+    // within one ubatch seen in this session >= temp_gpu_stop_c  (rise = max during the ubatch - reading at its
+    // start). Off: on the phone the zone is a fast junction sensor (idle 44 C, 64 C 0.1 s into GPU work, 63-94 C
+    // sawtooth); the rule learned ub1's cool-start rise (38-55 C) and added it to a busy reading, so it stopped every
+    // default long run after ub1 (gate 6: TTFT 80 s against 42 s). The stop on a reading at the limit stays on.
+    bool  heat_predict      = false;
     // memory, kB
     int64_t mem_floor_kb       = 2000000;
     int64_t mem_margin_kb      = 500000;

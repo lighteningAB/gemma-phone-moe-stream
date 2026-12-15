@@ -266,20 +266,21 @@ hs hs-fail3u8  hs-ref8    "${U8[@]}" --hybrid-same-split --hybrid-fail 3
 hs_is hs-ub8  "gpu gpu gpu" 0 3
 hs_is hs-fail3u8 "cpu cpu cpu" 1 1
 hs_is hs-heat "gpu gpu gpu" 0 3
-# chunk 0 stops at the 101 C reading after 16 rows and learns a rise of 71 C within ubatch 2; chunks 1 and 2 then
-# stop before ubatch 2 by the predictive rule (30 + 71 >= 100) after 8 rows
-[ "$(grep -c '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heat.err")" = 3 ] && [ "$(grep -c '^moe-hybrid: GPU zone 101.0 C >= 100.0 C after 16 of' "$OUT/hs-heat.err")" = 1 ] \
-  && [ "$(grep -c '^moe-hybrid: GPU zone 30.0 C + largest rise in one ubatch 71.0 C >= 100.0 C after 8 of' "$OUT/hs-heat.err")" = 2 ] \
-  && grep -q '^metric: hyb_c0_n_first=16$' "$OUT/hs-heat.err" || { echo "hs-heat: expected a stop after 16 GPU rows, then 2 predictive stops after 8" >&2; fail=1; }
+# every chunk stops at the 101 C reading after 16 rows (the predictive rule is off by default: no learned rise)
+[ "$(grep -c '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heat.err")" = 3 ] && [ "$(grep -c '^moe-hybrid: GPU zone 101.0 C >= 100.0 C after 16 of' "$OUT/hs-heat.err")" = 3 ] \
+  && ! grep -q 'largest rise' "$OUT/hs-heat.err" \
+  && grep -q '^metric: hyb_c0_n_first=16$' "$OUT/hs-heat.err" || { echo "hs-heat: expected a stop after 16 GPU rows x3, no predictive stop" >&2; fail=1; }
 if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-ub8.err"; then echo "hs-ub8: heat stop without a hot reading" >&2; fail=1; fi
 # a lower limit (--hybrid-heat-stop 90): a 95 C reading stops the GPU part; a higher limit is refused
 hs hs-heat90   hs-ref8one "${U8[@]}" --hybrid-test-hot-call 3 --hybrid-test-hot-c 95 --hybrid-heat-stop 90
-[ "$(grep -c '^moe-hybrid: GPU zone 95.0 C >= 90.0 C after 16 of' "$OUT/hs-heat90.err")" = 1 ] \
-  && [ "$(grep -c '^moe-hybrid: GPU zone 30.0 C + largest rise in one ubatch 65.0 C >= 90.0 C after 8 of' "$OUT/hs-heat90.err")" = 2 ] || { echo "hs-heat90: expected a stop at 90 C after 16 GPU rows, then 2 predictive stops" >&2; fail=1; }
-# predictive: 30 (routing), 60 after ubatch 1 (rise 30), 75 after ubatch 2: 75 + 30 >= 100 stops after 16 rows
-# with no reading at the limit. hs-heatrise: rises of 10 C up to 80 C (80 + 10 < 100): no stop, same split.
-hs hs-heatpred hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,60,75
-hs hs-heatrise hs-ref8    "${U8[@]}" --hybrid-test-zone-seq 30,40,50,60,70,80 --hybrid-same-split
+[ "$(grep -c '^moe-hybrid: GPU zone 95.0 C >= 90.0 C after 16 of' "$OUT/hs-heat90.err")" = 3 ] || { echo "hs-heat90: expected a stop at 90 C after 16 GPU rows x3" >&2; fail=1; }
+# predictive (--hybrid-heat-predict; off by default): 30 (routing), 60 after ubatch 1 (rise 30), 75 after ubatch 2:
+# 75 + 30 >= 100 stops after 16 rows with no reading at the limit. hs-heatpred0: the same readings without the
+# flag: no stop, same split. hs-heatrise: rises of 10 C up to 80 C (80 + 10 < 100) with the flag: no stop.
+hs hs-heatpred hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,60,75 --hybrid-heat-predict
+hs hs-heatpred0 hs-ref8   "${U8[@]}" --hybrid-test-zone-seq 30,60,75 --hybrid-same-split
+if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heatpred0.err"; then echo "hs-heatpred0: predictive stop without the flag" >&2; fail=1; fi
+hs hs-heatrise hs-ref8    "${U8[@]}" --hybrid-test-zone-seq 30,40,50,60,70,80 --hybrid-same-split --hybrid-heat-predict
 [ "$(grep -c '^moe-hybrid: GPU zone 75.0 C + largest rise in one ubatch 30.0 C >= 100.0 C after 16 of' "$OUT/hs-heatpred.err")" = 3 ] \
   && [ "$(grep -c '^metric: hyb_c[0-9]_heat_pred=1$' "$OUT/hs-heatpred.err")" = 3 ] || { echo "hs-heatpred: expected a predictive stop after 16 rows x3" >&2; fail=1; }
 if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heatrise.err"; then echo "hs-heatrise: heat stop under the limit" >&2; fail=1; fi
