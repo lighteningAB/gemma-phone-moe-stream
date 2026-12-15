@@ -425,6 +425,10 @@ std::unique_ptr<moe_hybrid_session> moe_hybrid_session::create(const moe_hybrid_
     if (params.cparams.moe_flash) {
         I.P.cparams.moe_flash = I.P.model_path.c_str();
     }
+    if (!(I.P.policy.temp_gpu_stop_c <= moe_hybrid_policy().temp_gpu_stop_c)) {
+        I.log("heat stop %.1f C is above the default: %.1f C used", I.P.policy.temp_gpu_stop_c, moe_hybrid_policy().temp_gpu_stop_c);
+        I.P.policy.temp_gpu_stop_c = moe_hybrid_policy().temp_gpu_stop_c;
+    }
     I.P.cparams.moe_flash_gpu_stage  = ""; // no GPU staging in the decode context, whatever the environment says
     I.P.cparams.moe_flash_stage_only = false;
     I.P.mparams.devices      = I.no_dev;

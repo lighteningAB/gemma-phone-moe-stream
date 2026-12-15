@@ -64,7 +64,8 @@ struct moe_hybrid_policy {
     int   ubatch_cool       = 1024;
     int   ubatch_warm       = 512;
     // a GPU chunk in progress: the zone is read between ubatches; at this value or more the GPU part stops at that
-    // ubatch boundary and the decode context reads the rest of the chunk (moe-hybrid.cpp, gpu_read)
+    // ubatch boundary and the decode context reads the rest of the chunk (moe-hybrid.cpp, gpu_read). A maximum:
+    // create() caps a higher value at this default (llama-moe-session --hybrid-heat-stop may only lower it)
     float temp_gpu_stop_c   = 100.0f;
     // memory, kB
     int64_t mem_floor_kb       = 2000000;

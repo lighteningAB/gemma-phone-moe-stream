@@ -268,6 +268,13 @@ hs_is hs-heat "gpu gpu gpu" 0 3
 [ "$(grep -c '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heat.err")" = 3 ] && [ "$(grep -c '^moe-hybrid: GPU zone 101.0 C >= 100.0 C after 16 of' "$OUT/hs-heat.err")" = 3 ] \
   && grep -q '^metric: hyb_c0_n_first=16$' "$OUT/hs-heat.err" || { echo "hs-heat: expected a heat stop after 16 GPU rows in each of the 3 chunks" >&2; fail=1; }
 if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-ub8.err"; then echo "hs-ub8: heat stop without a hot reading" >&2; fail=1; fi
+# a lower limit (--hybrid-heat-stop 90): a 95 C reading stops the GPU part; at the default 100 C it does not; a
+# higher limit is refused
+hs hs-heat90   hs-ref8one "${U8[@]}" --hybrid-test-hot-call 3 --hybrid-test-hot-c 95 --hybrid-heat-stop 90
+hs hs-heat95   hs-ref8    "${U8[@]}" --hybrid-test-hot-call 3 --hybrid-test-hot-c 95 --hybrid-same-split
+[ "$(grep -c '^moe-hybrid: GPU zone 95.0 C >= 90.0 C after 16 of' "$OUT/hs-heat90.err")" = 3 ] || { echo "hs-heat90: expected a stop at 90 C after 16 GPU rows in 3 chunks" >&2; fail=1; }
+if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heat95.err"; then echo "hs-heat95: heat stop under the default limit" >&2; fail=1; fi
+refused hs-heat101 'may only lower' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-heat-stop 101
 # the conversation cannot be put back on the decode context (injected at chunk 1): ingest() -4, ctx() an empty
 # context (n_past 0), the tool stops with an error and no crash
 refused hs-lost 'conversation lost (code -4); decode context present, n_past 0' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-then "$T2" "${G[@]}" --hybrid-min-tokens 2 --hybrid-fail 5 --hybrid-fail-chunk 1
