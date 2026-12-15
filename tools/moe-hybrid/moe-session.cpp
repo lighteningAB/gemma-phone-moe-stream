@@ -20,6 +20,8 @@
 //   --hybrid-keep-g N     model G after a GPU chunk: -1 memory rule (default), 0 freed, 1 kept
 //   --hybrid-then FILE    after the first -n tokens: append FILE's text as a further chunk and generate -n tokens again
 //                         (may be given several times: a conversation with more than one long chunk)
+//   --hybrid-pause-ms N   wait N ms before each chunk after the first (the time a user takes to answer; the GPU zone
+//                         cools meanwhile). Not counted in any chunk's timings
 //   --hybrid-same-split   CPU route reads a chunk in the GPU route's batches (all but the last token, then the last one)
 //   --hybrid-no-sum       accept an expert file without an integrity block
 //   --hybrid-fail N       test: make the GPU path fail at step N (1 model G, 2 context, 3 a prompt batch, 4 state out,
@@ -167,7 +169,7 @@ int main(int argc, char ** argv) {
     long  rel_us = -1;
     int   hot_call = 0;
     float test_zone = -1000, test_hot_c = 101.0f, heat_stop = -1000;
-    int   heat_sample_ms = -1000, first_ub = -1;
+    int   heat_sample_ms = -1000, first_ub = -1, pause_ms = 0;
     std::vector<float> zone_seq;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false, heat_predict = false;
@@ -194,6 +196,7 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-heat-stop" && has)       { heat_stop = (float) atof(argv[++i]); }
         else if (a == "--hybrid-heat-sample-ms" && has)  { heat_sample_ms = atoi(argv[++i]); }
         else if (a == "--hybrid-first-ub" && has)        { first_ub = atoi(argv[++i]); }
+        else if (a == "--hybrid-pause-ms" && has)        { pause_ms = atoi(argv[++i]); }
         else if (a == "--hybrid-test-zone-seq" && has)   {
             std::stringstream ss(argv[++i]);
             std::string v;
@@ -365,6 +368,10 @@ int main(int argc, char ** argv) {
         }
         if (fail != 0 && (int) ci == fail_chunk) {
             S->test_set_fail(fail);
+        }
+        if (ci > 0 && pause_ms > 0) {
+            fprintf(stderr, "moe-session: pause %d ms before chunk %zu\n", pause_ms, ci);
+            std::this_thread::sleep_for(std::chrono::milliseconds(pause_ms));
         }
         hot.calls = 0;
         const int64_t t_chunk = ggml_time_us();
