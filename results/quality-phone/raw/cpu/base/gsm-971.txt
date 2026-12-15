@@ -1,0 +1,15 @@
+<|channel>thought
+<channel|>To find the total number of slats, we first need to calculate the perimeter of the rectangular garden.
+
+1.  **Calculate the perimeter:**
+    The formula for the perimeter of a rectangle is $P = 2 \times (\text{length} + \text{width})$.
+    $P = 2 \times (15\text{ ft} + 10\text{ ft})$
+    $P = 2 \times 25\text{ ft}$
+    $P = 50\text{ feet}$
+
+2.  **Calculate the number of slats:**
+    Robert needs 2 slats for every foot of fencing.
+    $\text{Total slats} = 50\text{ feet} \times 2\text{ slats/foot}$
+    $\text{Total slats} = 100$
+
+Answer: 100

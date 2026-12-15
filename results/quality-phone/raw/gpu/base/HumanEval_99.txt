@@ -1,0 +1,60 @@
+<|channel>thought
+<channel|>```python
+def closest_integer(value):
+    '''
+    Create a function that takes a value (string) representing a number
+    and returns the closest integer to it. If the number is equidistant
+    from two integers, round it away from zero.
+
+    Examples
+    >>> closest_integer("10")
+    10
+    >>> closest_integer("15.3")
+    15
+
+    Note:
+    Rounding away from zero means that if the given number is equidistant
+    from two integers, the one you should return is the one that is the
+    farthest from zero. For example closest_integer("14.5") should
+    return 15 and closest_integer("-14.5") should return -15.
+    '''
+    num = float(value)
+    if num >= 0:
+        return int(num + 0.5) if num % 1 != 0.5 else int(num + 0.5)
+    else:
+        # For negative numbers, rounding away from zero means 
+        # making the absolute value larger.
+        # If num is -14.5, we want -15.
+        if abs(num) % 1 == 0.5:
+            return int(num - 0.5)
+        return int(num)
+
+# Refined logic to handle the "away from zero" requirement precisely:
+def closest_integer(value):
+    num = float(value)
+    fraction = abs(num) % 1
+    
+    if fraction == 0.5:
+        if num > 0:
+            return int(num + 0.5)
+        else:
+            return int(num - 0.5)
+    else:
+        return int(round(num)) if abs(num - round(num)) > 0.000001 else int(num)
+
+# Corrected implementation for the specific rules provided:
+def closest_integer(value):
+    num = float(value)
+    # Check if it's exactly halfway between two integers
+    if abs(num) % 1 == 0.5:
+        if num > 0:
+            return int(num + 0.5)
+        else:
+            return int(num - 0.5)
+    else:
+        # Standard rounding for non-equidistant numbers
+        # Using int(num + 0.5) for positive and int(num - 0.5) for negative 
+        # is tricky with float precision, so we use the standard round logic
+        # but ensure we handle the "closest" part.
+        if num > 0:
+            return int(num + 0.5) if num % 1 > 0.5 else int(num) if num % 1 < 0.5 else int(

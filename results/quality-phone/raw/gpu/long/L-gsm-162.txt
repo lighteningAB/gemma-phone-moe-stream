@@ -1,0 +1,18 @@
+<|channel>thought
+<channel|>To find the cost of the bag of marbles after 36 months, we follow these steps:
+
+1.  **Identify the initial values:**
+    *   Initial Price ($P_0$) = $20
+    *   Price Increase ($I$) = 20% of the original price = $0.20 \times 20 = \$4$
+    *   Time Interval = Every 2 months
+
+2.  **Calculate the number of price increases:**
+    *   Total time = 36 months
+    *   Number of increases ($n$) = $36 / 2 = 18$
+
+3.  **Calculate the final price:**
+    Since the increase is based on the **original** price (simple interest/linear growth), we add the fixed increase amount 18 times.
+    *   Total increase = $18 \times \$4 = \$72$
+    *   Final Price = $\$20 + \$72 = \$92$
+
+Answer: 92

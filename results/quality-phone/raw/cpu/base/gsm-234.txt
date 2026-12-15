@@ -1,0 +1,13 @@
+<|channel>thought
+<channel|>1. **Determine Steve's consumption:** Steve eats 6 tomatoes per day.
+2. **Determine the total consumption (Steve + Girlfriend):** 
+   - Steve eats twice as much as his girlfriend.
+   - If Steve = 6, then his girlfriend = 3.
+   - Total daily consumption = 6 + 3 = 9 tomatoes per day.
+3. **Determine weekly consumption:**
+   - 9 tomatoes/day × 7 days/week = 63 tomatoes per week.
+4. **Determine the number of vines needed:**
+   - Each vine produces 3 tomatoes per week.
+   - 63 tomatoes ÷ 3 tomatoes/vine = 21 vines.
+
+Answer: 21

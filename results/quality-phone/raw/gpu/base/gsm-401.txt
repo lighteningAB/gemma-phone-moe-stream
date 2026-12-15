@@ -1,0 +1,13 @@
+<|channel>thought
+<channel|>To find the total annual earnings, we calculate the total number of working days in a year and multiply by the daily rate.
+
+1.  **Days worked per month:**
+    4 weeks/month × 6 days/week = 24 days/month
+
+2.  **Days worked per year:**
+    24 days/month × 12 months/year = 288 days/year
+
+3.  **Total earnings:**
+    288 days × $50/day = $14,400
+
+Answer: 14400

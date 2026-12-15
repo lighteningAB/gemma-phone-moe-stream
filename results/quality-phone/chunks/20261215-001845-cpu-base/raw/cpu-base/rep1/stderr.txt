@@ -1,0 +1,123 @@
+ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+ggml_opencl: Adreno class in use: A8X
+ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+hyb_list: mode off, 290 prompts, 225 to do
+0.00.425.902 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.425.980 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.438.454 W load: '</s>' is a normal token here, removing it from EOG list
+metric: prefault_mib=4020
+metric: prefault_ms=871
+0.02.508.451 I cmn          init: llama threadpool init, n_threads = 6
+hyb_list: arc-Mercury_400877 n_prompt=77 n_gen=1 eog=0 item_ms=3111 memavail_min_kb=4651432 zones=38000,51700,49300,54800,58400,55200,53200
+hyb_list: mmlu-9903 n_prompt=79 n_gen=1 eog=0 item_ms=3154 memavail_min_kb=4643904 zones=38000,55200,53200,59200,63100,59600,57200
+hyb_list: arc-Mercury_7219678 n_prompt=139 n_gen=1 eog=0 item_ms=4413 memavail_min_kb=4632716 zones=38000,58400,56000,61900,65500,62300,59900
+hyb_list: arc-MSA_2015_8_30 n_prompt=98 n_gen=1 eog=0 item_ms=3684 memavail_min_kb=4630468 zones=38000,59600,57600,63900,67100,63900,61500
+hyb_list: gsm-413 n_prompt=96 n_gen=252 eog=1 item_ms=29404 memavail_min_kb=4615624 zones=40000,71000,68600,75300,78500,75300,73400
+hyb_list: mmlu-9850 n_prompt=65 n_gen=1 eog=0 item_ms=2584 memavail_min_kb=4615652 zones=40000,71000,68200,74600,77700,74600,73000
+hyb_list: mmlu-9247 n_prompt=139 n_gen=1 eog=0 item_ms=4317 memavail_min_kb=4616716 zones=40000,69800,67800,73800,76500,73800,71800
+hyb_list: arc-TIMSS_2007_8_pg60 n_prompt=65 n_gen=1 eog=0 item_ms=2556 memavail_min_kb=4622480 zones=40000,69800,67400,73400,76500,73400,71800
+hyb_list: mmlu-9294 n_prompt=148 n_gen=1 eog=0 item_ms=4448 memavail_min_kb=4620468 zones=41000,69400,67400,73000,76100,73400,71800
+hyb_list: paused 170 s for a zone over its limit
+hyb_list: mmlu-6575 n_prompt=69 n_gen=1 eog=0 item_ms=2326 memavail_min_kb=4626740 zones=39000,49300,47700,52800,55600,52400,50900
+hyb_list: mmlu-8999 n_prompt=148 n_gen=1 eog=0 item_ms=3742 memavail_min_kb=4621240 zones=39000,56000,53600,59600,63100,59900,57200
+hyb_list: arc-Mercury_400084 n_prompt=117 n_gen=1 eog=0 item_ms=3283 memavail_min_kb=4618664 zones=39000,58400,56000,62700,65900,62700,60300
+hyb_list: mmlu-13216 n_prompt=146 n_gen=1 eog=0 item_ms=3754 memavail_min_kb=4617796 zones=39000,59600,57600,63500,67100,63900,61500
+hyb_list: HumanEval_97 n_prompt=153 n_gen=151 eog=1 item_ms=19349 memavail_min_kb=4599812 zones=40000,69000,66300,73400,76500,73000,71000
+hyb_list: arc-MCAS_2014_8_16 n_prompt=143 n_gen=1 eog=0 item_ms=4322 memavail_min_kb=4600620 zones=40000,68600,66300,73000,76100,73000,71000
+hyb_list: mmlu-6504 n_prompt=93 n_gen=1 eog=0 item_ms=3119 memavail_min_kb=4611332 zones=40000,67800,65500,71400,74900,71800,70200
+hyb_list: mmlu-9960 n_prompt=76 n_gen=1 eog=0 item_ms=2872 memavail_min_kb=4605340 zones=41000,68200,66300,72200,75300,72200,70600
+hyb_list: paused 70 s for a zone over its limit
+hyb_list: mmlu-3058 n_prompt=76 n_gen=1 eog=0 item_ms=2421 memavail_min_kb=4592432 zones=39000,51700,50100,54800,57600,54800,52800
+hyb_list: mmlu-13 n_prompt=143 n_gen=1 eog=0 item_ms=3783 memavail_min_kb=4565440 zones=39000,57600,55600,61500,64700,61500,59600
+hyb_list: mmlu-7731 n_prompt=64 n_gen=1 eog=0 item_ms=2380 memavail_min_kb=4576132 zones=39000,59600,57600,63500,67400,64300,61500
+hyb_list: HumanEval_0 n_prompt=166 n_gen=192 eog=1 item_ms=22470 memavail_min_kb=4570984 zones=41000,70200,67800,74600,77300,74600,72200
+hyb_list: paused 115 s for a zone over its limit
+hyb_list: mmlu-3037 n_prompt=110 n_gen=1 eog=0 item_ms=3098 memavail_min_kb=4527264 zones=39000,53200,50900,56400,59900,56800,54800
+hyb_list: arc-MCAS_2004_9_21-v1 n_prompt=147 n_gen=1 eog=0 item_ms=4000 memavail_min_kb=4523808 zones=39000,58400,56400,62300,65500,62300,60300
+hyb_list: HumanEval_7 n_prompt=134 n_gen=122 eog=1 item_ms=13942 memavail_min_kb=4515024 zones=39000,66300,63500,70200,73800,70200,67800
+hyb_list: HumanEval_26 n_prompt=124 n_gen=130 eog=1 item_ms=15409 memavail_min_kb=4499412 zones=42000,71400,68600,75300,78900,75300,73400
+hyb_list: paused 250 s for a zone over its limit
+metric: hits=133394
+metric: misses=18316
+metric: hit_rate=0.8793
+metric: hit_rate_decode=0.8795
+metric: bytes_read=260078708736
+metric: read_ms_sum=38820.8
+metric: read_ms_p50=1.790
+metric: read_ms_p99=5.731
+metric: io_threads=4
+metric: io_busy_ms=310664.6
+metric: io_wall_ms=70923.1
+metric: join_wait_ms=57596.1
+metric: io_overlap_ms=13327.0
+metric: kick_join_gap_ms=14438.0
+metric: staged_ubatches=25
+metric: staged_experts=59304
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=25260
+metric: decode_kick_ms=771.2
+metric: decode_join_hit_n=13185
+metric: decode_join_hit_ms=617.5
+metric: decode_join_miss_n=12075
+metric: decode_join_miss_ms=18172.3
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=25285
+metric: hf_waits=22622
+metric: hf_sleeps=18285
+metric: hf_wait_ms=18863.1
+metric: decode_hf_waits=22588
+metric: decode_hf_wait_ms=18789.8
+metric: decode_hf_waits_per_token=26.827
+metric: decode_hf_wait_ms_per_token=22.316
+metric: decode_blocked_ms_per_token=23.232
+metric: decode_gate_wait_t0_ms_per_token=20.914
+metric: decode_gate_wait_t0_per_token=18.871
+metric: decode_gate_spin_t0_thread_ms_per_token=122.105
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=1.401
+metric: decode_gate_wait_t1_per_token=7.956
+metric: decode_gate_spin_t1_thread_ms_per_token=7.732
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=3.359
+metric: decode_gate_wait_spec_per_token=1.804
+metric: decode_misses_per_token=21.698
+metric: decode_miss_never_predicted_per_token=21.698
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=4.251
+metric: read_bounce_bytes=259207743488
+metric: read_direct_bytes=870965248
+metric: read_bounce_copy_ms=24629.1
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=16842
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=18316
+metric: gate_up_fill_ms_p50=1.602
+metric: gate_up_fill_ms_p90=3.108
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=8957
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=490
+metric: head_screen_mib=396
+metric: head_rows=867
+hyb_list: stop=budget
+metric: hyb_list_ran=25
+metric: hyb_list_cycles=1
+metric: hyb_list_paused_ms=605260
+metric: hyb_list_total_ms=776142

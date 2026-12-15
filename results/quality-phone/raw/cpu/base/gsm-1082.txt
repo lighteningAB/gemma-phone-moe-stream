@@ -1,0 +1,8 @@
+<|channel>thought
+<channel|>1. **Determine the distance of the first leg:** The store is 4 miles away. He walked halfway there, which is $4 / 2 = 2$ miles.
+2. **Determine the distance of the return leg:** He walked back to his home from the halfway point, which is another 2 miles.
+3. **Determine the distance of the final leg:** He then walked from his home all the way to the store, which is 4 miles.
+4. **Calculate total distance:** $2 \text{ (out)} + 2 \text{ (back)} + 4 \text{ (to store)} = 8$ miles.
+5. **Calculate time:** He walks at 4 miles per hour. $\text{Time} = \text{Distance} / \text{Speed} = 8 / 4 = 2$ hours.
+
+Answer: 2

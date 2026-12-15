@@ -1,0 +1,21 @@
+<|channel>thought
+<channel|>To find out how many minutes Kim slept on her bed, we need to calculate her total sleeping time and subtract the time she spent sleepwalking.
+
+1.  **Total sleeping time (scheduled):**
+    Kim goes to sleep at 10 p.m. and wakes up at 6 a.m.
+    From 10 p.m. to 6 a.m. is 8 hours.
+    8 hours × 60 minutes = 480 minutes.
+
+2.  **Adjustment for waking up early:**
+    She woke up 5 minutes earlier than usual to go to the bathroom.
+    480 minutes - 5 minutes = 475 minutes (Total time spent in bed/sleeping).
+
+3.  **Subtract sleepwalking time:**
+    She was sleepwalking from 2:15 to 2:38 a.m.
+    2:38 - 2:15 = 23 minutes.
+    Since she was sleepwalking, she was not "sleeping on her bed" (as sleepwalking involves being out of bed/moving).
+
+4.  **Final Calculation:**
+    475 minutes (total time) - 23 minutes (sleepwalking time) = 452 minutes.
+
+Answer: 452

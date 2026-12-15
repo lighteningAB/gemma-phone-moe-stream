@@ -1,0 +1,10 @@
+<|channel>thought
+<channel|>1.  **Find the number of fish sausages:**
+    Dylan bought 6 more fish sausages than chicken sausages.
+    $38 + 6 = 44$ fish sausages.
+
+2.  **Find the total number of sausages:**
+    Add the chicken sausages and the fish sausages together.
+    $38 + 44 = 82$
+
+Answer: 82

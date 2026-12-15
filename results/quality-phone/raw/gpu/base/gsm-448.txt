@@ -1,0 +1,24 @@
+<|channel>thought
+<channel|>To find the salesman's profit, we need to calculate his total revenue and subtract his total cost.
+
+1.  **Calculate Total Cost:**
+    The salesman bought 48 sneakers for a total of **$576**.
+
+2.  **Calculate Revenue from Monday's Flash Sale:**
+    He sold 17 sneakers for $20 each.
+    $17 \times 20 = \$340$
+
+3.  **Calculate Revenue from the rest of the week:**
+    First, find the number of remaining sneakers: $48 - 17 = 31$ sneakers.
+    He sold these 31 sneakers for $25 each.
+    $31 \times 25 = \$775$
+
+4.  **Calculate Total Revenue:**
+    Total Revenue = Monday's Revenue + Rest of Week's Revenue
+    $\$340 + \$775 = \$1,115$
+
+5.  **Calculate Profit:**
+    Profit = Total Revenue - Total Cost
+    $\$1,115 - \$576 = \$539$
+
+Answer: 539

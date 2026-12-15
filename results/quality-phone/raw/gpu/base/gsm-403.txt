@@ -1,0 +1,13 @@
+<|channel>thought
+<channel|>1. **Calculate the daily energy reduction in watt-hours:**
+Mel reduces the usage by 5 hours per day.
+$5 \text{ hours/day} \times 900 \text{ watts} = 4,500 \text{ watt-hours/day}$.
+
+2. **Convert daily energy reduction to kilowatt-hours (kWh):**
+Since $1,000 \text{ watts} = 1 \text{ kilowatt}$,
+$4,500 \text{ Wh} \div 1,000 = 4.5 \text{ kWh/day}$.
+
+3. **Calculate the total savings over 30 days:**
+$4.5 \text{ kWh/day} \times 30 \text{ days} = 135 \text{ kWh}$.
+
+Answer: 135

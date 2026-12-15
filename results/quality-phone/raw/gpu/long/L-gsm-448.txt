@@ -1,0 +1,20 @@
+<|channel>thought
+<channel|>1. **Calculate the total cost:**
+   The salesman bought 48 sneakers for $576.
+
+2. **Calculate Monday's sales:**
+   17 sneakers × $20 = $340.
+
+3. **Calculate the remaining sneakers and their sales:**
+   Total sneakers = 48
+   Remaining sneakers = 48 - 17 = 31
+   31 sneakers × $25 = $775.
+
+4. **Calculate total revenue:**
+   $340 (Monday) + $775 (Rest of week) = $1,115.
+
+5. **Calculate profit:**
+   Profit = Total Revenue - Total Cost
+   Profit = $1,115 - $576 = $539.
+
+Answer: 539

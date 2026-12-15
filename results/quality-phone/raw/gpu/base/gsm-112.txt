@@ -1,0 +1,12 @@
+<|channel>thought
+<channel|>To find the total number of times the whiteboard is cleaned in a day, we can follow these steps:
+
+1.  **Calculate the total number of lessons per day:**
+    There are 4 teachers, and each teacher has 2 lessons per day.
+    $4 \text{ teachers} \times 2 \text{ lessons/teacher} = 8 \text{ lessons per day}$.
+
+2.  **Calculate the total number of cleanings per day:**
+    The whiteboard is cleaned 3 times during each lesson.
+    $8 \text{ lessons} \times 3 \text{ cleanings/lesson} = 24 \text{ cleanings per day}$.
+
+Answer: 24

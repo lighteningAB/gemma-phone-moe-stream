@@ -1,0 +1,18 @@
+<|channel>thought
+<channel|>To find out how many crates Sam was off from his target, we first calculate his total sales for the week:
+
+1.  **Monday:** 0 crates (Closed)
+2.  **Tuesday:** 15 crates
+3.  **Wednesday:** 12 crates
+4.  **Thursday:** 18 crates
+5.  **Friday:** 0 crates (Closed)
+6.  **Weekend (Sat + Sun):** 20 crates
+
+**Total sales** = 15 + 12 + 18 + 20 = 65 crates.
+
+Sam's target was 120 crates.
+**Difference** = 120 - 65 = 55 crates.
+
+Sam was 55 crates short of his target.
+
+Answer: 55

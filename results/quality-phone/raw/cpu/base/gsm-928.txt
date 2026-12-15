@@ -1,0 +1,15 @@
+<|channel>thought
+<channel|>To find the average number of Junebugs removed per day, we first calculate the total number removed over the five days:
+
+*   **Monday:** 39
+*   **Tuesday:** $39 \times 2 = 78$
+*   **Wednesday:** $39 \times 2 = 78$
+*   **Thursday:** 48
+*   **Friday:** 57
+
+**Total Junebugs:** $39 + 78 + 78 + 48 + 57 = 300$
+
+To find the average, divide the total by the number of days (5):
+$300 \div 5 = 60$
+
+Answer: 60

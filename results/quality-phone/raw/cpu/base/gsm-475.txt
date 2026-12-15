@@ -1,0 +1,12 @@
+<|channel>thought
+<channel|>To find out how long Jason needs to walk each day, follow these steps:
+
+1.  **Calculate the total number of walking days available:**
+    Jason has 3 weeks, and he walks 4 days per week.
+    $3 \text{ weeks} \times 4 \text{ days/week} = 12 \text{ days total}$.
+
+2.  **Divide the total required time by the total number of days:**
+    The total time needed is 240 minutes.
+    $240 \text{ minutes} \div 12 \text{ days} = 20 \text{ minutes per day}$.
+
+Answer: 20

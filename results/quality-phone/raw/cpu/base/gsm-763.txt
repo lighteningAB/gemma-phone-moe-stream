@@ -1,0 +1,23 @@
+<|channel>thought
+<channel|>Let $x$ be the number of cases needed for the second house.
+
+Based on the problem:
+1.  **Second house:** $x$
+2.  **First house:** $\frac{1}{2}x$ (since it needs 1/2 of the second)
+3.  **Third house:** $2 \times (\frac{1}{2}x) = x$ (since it needs double the first)
+
+The total number of cases is 250:
+$\frac{1}{2}x + x + x = 250$
+$2.5x = 250$
+$x = 100$
+
+Now, calculate the cases for each house:
+*   First house: $\frac{1}{2}(100) = 50$
+*   Second house: $100$
+*   Third house: $100$
+
+Check: $50 + 100 + 100 = 250$.
+
+The third house needs 100 cases.
+
+Answer: 100

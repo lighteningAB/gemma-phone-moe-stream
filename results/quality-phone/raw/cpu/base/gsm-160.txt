@@ -1,0 +1,7 @@
+<|channel>thought
+<channel|>1. **Monday:** 17 feet.
+2. **Tuesday:** 17 feet + 7 feet = 24 feet.
+3. **Wednesday:** $\frac{2}{3}$ of Tuesday's depth = $\frac{2}{3} \times 24$ feet.
+4. **Calculation:** $24 \div 3 = 8$; $8 \times 2 = 16$ feet.
+
+Answer: 16

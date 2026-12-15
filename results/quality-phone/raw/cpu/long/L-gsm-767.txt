@@ -1,0 +1,12 @@
+<|channel>thought
+<channel|>To find the total cost, we can follow these steps:
+
+1.  **Determine the total weight of oranges needed:**
+    Sam needs 5 kg of oranges for 1 liter of juice.
+    For 4 liters, Sam needs: $5 \text{ kg/liter} \times 4 \text{ liters} = 20 \text{ kg of oranges}$.
+
+2.  **Calculate the total cost:**
+    The cost of oranges is $3 per kilogram.
+    Total cost = $20 \text{ kg} \times \$3/\text{kg} = \$60$.
+
+Answer: 60

@@ -1,0 +1,14 @@
+<|channel>thought
+<channel|>1. **Calculate the cost of Parmesan cheese:**
+   2 pounds × $11/pound = $22
+
+2. **Calculate the cost of Mozzarella cheese:**
+   3 pounds × $6/pound = $18
+
+3. **Calculate the total cost of the cheese:**
+   $22 + $18 = $40
+
+4. **Calculate the remaining money:**
+   $50 (starting cash) - $40 (total cost) = $10
+
+Answer: 10

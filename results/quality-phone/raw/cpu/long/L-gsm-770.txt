@@ -1,0 +1,13 @@
+<|channel>thought
+<channel|>To find the difference in sales between vanilla and fruity scents, we calculate the total sales for each category:
+
+1.  **Vanilla scents:** There are 4 vanilla scents. They sold 5 of each.
+    $4 \text{ scents} \times 5 \text{ sales/scent} = 20 \text{ total vanilla sales}$.
+
+2.  **Fruity scents:** There are 8 fruity scents. They sold 2 of each.
+    $8 \text{ scents} \times 2 \text{ sales/scent} = 16 \text{ total fruity sales}$.
+
+3.  **Difference:** Subtract the fruity sales from the vanilla sales.
+    $20 - 16 = 4$.
+
+Answer: 4

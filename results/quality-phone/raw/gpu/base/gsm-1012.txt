@@ -1,0 +1,26 @@
+<|channel>thought
+<channel|>To find the initial charge of the power bank when Maria arrived at the park, we work backward from the final charge.
+
+**1. Define the stages of discharge:**
+*   **Stage 1:** For the first 5 hours, the battery loses 9% of its **total capacity** per hour.
+*   **Stage 2:** For the next 3 hours, the battery loses 7% of its **total capacity** per hour.
+
+**2. Calculate the total percentage lost:**
+*   **Loss in Stage 1:** $5 \text{ hours} \times 9\%/\text{hour} = 45\%$ of total capacity.
+*   **Loss in Stage 2:** $3 \text{ hours} \times 7\%/\text{hour} = 21\%$ of total capacity.
+*   **Total percentage lost:** $45\% + 21\% = 66\%$ of total capacity.
+
+**3. Calculate the initial charge:**
+Let $X$ be the charge of the power bank when she arrived at the park.
+The final charge is the initial charge minus the total percentage lost:
+$$X - 66\% = 28\%$$
+$$X = 28\% + 66\%$$
+$$X = 94\%$$
+
+**Verification:**
+Start at 94%.
+After 5 hours (losing 45%): $94 - 45 = 49\%$.
+After 3 more hours (losing 21%): $49 - 21 = 28\%$.
+The calculation is correct.
+
+Answer: 94%

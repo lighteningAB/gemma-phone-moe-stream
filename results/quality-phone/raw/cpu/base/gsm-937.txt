@@ -1,0 +1,14 @@
+<|channel>thought
+<channel|>1. **Calculate hay per goat:**
+Each goat needs 5 pounds.
+Total for goats = $15 \text{ goats} \times 5 \text{ lbs/goat} = 75 \text{ lbs}$.
+
+2. **Calculate hay per sheep:**
+A sheep needs 3 pounds less than twice the amount a goat needs.
+Amount per sheep = $(2 \times 5) - 3 = 10 - 3 = 7 \text{ lbs}$.
+Total for sheep = $12 \text{ sheep} \times 7 \text{ lbs/sheep} = 84 \text{ lbs}$.
+
+3. **Calculate total hay:**
+Total hay = $75 \text{ lbs (goats)} + 84 \text{ lbs (sheep)} = 159 \text{ lbs}$.
+
+Answer: 159

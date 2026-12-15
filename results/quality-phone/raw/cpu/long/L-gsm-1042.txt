@@ -1,0 +1,16 @@
+<|channel>thought
+<channel|>1. **First race:** Lost $5. (Balance: -$5)
+2. **Second race:** Won $1 more than twice the amount previously lost.
+   Amount lost = $5.
+   Win = $(2 \times 5) + 1 = \$11$.
+   (Balance: -$5 + $11 = +$6)
+3. **Third race:** Lost 1.5 times as much as he won in the second race.
+   Win in second race = $11.
+   Loss = $1.5 \times 11 = \$16.50$.
+   (Balance: $6 - 16.50 = -$10.50)
+
+**Total Net Result:** -$10.50 (a total loss of $10.50)
+**Number of races:** 3
+**Average loss per race:** $10.50 / 3 = \$3.50$
+
+Answer: 3.50

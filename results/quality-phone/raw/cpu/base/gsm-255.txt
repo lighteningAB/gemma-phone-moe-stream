@@ -1,0 +1,10 @@
+<|channel>thought
+<channel|>1. **Initial cows per stall:** Each of the 10 stalls has 20 cows.
+2. **New cows per stall:** Mr. Sylas buys 40 cows and divides them equally among the 20 stalls.
+   $40 \text{ cows} \div 20 \text{ stalls} = 2 \text{ new cows per stall}$.
+3. **Total cows per stall:** Each stall now has the original 20 cows plus the 2 new cows.
+   $20 + 2 = 22 \text{ cows per stall}$.
+4. **Cows in 8 stalls:** To find the total in 8 of these stalls:
+   $22 \times 8 = 176$.
+
+Answer: 176

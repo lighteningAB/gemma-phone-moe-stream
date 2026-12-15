@@ -1,0 +1,116 @@
+ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+ggml_opencl: Adreno class in use: A8X
+ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+hyb_list: mode off, 290 prompts, 25 to do
+0.00.442.187 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.442.264 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.452.525 W load: '</s>' is a normal token here, removing it from EOG list
+metric: prefault_mib=4020
+metric: prefault_ms=881
+0.02.528.313 I cmn          init: llama threadpool init, n_threads = 6
+hyb_list: arc-Mercury_SC_408321 n_prompt=100 n_gen=1 eog=0 item_ms=3541 memavail_min_kb=4564424 zones=38000,52100,49700,55600,59200,55600,53600
+hyb_list: mmlu-75 n_prompt=95 n_gen=1 eog=0 item_ms=3661 memavail_min_kb=4558648 zones=38000,56000,53600,59900,63500,60300,57600
+hyb_list: mmlu-1687 n_prompt=78 n_gen=1 eog=0 item_ms=3461 memavail_min_kb=4556020 zones=38000,58400,55600,61900,65900,62300,59900
+hyb_list: mmlu-1627 n_prompt=72 n_gen=1 eog=0 item_ms=3312 memavail_min_kb=4553116 zones=38000,59600,57200,63500,67100,63500,61500
+hyb_list: mmlu-2428 n_prompt=79 n_gen=1 eog=0 item_ms=3404 memavail_min_kb=4551924 zones=38000,60300,58000,64300,67800,64300,62300
+hyb_list: arc-Mercury_400744 n_prompt=74 n_gen=1 eog=0 item_ms=3279 memavail_min_kb=4551928 zones=38000,61100,58800,65100,68600,65100,63100
+hyb_list: mmlu-6561 n_prompt=94 n_gen=1 eog=0 item_ms=3553 memavail_min_kb=4558732 zones=38000,61900,59600,66300,69000,66300,63900
+hyb_list: mmlu-13966 n_prompt=93 n_gen=1 eog=0 item_ms=3530 memavail_min_kb=4558488 zones=38000,63500,61100,67100,70600,67400,65500
+hyb_list: arc-TAKS_2009_8_32 n_prompt=64 n_gen=1 eog=0 item_ms=3014 memavail_min_kb=4568384 zones=38000,64300,62300,68200,71400,68600,66700
+hyb_list: gsm-483 n_prompt=93 n_gen=193 eog=1 item_ms=24200 memavail_min_kb=4554500 zones=40000,71800,69400,76100,78900,75700,73800
+hyb_list: mmlu-3 n_prompt=106 n_gen=1 eog=0 item_ms=3625 memavail_min_kb=4553916 zones=40000,71000,69000,75700,78900,75700,73800
+hyb_list: gsm-402 n_prompt=96 n_gen=204 eog=1 item_ms=26000 memavail_min_kb=4548032 zones=42000,73800,71400,77700,80900,77700,75700
+hyb_list: paused 215 s for a zone over its limit
+hyb_list: arc-Mercury_SC_414156 n_prompt=124 n_gen=1 eog=0 item_ms=3283 memavail_min_kb=4563912 zones=39000,52100,49300,55600,58800,55600,53200
+hyb_list: mmlu-1692 n_prompt=86 n_gen=1 eog=0 item_ms=2756 memavail_min_kb=4563176 zones=39000,55600,53600,59900,63500,59900,57600
+hyb_list: gsm-997 n_prompt=119 n_gen=140 eog=1 item_ms=17145 memavail_min_kb=4544776 zones=39000,65100,62700,69800,73400,69800,67400
+hyb_list: mmlu-5763 n_prompt=500 n_gen=1 eog=0 item_ms=10330 memavail_min_kb=4508660 zones=40000,65100,62700,69000,72200,69000,67100
+hyb_list: mmlu-12677 n_prompt=144 n_gen=1 eog=0 item_ms=4108 memavail_min_kb=4503664 zones=40000,65900,63900,69400,73000,70200,68200
+hyb_list: arc-Mercury_7141750 n_prompt=92 n_gen=1 eog=0 item_ms=3101 memavail_min_kb=4498068 zones=40000,66700,64700,70600,73800,70600,69000
+hyb_list: gsm-928 n_prompt=114 n_gen=162 eog=1 item_ms=19868 memavail_min_kb=4481864 zones=42000,72600,69800,76500,79700,76500,74600
+hyb_list: paused 215 s for a zone over its limit
+hyb_list: gsm-703 n_prompt=90 n_gen=260 eog=1 item_ms=29461 memavail_min_kb=4478796 zones=39000,67800,65500,72200,75700,72200,70200
+metric: hits=149888
+metric: misses=21952
+metric: hit_rate=0.8723
+metric: hit_rate_decode=0.8724
+metric: bytes_read=269154800640
+metric: read_ms_sum=52449.3
+metric: read_ms_p50=1.929
+metric: read_ms_p99=8.432
+metric: io_threads=4
+metric: io_busy_ms=345409.3
+metric: io_wall_ms=76180.9
+metric: join_wait_ms=63254.7
+metric: io_overlap_ms=12926.2
+metric: kick_join_gap_ms=15055.5
+metric: staged_ubatches=20
+metric: staged_experts=45834
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=28620
+metric: decode_kick_ms=979.3
+metric: decode_join_hit_n=13833
+metric: decode_join_hit_ms=1712.9
+metric: decode_join_miss_n=14787
+metric: decode_join_miss_ms=27164.2
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=28640
+metric: hf_waits=28133
+metric: hf_sleeps=23377
+metric: hf_wait_ms=28948.0
+metric: decode_hf_waits=28109
+metric: decode_hf_wait_ms=28877.1
+metric: decode_hf_waits_per_token=29.464
+metric: decode_hf_wait_ms_per_token=30.270
+metric: decode_blocked_ms_per_token=31.296
+metric: decode_gate_wait_t0_ms_per_token=28.121
+metric: decode_gate_wait_t0_per_token=20.827
+metric: decode_gate_spin_t0_thread_ms_per_token=164.609
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=2.149
+metric: decode_gate_wait_t1_per_token=8.637
+metric: decode_gate_spin_t1_thread_ms_per_token=11.965
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=5.503
+metric: decode_gate_wait_spec_per_token=2.747
+metric: decode_misses_per_token=22.965
+metric: decode_miss_never_predicted_per_token=22.965
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=5.843
+metric: read_bounce_bytes=268149040128
+metric: read_direct_bytes=1005760512
+metric: read_bounce_copy_ms=25843.7
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=21787
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=21952
+metric: gate_up_fill_ms_p50=1.736
+metric: gate_up_fill_ms_p90=3.706
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=12629
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=509
+metric: head_screen_mib=396
+metric: head_rows=974
+hyb_list: stop=budget
+metric: hyb_list_ran=20
+metric: hyb_list_cycles=1
+metric: hyb_list_paused_ms=430163
+metric: hyb_list_total_ms=607790

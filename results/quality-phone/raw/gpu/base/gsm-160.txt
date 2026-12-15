@@ -1,0 +1,6 @@
+<|channel>thought
+<channel|>1. **Monday:** 17 feet.
+2. **Tuesday:** 17 feet + 7 feet = 24 feet.
+3. **Wednesday:** $\frac{2}{3}$ of 24 feet = $\frac{2}{3} \times 24 = 16$ feet.
+
+Answer: 16

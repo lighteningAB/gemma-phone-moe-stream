@@ -1,0 +1,21 @@
+<|channel>thought
+<channel|>**1. Small Stickers to Buttons:**
+*   Lorraine has 30 small stickers.
+*   She trades 90% of them: $30 \times 0.90 = 27$ small stickers.
+*   A small sticker is worth one small button.
+*   **Result:** 27 small buttons.
+
+**2. Large Stickers to Buttons:**
+*   Lorraine has 40 large stickers.
+*   She trades 50% for large buttons: $40 \times 0.50 = 20$ large stickers.
+*   Each large sticker is worth 1 large button: **20 large buttons**.
+*   She trades the remaining 50% for small buttons: $40 \times 0.50 = 20$ large stickers.
+*   Each large sticker is worth 3 small buttons: $20 \times 3 = \mathbf{60}$ **small buttons**.
+
+**3. Total Buttons:**
+*   Small buttons from small stickers: 27
+*   Large buttons from large stickers: 20
+*   Small buttons from large stickers: 60
+*   Total buttons = $27 + 20 + 60 = 107$
+
+Answer: 107

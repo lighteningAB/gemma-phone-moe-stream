@@ -1,0 +1,8 @@
+<|channel>thought
+<channel|>1. Calculate the total sandwiches eaten by the family per day:
+   5 (man) + 4 (wife) + 2 (son) = 11 sandwiches per day.
+
+2. Calculate the total sandwiches eaten in one week (7 days):
+   11 sandwiches/day × 7 days = 77 sandwiches.
+
+Answer: 77

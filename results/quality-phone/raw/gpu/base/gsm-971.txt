@@ -1,0 +1,14 @@
+<|channel>thought
+<channel|>To find the total number of wooden slats, follow these steps:
+
+1.  **Calculate the perimeter of the garden:**
+    The garden is a rectangle with a length of 15 feet and a width of 10 feet.
+    Perimeter = $2 \times (\text{length} + \text{width})$
+    Perimeter = $2 \times (15 + 10) = 2 \times 25 = 50$ feet.
+
+2.  **Calculate the number of slats:**
+    Robert needs 2 slats for every foot of fencing.
+    Total slats = $\text{Perimeter} \times 2$
+    Total slats = $50 \times 2 = 100$.
+
+Answer: 100

@@ -1,0 +1,15 @@
+<|channel>thought
+<channel|>1. **First Harvest:**
+   - Total watermelons = 120
+   - 30% were ready: $120 \times 0.30 = 36$ melons.
+   - Remaining melons: $120 - 36 = 84$ melons.
+
+2. **Second Harvest:**
+   - Remaining melons = 84
+   - 3/4 of the remaining were ready: $84 \times \frac{3}{4} = 63$ melons.
+   - Remaining melons after second harvest: $84 - 63 = 21$ melons.
+
+3. **Final Count:**
+   - The melons not ready to be harvested are the ones left after the second harvest.
+
+Answer: 21
