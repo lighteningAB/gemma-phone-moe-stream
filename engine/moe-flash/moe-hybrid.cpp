@@ -384,7 +384,8 @@ struct moe_hybrid_session::impl {
             *fatal = true;
             return false;
         }
-        if (llama_state_seq_set_data(ctx_c, state.data(), state.size(), 0) == 0 || n_past() != pos0 + n_g) {
+        // test 5 fails after the copy, so the decode context then holds a state that must not be used
+        if (llama_state_seq_set_data(ctx_c, state.data(), state.size(), 0) == 0 || P.test_fail == 5 || n_past() != pos0 + n_g) {
             why    = "state into the decode context failed";
             *fatal = true;
             return false;
@@ -621,6 +622,9 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
                 n_g = 0;
                 if (fatal) {
                     I.log("the conversation could not be restored on the decode context");
+                    if (I.ctx_c) {
+                        llama_memory_clear(llama_get_memory(I.ctx_c), true); // empty, not half restored
+                    }
                     return -4;
                 }
             }

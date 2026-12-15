@@ -21,7 +21,8 @@
 //                         (may be given several times: a conversation with more than one long chunk)
 //   --hybrid-same-split   CPU route reads a chunk in the GPU route's batches (all but the last token, then the last one)
 //   --hybrid-no-sum       accept an expert file without an integrity block
-//   --hybrid-fail N       test: make the GPU path fail at step N (1 model G, 2 context, 3 a prompt batch, 4 state out)
+//   --hybrid-fail N       test: make the GPU path fail at step N (1 model G, 2 context, 3 a prompt batch, 4 state out,
+//                         5 state into the decode context: conversation lost, exit 1)
 //   --hybrid-fail-chunk K test: apply --hybrid-fail from chunk K on (default 0)
 //   --hybrid-mem KB       test: MemAvailable value the policy sees
 //   --hybrid-test-hot-call N    test: GPU zone source (gpu_temp_fn) that reads 30 C, and 101 C from its N-th call in
@@ -311,6 +312,11 @@ int main(int argc, char ** argv) {
         hot.calls = 0;
         const int64_t t_chunk = ggml_time_us();
         const int rc = S->ingest(tok.data(), n, true, temp);
+        if (rc == -4) {
+            llama_context * c = S->ctx();
+            fprintf(stderr, "error: chunk %zu: conversation lost (code -4); decode context %s, n_past %d\n", ci, c ? "present" : "none", S->n_past());
+            return 1;
+        }
         if (rc != 0) {
             fprintf(stderr, "error: chunk %zu: prompt eval failed with code %d\n", ci, rc);
             return 1;

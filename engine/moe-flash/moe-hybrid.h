@@ -77,7 +77,8 @@ struct moe_hybrid_params {
     void (*ctx_hook)(llama_context * ctx, bool created, bool gpu, void * user_data) = nullptr;
     void *               ctx_hook_user_data = nullptr;
     // test hooks (scripts/test-engine.sh): fail the GPU path at a step, pretend a MemAvailable value
-    int                  test_fail = 0;            // 1 = model G load, 2 = GPU context, 3 = second GPU ubatch (first if only one), 4 = state out of the GPU context
+    int                  test_fail = 0;            // 1 = model G load, 2 = GPU context, 3 = second GPU ubatch (first if only one), 4 = state out of the GPU context,
+                                                   // 5 = state into the decode context after the GPU read (the conversation is lost: -4)
     long long            test_mem_avail_kb = -2;   // >= -1: used in place of /proc/meminfo
     bool                 verbose = true;           // one `moe-hybrid:` line per ingest on stderr
 };
@@ -118,11 +119,17 @@ public:
     ~moe_hybrid_session();
 
     llama_model *   model();           // decode model (vocabulary, chat template, sampler)
-    // decode context; created on first use (nullptr if that fails). Valid until the next ingest() / clear().
+    // decode context; created on first use (nullptr if that fails: check it). Valid until the next ingest().
+    // After ingest() returned -4 or -5 it is an empty context (n_past() == 0) or nullptr; never one half restored.
     llama_context * ctx();
     // Appends n tokens at the end of sequence 0; the last one gets logits when logits_last.
     // gpu_temp_c: fresher GPU zone temperature for this chunk (< -500 = the params' value / sysfs).
-    // 0 = ok; else llama_process()'s code from the decode context (the conversation is then as far as it got).
+    // 0 = ok.
+    // -4 = the GPU path failed and the conversation could not be put back on the decode context: it is lost. The GPU
+    //      is off for this session. The caller must not sample; it starts over: ingest() the whole conversation
+    //      again (ctx() is empty, or nullptr if no decode context can be made; then give up).
+    // -5 = no decode context could be made (memory): nothing was read; the caller may retry later or give up.
+    // else llama_process()'s code from the decode context (the conversation is then as far as it got).
     int ingest(const llama_token * tokens, int n, bool logits_last = true, float gpu_temp_c = -1000);
     int n_past();                      // next position of sequence 0
     int ctx_generation() const;        // counts decode contexts made so far (changes when ctx() changed)

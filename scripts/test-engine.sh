@@ -261,6 +261,10 @@ hs_is hs-heat "gpu gpu gpu" 0 3
 [ "$(grep -c '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heat.err")" = 3 ] && [ "$(grep -c '^moe-hybrid: GPU zone 101.0 C >= 100.0 C after 16 of' "$OUT/hs-heat.err")" = 3 ] \
   && grep -q '^metric: hyb_c0_n_first=16$' "$OUT/hs-heat.err" || { echo "hs-heat: expected a heat stop after 16 GPU rows in each of the 3 chunks" >&2; fail=1; }
 if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-ub8.err"; then echo "hs-ub8: heat stop without a hot reading" >&2; fail=1; fi
+# the conversation cannot be put back on the decode context (injected at chunk 1): ingest() -4, ctx() an empty
+# context (n_past 0), the tool stops with an error and no crash
+refused hs-lost 'conversation lost (code -4); decode context present, n_past 0' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-then "$T2" "${G[@]}" --hybrid-min-tokens 2 --hybrid-fail 5 --hybrid-fail-chunk 1
+grep -q '^moe-hybrid: the conversation could not be restored' "$OUT/hs-lost.err" || { echo "hs-lost: no log line" >&2; fail=1; }
 # not available at start: no expert file / a file this build has no device for -> CPU, one line; "on" refuses to start
 hs hs-nofile   hs-ref --hybrid-same-split --hybrid-min-tokens 2 --hybrid-stage "$OUT/no-such-file.gpux"
 hs_is hs-nofile "cpu cpu cpu" 0 0
