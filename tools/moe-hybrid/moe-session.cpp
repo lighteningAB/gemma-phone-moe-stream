@@ -36,7 +36,7 @@
 //   --hybrid-test-hot-c C       test: the hot value of that source (default 101)
 //   --hybrid-test-zone-seq A,B,..  test: that source reads A at call 1, B at call 2, ... in each chunk (the last value
 //                               repeats); overrides --hybrid-test-zone / -hot-call
-//   --hybrid-heat-sample-ms N   zone readings during a GPU chunk every N ms (policy default 200; 0 = boundaries only;
+//   --hybrid-heat-sample-ms N   zone readings during a GPU chunk every N ms (policy default 100; 0 = boundaries only;
 //                               -1 = test: one reading per CPU graph node of the GPU context, fixed call numbers)
 //   --hybrid-heat-k N           the heat stop needs N readings >= the limit within --hybrid-heat-window-ms (policy
 //                               default 2, also the maximum; 1 = any single reading)

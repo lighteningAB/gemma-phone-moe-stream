@@ -81,7 +81,8 @@ struct moe_hybrid_policy {
     // zone readings while a GPU chunk runs: a thread reads the zone every heat_sample_ms and keeps the max of each
     // ubatch (the zone moved 10-20 C between 0.5 s samples inside a 1024-row ubatch on the phone; one reading per
     // ubatch missed every peak over 100 C, gate 5). 0 = readings at ubatch boundaries only (deterministic tests).
-    int   heat_sample_ms    = 200;
+    // 100 ms (gate 8): about 10 readings per s for the 2-in-1-s stop rule; 200 ms cost < 0.15 % of the GPU read rate.
+    int   heat_sample_ms    = 100;
     // the stop needs heat_stop_k readings >= temp_gpu_stop_c within heat_stop_window_ms (1 = any single reading).
     // Gate 8: the zone saws 20-23 C between 0.13 s readings; one 200 ms reading of 99.0 C stopped a run whose 0.13 s
     // trace never passed 93.1 C. Replay of the gate 6/7 traces (bench/heat-replay.py): 2 readings >= 95 C within 1 s
