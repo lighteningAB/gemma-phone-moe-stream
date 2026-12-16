@@ -1,0 +1,32 @@
+moe-hybrid: chunk 54 tokens: CPU (short), threshold 1221, ubatch 512, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 54 tokens in 133 ms, total 133 ms
+moe_tok: i=0 id=203
+moe_tok: i=1 id=46
+moe_tok: i=2 id=110
+moe_tok: i=3 id=389
+moe_tok: i=4 id=48
+moe_tok: i=5 id=496
+moe_tok: i=6 id=203
+moe_tok: i=7 id=203
+moe_tok: i=8 id=46
+moe_tok: i=9 id=110
+moe_tok: i=10 id=389
+moe_tok: i=11 id=48
+moe_tok: i=12 id=17594
+moe_tok: i=13 id=203
+moe_tok: i=14 id=203
+moe_tok: i=15 id=1318
+moe_tok: i=16 id=26718
+moe_tok: i=17 id=12929
+moe_tok: i=18 id=10087
+moe_tok: i=19 id=5929
+moe_tok: i=20 id=322
+moe_tok: i=21 id=5808
+moe_tok: i=22 id=3301
+moe_tok: i=23 id=432
+metric: svc_route=cpu
+metric: svc_why=short
+metric: svc_gpu_rows=0
+metric: svc_ubatch=512
+metric: svc_fell_back=0
+metric: svc_n_prompt_eval=54
+metric: svc_jobs_failed=0

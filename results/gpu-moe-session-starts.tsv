@@ -242,3 +242,9 @@ i-ub1024: GPU zone passed 105 C twice, series stopped
 12:34:35	g8w-long	batt_end=370	memavail_min_kb=?	gpu_zone_max=92.7	throttled=yes	dir=results/gpu-moe-session-g8w-20261216-123330	 decode 7.6 t/s prompt 79.93 t/s rss 8086.2 MB dT -1.02 C throttled=yes cooldown 15.2s
 12:34:35	g8w-long	batt_start=370	memavail_kb=11371968	engine_app_pid=none
 12:35:57	g8w-long	batt_end=390	memavail_min_kb=?	gpu_zone_max=93.5	throttled=yes	dir=results/gpu-moe-session-g8w-20261216-123436	 decode 6.85 t/s prompt 53.89 t/s rss 8060.5 MB dT -0.76 C throttled=yes cooldown 15.2s
+12:55:23	svc-long	batt_start=290	memavail_kb=11307964	engine_app_pid=none
+12:56:12	svc-long	batt_end=300	memavail_min_kb=?	gpu_zone_max=81.7	throttled=no	dir=results/service-core-20261216-125524	 decode 7.64 t/s prompt 68.11 t/s rss 8128.6 MB dT 1.03 C throttled=no cooldown 0.1s
+12:57:00	svc-long	batt_start=320	memavail_kb=11298064	engine_app_pid=none
+12:57:50	svc-long	batt_end=320	memavail_min_kb=?	gpu_zone_max=84.8	throttled=no	dir=results/service-core-20261216-125701	 decode 7.55 t/s prompt 67.62 t/s rss 8130.8 MB dT 0.75 C throttled=no cooldown 0.1s
+12:57:50	svc-short	batt_start=320	memavail_kb=11364716	engine_app_pid=none
+12:58:18	svc-short	batt_end=330	memavail_min_kb=?	gpu_zone_max=67.8	throttled=no	dir=results/service-core-20261216-125750	 decode 11.58 t/s prompt 17.0 t/s rss 7772.7 MB dT -2.74 C throttled=no cooldown 15.2s

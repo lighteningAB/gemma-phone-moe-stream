@@ -18,7 +18,7 @@ for ID in "$@"; do
   APP=$(adb -s "$S" shell pidof dev.moeflash.engine | tr -d '\r\n')
   if [ "$MEM" -lt 6000000 ]; then echo "$ID: MemAvailable $MEM kB < 6000000, not started" | tee -a "$ST"; exit 2; fi
   if pgrep -f 'gemma-4-26B|gemma-4-26b' > /dev/null; then echo "$ID: a 26B process runs on the Mac, not started" | tee -a "$ST"; exit 3; fi
-  if adb -s "$S" shell pidof llama-completion llama-cli llama-bench llama-moe-hybrid llama-moe-session moe-gpupack | grep -q .; then echo "$ID: another job runs, not started" | tee -a "$ST"; exit 3; fi
+  if adb -s "$S" shell pidof llama-completion llama-cli llama-bench llama-moe-hybrid llama-moe-session moe-gpupack moeflash-core-test | grep -q .; then echo "$ID: another job runs, not started" | tee -a "$ST"; exit 3; fi
   printf '%s\t%s\tbatt_start=%s\tmemavail_kb=%s\tengine_app_pid=%s\n' "$(date +%H:%M:%S)" "$ID" "$T" "$MEM" "${APP:-none}" >> "$ST"
   python3 bench/run.py --serial "$S" --config "$CFG" --only "$ID" > "$LOG/$ID.log" 2>&1
   MF="$LOG/mem-$ID-$(date +%H%M%S).tsv"
