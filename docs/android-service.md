@@ -73,7 +73,9 @@ demo-chat / any app          engine-service process
   calls `release_gpu()` under the host lock (never from a destructor). `GGML_OPENCL_KERNEL_CACHE_DIR` = the app's
   `cacheDir/opencl-kernels`. The session's stderr lines go to logcat (tag `moeflash-native`). The status screen
   shows the setting, the loaded model's GPU state and the last prompt's route, ubatch, GPU rows and heat stop; the
-  log has `job N prompt: ...`. AIDL is unchanged. The cancel flag is not checked during the prompt read (one call).
+  log has `job N prompt: ...`. AIDL is unchanged. The cancel flag is not checked during the prompt read (one call). The session
+  can stop it (`params.cancel_flag` / `set_cancel()`, memory guard; `ingest()` -7, rows kept), but the service
+  does not pass its flag yet and has no -7 path.
 - **EngineHost.** One worker thread owns the model and is the only thread that loads, unloads or
   generates. Binder threads only add to or mark entries in the queue. The model is loaded on the
   first job (or from the activity) and stays loaded; an idle-unload timeout can be set (default

@@ -30,8 +30,9 @@
 // moe_hybrid_threshold() computes these; min_tokens / max_cpu_tokens override them.
 //
 // Heat (GPU zone, limit 105 C in the bench rules): -ub 1024 raised the zone by 53-62 C in 21 s, -ub 512 by 46-54 C,
-// from starts of 33-41 C (m; hotter starts were never run). Defaults: -ub 1024 up to 43 C at the start, -ub 512 up
-// to 51 C, CPU above (43 + 62 = 105, 51 + 54 = 105). Temperature unknown (not readable, not given): CPU
+// from starts of 33-41 C (m; hotter starts were never run). Limits: -ub 1024 up to 43 C at the start, -ub 512 up
+// to 51 C, CPU above (43 + 62 = 105, 51 + 54 = 105). Since gate 7 both ubatch_cool and ubatch_warm are 512, so the
+// default is -ub 512 up to 51 C (1,024 only when ubatch_cool is set to it or the caller forces it). Temperature unknown (not readable, not given): CPU
 // (MOE_HYBRID_TEMP_UNKNOWN): without a zone reading the heat stop inside a GPU chunk cannot work either.
 // moe_hybrid_ubatch() alone still answers -ub 512 for an unknown zone; moe_hybrid_decide() refuses first.
 //

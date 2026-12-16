@@ -17,16 +17,21 @@
 //     (gpu_temp_fn, else sysfs) whenever that is known; only without one it reads the fixed value (no real stop).
 //   - else: state of the decode context -> host buffer, decode context freed (the pool and the G side do not fit
 //     together), model G loaded if it is not, GPU context made, state in, chunk but its last token read in
-//     ubatches of 1,024 or 512 rows (the first one at most policy.ubatch_first, 512) without logits, state out, GPU context freed (model G too, unless the memory
+//     ubatches of 512 rows (policy.ubatch_cool / ubatch_warm; 1,024 only when set or forced; the first one at most
+//     policy.ubatch_first, 512) without logits, state out, GPU context freed (model G too, unless the memory
 //     rule lets it stay), decode context made again, state in, last token(s) with logits on the CPU.
 //   - heat: while a GPU chunk runs a thread reads the GPU zone (gpu_temp_fn, else sysfs; a fixed gpu_temp_c only
 //     when neither is known)
-//     every policy.heat_sample_ms (200 ms) and the session thread reads it at each ubatch boundary. Before the next
-//     ubatch the GPU part stops when any reading reached policy.temp_gpu_stop_c (95 C) or when the zone became
-//     unreadable (policy.heat_predict, off by default: also when  last reading + largest rise within one ubatch
-//     seen in this session  reaches it). A reading at the limit also stops the running ubatch's graph at its next CPU node (abort
-//     callback; llama_decode then removes that ubatch's KV cells). The decode context reads the rest of the chunk.
-//     One log line.
+//     every policy.heat_sample_ms (100 ms) and the session thread reads it at each ubatch boundary. The GPU part
+//     stops when policy.heat_stop_k (2) readings >= policy.temp_gpu_stop_c (95 C) fall within
+//     policy.heat_stop_window_ms (1 s), each counted one >= policy.heat_stop_gap_ms (50 ms) after the one before
+//     (moe_hybrid_heat_count), or when the zone became unreadable (policy.heat_predict, off by default: also when
+//     last reading + largest rise within one ubatch seen in this session  reaches the limit). Overrides may only make
+//     the stop stricter (moe_hybrid_heat_clamp). The stop acts before the next ubatch, or inside the running one at
+//     its next CPU node (abort callback; llama_decode then removes that ubatch's KV cells). The decode context reads
+//     the rest of the chunk. One log line.
+//   - cancel (set_cancel(), params.cancel_flag) and the memory guard (policy.mem_guard_ms) stop the GPU part the
+//     same way, but the rest of the chunk is not read: ingest() returns -7 (see there).
 //   - any failure on the GPU side (model G load, context creation: missing OpenCL extension, allocation, expert
 //     file refused; a failed decode call; a failed state copy): one log line, the GPU is switched off for this
 //     session, the decode context is restored from the saved state and reads the whole chunk. No abort, no
@@ -67,7 +72,7 @@ struct moe_hybrid_params {
     bool                 require_sum = true; // the expert file must carry an integrity block that matches the model
     int                  gpu_ngl     = 99;   // GPU layers of model G
     int                  gpu_sets    = 1;    // staging sets (2 passes 105 C on the test phone: not a default)
-    int                  gpu_ubatch  = 0;    // 0 = by GPU temperature (policy), else fixed
+    int                  gpu_ubatch  = 0;    // 0 = the policy's (512 at every zone by default; CPU above 51 C), else fixed
     int                  keep_gpu_model = -1;// model G after a chunk: -1 = memory rule, 0 = always freed, 1 = always kept
     int                  preload_gpu = 0;    // model G at create(): 0 = not loaded (default: keeps ~1.6 GB free for decode; gate 4b saw
                                              // slow decode near 2.7 GB free with reclaim, cause open), 1 = on a thread if memory lets it stay next to

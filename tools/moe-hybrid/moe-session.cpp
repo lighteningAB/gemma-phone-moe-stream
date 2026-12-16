@@ -11,7 +11,7 @@
 //         on:   as auto, but the tool exits with an error when the GPU side is not available at start.
 //         off:  CPU only.
 //   --hybrid-min-tokens N chunks with N or more new tokens go to the GPU (default: the cost model, moe-hybrid-policy.h)
-//   --hybrid-ub N         ubatch rows of the GPU context (default: 1024 or 512 by GPU temperature)
+//   --hybrid-ub N         ubatch rows of the GPU context (default: the policy's, 512 at every zone)
 //   --hybrid-temp C       GPU zone temperature for the routing (default: read from /sys/class/thermal). The heat stop
 //                         during a GPU chunk still reads the real zone (sysfs / test source) when it is readable
 //   --hybrid-ngl N        GPU layers of model G (default 99)
