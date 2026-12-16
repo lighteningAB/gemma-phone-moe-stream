@@ -1,7 +1,7 @@
 # Project state
 
 Working notes for whoever picks this up next (human or agent). Updated
-2026-12-05.
+2026-12-16.
 
 ## What exists
 
@@ -14,6 +14,8 @@ Working notes for whoever picks this up next (human or agent). Updated
 | Engine design | `docs/design.md` | kept in sync with code |
 | Engine (M1–M6) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging buffer for prompts, direct I/O |
 | Routing analysis | `docs/notebook/01-routing-analysis.md`, `tools/trace/` | done for the original model |
+| GPU prompt path (hybrid session) | `engine/moe-flash/moe-hybrid.*`, `moe-hybrid-policy.*`, `tools/moe-hybrid/` (`llama-moe-session`), `tools/moe-gpupack/`, patches `0015`-`0022` | default in the CLI session tool and the service since the `gpu-experts` merge (2026-12-16); last CPU-only build: tag `cpu-only-v1` |
+| Android service | `android/` | GPU prompt path on by default (setting Auto / Off) |
 
 ## Decisions
 
@@ -50,7 +52,8 @@ every run so far (charging over USB, screen on).
 | 26B, engine, 4 GB pool, hot steady state (24 back-to-back 128-token runs, skin 52-55 C, big-core cap 1920 MHz) | 5.7-6.0 tok/s decode vs 8.0 cool: thermal costs about 25-28% |
 | 26B, engine, 10-minute continuous generation (context grows to ~2,700 tokens) | output rate falls ~40% from minute 1 to minute 10 (~3.5 tok/s at the end): heat plus context length |
 | 26B, engine, decode right after a 2,674-token prompt | ~4.1 tok/s (long context, cold pool) |
-| 26B, prompt of 2,674 tokens, CPU vs all layers on Adreno | 18.2-19.4 vs 23.3-23.5 tok/s (+24%) |
+| 26B, prompt of 2,674 tokens, CPU vs all core layers on Adreno (M5 core offload, experts on the CPU, old build flags; not the GPU prompt path) | 18.2-19.4 vs 23.3-23.5 tok/s (+24%) |
+| 26B, GPU prompt path (experts staged on the GPU), 2,721-token prompt, see the section below | GPU read 80-83 rows/s (k 6 prepacked) = 2.0x the 39.76 tok/s CPU baseline; TTFT 41.5-42.8 vs 76-79 s CPU at k 6, 44.7-45.2 vs 101 s at k 8 |
 | 26B, engine, 4 GB pool, 256 tokens after a 2,674-token prompt | 5.0-5.1 tok/s (196 ms/token vs 126 short); first 16 tokens 4.0 (cold pool); hit rate 0.82 vs 0.90; join wait 53 vs 42 ms/token |
 | 26B, engine, short prompt with `-c 4096`, big-core cap 2515 MHz | 7.9 tok/s: window size and that clock cap are not the cause |
 | E4B (dense, in RAM), decode at ~170 vs ~2,700 tokens of context | 11.1 vs 8.5 tok/s (90 vs 117 ms/token): stock llama.cpp attention cost grows with context too |
@@ -168,14 +171,54 @@ Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`
   - Remaining limits: flash read wait for misses lookahead cannot predict, heat. Not measured: J / token for
     l22-l23 (on the charger), 4 threads hot (Mac slept during the arm).
 
-## Android service app (2026-12-04)
+## GPU prompt path (2026-12-14/16, branch `gpu-experts`, merged as `db543ef`)
+
+Long prompts are read on the Adreno 825, decode stays on the CPU engine. The hybrid session
+(`engine/moe-flash/moe-hybrid.*`) loads the core with GPU layers ("model G"), streams experts into GPU staging from a
+GPU-layout expert file (`tools/moe-gpupack`, 12.85 GB next to the model; missing = CPU path), runs Q4_0 MoE matmuls
+with the A8X kernel class and int8 dot products (patches `0015`-`0022`), then hands the KV state to the CPU decode
+context. Used by `llama-moe-session` and the service, on by default. Notes: `results/gpu-moe-session-gate*`,
+`results/gpu-moe-session-g10/README.md`, `results/service-gate9*/`, `results/service-gate10-app/README.md`,
+`results/quality-session-k8/report.md`.
+
+- Routing (`moe-hybrid-policy.*`): prompts under about 1,036 new tokens (CLI) / 1,221 (service: the decode context
+  exists from the load) stay on the CPU; GPU zone above 51 C at routing, or unknown -> CPU; GPU ubatch 512; decode
+  always CPU.
+- Stops: heat stop at 95 C (2 readings >= 95 C within 1 s, 100 ms sampler; overrides may only make it stricter)
+  keeps the rows read and the CPU reads the rest. Cancel and the memory guard (MemAvailable < 2.0 GB floor + 0.5 GB
+  margin) stop the GPU read: `ingest()` -7, rows kept.
+- Phone, 2,721-2,722-token prompt, cool start: app at the service defaults (k 8, plain GGUF) TTFT 40.0-41.0 s vs
+  98-105 s on the CPU route, GPU read 84.4 rows/s, decode 6.4-7.0 vs 5.9-6.2 tok/s. CLI k 8 plain 44.7-45.2 vs 101 s;
+  CLI k 6 prepacked 41.5-42.8 vs 76-79 s, GPU read 80-83 rows/s = 2.0x the 39.76 tok/s CPU prompt baseline
+  (1.6-1.7x with the model G load, about 4.5 s, and the hand-off, about 2 s; 2.3x of the CPU at the same k).
+- First GPU prompt after an install compiles the kernels: TTFT 67 s (later 43 s). Kernel cache in the app's cache
+  dir.
+- Heat: warm starts (zone 45-50 C) hit the stop at 96.7 / 99.0 C in the app (TTFT 75.5 / 59.1 s) and once in the CLI
+  (59.0 s). Cool starts: 0 stops in about 60 long runs. GPU zone never over 105 C at the defaults. A second long
+  prompt a few seconds after the first goes to the CPU (zone hot); after 15-20 s the GPU again.
+- Quality, 40-item long set: k 8 session (GPU route) 34/40 vs k 8 CPU 32, CPU-only-right items 0 (McNemar p 0.50);
+  k 6 session 31 vs CPU 30. Short prompts take the CPU route and give identical ids.
+- Cancel in the app: graph stopped 49-58 ms after the request, job ended about 2 s later (hand-off). 18 app jobs
+  over gates 9-10: no crash, service alive, MemAvailable min 3.5 GB.
+- Negative / open: CPU zone 105-109 C on both routes; the GPU route does not cool the phone. ggml-opencl calls
+  `exit(1)` on a kernel build failure (ends the service process). OpenCL is probed once per process. CPU-route
+  cancel only between 2,048-row batches. App k 6 decode 15-25% below the shell. The memory guard never triggered on
+  the phone. The CLI GPU read at k 8 (75 rows/s) is slower than the app's (84) and the CLI's at k 6; cause not
+  checked. A second 12.85 GB file on flash per model.
+
+## Android service app (2026-12-04, updated 2026-12-16)
 
 `android/`: `engine-service` (foreground service, AIDL, one FIFO queue), `client` library, `demo-chat`.
-Gate on the phone, prose prompt, 128 tokens, 4 GB pool, 8 experts, cool: decode 7.80 / 8.03 / 7.75 tok/s,
-RSS 7.66 GB (shell: 6.48 GB), no kills of the service. Queue, cancel and client-death handling work.
-Model must sit in app-internal storage or `/data/local/tmp`; app-specific external storage goes through
-FUSE and `O_DIRECT` reads come from the page cache there. Not exercised: hot runs, idle unload, grammar
-output, stop strings. Details in `docs/android-service.md`.
+First gate (2026-12-04, CPU-only build with the old flags), prose prompt, 128 tokens, 4 GB pool, 8 experts, cool:
+decode 7.80 / 8.03 / 7.75 tok/s, RSS 7.66 GB (shell: 6.48 GB), no kills of the service. Queue, cancel and
+client-death handling work. Model must sit in app-internal storage or `/data/local/tmp`; app-specific external
+storage goes through FUSE and `O_DIRECT` reads come from the page cache there.
+Since 2026-12-16 the service is built with the dotprod/i8mm flags and the OpenCL backend (loaded from the vendor at
+runtime: `uses-native-library libOpenCL.so required=false`, dlopen trampolines, no link dependency) and reads long
+prompts on the GPU by default (above). Settings: GPU prompt reading Auto / Off; `release_gpu()` from
+`onTrimMemory`; stage file next to the model. The GPU zone is read from sysfs inside the app process (about one
+reading per 102 ms, 0 unknown). Not exercised: sustained hot steady state, idle unload, the memory guards under
+real pressure. Details in `docs/android-service.md`.
 
 ## Demo apps and small-vs-big study (2026-12-04)
 
@@ -230,5 +273,11 @@ confirmation; JSON-schema grammar lets models indent (20-40% more tokens); Home 
 6. Done: write-up (`docs/writeup.md`) and README.
 8. From the gate-1 profile, largest first: read wait (28 ms/token); output head and its `tanh` (24 ms);
    workers spinning during the join and thread 0 on slow cores (heat). Re-measure stock and the k = 6 / Q3_K
-   rows with the new build flags; rebuild the Android service library with them.
+   rows with the new build flags. Done: the Android service library is built with them.
 7. Before public: scrub personal email from patch headers and git history, remove the adb serial from bench configs, add a LICENSE.
+9. Done: GPU prompt path as the default in `llama-moe-session` and the service (merge `db543ef`).
+10. GPU prompt path, open: trigger the session memory guard on the phone; catch or avoid ggml-opencl's `exit(1)` on
+    a kernel build failure; find why the app decodes 15-25% below the shell at k 6 and why the CLI GPU read at k 8 is
+    slower than the app's; abort callback on the CPU prompt route (cancel now waits up to one 2,048-row batch);
+    a warm-start policy (a prompt shortly after another loses most of the gain to the heat stop or the CPU route);
+    the CPU zone (105-109 C on both routes).

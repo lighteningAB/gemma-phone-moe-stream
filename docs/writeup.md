@@ -16,10 +16,13 @@ Android result and no published routing-locality data for Gemma 4.
 ## Setup
 
 **Phone.** Nothing Phone (3), Snapdragon SM8735, Adreno 825, Android 16, 15.5 GB RAM shared between CPU and GPU, not rooted. All runs
-use 6 CPU threads. The binaries are llama.cpp command-line programs started over adb.
+use 6 CPU threads. The benchmark binaries are llama.cpp command-line programs started over adb. The Android
+service app (`docs/android-service.md`) runs the same engine inside an app; section "Long prompts on the GPU"
+reports both.
 
 **Engine.** Patches on llama.cpp commit `111f429` plus `engine/moe-flash/`: six for the engine
-in the final benchmark, eight more for the later speed work (section "After the final benchmark").
+in the final benchmark, eight more for the later speed work (section "After the final benchmark"),
+and eight (`0015`-`0022`) for the GPU prompt path and its diagnostics (section "Long prompts on the GPU").
 
 **Measurement.** `bench/run.py` starts each run through one on-device shell script that also
 samples CPU clocks, memory and about 30 thermal zones every 0.5 s, so there is no adb traffic
@@ -160,6 +163,64 @@ even work splits in attention; compute threads sleeping instead of spinning whil
 a read (-3%); fewer threads or no X4 core when hot (within run-to-run spread); a custom expert
 kernel (the stock one already runs at 70-90% of memory bandwidth).
 
+## Long prompts on the GPU
+
+Putting the core on the GPU made decode slower (see "GPU core on
+Adreno"). Reading a long prompt is different: almost every expert of a layer is used, and the CPU
+reads about 40 tokens/s. Since the merge of branch `gpu-experts` the CLI session tool
+`llama-moe-session` and the Android service read long prompts on the Adreno 825 by default and
+decode on the CPU engine. The last CPU-only build is tag `cpu-only-v1`.
+
+**How.** A hybrid session layer (`engine/moe-flash/moe-hybrid.*`) holds one conversation. For a
+long prompt it saves the CPU decode context's state, frees that context, loads the core with GPU
+layers, and reads the prompt in ubatches of 512 rows. The experts come from a second, GPU-layout
+copy of the expert tensors on flash (`tools/moe-gpupack`, 12.85 GB, next to the model) into GPU
+staging buffers; the matmuls use ggml-opencl with the Adreno 825 in the A8X kernel class and int8
+dot products. The state then goes back to a new CPU decode context. If the expert file is
+missing, everything runs on the CPU as before.
+
+**Routing** (`moe-hybrid-policy.*`). Prompts under about 1,036 new tokens (CLI) or 1,221 (service,
+where the decode context already exists) stay on the CPU, because the GPU path has several seconds
+of fixed cost (core load, hand-off). A GPU zone above 51 C at routing, or no zone reading, sends the prompt to the CPU.
+Decode is always on the CPU. While the GPU reads, a 100 ms sampler watches the GPU zone: two
+readings of 95 C or more within 1 s stop the GPU part, the rows read so far are kept, and the CPU
+reads the rest. Overrides may only make this stricter. A cancel, or MemAvailable under 2.5 GB,
+stops the GPU part the same way and ends the prompt (rows kept).
+
+**Numbers.** Phone, one long prompt of 2,722 tokens, cool start (GPU zone 31-44 C at routing).
+
+| Config | Time to first token, GPU route | CPU route | Decode tok/s, GPU / CPU route |
+| --- | --- | --- | --- |
+| App, service defaults (k 8, plain GGUF), n = 7 / 3 | 40.0-41.0 s | 98.4-105.1 s | 6.4-7.0 / 5.9-6.2 |
+| CLI, k 8, plain GGUF, n = 2 / 2 | 44.7-45.2 s | 101.0-101.2 s | 7.1-7.2 / 6.2 |
+| CLI, k 6, prepacked experts | 41.5-42.8 s | 76-79 s | |
+
+- The GPU reads 80-83 rows/s at k 6 (2.0x the CPU prompt baseline of 39.76 tokens/s) and 84.4
+  rows/s in the app at k 8. Counting the core load (about 4.5 s) and the hand-off (about 2 s), the
+  gain at k 6 is 1.6-1.7x of that baseline and 2.3x of the CPU at the same k.
+- Quality, 40-item long-prompt set: k 8 through the session (GPU route) 34 of 40, the CPU route 32;
+  no item was right only on the CPU (McNemar p = 0.50). k 6: 31 against 30. The GPU route's text
+  differs from the CPU route's at k 8 (first different token at 11-12) but is the same in every
+  GPU run. Short prompts take the CPU route and give identical tokens.
+- The first GPU prompt after an install builds the OpenCL kernels: 67 s instead of 43 s
+  (k 6). Later prompts use the kernel cache.
+- In the app, a cancel stopped the GPU graph 49-58 ms after the request; the job ended about 2 s
+  later, after the hand-off. 18 app jobs: no crash, service alive, MemAvailable at least 3.5 GB.
+
+**Negatives.**
+
+- Heat. From a cool start, 0 heat stops in about 60 long runs, and the GPU zone never passed
+  105 C. Warm starts (GPU zone 45-50 C) stopped at 96.7 and 99.0 C in the app (time to first
+  token 75.5 and 59.1 s) and once in the CLI (59.0 s). A second long prompt a few seconds after
+  the first finds the zone above 51 C and goes to the CPU; 15-20 s later the GPU is used again.
+- The CPU zone still reaches 105-109 C on both routes: the GPU route does not cool the phone.
+- In the app at k 6 decode is 15-25% below the shell; not explained. The CLI GPU read at k 8
+  (75 rows/s) is slower than the app's (84); not explained.
+- A kernel build failure inside ggml-opencl calls `exit(1)`; in the app that ends the service
+  process. OpenCL is probed once per process. On the CPU route a cancel waits for the end of a
+  2,048-row batch. The memory guard was never triggered on the phone.
+- The GPU-layout expert file is a second 12.85 GB on flash per model.
+
 ## What routing looks like, and what it ruled out
 
 Routing traces were collected on the Mac: 12 prompts in 5 kinds, 6,480 generated tokens,
@@ -229,9 +290,10 @@ Negative result. Putting the core on the Adreno through OpenCL with experts on t
 slower than CPU only. Phone, 4 GB pool, prose, n = 2: CPU only 7.8 tokens/s; all layers on the
 GPU 6.1 (6.6 without the overlap layout); half the layers 7.0. Per-token timing with all
 layers on the GPU: CPU expert maths 77.5 ms, waiting for the GPU 46.4 ms, issuing GPU work
-26.7 ms, all copies between CPU and GPU 0.7 ms. Copies are not the cost. The GPU does help
-prompt processing: a 2,674-token prompt ran at 23.3-23.5 tokens/s against 18.2-19.4 on the
-CPU (+24%).
+26.7 ms, all copies between CPU and GPU 0.7 ms. Copies are not the cost. In this setup (core on
+the GPU, experts on the CPU, old build flags) the GPU helped prompt processing only a little: a
+2,674-token prompt ran at 23.3-23.5 tokens/s against 18.2-19.4 on the CPU (+24%). Reading the
+prompt with the experts on the GPU as well is a different design; see "Long prompts on the GPU".
 
 ### Abliterated model routing
 
@@ -265,12 +327,19 @@ cold pool after a staged prompt costs only the first tokens (4.0 tokens/s over t
   twice.
 - Stock on the OpenCL build loads the model into anonymous memory and is killed by the watchdog.
 - GPU core: slower than CPU for decode. Pinned experts and history prefetch: not viable.
+- GPU prompt path: warm starts lose most of its gain (heat stop or CPU route), and it does not
+  lower the CPU zone (105-109 C on both routes).
 - Raw wikitext perplexity is a poor quality measure for this model; it improved for a variant
   that was worse on every other measure.
 
 ## Limitations and threats to validity
 
-- The benchmark numbers come from shell binaries over adb. A later Android service app (`docs/android-service.md`) matched shell decode speed in one short cool session (7.75-8.03 tok/s, n=3) with about 1.1 GB higher RSS; hot and memory-contended runs inside an app are not measured.
+- The benchmark numbers come from shell binaries over adb. The Android service app
+  (`docs/android-service.md`) matched shell decode speed in its first cool session (CPU-only build,
+  old flags, 7.75-8.03 tok/s, n = 3) with about 1.1 GB higher RSS. With the current build and the
+  GPU prompt path, 18 long-prompt app jobs ran, warm starts and back-to-back jobs included; at k 6
+  the app decodes 15-25% below the shell. Sustained hot and memory-contended runs inside the app
+  are not measured.
 - The phone charged over USB with the screen on in the final benchmark, and on a charger in the
   sustained runs of the later work. There are no energy-per-token numbers.
 - The later speed work was measured on one prompt (prose; code for the main steps), n = 3, 128 tokens.
@@ -302,4 +371,7 @@ cold pool after a staged prompt costs only the first tokens (4.0 tokens/s over t
 - Store the `down` tensor so it can go below 4 bits, and requantize from the unquantized QAT
   checkpoint.
 - Drop experts by router weight threshold rather than a fixed k.
-- Measure the Android service app hot and under memory contention, and run ThreadSanitizer on a Linux host.
+- Measure the Android service app in a sustained hot state and under memory contention (the GPU
+  memory guard has never fired on the phone), and run ThreadSanitizer on a Linux host.
+- GPU prompt path: a policy for warm starts, a guard against ggml-opencl's `exit(1)` on a kernel
+  build failure, and the cause of the app's lower decode speed at k 6.

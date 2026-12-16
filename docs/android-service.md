@@ -42,7 +42,8 @@ demo-chat / any app          engine-service process
   The OpenCL backend is on, but ggml-opencl is linked against `opencl-loader.c` instead of `libOpenCL.so`: 36
   trampolines that `JNI_OnLoad` points at the vendor library (`dlopen("libOpenCL.so")`, all functions or none). The
   library has no `DT_NEEDED` entry for OpenCL (the script fails if it gets one), so it loads on a phone without it;
-  there `clGetPlatformIDs` reports no platform and ggml registers no OpenCL device (CPU only). The manifest declares
+  there `clGetPlatformIDs` reports no platform and ggml registers no OpenCL device (every prompt then stays on the
+  CPU). The manifest declares
   `<uses-native-library android:name="libOpenCL.so" android:required="false"/>` (API 31+: needed to open a public
   vendor library). The decode model never offloads (`n_gpu_layers` 0); a dense model is loaded with `-dev none`.
   The script also builds `moeflash-core-test`, a shell driver of the same native code (below).
@@ -62,10 +63,14 @@ demo-chat / any app          engine-service process
   but no change to the engine or the patches.
 - **GPU prompt reading** (MoE models). `nativeGenerate` hands the new part of the prompt (after a reused prefix) to
   `ingest()` in one call; the session's policy decides CPU or GPU (length threshold, GPU zone, MemAvailable) and the
-  decode then runs on the CPU engine as before. Settings: "GPU prompt reading" Auto (default) / Off, and the expert
+  decode then runs on the CPU engine as before. This is the default since the merge of `gpu-experts`; the last
+  CPU-only build is tag `cpu-only-v1`. Defaults: a prompt under about 1,221 new tokens stays on the CPU (the decode
+  context exists from the load, so the break-even is later than the CLI's 1,036); a GPU zone above 51 C at routing,
+  or no zone reading, sends it to the CPU too; the GPU reads in ubatches of 512 rows; decode is always on the CPU.
+  Settings: "GPU prompt reading" Auto (default) / Off, and the expert
   file (empty = `<model stem>.experts-adreno-trans4ns.bin` next to the model, stem without `.gguf` and
   `.prepacked-*`; it must carry the integrity block, `tools/moe-gpupack stamp`). No readable file: one log line,
-  CPU only. The GPU zone is read by the session from `/sys/class/thermal` (no `gpu_temp_fn`, never a fixed value);
+  every prompt on the CPU. The GPU zone is read by the session from `/sys/class/thermal` (no `gpu_temp_fn`, never a fixed value);
   if the app may not read it, long prompts stay on the CPU (one `moe-hybrid: GPU zone unknown` line). Heat stop as in
   the shell runs (95 C, 2 readings within 1 s, 100 ms sampler), predictive rule off, model G not preloaded.
   `ingest()` -4 (conversation lost after a GPU failure) and -5 (no decode context) end the job with `onError`; the
@@ -251,6 +256,9 @@ the app: `moeflash-core-test` (pushed to `/data/local/tmp/gemma/svc-core/` with 
 
 ## Measurements (Nothing Phone (3), Android 16, 2026-12-04)
 
+These runs used the first service build: CPU only, without the dotprod/i8mm flags, before the GPU prompt path. They
+are kept as the record of that build. The GPU prompt path in the app is in "GPU prompt path on the phone" below.
+
 ### Model storage
 
 In-app read benchmark, same method as `tools/flash-bench`: 256 random 3 MiB reads at
@@ -289,15 +297,18 @@ was 27.7, 27.2 and 30.8 C.
 | In place from `/data/local/tmp`, fresh load, skin 34.3 C | 7.45 | 12.76 | 0.894 | 7.62 GB (anon 6.00, file 1.61) | 4.88 GB |
 | Shell, `results/final-cool-engine-*`, same prompt and settings | 7.67-7.79 | 12.1-12.3 | about 0.90 | 6.48 GB (anon 6.46, file 0.02) | |
 
-- Decode speed in the app matches the cool shell runs. Run 1 is the like-for-like comparison,
+- On 2026-12-04, decode speed in the app matched the cool shell runs of the same date (same build flags, 8 experts,
+  short prompt). Run 1 is the like-for-like comparison,
   because each shell run is a fresh process; runs 2 and 3 start with a warm pool, which raises the
-  hit rate and the prompt speed.
+  hit rate and the prompt speed. The later shell speed work is not in this comparison. With the current build
+  the app at k 6 decodes 15-25% below the shell (see the GPU section).
 - RSS is about 1.1 GB higher than in the shell runs and is split differently. The shell engine
   runs used the OpenCL build with `-ngl 0`, where almost everything is anonymous memory. The app
-  uses the CPU build: 6.0 GB anonymous plus 1.6 GB of file-backed pages, which is the size of the
+  then used a CPU-only build: 6.0 GB anonymous plus 1.6 GB of file-backed pages, which is the size of the
   mapped core. The file-backed part can be dropped by the kernel under pressure. Why the anonymous
   part is not smaller by the same amount was not investigated, and the shell CPU build was not
-  re-measured for comparison.
+  re-measured for comparison. The app now uses the OpenCL build; its RSS was not measured in the same way
+  (MemAvailable stayed at 3.5 GB or more in the GPU runs below).
 - The service survived every run. `dumpsys activity exit-info dev.moeflash.engine` lists only
   "package updated" exits caused by reinstalling during development. During the session lmkd
   killed one unrelated cached app (oom score 985) at the time of a model load and logged one
@@ -416,19 +427,61 @@ service log.
 | Service process killed twice in a row (the system then postpones its restart by 30 minutes) | status and prompt failed with "engine service did not answer within 10 s" 10 s after the kill; the client dropped the binding, the next status poll bound again and started the service; the following prompt completed |
 | Light -> dark switch 6 s into a 90-token job | the activity was recreated, the same job kept streaming into the new screen and finished (one job in the service log) |
 
+## GPU prompt path on the phone (2026-12-16)
+
+Same phone, on USB, screen on. Prompt `bench/prompts/long-research-q.txt` as a raw prompt from demo-chat (2,722
+tokens), 64 tokens, greedy, through `bench/service-gpu-test.sh`. Every model step waited for battery <= 38 C.
+TTFT = demo-chat `job started` to first token. Notes: `results/service-gate9-app/README.md` (gate 9) and
+`results/service-gate10-app/README.md` (gate 10).
+
+| Config | Route | TTFT s | Decode tok/s | n |
+| --- | --- | --- | --- | --- |
+| Service defaults (plain GGUF, k 8), cool start | GPU, 2,721 rows | 40.0-41.0 | 6.4-7.0 | 7 |
+| same, GPU Off or zone hot | CPU | 98.4-105.1 | 5.9-6.2 | 3 |
+| Prepacked, k 6, warm kernel cache | GPU | 43.0 | 5.60 | 1 |
+| Prepacked, k 6, first GPU prompt after install | GPU | 67.1 (kernel build: model G 29.6 s) | 6.47 | 1 |
+| Prepacked, k 6, GPU Off | CPU | 73.0 | 6.61 | 1 |
+| Prepacked, k 6, 43-token prompt | CPU (short) | 2.66 | 11.37 | 1 |
+
+- At the defaults the GPU reads the prompt at about 84 rows/s (2,721 rows in 32.0-32.5 s); the rest of the TTFT is
+  the model G load (4.3-4.6 s with the kernel cache) and the hand-off to the decode context (about 2 s).
+- Heat. Two warm starts (GPU zone 49.7 and 45.7 C at routing; the first 5.9 s after a GPU job) hit the heat stop at
+  96.7 and 99.0 C, after 1,536 and 2,048 GPU rows; the CPU read the rest. TTFT 75.5 and 59.1 s, between the GPU and the CPU
+  route. The zone fell to 62-67 C within 1-2 s of the stop. Cool starts: no stop. GPU zone over 105 C: 0 runs.
+- Back to back: a long prompt 1.7 s after a GPU job found the zone at 61 C and went to the CPU (TTFT 98.4 s). After
+  the battery gate (about 2 minutes) the next one went to the GPU again. After a GPU job the zone is back under
+  51 C after about 15-20 s.
+- Cancel 10 s into the GPU read (2 runs): the graph stopped 49-58 ms after the request, the job ended `cancelled`
+  1.9-2.2 s after it (the hand-off still runs). The next job used the GPU and gave the same answer.
+- Text: at k 8 the GPU answer was the same in every app run and in the shell; the CPU route gives a different
+  answer (shell ids first differ at generated token 11-12). At k 6 GPU and CPU gave the same answer.
+- 18 app jobs over both gates: no crash, the service stayed alive, 0 `GPU zone unknown` (sysfs readable from the
+  app, about one reading per 102 ms), MemAvailable min 3.5 GB. CPU zone max 105-109 C on both routes, throttled in
+  most runs.
+- The same native code from a shell (`moeflash-core-test`, k 6 prepacked): TTFT 42.6 s, decode 7.55-7.64 tok/s.
+  The app decoded 15-25% slower in this config (5.60-6.47). At k 8 the app (6.4-7.0) was 2-10% below the CLI
+  `llama-moe-session` (7.07-7.17). Not explained.
+- Not exercised in the app: the memory guard of the session (2.5 GB) and `onTrimMemory` -> `release_gpu()` under
+  real pressure; a GPU failure (`ingest()` -4); a kernel build failure.
+
 ## Limitations
 
-- One phone, one short session, phone on USB with the screen on, cool. No hot steady-state runs,
-  no runs with the screen off or in doze, none with other heavy apps competing for memory, and
-  only 8 experts per token was run in the app.
+- One phone, phone on USB with the screen on. The 2026-12-04 sessions were cool and short; the GPU sessions of
+  2026-12-16 added 18 long-prompt jobs at k 6 and k 8, including warm starts and back-to-back jobs, but no
+  sustained hot steady state, no runs with the screen off or in doze, and none with other heavy apps competing
+  for memory.
+- Heat: the GPU route does not cool the CPU. The CPU zone reached 105-109 C on both routes. A warm start loses most
+  of the GPU gain when the heat stop fires (TTFT 59-75 s instead of 41 s).
 - The cancel flag is checked between tokens, for dense models between prompt batches, and during a MoE prompt read
   on the GPU (session abort callback). On the CPU route of a MoE prompt it is checked only between the decode
-  context's batches (no abort callback there), so a long CPU prompt read still runs on for up to one batch.
+  context's batches of 2,048 rows (no abort callback there), so a long CPU prompt read still runs on for up to one
+  batch.
 - A kernel build failure in ggml-opencl calls `exit(1)` and ends the service process (about 300 call sites; not
   patched). `JNI_OnLoad` opens `libOpenCL.so` also when the setting is Off: ggml-opencl probes its devices once per
   process, so loading it later would leave the GPU off until the process restarts.
 - Implemented but not exercised on the phone: the idle-unload timeout, the memory guard under real
-  memory pressure (only the override test), the dense-model size check, the unload button and the
+  memory pressure (only the override test), the session's GPU memory guard (MemAvailable < 2.5 GB during a GPU
+  read; never triggered), the dense-model size check, the unload button and the
   activity's own prompt box (load and unload through the adb hook and the storage test were run).
 - Not exercised: `seed` and sampling at temperature above 0 with a grammar, grammars that allow
   special tokens, more than one stop string matching, `thinking` on the E4B, long conversations

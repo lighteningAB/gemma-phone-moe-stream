@@ -71,7 +71,8 @@ Measured on the phone with the 26B model:
 
 | | Speed |
 | --- | --- |
-| Reading the prompt | about 15 tokens/s (9-17 measured on short prompts) |
+| Reading a short prompt (CPU) | about 15 tokens/s (9-17 measured on short prompts) |
+| Reading a long prompt (GPU, about 1,200 tokens or more) | about 65-85 tokens/s; 2,722 tokens: first token after 41 s (CPU only: 98-105 s) |
 | Writing, phone cool | 6-8 tokens/s |
 | Writing, phone hot | 5-6 tokens/s |
 | First load of the model | 2.5 s |
@@ -83,6 +84,18 @@ under about 400 tokens (27 s) and the output under about 200 tokens (25-40 s); s
 A 60-token prompt with an 80-token answer takes about 15 s. In a multi-turn chat with
 `cachePrompt` (on by default) the earlier turns are not read again, except the last answer.
 The context is 4096 tokens: prompt plus `maxTokens` must fit, or the job fails.
+
+The service reads a long prompt on the GPU and writes the answer on the CPU. You do not choose this; the
+service does, per prompt:
+
+- Prompts under about 1,200 new tokens (after a reused `cachePrompt` prefix) stay on the CPU.
+- A hot GPU (zone above 51 C) sends the prompt to the CPU. A second long prompt a few seconds after the
+  first goes to the CPU; after about 15-20 s the GPU route returns. If the GPU gets too hot during the
+  read, the CPU reads the rest: the answer still comes, later (59-75 s measured instead of 41 s).
+- The first GPU prompt after the service is installed takes about 67 s (OpenCL compiles its kernels once).
+- Writing speed is not slower after a GPU read (6.4-6.5 vs 5.9-6.2 tokens/s measured).
+- The service's setting "GPU prompt reading" (Auto / Off) and the GPU expert file next to the model
+  decide whether the GPU is used at all; see `docs/android-service.md`.
 
 ## Kit API
 

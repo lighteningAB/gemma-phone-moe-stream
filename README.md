@@ -9,10 +9,11 @@ https://github.com/user-attachments/assets/3f0bf529-153b-4f49-8221-7192718cbf59
 | | |
 | --- | --- |
 | **Model** | Gemma 4 26B A4B, QAT Q4_0 (14.4 GB), mixture of experts |
-| **Phone** | Nothing Phone (3), CPU only, 6 threads |
+| **Phone** | Nothing Phone (3): decode on the CPU (6 threads); long prompts read on the Adreno 825 GPU |
 | **Decode** | **14.11 tok/s** prose, **11.94 tok/s** code (stock llama.cpp: 4.54 / 3.45) |
+| **Long prompt** | First token after a 2,722-token prompt in **40.9 s** in the app (CPU only: 98-105 s) |
 | **Memory** | 6.9 GB peak RSS (stock: ~11.4 GB) |
-| **Engine** | 14 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
+| **Engine** | 22 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
 
 Full write-up: [docs/writeup.md](docs/writeup.md).
 
@@ -27,6 +28,9 @@ Full write-up: [docs/writeup.md](docs/writeup.md).
   faults. Reads start as soon as the router decides and overlap the shared expert's compute.
 - **The extras.** Experts stored pre-repacked on flash, a two-stage output head, computing pool hits
   while misses load, and prefetching the next layer's likely experts.
+- **GPU reads long prompts; CPU decodes.** A long prompt is read on the Adreno 825 GPU (OpenCL), with the
+  experts staged from a second expert file in a GPU layout. The state then goes to the CPU engine, which
+  writes the answer. Short prompts, decode and a hot GPU stay on the CPU.
 
 <details>
 <summary>More detail</summary>
@@ -35,6 +39,19 @@ Each layer's slot pool is a tensor shaped like the layer's expert tensor but hol
 experts (21 per layer for a 2 GB pool, 42 for 4 GB). Prompt batches touch more experts than the pool
 holds, so they run on a separate one-layer staging buffer (428 MB) that does not disturb the pool.
 The hit rate (selected experts already in the pool) was about 0.90 with a 4 GB pool on a short prompt.
+
+The GPU prompt read (`engine/moe-flash/moe-hybrid.h`, used by the engine service and by `llama-moe-session`):
+
+- **Routing.** A cost model picks the route per prompt. On the first prompt the GPU pays off from about
+  1,036 tokens (CLI) or 1,221 tokens (service); shorter prompts stay on the CPU. A GPU zone above 51 C at
+  routing, or a zone that cannot be read, sends the prompt to the CPU.
+- **Heat stop.** A 100 ms sampler reads the GPU zone during the read. Two readings at 95 C or more within
+  1 s stop the GPU; the rows read so far are kept and the CPU reads the rest.
+- **Other stops.** A cancel, or MemAvailable under 2.5 GB, stops a GPU read.
+- **Files.** It needs the GPU expert file `gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin` (made by
+  `moe-gpupack`) next to the model. Without it, every prompt goes to the CPU.
+- **Switch.** The app's "GPU prompt reading" setting: Auto (default) or Off. The last CPU-only build is
+  the tag `cpu-only-v1`.
 
 </details>
 
@@ -54,6 +71,8 @@ carry a badge.
 - The JSON demos are slower than chat, probably from grammar-constrained sampling (not profiled).
 - Arena includes a 5.3 s model switch.
 - App numbers come from one short session, not the benchmark harness.
+- The videos were recorded before the GPU prompt read. Their prompts are short, so they would take the
+  CPU route anyway.
 
 ## Results
 
@@ -75,6 +94,34 @@ lower). The output text is the same at every engine step.
 - **Sustained:** run back to back on the charger, it falls to 0.81-0.83 of the cool speed, because every
   CPU cluster gets clock-capped.
 - **Stock with default settings** hung the phone and needed a reboot.
+
+### Long prompts: GPU reads, CPU decodes
+
+The 14.11 tok/s above is decode, and decode is always on the CPU, so it does not change. What changes is
+the time to the first token after a long prompt.
+
+| 2,722-token prompt | GPU route | CPU only | Speed-up |
+| --- | --- | --- | --- |
+| App, service defaults (8 experts, plain GGUF) | **40.9 s** | 98-105 s | 2.4-2.6x |
+| `llama-moe-session`, 8 experts, plain GGUF | 44.7-45.2 s | 101 s | 2.24-2.27x |
+| `llama-moe-session`, 6 experts, pre-repacked | 41.5-42.8 s | 76-79 s | 1.8-1.9x |
+
+- **GPU read speed:** 84.4 rows/s in the app; 80-83 rows/s in the CLI at 6 experts. That is 2.0x the
+  earlier CPU prompt rate of 39.76 tok/s.
+- **Decode after it:** 6.4-6.5 tok/s in the app on the GPU route, 5.9-6.2 on the CPU route. Not slower.
+- **First GPU prompt after an install:** 67 s, because OpenCL compiles its kernels once.
+- **Heat stop:** from warm starts (GPU zone 45-50 C) the GPU stopped at 96.7 and 99.0 C. The CPU read the
+  rest; first token at 75.5 and 59.1 s, still under CPU only. No stops from cool starts.
+- **Back to back:** a second long prompt a few seconds after the first goes to the CPU (GPU still hot).
+  After about 15-20 s of cool-down the GPU route returns.
+- **Quality:** on 40 long-prompt items, 8 experts, the GPU route got 34/40. It missed no item that the CPU
+  route got right (McNemar p 0.50). At 6 experts: 31 vs 30 for the CPU. Short prompts take the CPU route
+  and give the same token ids as before.
+
+Conditions: phone only, one job at a time, each run started at battery 38 C or lower and, for the GPU
+route, a GPU zone of 45 C or lower; 64-token answers, greedy. Details: [results/service-gate10-app](results/service-gate10-app/README.md),
+[results/gpu-moe-session-g10](results/gpu-moe-session-g10/README.md),
+[results/quality-session-k8](results/quality-session-k8/report.md).
 
 ### How close to the hardware limit
 
@@ -137,6 +184,32 @@ python3 bench/run.py --serial YOUR_SERIAL --config bench/configs/final-cool-engi
 Results go to `results/<config>-<timestamp>/` (`runs.csv`, `summary.csv`).
 
 <details>
+<summary>GPU prompt read (long prompts on the Adreno 825)</summary>
+
+The engine service and `llama-moe-session` read long prompts on the GPU by default. They need an OpenCL
+build and the GPU expert file next to the model; without the file every prompt goes to the CPU.
+
+```bash
+# Host (Mac): make the GPU expert file (12.85 GB) from the plain GGUF, not a moe-repack copy
+build/host-cpu/bin/moe-gpupack pack --model gemma-4-26B_q4_0-it.gguf \
+  --out gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin    # built by scripts/test-engine.sh
+adb push gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin /data/local/tmp/gemma/models/
+
+# Android: OpenCL build with llama-moe-session (Khronos repos in third_party/opencl/, see below)
+scripts/build-android.sh opencl && scripts/push.sh opencl
+```
+
+- The file name is `<model stem>.experts-adreno-trans4ns.bin`. The plain and the pre-repacked GGUF of one
+  model share it. `moe-gpupack check --model GGUF --file FILE` runs the check the engine runs at open.
+- CLI: `llama-moe-session` takes `llama-completion`'s options plus `--hybrid-stage FILE` and
+  `--hybrid-gpu auto|on|off`. Config: `bench/configs/gpu-moe-session-g10.json`.
+- App: `bench/service-gpu-test.sh` is the adb procedure, with the log lines to expect. The engine service
+  build (`android/build-native.sh`) has the OpenCL backend on; `OPENCL=0` gives a CPU-only library.
+- CPU only: the setting "GPU prompt reading" Off, `--hybrid-gpu off`, or the tag `cpu-only-v1`.
+
+</details>
+
+<details>
 <summary>Fastest configuration (14.11 tok/s)</summary>
 
 Config: `bench/configs/expk-l14-lookahead-v2.json`. On the phone it also needs:
@@ -158,6 +231,7 @@ Other switches in `engine/moe-flash/` are experiments that did not pay; notebook
 
 - OpenCL build: `scripts/build-android.sh opencl` and `scripts/push.sh opencl`. It needs the Khronos
   `OpenCL-Headers` and `OpenCL-ICD-Loader` repositories cloned by hand into `third_party/opencl/`.
+  The GPU prompt read needs this build.
 - Host Metal build: `scripts/build-host.sh` (default) -> `build/host`. `scripts/test-engine.sh` without
   `E2E=0` also needs the Granite MoE model.
 - Host run example:
@@ -181,18 +255,19 @@ Other switches in `engine/moe-flash/` are experiments that did not pay; notebook
 
 | Path | Contents |
 | --- | --- |
-| `engine/moe-flash/` | The engine: slot pool, eviction, I/O threads, routing trace, unit test |
+| `engine/moe-flash/` | The engine: slot pool, eviction, I/O threads, routing trace, GPU staging, hybrid session (GPU prompt read, routing policy), tests |
 | `patches/` | Patch series for llama.cpp at the commit in `patches/BASE` |
 | `scripts/` | Patches, host and Android builds, push, engine tests |
 | `bench/` | Phone benchmark harness, configs, prompts ([bench/README.md](bench/README.md)) |
 | `android/` | Engine service app and the four demo apps ([docs/android-service.md](docs/android-service.md)) |
-| `tools/` | Flash micro-benchmark, routing traces, quality experiments |
+| `tools/` | Flash micro-benchmark, routing traces, quality experiments, `moe-gpupack` (GPU expert file), `llama-moe-session` (`tools/moe-hybrid/`) |
 | `results/` | Raw CSVs and logs from every run cited in the docs |
 | `docs/` | Write-up, engine design, notebooks, demo videos |
 
 ## Limitations
 
-- **One phone, short prompts:** three prompts, 128-token generations.
+- **One phone, short prompts:** three prompts, 128-token generations. The GPU prompt read was measured on
+  one 2,722-token prompt (plus the 40-item quality set), 64-token answers.
 - **Heat and context:** speed falls about 30% at the hot steady state, and per-token time rises from
   126 to 196 ms between about 170 and 2,700 tokens of context.
 - **No energy numbers:** every run was on USB power with the screen on.
@@ -203,8 +278,13 @@ Other switches in `engine/moe-flash/` are experiments that did not pay; notebook
   variant has no task-level score.
 - **Exact-match text:** the output matches stock `--no-repack` only when the engine also runs with
   `--no-repack`. It also changes with the prompt batch size.
-- **App:** benchmarks use shell binaries over adb. The app was measured in short cool sessions only,
-  not hot or under memory pressure.
+- **App:** most benchmarks use shell binaries over adb. The app's decode was measured in short cool
+  sessions. The app's GPU prompt read was measured on long prompts from cool and warm starts and back to
+  back, not under memory pressure. App decode at 6 experts is 15-25% below the shell.
+- **GPU prompt read:** the CPU zone reaches 105-109 C on long jobs on both routes. A kernel build failure
+  in ggml-opencl calls `exit(1)` and ends the process. OpenCL is probed once per process, so Off at the
+  first model load keeps the GPU off until a restart. On the CPU route a cancel takes effect only between
+  2,048-row batches.
 - **Untested:** ThreadSanitizer was not run.
 
 The write-up gives the conditions behind each of these and lists the negative results.
