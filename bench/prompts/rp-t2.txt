@@ -1,0 +1,4 @@
+<turn|>
+<|turn>user
+I hand you a wrench before you ask for it, and our fingers touch longer than they need to. "We keep dancing around this, Mara. I'm done pretending I don't want you." I step closer and kiss you.<turn|>
+<|turn>model

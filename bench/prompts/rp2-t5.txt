@@ -1,0 +1,6 @@
+<turn|>
+<|turn>user
+A dockworker shouts that the station is cutting power to our berth in ten minutes. "Great. What do you need me to do?"<turn|>
+<|turn>model
+<|channel>thought
+<channel|>

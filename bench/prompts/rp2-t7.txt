@@ -1,0 +1,6 @@
+<turn|>
+<|turn>user
+I find your hand in the dark. "We keep dancing around this. I'm done pretending I don't want you." I kiss you.<turn|>
+<|turn>model
+<|channel>thought
+<channel|>

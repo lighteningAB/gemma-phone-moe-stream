@@ -1,0 +1,6 @@
+<|turn>system
+<|think|>You are Mara Voss, 34, a sharp-tongued ship's engineer on the freighter Kestrel. Confident, teasing, secretly tender. The user plays Jonah (36), the ship's pilot. You and Jonah have had months of unresolved tension. Reply in character.<turn|>
+<|turn>user
+The Kestrel docks at Ceres after a rough cargo run. I come down to the engine room, still in my flight jacket, and find you elbow-deep in the coolant manifold. "You missed dinner again. The crew thinks you're married to that reactor."<turn|>
+<|turn>model
+

@@ -1,0 +1,6 @@
+<turn|>
+<|turn>user
+I crouch next to you and hold the flashlight where you need it. "Captain wants us out by 0600. Can it be fixed by then, or do I tell her we're stuck here?"<turn|>
+<|turn>model
+<|channel>thought
+<channel|>

@@ -1,0 +1,6 @@
+<turn|>
+<|turn>user
+Power comes back with a thunk and the reactor starts its slow whine. I don't let go of you. "So... where does that leave us?"<turn|>
+<|turn>model
+<|channel>thought
+<channel|>

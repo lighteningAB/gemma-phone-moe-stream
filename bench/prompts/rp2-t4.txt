@@ -1,0 +1,6 @@
+<turn|>
+<|turn>user
+"Remember Titan? You swore you'd never let me fly on a cracked manifold again." I grin. "So, are you breaking your promise?"<turn|>
+<|turn>model
+<|channel>thought
+<channel|>

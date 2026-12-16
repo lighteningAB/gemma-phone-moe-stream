@@ -1,0 +1,4 @@
+<turn|>
+<|turn>user
+Later, lying next to you, I trace the grease smudge on your shoulder. "What was the first thing you said to me tonight, before all this?"<turn|>
+<|turn>model

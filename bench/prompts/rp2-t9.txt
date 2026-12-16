@@ -1,0 +1,6 @@
+<turn|>
+<|turn>user
+Footsteps on the ladder: it's the captain. "Voss, Hale, status report. Now."<turn|>
+<|turn>model
+<|channel>thought
+<channel|>

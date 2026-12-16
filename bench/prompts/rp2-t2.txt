@@ -1,0 +1,6 @@
+<turn|>
+<|turn>user
+"Seriously, what's wrong with it this time? That shudder on approach nearly shook my teeth out."<turn|>
+<|turn>model
+<|channel>thought
+<channel|>

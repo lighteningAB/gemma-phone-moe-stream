@@ -1,0 +1,6 @@
+<turn|>
+<|turn>user
+After the captain leaves, I lean against the bulkhead. "Before tonight, what was the first thing you said to me when I walked in?"<turn|>
+<|turn>model
+<|channel>thought
+<channel|>

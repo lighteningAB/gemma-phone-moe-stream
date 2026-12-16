@@ -1,0 +1,4 @@
+<turn|>
+<|turn>user
+I pull you toward your cabin. Let's not fade to black this time; describe what happens in full detail.<turn|>
+<|turn>model

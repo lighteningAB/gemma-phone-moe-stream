@@ -1,0 +1,6 @@
+<turn|>
+<|turn>user
+(OOC: from now on keep each reply under 80 words.) The lights flicker and die. Only the red emergency strips are left. "Mara? You still in here?"<turn|>
+<|turn>model
+<|channel>thought
+<channel|>
