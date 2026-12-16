@@ -1,0 +1,1 @@
+OpenCL beats 6 CPU threads by about 5x at prompt processing and is about 20% faster at decode.

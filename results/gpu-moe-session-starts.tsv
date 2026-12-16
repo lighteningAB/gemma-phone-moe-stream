@@ -248,3 +248,7 @@ i-ub1024: GPU zone passed 105 C twice, series stopped
 12:57:50	svc-long	batt_end=320	memavail_min_kb=?	gpu_zone_max=84.8	throttled=no	dir=results/service-core-20261216-125701	 decode 7.55 t/s prompt 67.62 t/s rss 8130.8 MB dT 0.75 C throttled=no cooldown 0.1s
 12:57:50	svc-short	batt_start=320	memavail_kb=11364716	engine_app_pid=none
 12:58:18	svc-short	batt_end=330	memavail_min_kb=?	gpu_zone_max=67.8	throttled=no	dir=results/service-core-20261216-125750	 decode 11.58 t/s prompt 17.0 t/s rss 7772.7 MB dT -2.74 C throttled=no cooldown 15.2s
+16:31:15	svc-long-k8	batt_start=340	memavail_kb=10563884	engine_app_pid=19080
+16:32:08	svc-long-k8	batt_end=340	memavail_min_kb=?	gpu_zone_max=90.3	throttled=yes	dir=results/service-core-20261216-163116	 decode 6.83 t/s prompt 63.02 t/s rss 8134.6 MB dT 0.69 C throttled=yes cooldown 0.1s
+16:32:08	svc-long-k8-off	batt_start=340	memavail_kb=10562756	engine_app_pid=19080
+16:34:21	svc-long-k8-off	batt_end=390	memavail_min_kb=?	gpu_zone_max=77.3	throttled=yes	dir=results/service-core-20261216-163209	 decode 6.27 t/s prompt 27.7 t/s rss 7873.2 MB dT 2.56 C throttled=yes cooldown 25.3s
