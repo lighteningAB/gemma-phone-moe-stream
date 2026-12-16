@@ -73,9 +73,13 @@ demo-chat / any app          engine-service process
   calls `release_gpu()` under the host lock (never from a destructor). `GGML_OPENCL_KERNEL_CACHE_DIR` = the app's
   `cacheDir/opencl-kernels`. The session's stderr lines go to logcat (tag `moeflash-native`). The status screen
   shows the setting, the loaded model's GPU state and the last prompt's route, ubatch, GPU rows and heat stop; the
-  log has `job N prompt: ...`. AIDL is unchanged. The cancel flag is not checked during the prompt read (one call). The session
-  can stop it (`params.cancel_flag` / `set_cancel()`, memory guard; `ingest()` -7, rows kept), but the service
-  does not pass its flag yet and has no -7 path.
+  log has `job N prompt: ...`. AIDL is unchanged. The job's cancel flag is the session's `params.cancel_flag`: a cancel
+  stops a GPU prompt read at the next CPU graph node (`ingest()` -7; the job ends `cancelled`, the rows read so far stay
+  cached), and the session's memory guard (MemAvailable < 2.5 GB during the GPU part) ends the job with `onError`.
+  Phone (gate 9): a client cancel 10 s into the GPU read stopped the graph 49-58 ms later and ended the job 1.9-2.2 s
+  later (the hand-off to the decode context still runs); the next job worked. One line per GPU prompt
+  (`moeflash-core: GPU part: N zone readings ...`) shows the heat stop's readings (about one per 102 ms in the app).
+  The app reads the GPU zone from `/sys/class/thermal` (checked: `GPU zone 31-43 C` at routing, never unknown).
 - **EngineHost.** One worker thread owns the model and is the only thread that loads, unloads or
   generates. Binder threads only add to or mark entries in the queue. The model is loaded on the
   first job (or from the activity) and stays loaded; an idle-unload timeout can be set (default
@@ -417,10 +421,12 @@ service log.
 - One phone, one short session, phone on USB with the screen on, cool. No hot steady-state runs,
   no runs with the screen off or in doze, none with other heavy apps competing for memory, and
   only 8 experts per token was run in the app.
-- The cancel flag is checked between tokens and, for dense models, between prompt batches. A MoE model's prompt is
-  one `ingest()` call (up to a whole 4096-token prompt, on the GPU about 40 s for 2.7k tokens) and cannot be
-  interrupted. The GPU prompt path in the app itself is not run on the phone yet (see `bench/service-gpu-test.sh`). llama.cpp's abort callback was left unused because its
-  interaction with the engine's pending reads is untested.
+- The cancel flag is checked between tokens, for dense models between prompt batches, and during a MoE prompt read
+  on the GPU (session abort callback). On the CPU route of a MoE prompt it is checked only between the decode
+  context's batches (no abort callback there), so a long CPU prompt read still runs on for up to one batch.
+- A kernel build failure in ggml-opencl calls `exit(1)` and ends the service process (about 300 call sites; not
+  patched). `JNI_OnLoad` opens `libOpenCL.so` also when the setting is Off: ggml-opencl probes its devices once per
+  process, so loading it later would leave the GPU off until the process restarts.
 - Implemented but not exercised on the phone: the idle-unload timeout, the memory guard under real
   memory pressure (only the override test), the dense-model size check, the unload button and the
   activity's own prompt box (load and unload through the adb hook and the storage test were run).
