@@ -87,13 +87,16 @@ chat() {   # $1 = tag, $2 = prompt file, $3 = max tokens, $4.. = more am extras;
   local tag=$1 f=$2 n=$3; shift 3
   gates
   local zp; zp=$(zone_trace "$tag")
-  local n0; n0=$(grep -acE "\[$tag\] (done|error)" "$OUT/logcat.txt")   # a tag may be used again: wait for a new end line
+  local n0; n0=$(grep -acE "\[$tag\] (done|error|collection cancelled)" "$OUT/logcat.txt")   # a tag may be used again: wait for a new end line
   A shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < "$f" | tr -d '\n')" \
     --ez raw true --ei max_tokens "$n" --ef temperature 0 --es tag "$tag" --ez reset true "$@" > /dev/null
   for _ in $(seq 1 600); do
-    [ "$(grep -acE "\[$tag\] (done|error)" "$OUT/logcat.txt")" -gt "$n0" ] && break
+    [ "$(grep -acE "\[$tag\] (done|error|collection cancelled)" "$OUT/logcat.txt")" -gt "$n0" ] && break
     sleep 1
   done
+  # a client cancel ends the demo-chat side at once: wait for the service's own end line of the job (max 60 s)
+  local jid; jid=$(grep -aoE "\[$tag\] job [0-9]+ started" "$OUT/logcat.txt" | tail -1 | awk '{print $3}')
+  for _ in $(seq 1 60); do grep -aqE "MoeEngine.*job ${jid:-x} (done|failed)" "$OUT/logcat.txt" && break; sleep 1; done
   sleep 1
   kill "$zp" 2>/dev/null
   zone_check "$tag"
