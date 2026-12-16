@@ -44,6 +44,9 @@
 //   --hybrid-first-ub N         rows of the first GPU ubatch of a chunk when the GPU ubatch is larger (policy default
 //                               512; 0 = off)
 //   --hybrid-heat-predict       also stop by the predictive rule (policy.heat_predict; off by default)
+//   --hybrid-force-ids FILE     teacher forcing: generated token i (all chunks) is the i-th id of FILE (whitespace
+//                               separated) instead of the sampled one; the top-5 logits and sampled ids are printed as
+//                               usual, plus `moe_force: i= sampled= forced=` (ids of a reference run, to compare logits)
 //   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
 // the first n generated tokens and every sampled id (same lines as llama-completion with patch 0021).
@@ -174,6 +177,7 @@ int main(int argc, char ** argv) {
     float test_zone = -1000, test_hot_c = 101.0f, heat_stop = -1000;
     int   heat_sample_ms = -1000, first_ub = -1, pause_ms = 0, heat_k = 0, heat_win = 0;
     std::vector<float> zone_seq;
+    std::vector<llama_token> force_ids;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false, heat_predict = false;
     std::vector<char *> args;
@@ -199,6 +203,12 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-heat-stop" && has)       { heat_stop = (float) atof(argv[++i]); }
         else if (a == "--hybrid-heat-sample-ms" && has)  { heat_sample_ms = atoi(argv[++i]); }
         else if (a == "--hybrid-first-ub" && has)        { first_ub = atoi(argv[++i]); }
+        else if (a == "--hybrid-force-ids" && has)       {
+            std::ifstream in(argv[++i]);
+            long v;
+            while (in >> v) { force_ids.push_back((llama_token) v); }
+            if (force_ids.empty()) { fprintf(stderr, "error: no ids in %s\n", argv[i]); return 2; }
+        }
         else if (a == "--hybrid-heat-k" && has)          { heat_k = atoi(argv[++i]); }
         else if (a == "--hybrid-heat-window-ms" && has)  { heat_win = atoi(argv[++i]); }
         else if (a == "--hybrid-pause-ms" && has)        { pause_ms = atoi(argv[++i]); }
@@ -431,9 +441,13 @@ int main(int argc, char ** argv) {
                     fprintf(stderr, "moe_topk: tok=%d rank=%d id=%d logit=%.6f piece='%s'\n", n_gen_all, j, best[j], lg[best[j]], pc.c_str());
                 }
             }
-            const llama_token id = common_sampler_sample(smpl, ctx, -1);
+            llama_token id = common_sampler_sample(smpl, ctx, -1);
             if (topk_n != 0) {
                 fprintf(stderr, "moe_tok: i=%d id=%d\n", n_gen_all, id);
+            }
+            if (n_gen_all < (int) force_ids.size()) {
+                fprintf(stderr, "moe_force: i=%d sampled=%d forced=%d\n", n_gen_all, id, force_ids[n_gen_all]);
+                id = force_ids[n_gen_all];
             }
             common_sampler_accept(smpl, id, true);
             if (n_gen == 0) {

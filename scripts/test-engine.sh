@@ -345,6 +345,17 @@ for n in hs-heatk2spk hs-heatk2win; do
   if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/$n.err"; then echo "$n: heat stop without 2 readings >= the limit within the window" >&2; fail=1; fi
 done
 grep -q '^moe-hybrid: heat stop after 3 readings is above the default: 2 used' "$OUT/hs-heatk3.err" || { echo "hs-heatk3: k not capped" >&2; fail=1; }
+# teacher forcing (--hybrid-force-ids): the ids of hs-ref forced on hs-ref's run: same text, ids and logits;
+# hs-forcex: id 0 replaced by another id: every moe_force line after it keeps the forced ids
+sed -n 's/^moe_tok: i=[0-9]* id=//p' "$OUT/hs-ref.tok" > "$OUT/hs-ref.ids"
+hs hs-force     hs-ref --hybrid-gpu off --hybrid-same-split --hybrid-force-ids "$OUT/hs-ref.ids"
+[ "$(grep -c '^moe_force:' "$OUT/hs-force.err")" = "$(wc -l < "$OUT/hs-ref.ids" | tr -d ' ')" ] || { echo "hs-force: expected one moe_force line per id" >&2; fail=1; }
+X="$(awk 'NR == 1 { a = $1 } $1 != a { print; exit }' "$OUT/hs-ref.ids")" # the first id that differs from id 0
+{ echo "$X"; tail -n +2 "$OUT/hs-ref.ids"; } > "$OUT/hs-forcex.ids"
+MOE_LOG_TOPK=400 "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-then "$T2" --hybrid-then "$ROOT/bench/prompts/prose.txt" --hybrid-gpu off --hybrid-same-split \
+  --hybrid-force-ids "$OUT/hs-forcex.ids" > "$OUT/hs-forcex.txt" 2> "$OUT/hs-forcex.err" || { echo "hs-forcex: exit $?" >&2; fail=1; }
+[ "$(sed -n 's/^moe_force: i=[0-9]* sampled=[0-9]* forced=//p' "$OUT/hs-forcex.err" | tr '\n' ' ')" = "$(tr '\n' ' ' < "$OUT/hs-forcex.ids")" ] \
+  && grep -q "^moe_force: i=0 sampled=$(sed -n 1p "$OUT/hs-ref.ids") forced=$X\$" "$OUT/hs-forcex.err" || { echo "hs-forcex: forced ids not used" >&2; fail=1; }
 refused hs-heat96 'may only lower' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-heat-stop 96
 # the conversation cannot be put back on the decode context (injected at chunk 1): ingest() -4, ctx() an empty
 # context (n_past 0), the tool stops with an error and no crash
