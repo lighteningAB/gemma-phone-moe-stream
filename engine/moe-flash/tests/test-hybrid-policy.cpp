@@ -12,7 +12,7 @@ static int fails = 0;
 #define CHECK(cond) do { if (!(cond)) { printf("FAIL line %d: %s\n", __LINE__, #cond); fails++; } } while (0)
 
 int main() {
-    const moe_hybrid_policy p; // the defaults (Adreno 825 phone, 26B)
+    moe_hybrid_policy p; // the defaults (Adreno 825 phone, 26B)
 
     // thresholds in the four situations of the header comment
     moe_hybrid_situation cold;                              // first prompt, nothing loaded
@@ -36,6 +36,10 @@ int main() {
     // the measured case: 2,674 tokens, cold: CPU 1.6 + 68.6 s, GPU 13.1 + 21.4 s
     CHECK(moe_hybrid_t_cpu(p, cold, 2674) > 69.0f && moe_hybrid_t_cpu(p, cold, 2674) < 71.0f);
     CHECK(moe_hybrid_t_gpu(p, cold, 2674, 1024) > 33.5f && moe_hybrid_t_gpu(p, cold, 2674, 1024) < 35.5f);
+
+    // default: 512 rows at every zone (gate 7); the 1024 rules below are checked with ubatch_cool set to 1024
+    CHECK(moe_hybrid_ubatch(p, 30.0f) == 512 && moe_hybrid_ubatch(p, 43.0f) == 512);
+    p.ubatch_cool = 1024;
 
     // routing by length
     moe_hybrid_situation s = cold;

@@ -62,7 +62,8 @@ struct moe_hybrid_policy {
     // heat
     float temp_ub1024_max_c = 43.0f;
     float temp_ub512_max_c  = 51.0f;
-    int   ubatch_cool       = 1024;
+    int   ubatch_cool       = 512;  // gate 7: a 1024 route stopped at the 95 C limit in ub 2-3 (2/2, TTFT 66.6-85 s);
+                                    // 512 at every zone did not stop (5/5, TTFT 42.0-43.1 s). 1024 only when set
     int   ubatch_warm       = 512;
     // rows of the first GPU ubatch of a chunk when the GPU context's ubatch is larger (later ubatches use the full
     // ubatch; the context is made for the larger one, so this costs no second context). 0 = off. Gate 6: a 1024-row
