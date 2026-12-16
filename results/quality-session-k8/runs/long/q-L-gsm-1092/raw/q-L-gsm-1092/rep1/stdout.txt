@@ -1,0 +1,11 @@
+<|channel>thought
+<channel|>Let $x$ be the initial weight of the triceratops.
+
+1.  **T-Rex eats half:** The amount remaining is $\frac{1}{2}x$.
+2.  **Velociraptors scavenge half of what was left:** They eat $\frac{1}{2} \times (\frac{1}{2}x) = \frac{1}{4}x$. The amount remaining after the scavengers is $\frac{1}{2}x - \frac{1}{4}x = \frac{1}{4}x$.
+3.  **Allosaurus eat the last 270 kg:** This remaining amount is equal to 270 kg.
+
+So, $\frac{1}{4}x = 270$.
+$x = 270 \times 4 = 1080$.
+
+Answer: 1080

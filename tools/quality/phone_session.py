@@ -27,10 +27,16 @@ import tasks as T
 import tasks_report as TR
 
 SERIAL = os.environ.get("SERIAL") or os.environ.get("ANDROID_SERIAL") or ""
-OUT = os.path.join(ROOT, "results/quality-session")
+# QUALITY_K8=1: the service defaults instead (plain GGUF, k 8 = the model's own expert count, no --override-kv);
+# own config and output dir (gate 10), same prompt files
+K8 = os.environ.get("QUALITY_K8") == "1"
+SFX = "-k8" if K8 else ""
+OUT = os.path.join(ROOT, "results/quality-session" + SFX)
 LOCAL = os.path.join(ROOT, "build/quality-session")
 DQS = PT.DQ + "/session"
-CONFIG = os.path.join(ROOT, "bench/configs/gpu-moe-session-quality.json")
+CONFIG = os.path.join(ROOT, f"bench/configs/gpu-moe-session-quality{SFX}.json")
+MODEL = PT.DEV + "/models/gemma-4-26B_q4_0-it.gguf" if K8 else PT.M
+KV = [] if K8 else ["--override-kv", "gemma4.expert_used_count=int:6"]
 VARIANT = "opencl-prod"
 HOT = 105.0
 
@@ -53,10 +59,10 @@ def build(a):
                 continue
             open(f"{d}/{it['fid']}.txt", "w").write(it["prompt"] + "\n")
             for off in (False, True):
-                args = ["-m", PT.M, "-f", f"{DQS}/{s}/{it['fid']}.txt", "-c", "4096", "-b", "2048", "-ub", "512", "-t", "6",
+                args = ["-m", MODEL, "-f", f"{DQS}/{s}/{it['fid']}.txt", "-c", "4096", "-b", "2048", "-ub", "512", "-t", "6",
                         "--temp", "0", "--seed", "1", "-no-cnv", "--no-display-prompt", "-sp",
                         "--moe-flash-mib", "4096", "--moe-flash-policy", "lfu", "--moe-flash-direct", "--moe-flash-io-threads", "4",
-                        "--override-kv", "gemma4.expert_used_count=int:6", "-ngl", "0", "-n", str(it["n"]), "--hybrid-stage", PT.X]
+                        *KV, "-ngl", "0", "-n", str(it["n"]), "--hybrid-stage", PT.X]
                 if it["kind"] == "mc":
                     args += ["--grammar", "root ::= [ABCD]"]
                 if off:
@@ -65,7 +71,7 @@ def build(a):
                              "parser": "llama-cli", "threads": 6, "args": args, "env": dict(PT.CPU_ENV, MOE_LOG_TOPK="1")})
         adb("shell", f"mkdir -p {DQS}/{s}")
         adb("push", d + "/.", f"{DQS}/{s}/", timeout=600)
-    cfg = {"name": "gpu-moe-session-quality", "model": PT.M, "repeats": 1, "warmup": 0, "sample_interval_s": 0.5, "current": True,
+    cfg = {"name": "gpu-moe-session-quality" + SFX, "model": MODEL, "repeats": 1, "warmup": 0, "sample_interval_s": 0.5, "current": True,
            "timeout_s": 900, "low_samples": 2, "min_avail_kb": 2000000,
            "cooldown": {"zone": "shell_max", "target_c": 38, "cpu_target_c": 50, "timeout_s": 300, "poll_s": 10, "min_wait_s": 5},
            "_about": "Quality sets through llama-moe-session at its defaults, one item per job. Written by tools/quality/phone_session.py build.",

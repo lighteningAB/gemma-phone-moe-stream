@@ -1,0 +1,10 @@
+<|channel>thought
+<channel|>To find the total number of sausages Dylan bought, we follow these steps:
+
+1.  **Identify the number of chicken sausages:** Dylan bought 38 chicken sausages.
+2.  **Calculate the number of fish sausages:** He bought 6 more fish sausages than chicken sausages.
+    $38 + 6 = 44$ fish sausages.
+3.  **Calculate the total number of sausages:** Add the chicken sausages and the fish sausages together.
+    $38 + 44 = 82$
+
+Answer: 82
