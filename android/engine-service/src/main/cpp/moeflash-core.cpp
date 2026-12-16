@@ -155,6 +155,7 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
         hp.gpu_temp_c          = -1000; // never a fixed value: the session reads the GPU zone from sysfs
         hp.gpu_temp_fn         = nullptr;
         hp.test_fail           = a.test_fail;
+        hp.test_guard_mem_kb   = a.test_guard_mem_kb;
         if (a.test_min_tokens > 0) { // test driver only
             hp.policy.min_tokens = a.test_min_tokens;
             hp.policy.min_rows   = std::min(hp.policy.min_rows, a.test_min_tokens);
@@ -164,6 +165,7 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
             hp.gpu_temp_fn        = [](void * ud) { return ((moeflash_engine *) ud)->test_zone_c; };
             hp.gpu_temp_user_data = e.get();
         }
+        hp.cancel_flag         = &e->cancel; // a cancelled job (or the memory guard) stops a GPU prompt read: ingest() -7
         hp.ctx_hook            = pools_hook;
         hp.ctx_hook_user_data  = e.get();
         std::string err;
@@ -274,9 +276,10 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
         // prompt
         double prompt_ms = 0;
         int    n_p_eval  = 0;
+        bool   prompt_cancelled = false; // ingest() -7 by the cancel flag: no logits, no decode step
         if (e->S) {
-            // one call for the whole new part, so that the session can route a long prompt to the GPU. The cancel
-            // flag is not checked inside it (a GPU chunk stops only by the heat rule or a failure).
+            // one call for the whole new part, so that the session can route a long prompt to the GPU. The session
+            // reads e->cancel (params.cancel_flag) inside it: a cancel or its memory guard ends the read with -7.
             if (!e->cancel.load()) {
                 const auto t0 = std::chrono::steady_clock::now();
                 const int  n  = (int) (prompt.size() - n_keep);
@@ -296,9 +299,22 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
                     e->cached.clear();
                     throw std::runtime_error("no decode context could be made (code -5, memory); nothing was read; try again later");
                 }
-                if (rc != 0) { throw std::runtime_error("prompt eval failed (code " + std::to_string(rc) + ")"); }
-                n_p_eval = n;
-                e->cached.insert(e->cached.end(), prompt.begin() + n_keep, prompt.end());
+                if (rc == -7) {
+                    // the rows read before the stop stay in the decode context (no logits): keep them as the cached prefix
+                    const size_t kept = std::min(prompt.size(), (size_t) std::max(0, e->S->n_past()));
+                    e->cached.assign(prompt.begin(), prompt.begin() + std::max(kept, n_keep));
+                    n_p_eval = (int) (e->cached.size() - n_keep);
+                    if (std::string(st.stopped) != "cancel") {
+                        throw std::runtime_error("prompt read stopped: low memory (MemAvailable below the guard, code -7); "
+                                                 "close other apps or try again later");
+                    }
+                    prompt_cancelled = true;
+                } else if (rc != 0) {
+                    throw std::runtime_error("prompt eval failed (code " + std::to_string(rc) + ")");
+                } else {
+                    n_p_eval = n;
+                    e->cached.insert(e->cached.end(), prompt.begin() + n_keep, prompt.end());
+                }
             }
             ctx = e->S->ctx(); // a new decode context when the prompt went to the GPU
             if (!ctx) { throw std::runtime_error("no decode context after the prompt"); }
@@ -352,7 +368,8 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
             e->cached.push_back(id);
         };
 
-        while (!aborted) {
+        if (prompt_cancelled) { stop_reason = 3; }
+        while (!aborted && !prompt_cancelled) {
             if (e->cancel.load()) { stop_reason = 3; break; }
             const llama_token id = common_sampler_sample(smpl, ctx, -1);
             common_sampler_accept(smpl, id, true);

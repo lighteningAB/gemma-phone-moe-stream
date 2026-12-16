@@ -33,6 +33,7 @@ struct moeflash_load_args {
     int         test_fail   = 0;
     float       test_zone_c = -1000;
     int         test_min_tokens = 0;           // policy.min_tokens (and min_rows) for short test prompts
+    long long   test_guard_mem_kb = -2;        // >= -1: the memory guard's MemAvailable reading during a GPU chunk
 };
 
 struct moeflash_gen_args {

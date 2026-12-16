@@ -5,7 +5,10 @@
 //
 //   moeflash-core-test -m MODEL [--pool MIB] [-k K] [-t N] [-c N_CTX] [--gpu auto|off] [--stage FILE]
 //                      -f PROMPT_FILE [--chat] [-n N] [--jobs J] [--cache] [--release-after]
-//                      [--test-fail STEP] [--test-zone C] [--test-min-tokens N]
+//                      [--test-fail STEP] [--test-zone C] [--test-min-tokens N] [--cancel-ms MS] [--test-guard-mem KB]
+//   --cancel-ms MS: job 0 is cancelled MS ms after it starts (as EngineHost.cancelJob: e->cancel from another thread);
+//   later jobs start with the flag cleared. Prints `metric: svc_cancel_to_end_ms`. --test-guard-mem KB: the memory
+//   guard reads KB during every GPU chunk (moe_hybrid_params::test_guard_mem_kb; below 2.5 GB it stops the read).
 //   -f: the file is a raw prompt (special tokens parsed, BOS added), as Request.rawPrompt; --chat: its text is one
 //       user message, as Request.messages. Greedy (temperature 0).
 //   --jobs J: the same request J times on the one engine, as successive service jobs (--cache: cachePrompt). A failed
@@ -22,8 +25,10 @@
 #include "moeflash-core.h"
 #include "opencl-loader.h"
 
+#include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <thread>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -39,7 +44,7 @@ int main(int argc, char ** argv) {
     la.gpu = MOE_HYBRID_GPU_AUTO;
     std::string prompt_file;
     bool chat = false, release_after = false, cache = false, trim_nl = false;
-    int  n_predict = 64, jobs = 1;
+    int  n_predict = 64, jobs = 1, cancel_ms = -1;
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
         const bool has = i + 1 < argc;
@@ -60,6 +65,8 @@ int main(int argc, char ** argv) {
         else if (a == "--test-fail" && has)       { la.test_fail = atoi(argv[++i]); }
         else if (a == "--test-zone" && has)       { la.test_zone_c = (float) atof(argv[++i]); }
         else if (a == "--test-min-tokens" && has) { la.test_min_tokens = atoi(argv[++i]); }
+        else if (a == "--cancel-ms" && has)       { cancel_ms = atoi(argv[++i]); }
+        else if (a == "--test-guard-mem" && has)  { la.test_guard_mem_kb = atoll(argv[++i]); }
         else { fprintf(stderr, "error: unknown argument %s\n", a.c_str()); return 2; }
     }
     if (la.path.empty() || prompt_file.empty()) {
@@ -112,9 +119,32 @@ int main(int argc, char ** argv) {
             fprintf(stderr, "moe_tok: %si=%d id=%d\n", pre.c_str(), n_id++, id);
         };
         double o[MOEFLASH_GEN_N];
+        e->cancel.store(false);
+        std::atomic<bool> job_done{false};
+        std::chrono::steady_clock::time_point t_cancel{};
+        std::thread canceller;
+        if (j == 0 && cancel_ms >= 0) {
+            canceller = std::thread([&] {
+                const auto until = t_job + std::chrono::milliseconds(cancel_ms);
+                while (!job_done.load() && std::chrono::steady_clock::now() < until) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); }
+                if (job_done.load()) { return; }
+                t_cancel = std::chrono::steady_clock::now();
+                e->cancel.store(true);
+                fprintf(stderr, "moeflash-core-test: job 0 cancelled at %.1f ms\n", ms_since(t_job));
+            });
+        }
+        auto join_canceller = [&] {
+            job_done.store(true);
+            if (canceller.joinable()) { canceller.join(); }
+            if (t_cancel != std::chrono::steady_clock::time_point{}) {
+                fprintf(stderr, "metric: %ssvc_cancel_to_end_ms=%.1f\n", pre.c_str(), ms_since(t_cancel));
+            }
+        };
         try {
             moeflash_generate(e.get(), ga, sk, o);
+            join_canceller();
         } catch (const std::exception & ex) {
+            join_canceller();
             fprintf(stderr, "job %d: error: generate: %s (GPU prompt now: %s)\n", j, ex.what(), moeflash_gpu_status(e.get()).c_str());
             fprintf(stderr, "metric: %ssvc_error=1\n", pre.c_str());
             n_fail++;
@@ -157,6 +187,7 @@ int main(int argc, char ** argv) {
         M("decode_tps", "%.2f", o[4] > 0 ? o[3] * 1000.0 / o[4] : 0.0);
         M("svc_first_token_ms", "%.1f", first_ms);
         M("ttft_ms", "%.1f", ttft_ms); // from main(), load included (as hyb_ttft_ms)
+        M("svc_job_ms", "%.1f", ms_since(t_job));
     }
     fprintf(stderr, "metric: svc_opencl_loaded=%d\n", cl);
     fprintf(stderr, "metric: svc_load_ms=%.1f\n", load_ms);
