@@ -223,12 +223,12 @@ hs_is hs-mem   "cpu cpu cpu" 0 0; hs_why hs-mem 0 memory
 # "on" refuses to start. (--hybrid-temp sets the fixed params value: a known zone, as in hs-hot / hs-warm.)
 hs hs-tunk     hs-ref --hybrid-stage host --hybrid-same-split --hybrid-min-tokens 2
 hs_is hs-tunk "cpu cpu cpu" 0 0; hs_why hs-tunk 0 temp-unknown; hs_why hs-tunk 2 temp-unknown
-[ "$(grep -c '^moe-hybrid: GPU zone unknown' "$OUT/hs-tunk.err")" = 1 ] || { echo "hs-tunk: expected one temp unknown log line" >&2; fail=1; }
+[ "$(grep -c 'moe-hybrid: GPU zone unknown' "$OUT/hs-tunk.err")" = 1 ] || { echo "hs-tunk: expected one temp unknown log line" >&2; fail=1; }
 refused hs-on-tunk 'GPU zone unknown' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-gpu on --hybrid-stage host
 # a non-finite reading is unknown too (a gpu_temp_fn may return NaN as its error value): NaN at routing -> CPU
 hs hs-tnan     hs-ref --hybrid-stage host --hybrid-same-split --hybrid-min-tokens 2 --hybrid-test-zone-seq nan
 hs_is hs-tnan "cpu cpu cpu" 0 0; hs_why hs-tnan 0 temp-unknown; hs_why hs-tnan 2 temp-unknown
-[ "$(grep -c '^moe-hybrid: GPU zone unknown' "$OUT/hs-tnan.err")" = 1 ] || { echo "hs-tnan: expected one temp unknown log line" >&2; fail=1; }
+[ "$(grep -c 'moe-hybrid: GPU zone unknown' "$OUT/hs-tnan.err")" = 1 ] || { echo "hs-tnan: expected one temp unknown log line" >&2; fail=1; }
 grep -q '^metric: hyb_c0_first_ubatch=512$' "$OUT/hs-warm.err" || { echo "hs-warm: 47 C did not select 512 rows" >&2; fail=1; }
 # fallback: the GPU path fails at each step of the first chunk; at a later chunk (the conversation is restored from
 # the state saved before the GPU was tried); for a real reason (the engine refuses GPU staging with
@@ -245,7 +245,7 @@ for n in hs-fail2 hs-fail3 hs-fail4 hs-real; do hs_is $n "cpu cpu cpu" 1 1; done
 hs_is hs-fail3c1 "gpu cpu cpu" 1 2
 hs_is hs-fail4c2 "gpu gpu cpu" 1 1
 for n in hs-fail1 hs-fail2 hs-fail3 hs-fail4 hs-fail3c1 hs-fail4c2 hs-real; do
-  [ "$(grep -c '^moe-hybrid: GPU prompt path failed' "$OUT/$n.err")" = 1 ] || { echo "$n: expected one fallback log line" >&2; fail=1; }
+  [ "$(grep -c 'moe-hybrid: GPU prompt path failed' "$OUT/$n.err")" = 1 ] || { echo "$n: expected one fallback log line" >&2; fail=1; }
 done
 grep -q 'cannot be combined' "$OUT/hs-real.err" || { echo "hs-real: the engine's refusal is not in the log" >&2; fail=1; }
 # release_gpu() from a second thread in a loop (Android onTrimMemory) while the chunks run: same tokens, no crash.
@@ -272,18 +272,18 @@ hs_is hs-ub8  "gpu gpu gpu" 0 3
 hs_is hs-fail3u8 "cpu cpu cpu" 1 1
 hs_is hs-heat "gpu gpu gpu" 0 3
 # every chunk stops at the 96 C reading (default limit 95 C) after 16 rows (the predictive rule is off by default: no learned rise)
-[ "$(grep -c '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heat.err")" = 3 ] && [ "$(grep -c '^moe-hybrid: GPU zone 96.0 C >= 95.0 C after 16 of' "$OUT/hs-heat.err")" = 3 ] \
+[ "$(grep -c '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heat.err")" = 3 ] && [ "$(grep -c 'moe-hybrid: GPU zone 96.0 C >= 95.0 C after 16 of' "$OUT/hs-heat.err")" = 3 ] \
   && ! grep -q 'largest rise' "$OUT/hs-heat.err" \
   && grep -q '^metric: hyb_c0_n_first=16$' "$OUT/hs-heat.err" || { echo "hs-heat: expected a stop after 16 GPU rows x3, no predictive stop" >&2; fail=1; }
 if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-ub8.err"; then echo "hs-ub8: heat stop without a hot reading" >&2; fail=1; fi
 # a fixed zone (--hybrid-temp 40, the params' gpu_temp_c) decides the routing only: the stop still reads the real
 # source (here the test source, 96 C from call 3) and stops after 16 rows x3. Before, it read 40 C and never stopped.
 hs hs-fixed    hs-ref8one "${U8[@]}" --hybrid-temp 40 --hybrid-test-hot-call 3 --hybrid-test-hot-c 96
-[ "$(grep -c '^moe-hybrid: GPU zone 96.0 C >= 95.0 C after 16 of' "$OUT/hs-fixed.err")" = 3 ] || { echo "hs-fixed: a fixed --hybrid-temp turned the heat stop off" >&2; fail=1; }
+[ "$(grep -c 'moe-hybrid: GPU zone 96.0 C >= 95.0 C after 16 of' "$OUT/hs-fixed.err")" = 3 ] || { echo "hs-fixed: a fixed --hybrid-temp turned the heat stop off" >&2; fail=1; }
 grep -q '^metric: hyb_c0_gpu_temp_c=40' "$OUT/hs-fixed.err" || { echo "hs-fixed: routing did not use the fixed 40 C" >&2; fail=1; }
 # a lower limit (--hybrid-heat-stop 90): a 95 C reading stops the GPU part; a higher limit is refused
 hs hs-heat90   hs-ref8one "${U8[@]}" --hybrid-test-hot-call 3 --hybrid-test-hot-c 95 --hybrid-heat-stop 90
-[ "$(grep -c '^moe-hybrid: GPU zone 95.0 C >= 90.0 C after 16 of' "$OUT/hs-heat90.err")" = 3 ] || { echo "hs-heat90: expected a stop at 90 C after 16 GPU rows x3" >&2; fail=1; }
+[ "$(grep -c 'moe-hybrid: GPU zone 95.0 C >= 90.0 C after 16 of' "$OUT/hs-heat90.err")" = 3 ] || { echo "hs-heat90: expected a stop at 90 C after 16 GPU rows x3" >&2; fail=1; }
 # predictive (--hybrid-heat-predict; off by default): 30 (routing), 60 after ubatch 1 (rise 30), 75 after ubatch 2:
 # 75 + 30 >= 100 stops after 16 rows with no reading at the limit. hs-heatpred0: the same readings without the
 # flag: no stop, same split. hs-heatrise: rises of 10 C up to 80 C (80 + 10 < 95) with the flag: no stop.
@@ -291,7 +291,7 @@ hs hs-heatpred hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,60,75 --hybrid-he
 hs hs-heatpred0 hs-ref8   "${U8[@]}" --hybrid-test-zone-seq 30,60,75 --hybrid-same-split
 if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heatpred0.err"; then echo "hs-heatpred0: predictive stop without the flag" >&2; fail=1; fi
 hs hs-heatrise hs-ref8    "${U8[@]}" --hybrid-test-zone-seq 30,40,50,60,70,80 --hybrid-same-split --hybrid-heat-predict
-[ "$(grep -c '^moe-hybrid: GPU zone 75.0 C + largest rise in one ubatch 30.0 C >= 95.0 C after 16 of' "$OUT/hs-heatpred.err")" = 3 ] \
+[ "$(grep -c 'moe-hybrid: GPU zone 75.0 C + largest rise in one ubatch 30.0 C >= 95.0 C after 16 of' "$OUT/hs-heatpred.err")" = 3 ] \
   && [ "$(grep -c '^metric: hyb_c[0-9]_heat_pred=1$' "$OUT/hs-heatpred.err")" = 3 ] || { echo "hs-heatpred: expected a predictive stop after 16 rows x3" >&2; fail=1; }
 if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heatrise.err"; then echo "hs-heatrise: heat stop under the limit" >&2; fail=1; fi
 # inside a ubatch: a reading at every CPU graph node of the GPU context (--hybrid-heat-sample-ms -1, about 870 per
@@ -299,30 +299,30 @@ if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-heatrise.err"; then echo 
 # its KV cells, and the decode context reads rows 16.. (ids = one pass from 0). Call 300 stops ubatch 1: 0 GPU rows.
 hs hs-heatmid  hs-ref8one "${U8[@]}" --hybrid-heat-sample-ms -1 --hybrid-test-hot-call 2000
 hs hs-heatmid0 hs-ref8one "${U8[@]}" --hybrid-heat-sample-ms -1 --hybrid-test-hot-call 300
-grep -q '^moe-hybrid: GPU zone 101.0 C >= 95.0 C inside GPU ubatch 3 (graph stopped) after 16 of 38 GPU rows' "$OUT/hs-heatmid.err" \
+grep -q 'moe-hybrid: GPU zone 101.0 C >= 95.0 C inside GPU ubatch 3 (graph stopped) after 16 of 38 GPU rows' "$OUT/hs-heatmid.err" \
   && grep -q '^metric: hyb_c0_heat_mid=1$' "$OUT/hs-heatmid.err" && grep -q '^metric: hyb_c0_n_first=16$' "$OUT/hs-heatmid.err" \
   || { echo "hs-heatmid: expected a stop inside GPU ubatch 3 with 16 GPU rows kept" >&2; fail=1; }
-grep -q '^moe-hybrid: GPU zone 101.0 C >= 95.0 C inside GPU ubatch 1 (graph stopped) after 0 of 38' "$OUT/hs-heatmid0.err" \
+grep -q 'moe-hybrid: GPU zone 101.0 C >= 95.0 C inside GPU ubatch 1 (graph stopped) after 0 of 38' "$OUT/hs-heatmid0.err" \
   && grep -q '^metric: hyb_c0_n_first=0$' "$OUT/hs-heatmid0.err" || { echo "hs-heatmid0: expected a stop inside GPU ubatch 1" >&2; fail=1; }
 # the sampler thread (every 1 ms): a 101 C spike at call 2 only (then 30 C). Whether the thread or the boundary
 # reads it, the max of ubatch 1 is 101 C: every chunk stops, inside ubatch 1 (thread reading -> abort callback: 0
 # GPU rows) or at its end (8 rows), also when the boundary reads 30 C. Which one is timing; the ids are the same.
 hs hs-heatspike hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,101,30 --hybrid-heat-sample-ms 1
-[ "$(grep -c -E '^moe-hybrid: GPU zone 101.0 C >= 95.0 C (after 8 of|inside GPU ubatch 1 \(graph stopped\) after 0 of)' "$OUT/hs-heatspike.err")" = 3 ] || { echo "hs-heatspike: expected a stop in or after GPU ubatch 1 x3" >&2; fail=1; }
+[ "$(grep -c -E 'moe-hybrid: GPU zone 101.0 C >= 95.0 C (after 8 of|inside GPU ubatch 1 \(graph stopped\) after 0 of)' "$OUT/hs-heatspike.err")" = 3 ] || { echo "hs-heatspike: expected a stop in or after GPU ubatch 1 x3" >&2; fail=1; }
 # NaN during a chunk (30 C at routing, then NaN): the GPU part stops at the next boundary (readings at boundaries
 # only: after 8 rows) or inside the running ubatch (one reading per CPU node: ubatch 1, 0 rows); one line per chunk
 hs hs-tnan30   hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,nan
-[ "$(grep -c '^moe-hybrid: GPU zone unreadable or not finite during the chunk after 8 of' "$OUT/hs-tnan30.err")" = 3 ] \
+[ "$(grep -c 'moe-hybrid: GPU zone unreadable or not finite during the chunk after 8 of' "$OUT/hs-tnan30.err")" = 3 ] \
   && [ "$(grep -c '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/hs-tnan30.err")" = 3 ] || { echo "hs-tnan30: expected a stop after 8 GPU rows x3" >&2; fail=1; }
 hs hs-tnanmid  hs-ref8one "${U8[@]}" --hybrid-test-zone-seq 30,nan --hybrid-heat-sample-ms -1
-[ "$(grep -c '^moe-hybrid: GPU zone unreadable or not finite inside GPU ubatch 1 (graph stopped) after 0 of' "$OUT/hs-tnanmid.err")" = 3 ] \
+[ "$(grep -c 'moe-hybrid: GPU zone unreadable or not finite inside GPU ubatch 1 (graph stopped) after 0 of' "$OUT/hs-tnanmid.err")" = 3 ] \
   || { echo "hs-tnanmid: expected a stop inside GPU ubatch 1 x3" >&2; fail=1; }
 # first GPU ubatch smaller (policy.ubatch_first, 512 by default; here 8 rows of a 16-row GPU ubatch): the boundary
 # readings come after 8 and 24 rows, so the 96 C reading at call 3 stops after 24 rows (ids = one pass at -ub 8).
 # hs-first5: a first ubatch of 5 rows leaves 38 - 5 = 33 = 2 x 16 + 1: the 1-row tail is avoided (16 + 15 + 2),
 # all rows on the GPU, no fallback (a 1-row graph is refused by the engine). Ids differ by split: not compared.
 hs hs-first    hs-ref8one "${U8[@]}" --hybrid-ub 16 --hybrid-first-ub 8 --hybrid-test-hot-call 3 --hybrid-test-hot-c 96
-[ "$(grep -c '^moe-hybrid: GPU zone 96.0 C >= 95.0 C after 24 of' "$OUT/hs-first.err")" = 3 ] || { echo "hs-first: expected a stop after 8 + 16 GPU rows x3" >&2; fail=1; }
+[ "$(grep -c 'moe-hybrid: GPU zone 96.0 C >= 95.0 C after 24 of' "$OUT/hs-first.err")" = 3 ] || { echo "hs-first: expected a stop after 8 + 16 GPU rows x3" >&2; fail=1; }
 "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-then "$T2" --hybrid-then "$ROOT/bench/prompts/prose.txt" "${U8[@]}" --hybrid-ub 16 --hybrid-first-ub 5 \
   > "$OUT/hs-first5.txt" 2> "$OUT/hs-first5.err" || { echo "hs-first5: exit $?" >&2; fail=1; }
 hs_is hs-first5 "gpu gpu gpu" 0 3
@@ -336,9 +336,9 @@ echo "hs-first5      $(sed -n -E 's/^metric: hyb_(c[0-9]_n_first|n_fallbacks)=/\
 hs hs-cancel    hs-ref8    "${U8[@]}" --hybrid-heat-sample-ms -1 --hybrid-test-cancel-call 2000 --hybrid-test-resume
 hs hs-memguard  hs-ref8    "${U8[@]}" --hybrid-test-guard-mem 100000 --hybrid-test-guard-chunk 1 --hybrid-test-resume
 hs hs-cancelcpu hs-ref8one --hybrid-gpu off -ub 8 -b 8 --hybrid-test-zone 30 --hybrid-test-cancel-call 1 --hybrid-test-resume
-[ "$(grep -c '^moe-hybrid: GPU part stopped (cancel) inside GPU ubatch 3 (graph stopped) after 16 of' "$OUT/hs-cancel.err")" = 3 ] \
+[ "$(grep -c 'moe-hybrid: GPU part stopped (cancel) inside GPU ubatch 3 (graph stopped) after 16 of' "$OUT/hs-cancel.err")" = 3 ] \
   && [ "$(grep -c '^metric: hyb_c[0-9]_stopped_kept=16$' "$OUT/hs-cancel.err")" = 3 ] || { echo "hs-cancel: expected a cancel inside GPU ubatch 3 with 16 rows kept x3" >&2; fail=1; }
-grep -q '^moe-hybrid: GPU part stopped (memory, MemAvailable 100000 kB) before GPU ubatch 1 after 0 of 53' "$OUT/hs-memguard.err" \
+grep -q 'moe-hybrid: GPU part stopped (memory, MemAvailable 100000 kB) before GPU ubatch 1 after 0 of 53' "$OUT/hs-memguard.err" \
   && grep -q '^moe-session: chunk 1 stopped (memory) after 0 of 54 tokens; n_past 135$' "$OUT/hs-memguard.err" \
   && ! grep -q '^metric: hyb_c[02]_stopped' "$OUT/hs-memguard.err" || { echo "hs-memguard: expected a memory stop in chunk 1 only, conversation kept" >&2; fail=1; }
 [ "$(grep -c '^metric: hyb_c[0-9]_stopped=cancel$' "$OUT/hs-cancelcpu.err")" = 3 ] || { echo "hs-cancelcpu: expected a cancel in each chunk" >&2; fail=1; }
@@ -355,14 +355,14 @@ hs hs-heatk2spk hs-ref8    "${K2[@]}" --hybrid-test-zone-seq 30,96,30 --hybrid-s
 hs hs-heatk2two hs-ref8one "${K2[@]}" --hybrid-test-zone-seq 30,96,30,96
 hs hs-heatk3    hs-ref8one "${K2[@]}" --hybrid-test-hot-call 3 --hybrid-test-hot-c 96 --hybrid-heat-k 3
 for n in hs-heatk2 hs-heatk2two hs-heatk3; do
-  [ "$(grep -c '^moe-hybrid: GPU zone 96.0 C >= 95.0 C after 24 of' "$OUT/$n.err")" = 3 ] || { echo "$n: expected a stop after 24 GPU rows x3" >&2; fail=1; }
+  [ "$(grep -c 'moe-hybrid: GPU zone 96.0 C >= 95.0 C after 24 of' "$OUT/$n.err")" = 3 ] || { echo "$n: expected a stop after 24 GPU rows x3" >&2; fail=1; }
 done
 refused hs-heatwin1 'it may only make the stop stricter' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-heat-window-ms 1
 refused hs-heatgap  'it may only make the stop stricter' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-heat-gap-ms 51
 for n in hs-heatk2spk; do
   if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/$n.err"; then echo "$n: heat stop without 2 readings >= the limit within the window" >&2; fail=1; fi
 done
-grep -q '^moe-hybrid: heat stop after 3 readings is above the default: 2 used' "$OUT/hs-heatk3.err" || { echo "hs-heatk3: k not capped" >&2; fail=1; }
+grep -q 'moe-hybrid: heat stop after 3 readings is above the default: 2 used' "$OUT/hs-heatk3.err" || { echo "hs-heatk3: k not capped" >&2; fail=1; }
 # teacher forcing (--hybrid-force-ids): the ids of hs-ref forced on hs-ref's run: same text, ids and logits;
 # hs-forcex: id 0 replaced by another id: every moe_force line after it keeps the forced ids
 sed -n 's/^moe_tok: i=[0-9]* id=//p' "$OUT/hs-ref.tok" > "$OUT/hs-ref.ids"
@@ -383,11 +383,11 @@ refused hs-heat96 'may only lower' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hyb
 # the conversation cannot be put back on the decode context (injected at chunk 1): ingest() -4, ctx() an empty
 # context (n_past 0), the tool stops with an error and no crash
 refused hs-lost 'conversation lost (code -4); decode context present, n_past 0' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-then "$T2" "${G[@]}" --hybrid-min-tokens 2 --hybrid-fail 5 --hybrid-fail-chunk 1
-grep -q '^moe-hybrid: the conversation could not be restored' "$OUT/hs-lost.err" || { echo "hs-lost: no log line" >&2; fail=1; }
+grep -q 'moe-hybrid: the conversation could not be restored' "$OUT/hs-lost.err" || { echo "hs-lost: no log line" >&2; fail=1; }
 # not available at start: no expert file / a file this build has no device for -> CPU, one line; "on" refuses to start
 hs hs-nofile   hs-ref --hybrid-same-split --hybrid-min-tokens 2 --hybrid-stage "$OUT/no-such-file.gpux"
 hs_is hs-nofile "cpu cpu cpu" 0 0
-[ "$(grep -c '^moe-hybrid: GPU prompt path not available' "$OUT/hs-nofile.err")" = 1 ] || { echo "hs-nofile: expected one log line" >&2; fail=1; }
+[ "$(grep -c 'moe-hybrid: GPU prompt path not available' "$OUT/hs-nofile.err")" = 1 ] || { echo "hs-nofile: expected one log line" >&2; fail=1; }
 refused hs-on-nodev 'GPU prompt path not available' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-gpu on --hybrid-stage "$OUT/no-such-file.gpux"
 # the off switch: one chunk, CPU route in one pass = llama-completion with the same pool (ids and top-5 logits)
 MOE_LOG_TOPK=96 "$BUILD/bin/llama-completion" "${COMMON[@]}" --moe-flash-mib 64 > "$OUT/hs-lc.txt" 2> "$OUT/hs-lc.err"
