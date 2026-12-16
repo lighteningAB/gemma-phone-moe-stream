@@ -29,10 +29,26 @@
 struct ggml_cgraph;
 struct ggml_context;
 struct ggml_tensor;
+struct ggml_backend;
 struct ggml_backend_buffer;
+struct ggml_backend_buffer_type;
 struct ggml_mul_mat_id_gate;
 struct llama_model;
 struct llama_context_params;
+
+// GPU staging (MOE_FLASH_GPU_STAGE, off by default): for batch graphs the staged expert tensors live in buffers of
+// a device (OpenCL on the phone), written by the I/O threads through a mapping. The engine reaches the device
+// through this interface, so it builds without OpenCL (moe-flash-model.cpp fills it in).
+struct moe_stage_region { void * p = nullptr; size_t size = 0; };
+struct moe_flash_stage_dev {
+    void *                     ctx  = nullptr; // the backend
+    ggml_backend_buffer_type * buft = nullptr; // staging tensors are allocated here, each in a buffer of its own
+    // host pointers to the tensor's regions, write-only, valid until unmap; false = the device refuses the tensor.
+    // Adreno layout: r[0] = scales, r[1] = quants (tools/moe-gpu-bench/moe-gpu-layout.h). plain: r[0] = the tensor.
+    bool (*map)(void * ctx, ggml_tensor * t, moe_stage_region r[2]) = nullptr;
+    void (*unmap)(void * ctx, ggml_tensor * t, moe_stage_region r[2]) = nullptr;
+    bool plain = false; // host test device: staging in host memory in the model file's layout, read from the model file
+};
 
 struct moe_flash_params {
     std::string trace_path;            // --moe-trace FILE; empty = no trace
@@ -44,6 +60,15 @@ struct moe_flash_params {
     bool        overlap    = true;     // false (--moe-flash-no-overlap): kick, join and the expert matmuls run back to back
     bool        concurrent = false;    // --moe-flash-concurrent: with a GPU core, the expert matmuls run while the GPU computes the overlap
     std::string expert_layout;         // the file's MOE_FLASH_LAYOUT_KEY value; empty = experts stored in the plain layout
+    // GPU staging: llama_context_params::moe_flash_gpu_stage, or MOE_FLASH_GPU_STAGE when that is NULL:
+    // <expert file in the GPU layout> ("host" = the host test device), empty = off
+    std::string         gpu_stage_path;
+    int                 gpu_stage_sets = 1; // moe_flash_gpu_stage_sets / MOE_FLASH_GPU_STAGE_SETS: 2 = two staging sets, whole-layer fills one layer ahead
+    moe_flash_stage_dev gpu_stage_dev;
+    // llama_context_params::moe_flash_stage_only / MOE_FLASH_STAGE_ONLY=1 (with GPU staging): no slot pool, no CPU staging copy, no head screen / hits first /
+    // lookahead; pool_bytes is ignored. For a context that only reads prompts in batches (the hybrid's prefill
+    // context); a prepacked file is accepted, since no CPU kernel ever reads an expert.
+    bool                stage_only = false;
 };
 
 // one expert tensor of a MoE layer, [ne0, ne1, n_expert]
@@ -51,6 +76,7 @@ struct moe_flash_tensor {
     ggml_tensor *      w;     // the model tensor (lazily mapped; the fallback path reads it)
     size_t             offs;  // file offset of its data
     std::vector<float> scale; // per-expert scale applied by mul_mat_id (n_expert values), empty = none
+    ggml_tensor *      scale_t = nullptr; // the model's scale tensor (real expert order), for GPU staging
 };
 
 class moe_flash_engine {
@@ -63,7 +89,9 @@ public:
 
     // called by llama_context before each ubatch is computed
     // pos and output are the ubatch's arrays, n_tokens entries each (output may be null)
-    void begin_ubatch(uint32_t n_tokens, const int32_t * pos, const int8_t * output);
+    // false: the engine has no path for this ubatch (stage only: fewer than 2 rows, or fewer than 2 output rows);
+    // one line is logged and nothing was computed. The context then fails the decode call with an error.
+    bool begin_ubatch(uint32_t n_tokens, const int32_t * pos, const int8_t * output);
 
     // called by build_moe_ffn for layer il with the selected experts
     // ids: I32 [n_expert_used, n_rows], weights: F32 [1, n_expert_used, n_rows] or [n_expert_used, n_rows]
@@ -82,10 +110,11 @@ public:
     // layer il's router input and hands the logits [n_expert, n_rows] to the next build_route(il); its kick
     // then starts reading the m best-scored experts of layer il+1 that are not resident, one layer before
     // layer il+1's own router runs. Output is unchanged; only what is resident, and when, changes.
-    bool wants_lookahead(int il) const;
+    // n_rows: rows of the graph being built; with GPU staging batch graphs get no lookahead router
+    bool wants_lookahead(int il, int64_t n_rows = 1) const;
     // second-chance lookahead (MOE_FLASH_LOOKAHEAD_LATE): the graph builds the next layer's router on layer il's
     // output and calls build_late() with it right after the layer, so the op runs before layer il + 1 starts
-    bool wants_late(int il) const;
+    bool wants_late(int il, int64_t n_rows = 1) const;
     ggml_tensor * build_late(ggml_context * ctx, ggml_tensor * next_logits, int il_next);
     void set_lookahead(ggml_tensor * next_logits) { la_next = next_logits; }
 
@@ -143,6 +172,10 @@ public:
         std::atomic<int64_t> spin_us_t[4] = { {0}, {0}, {0}, {0} };
         std::atomic<int64_t> sleep_us_t[4] = { {0}, {0}, {0}, {0} }; // l22: part of spin_us_t spent asleep
         double   hf_wait_ms = 0, hf_wait_decode_ms = 0;
+        // GPU staging: layer fills, of them started one layer ahead, experts and bytes queued, time in map calls,
+        // time compute waited for the fills (also in join_wait_ms)
+        uint64_t gpu_fills = 0, gpu_fills_ahead = 0, gpu_experts = 0, gpu_bytes = 0;
+        double   gpu_map_ms = 0, gpu_wait_ms = 0;
     };
     const stats & get_stats(); // waits for pending reads
 
@@ -173,6 +206,10 @@ private:
         std::vector<gate_ctx>                            gate_ud; // per tensor
         std::unique_ptr<ggml_mul_mat_id_gate[]>          gates;   // per tensor
         bool                          hf = false; // the last built graph runs this layer hits first
+        bool                          gpu = false; // the last built graph runs this layer on a GPU staging set
+        int                           gset = 0;    // which staging set
+        int                           next = -1;   // the next layer with experts, -1 = none
+        size_t                        goff[4] = { 0, 0, 0, 0 }; // GPU-layout file: offsets of gate_up d, q, down d, q
         std::unique_ptr<moe_flash_policy> policy;
     };
 
@@ -190,6 +227,27 @@ private:
     bool fits(int64_t n_rows) const; // whether a layer with n_rows rows runs from the pool
     void remap(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
     void stage(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
+    // GPU staging
+    struct gset {
+        // per expert tensor of a layer (the 26B: gate_up, down): [ne0, ne1, n_expert], shared by all layers
+        std::vector<ggml_tensor *>         t;
+        std::vector<ggml_context *>        ctx;
+        std::vector<ggml_backend_buffer *> buf;
+        struct regions { moe_stage_region r[2]; };
+        std::vector<regions>               r;
+        bool                  mapped = false;
+        int                   layer  = -1;         // layer whose fill was queued last
+        uint32_t              ubatch = UINT32_MAX; // and in which ubatch
+    };
+    void init_gpu_stage(const moe_flash_params & params);
+    bool gpu_rows(int64_t n_rows) const { return !gsets.empty() && n_rows >= gpu_min_rows; }
+    void gpu_map(gset & S);
+    void gpu_unmap(gset & S);
+    void gpu_fill(layer & L, gset & S, const uint8_t * want); // queues and submits the reads; want = nullptr: all experts
+    void stage_gpu(layer & L, const ggml_tensor * ids, ggml_tensor * dst); // kick of a GPU-staged layer (one set)
+    void stage_gpu_ahead(layer & L);                                       // the op of a GPU-staged layer (two sets)
+    static void gstage_op(ggml_tensor * dst, const ggml_tensor * a, int ith, int nth, void * userdata);
+    moe_flash_io & gpu_io() { return gio ? *gio : *io; }
     int  take_slot(layer & L);
     void fill_slot(layer & L, int slot, int expert);
     void trace_rows(uint32_t il, const ggml_tensor * ids, const ggml_tensor * weights);
@@ -234,6 +292,17 @@ private:
 
     std::unique_ptr<moe_flash_io>                      io;
 
+    // GPU staging (empty gsets = off)
+    std::vector<gset>                                  gsets;
+    moe_flash_stage_dev                                gdev;
+    std::unique_ptr<moe_flash_io>                      gio;      // reads of the GPU-layout expert file (null: host test device)
+    int64_t                                            gpu_min_rows = 2;
+    bool                                               two_sets = false; // whole-layer fills one layer ahead
+    bool                                               stage_only = false; // moe_flash_params::stage_only
+    ggml_context *                                     gdummy_ctx = nullptr; // input of the two-set op: a constant
+    ggml_backend_buffer *                              gdummy_buf = nullptr;
+    ggml_tensor *                                      gdummy     = nullptr;
+
     // current ubatch
     uint32_t             ubatch = UINT32_MAX; // first begin_ubatch() makes it 0
     int64_t              kick_end_us = 0;
@@ -275,4 +344,6 @@ void moe_flash_repack_probe_free(moe_flash_repack_probe & p);
 void moe_flash_repack_rows(const ggml_tensor * t, uint8_t * data, int64_t row0, int64_t row1);
 
 // creates the engine for a context (see moe-flash-model.cpp); nullptr when neither --moe-trace nor --moe-flash is on
-std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, const llama_context_params & params);
+// backends: the context's backends (GPU staging looks for the OpenCL one)
+std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, const llama_context_params & params,
+                                                 ggml_backend ** backends = nullptr, size_t n_backends = 0);

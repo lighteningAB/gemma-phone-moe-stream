@@ -1,0 +1,15 @@
+<|channel>thought
+<channel|>To find the answer, we first calculate the total amount of ingredients needed for a quadruple batch:
+
+1.  **Calculate total ingredients needed:**
+    *   Flour: $3 \text{ cups} \times 4 = 12 \text{ cups}$
+    *   Milk: $1 \text{ cup} \times 4 = 4 \text{ cups}$
+
+2.  **Calculate the number of containers to buy:**
+    *   **Flour:** Since flour is sold in 2-cup bags, Mark needs $12 / 2 = 6$ bags.
+    *   **Milk:** Since milk is sold in 2-cup bottles, Mark needs $4 / 2 = 2$ bottles.
+
+3.  **Calculate the difference:**
+    *   $6 \text{ bags of flour} - 2 \text{ bottles of milk} = 4$
+
+Answer: 4

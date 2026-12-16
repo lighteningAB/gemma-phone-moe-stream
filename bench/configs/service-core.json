@@ -1,0 +1,218 @@
+{
+ "name": "service-core",
+ "model": "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+ "repeats": 1,
+ "warmup": 0,
+ "sample_interval_s": 0.5,
+ "current": true,
+ "timeout_s": 600,
+ "low_samples": 2,
+ "min_avail_kb": 2000000,
+ "cooldown": {
+  "zone": "shell_max",
+  "target_c": 38,
+  "cpu_target_c": 50,
+  "timeout_s": 300,
+  "poll_s": 10,
+  "min_wait_s": 5
+ },
+ "_about": "Gate 9: the engine service native path (android/engine-service/src/main/cpp: moeflash-core + lazy OpenCL loader) run from a shell by moeflash-core-test (built by android/build-native.sh, stripped, pushed to svc-core/ with libomp.so). Same settings as gate 8 (prepacked 26B, k 6, pool 4096, 6 threads, c 4096, greedy). One id per bench/prod-run.sh call. --trim-newline: the prompt tokens of llama-moe-session -f (gate 8 references); svc-long at 12:55 ran without it (2722 tokens: the file's trailing newline kept, as the service sends it).",
+ "runs": [
+  {
+   "id": "svc-long",
+   "variant": "svc-core",
+   "binary": "moeflash-core-test",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "long-research-q"
+   ],
+   "_expect": "OpenCL loaded, GPU available, route gpu ub 512, TTFT ~42 s, ids = g8-long (34)",
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+    "-f",
+    "{prompt}",
+    "--pool",
+    "4096",
+    "-k",
+    "6",
+    "-t",
+    "6",
+    "-c",
+    "4096",
+    "-n",
+    "64",
+    "--gpu",
+    "auto",
+    "--stage",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin",
+    "--release-after",
+    "--trim-newline"
+   ],
+   "env": {},
+   "wrap": [
+    "sh",
+    "-c",
+    "L=$0; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; s=\"$u\"; for p in /sys/class/thermal/thermal_zone37/temp /sys/class/thermal/thermal_zone38/temp /sys/class/thermal/thermal_zone39/temp /sys/class/thermal/thermal_zone40/temp /sys/class/thermal/thermal_zone41/temp /sys/class/thermal/thermal_zone42/temp; do read t < $p; s=\"$s $t\"; done; n=$(wc -l < /data/local/tmp/gemma/bench/out/current/stderr.txt); echo \"$s $n\" >> \"$L\"; sleep 0.1; done ) 2>/dev/null & exec \"$@\"",
+    "/data/local/tmp/gemma/bench/out/zt-svc-long.tsv"
+   ]
+  },
+  {
+   "id": "svc-short",
+   "variant": "svc-core",
+   "binary": "moeflash-core-test",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "prose-turn"
+   ],
+   "_expect": "route cpu (short), ids = g8-short (64), decode ~11.7 tok/s",
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+    "-f",
+    "{prompt}",
+    "--pool",
+    "4096",
+    "-k",
+    "6",
+    "-t",
+    "6",
+    "-c",
+    "4096",
+    "-n",
+    "64",
+    "--gpu",
+    "auto",
+    "--stage",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin",
+    "--trim-newline"
+   ],
+   "env": {},
+   "wrap": [
+    "sh",
+    "-c",
+    "L=$0; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; s=\"$u\"; for p in /sys/class/thermal/thermal_zone37/temp /sys/class/thermal/thermal_zone38/temp /sys/class/thermal/thermal_zone39/temp /sys/class/thermal/thermal_zone40/temp /sys/class/thermal/thermal_zone41/temp /sys/class/thermal/thermal_zone42/temp; do read t < $p; s=\"$s $t\"; done; n=$(wc -l < /data/local/tmp/gemma/bench/out/current/stderr.txt); echo \"$s $n\" >> \"$L\"; sleep 0.1; done ) 2>/dev/null & exec \"$@\"",
+    "/data/local/tmp/gemma/bench/out/zt-svc-short.tsv"
+   ]
+  },
+  {
+   "id": "svc-long-off",
+   "variant": "svc-core",
+   "binary": "moeflash-core-test",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "long-research-q"
+   ],
+   "_expect": "GPU off: route cpu (gpu-off), CPU prompt",
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf",
+    "-f",
+    "{prompt}",
+    "--pool",
+    "4096",
+    "-k",
+    "6",
+    "-t",
+    "6",
+    "-c",
+    "4096",
+    "-n",
+    "64",
+    "--gpu",
+    "auto",
+    "--stage",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin",
+    "--gpu",
+    "off",
+    "--trim-newline"
+   ],
+   "env": {},
+   "wrap": [
+    "sh",
+    "-c",
+    "L=$0; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; s=\"$u\"; for p in /sys/class/thermal/thermal_zone37/temp /sys/class/thermal/thermal_zone38/temp /sys/class/thermal/thermal_zone39/temp /sys/class/thermal/thermal_zone40/temp /sys/class/thermal/thermal_zone41/temp /sys/class/thermal/thermal_zone42/temp; do read t < $p; s=\"$s $t\"; done; n=$(wc -l < /data/local/tmp/gemma/bench/out/current/stderr.txt); echo \"$s $n\" >> \"$L\"; sleep 0.1; done ) 2>/dev/null & exec \"$@\"",
+    "/data/local/tmp/gemma/bench/out/zt-svc-long-off.tsv"
+   ]
+  },
+  {
+   "id": "svc-long-k8",
+   "variant": "svc-core",
+   "binary": "moeflash-core-test",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "long-research-q"
+   ],
+   "_expect": "service defaults (plain GGUF, k 8), raw prompt with its trailing newline (2722 tokens, as demo-chat sends it): route gpu; ids vs svc-long-k8-off",
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+    "-f",
+    "{prompt}",
+    "--pool",
+    "4096",
+    "-k",
+    "8",
+    "-t",
+    "6",
+    "-c",
+    "4096",
+    "-n",
+    "64",
+    "--gpu",
+    "auto",
+    "--stage",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin"
+   ],
+   "env": {},
+   "wrap": [
+    "sh",
+    "-c",
+    "L=$0; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; s=\"$u\"; for p in /sys/class/thermal/thermal_zone37/temp /sys/class/thermal/thermal_zone38/temp /sys/class/thermal/thermal_zone39/temp /sys/class/thermal/thermal_zone40/temp /sys/class/thermal/thermal_zone41/temp /sys/class/thermal/thermal_zone42/temp; do read t < $p; s=\"$s $t\"; done; n=$(wc -l < /data/local/tmp/gemma/bench/out/current/stderr.txt); echo \"$s $n\" >> \"$L\"; sleep 0.1; done ) 2>/dev/null & exec \"$@\"",
+    "/data/local/tmp/gemma/bench/out/zt-svc-long-k8.tsv"
+   ]
+  },
+  {
+   "id": "svc-long-k8-off",
+   "variant": "svc-core",
+   "binary": "moeflash-core-test",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "long-research-q"
+   ],
+   "_expect": "the same with GPU off: CPU reference ids at the service defaults",
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+    "-f",
+    "{prompt}",
+    "--pool",
+    "4096",
+    "-k",
+    "8",
+    "-t",
+    "6",
+    "-c",
+    "4096",
+    "-n",
+    "64",
+    "--gpu",
+    "off",
+    "--stage",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin"
+   ],
+   "env": {},
+   "wrap": [
+    "sh",
+    "-c",
+    "L=$0; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; s=\"$u\"; for p in /sys/class/thermal/thermal_zone37/temp /sys/class/thermal/thermal_zone38/temp /sys/class/thermal/thermal_zone39/temp /sys/class/thermal/thermal_zone40/temp /sys/class/thermal/thermal_zone41/temp /sys/class/thermal/thermal_zone42/temp; do read t < $p; s=\"$s $t\"; done; n=$(wc -l < /data/local/tmp/gemma/bench/out/current/stderr.txt); echo \"$s $n\" >> \"$L\"; sleep 0.1; done ) 2>/dev/null & exec \"$@\"",
+    "/data/local/tmp/gemma/bench/out/zt-svc-long-k8-off.tsv"
+   ]
+  }
+ ]
+}

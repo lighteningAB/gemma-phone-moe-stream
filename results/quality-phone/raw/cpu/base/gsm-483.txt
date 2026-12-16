@@ -1,0 +1,19 @@
+<|channel>thought
+<channel|>1. **Find the number of songs Gabriel has:**
+Gabriel has 20 songs.
+
+2. **Find the number of songs Luri has:**
+Luri has 3 times as many as Gabriel: $20 \times 3 = 60$ songs.
+
+3. **Find how many more songs Gabriel can add:**
+The capacity is 100.
+Gabriel can add: $100 - 20 = 80$ songs.
+
+4. **Find how many more songs Luri can add:**
+Luri can add: $100 - 60 = 40$ songs.
+
+5. **Find the difference between the number of songs they can add:**
+The question asks how many *fewer* songs Luri can add than Gabriel.
+$80 - 40 = 40$.
+
+Answer: 40

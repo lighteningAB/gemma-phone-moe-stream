@@ -1,0 +1,87 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Mon, 14 Dec 2026 03:08:02 +0000
+Subject: [PATCH 15/18] ggml-opencl: class the Adreno 825 as A8X,
+ GGML_OPENCL_ADRENO_GEN override
+
+The Adreno 825 (SM8735) was not in get_adreno_gpu_gen, so it ran as
+ADRENO_UNKNOWN: batched MoE kernels off, MUL_MAT_ID as one mat-vec per
+(token, slot). Measured on one 26B layer (N=512, k=8): 392.6 ms generic
+against 38-120 ms with the A8X MoE kernels.
+
+GGML_OPENCL_ADRENO_GEN=unknown|a6x|a7x|a8x|x1e|x2e overrides the detected
+generation (A/B runs, parts missing from the table).
+
+What the A8X class switches on for this GPU, besides the MoE kernels:
+coopk dp4a GEMM for 2-4 column Q4_0/K-quant matmuls (needs
+cl_khr_integer_dot_product: present), kernel_mul_mv_f32_f32_r2 and the
+f32 mcr GEMV, flash_attn_pv_direct and the "measured generation" flash
+attention paths, tiled K-quant lm_head GEMV, BK=16/half options of the
+q2_K/q3_K GEMM. None of them needs an extension the 825 lacks, and the
+kernels built at start-up build on its driver (E031.47.18.50).
+
+Run on the 825 with the class on: the MoE path (one 26B layer, output
+against the CPU), and a dense Gemma 4 E4B (Q4_0) with all layers on the
+GPU. The E4B text is sane; against GGML_OPENCL_ADRENO_GEN=unknown it is
+identical on a 2,674-token prompt (31 tokens) and a different, equally
+sane continuation on a 42-token prompt (the class changes the numerics).
+Prompt speed 255-266 against 210-213 tok/s, decode 12.9-14.2 against
+12.0-13.6. The K-quant paths (tiled lm_head GEMV, q2_K/q3_K options) and
+the 26B's own core were not run.
+
+The cooperative-matrix kernels stay off: they are loaded only when the
+device name contains "850", and the binary kernel library is not present
+on Android.
+
+diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
+index 379862d..4bd20b5 100644
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -304,6 +304,7 @@ static ADRENO_GPU_GEN get_adreno_gpu_gen(const char *device_name) {
+     }
+ 
+     if (strstr(device_name, "810") ||
++        strstr(device_name, "825") ||
+         strstr(device_name, "830") ||
+         strstr(device_name, "840") ||
+         strstr(device_name, "850")) {
+@@ -321,6 +322,29 @@ static ADRENO_GPU_GEN get_adreno_gpu_gen(const char *device_name) {
+     return ADRENO_GPU_GEN::ADRENO_UNKNOWN;
+ }
+ 
++// GGML_OPENCL_ADRENO_GEN=unknown|a6x|a7x|a8x|x1e|x2e overrides the generation detected from the
++// device strings (experiments on parts that are not in the table above, or A/B runs against the
++// generic kernels). It only changes which kernels and defaults are selected: kernels that are tied
++// to a device name or an extension (cl_qcom_kernel_cooperative_matrix: "850" only) stay off.
++static bool get_adreno_gpu_gen_override(ADRENO_GPU_GEN & gen) {
++    static const char * env = getenv("GGML_OPENCL_ADRENO_GEN");
++    if (env == nullptr || env[0] == '\0') {
++        return false;
++    }
++    static const struct { const char * name; ADRENO_GPU_GEN gen; } gens[] = {
++        { "unknown", ADRENO_GPU_GEN::ADRENO_UNKNOWN }, { "a6x", ADRENO_GPU_GEN::A6X }, { "a7x", ADRENO_GPU_GEN::A7X },
++        { "a8x",     ADRENO_GPU_GEN::A8X },            { "x1e", ADRENO_GPU_GEN::X1E }, { "x2e", ADRENO_GPU_GEN::X2E },
++    };
++    for (const auto & g : gens) {
++        if (strcmp(env, g.name) == 0) {
++            gen = g.gen;
++            return true;
++        }
++    }
++    GGML_LOG_WARN("ggml_opencl: GGML_OPENCL_ADRENO_GEN='%s' is not one of unknown|a6x|a7x|a8x|x1e|x2e, ignored\n", env);
++    return false;
++}
++
+ static ggml_cl_compiler_version get_adreno_cl_compiler_version(const char *driver_version) {
+     std::string driver_ver_str(driver_version);
+     ADRENO_CL_COMPILER_TYPE type = ADRENO_CL_COMPILER_TYPE::E031;
+@@ -9854,6 +9878,9 @@ static bool ggml_opencl_is_device_supported(ggml_backend_dev_t dev) {
+         if (dev_ctx->adreno_gen == ADRENO_GPU_GEN::ADRENO_UNKNOWN) {
+             dev_ctx->adreno_gen = get_adreno_gpu_gen(dev_ctx->device_name.c_str());
+         }
++        if (get_adreno_gpu_gen_override(dev_ctx->adreno_gen)) {
++            GGML_LOG_INFO("ggml_opencl: Adreno generation set by GGML_OPENCL_ADRENO_GEN=%s\n", getenv("GGML_OPENCL_ADRENO_GEN"));
++        }
+     } else if (strstr(dev_ctx->device_name.c_str(), "Intel")) {
+         dev_ctx->gpu_family = GPU_FAMILY::INTEL;
+     } else {

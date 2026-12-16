@@ -1,0 +1,22 @@
+<|channel>thought
+<channel|>To find the number of candles that both smell like wet dog and explode, we follow these steps:
+
+1.  **Identify the percentage of candles that explode:**
+    If 99% are guaranteed not to explode, then $100\% - 99\% = 1\%$ of the candles explode.
+
+2.  **Identify the percentage of exploding candles that smell like wet dog:**
+    The problem states that 5% of the "more dangerous" (exploding) candles have the wet dog defect.
+
+3.  **Calculate the percentage of the total that both explode and smell like wet dog:**
+    We need to find 5% of the 1% of candles that explode.
+    $0.05 \times 0.01 = 0.0005$ (or $0.05\%$).
+
+4.  **Calculate the total number of candles:**
+    Marcy makes 50,000 candles.
+    $50,000 \times 0.0005 = 250$.
+
+Alternatively:
+- Exploding candles: $50,000 \times 0.01 = 500$
+- Exploding candles that smell like wet dog: $500 \times 0.05 = 250$
+
+Answer: 250

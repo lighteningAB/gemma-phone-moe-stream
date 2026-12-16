@@ -4,6 +4,12 @@
 #include "ggml-alloc.h"
 #include "ggml-backend.h"
 
+#include "../../tools/moe-gpu-bench/moe-gpu-layout.h"
+#include "moe-gpu-stage-file.h"
+
+#include <fcntl.h>
+#include <unistd.h>
+
 #include <algorithm>
 #include <cerrno>
 #include <cmath>
@@ -141,6 +147,33 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     }
 
     flash = !params.model_path.empty();
+    if (flash && params.stage_only && slot_bytes > 0) {
+        // Stage only (MOE_FLASH_STAGE_ONLY=1, the prefill context of the hybrid): every graph with experts runs them
+        // on the GPU staging sets. No slot pool, no CPU staging copy, none of the decode features (head screen,
+        // hits first, lookahead). A graph with 1 .. gpu_min_rows - 1 rows is refused in build_route().
+        if (params.gpu_stage_path.empty()) {
+            throw std::runtime_error("moe-flash: MOE_FLASH_STAGE_ONLY needs MOE_FLASH_GPU_STAGE");
+        }
+        if (trace) {
+            throw std::runtime_error("moe-flash: MOE_FLASH_STAGE_ONLY cannot be combined with --moe-trace");
+        }
+        stage_only = true;
+        for (auto & L : layers) {
+            for (uint32_t ti = 0; ti < L.tensors.size(); ++ti) {
+                const ggml_tensor * w = L.tensors[ti].w;
+                L.pre.push_back(!moe_flash_layout_find(params.expert_layout, w->type).empty() && moe_flash_repackable(w));
+                L.rp.push_back(L.pre.back());
+                n_prepacked += L.pre.back();
+                pooled[w] = { L.il, ti };
+            }
+        }
+        if (params.gpu_stage_dev.plain) {
+            io = std::make_unique<moe_flash_io>(params.model_path, params.direct, params.io_threads); // the host test device reads the model file
+        }
+        init_gpu_stage(params);
+        fprintf(stderr, "metric: stage_only=1\n");
+        return;
+    }
     if (!flash || params.pool_bytes == 0 || slot_bytes == 0) {
         if (!params.expert_layout.empty()) {
             throw std::runtime_error("moe-flash: this file stores its experts repacked (tools/moe-repack); it needs a slot pool (--moe-flash-mib)");
@@ -375,6 +408,330 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
             }
         }
     }
+
+    if (!params.gpu_stage_path.empty()) {
+        init_gpu_stage(params);
+    }
+}
+
+// GPU staging (MOE_FLASH_GPU_STAGE). Batch graphs (rows >= gpu_min_rows) run their expert matmuls on staging
+// tensors in the device's buffers, with the router's own top-k ids (real expert numbers). One set: kick maps the
+// set and queues the reads of the experts the ubatch selects, join waits and unmaps. Two sets: one op per layer
+// waits for this layer's whole-layer fill, unmaps its set, then maps the other set and queues the next layer's
+// fill, which so overlaps this layer's expert matmuls and the next layer's attention.
+void moe_flash_engine::init_gpu_stage(const moe_flash_params & params) {
+    namespace mgl = moe_gpu_layout;
+    gdev = params.gpu_stage_dev;
+    if (!gdev.map || !gdev.unmap || !gdev.buft) {
+        throw std::runtime_error("moe-flash: MOE_FLASH_GPU_STAGE is set, but this build / context has no device for it (OpenCL backend with the MoE kernels)");
+    }
+    if (concurrent) {
+        throw std::runtime_error("moe-flash: MOE_FLASH_GPU_STAGE cannot be combined with --moe-flash-concurrent");
+    }
+    const int n_sets = params.gpu_stage_sets == 2 ? 2 : 1;
+    if (n_sets == 2 && trace) {
+        throw std::runtime_error("moe-flash: MOE_FLASH_GPU_STAGE_SETS=2 has no kick op, so it cannot be combined with --moe-trace");
+    }
+    if (const char * env = getenv("MOE_FLASH_GPU_STAGE_MIN_ROWS")) {
+        gpu_min_rows = std::max(2, atoi(env)); // single rows (decode) always stay on the CPU pool
+    }
+    // Layers with the same expert types and shapes share staging tensors (a class). The device layout (and its
+    // file) is for one class: a merged gate_up [n_embd, 2 * n_ff, n_expert] and a down [n_ff, n_embd, n_expert],
+    // both Q4_0. The host test device takes whatever the model has (a small test model mixes types).
+    std::vector<const layer *> cls; // first layer of each class
+    std::vector<int> cls_of(layers.size(), -1);
+    int prev = -1, ord = 0;
+    for (auto & L : layers) {
+        if (L.tensors.empty()) {
+            continue;
+        }
+        int c = 0;
+        for (; c < (int) cls.size(); ++c) {
+            bool same = cls[c]->tensors.size() == L.tensors.size();
+            for (size_t ti = 0; same && ti < L.tensors.size(); ++ti) {
+                const ggml_tensor * a = cls[c]->tensors[ti].w, * b = L.tensors[ti].w;
+                same = a->type == b->type && a->ne[0] == b->ne[0] && a->ne[1] == b->ne[1];
+            }
+            if (same) {
+                break;
+            }
+        }
+        if (c == (int) cls.size()) {
+            cls.push_back(&L);
+        }
+        cls_of[L.il] = c;
+        if (!gdev.plain && (c != 0 || L.tensors.size() != 2)) {
+            throw std::runtime_error("moe-flash: GPU staging needs layers with a merged gate_up and a down expert tensor of one shape");
+        }
+        for (size_t ti = 0; ti < L.tensors.size(); ++ti) {
+            const ggml_tensor * w = L.tensors[ti].w;
+            if (!gdev.plain && (w->type != GGML_TYPE_Q4_0 || w->ne[0] % 32 != 0 || w->ne[1] % 32 != 0)) {
+                throw std::runtime_error(std::string("moe-flash: GPU staging: unsupported type or shape of ") + ggml_get_name(w));
+            }
+            if (gdev.plain && L.pre[ti]) {
+                throw std::runtime_error("moe-flash: the host test staging device reads the model file's plain layout; this file stores its experts repacked");
+            }
+        }
+        L.gset = n_sets == 2 ? (ord & 1) : 0; // the class is added below
+        if (prev >= 0) {
+            layers[prev].next = (int) L.il;
+        }
+        prev = (int) L.il;
+        ord++;
+    }
+    if (cls.empty()) {
+        throw std::runtime_error("moe-flash: GPU staging: the model has no expert tensors");
+    }
+    const int n_cls = (int) cls.size();
+    for (auto & L : layers) {
+        if (!L.tensors.empty()) {
+            L.gset = L.gset * n_cls + cls_of[L.il];
+        }
+    }
+    size_t rs[4] = { 0, 0, 0, 0 }; // device layout: bytes of gate_up scales, quants, down scales, quants
+    if (!gdev.plain) {
+        const ggml_tensor * gu = cls[0]->tensors[0].w, * dn = cls[0]->tensors[1].w;
+        if (gu->ne[0] != dn->ne[1] || gu->ne[1] != 2 * dn->ne[0]) {
+            throw std::runtime_error("moe-flash: GPU staging: unexpected expert shapes");
+        }
+        rs[0] = mgl::d_bytes(gu->ne[0], gu->ne[1], n_expert);
+        rs[1] = mgl::q_bytes(gu->ne[0], gu->ne[1], n_expert);
+        rs[2] = mgl::d_bytes(dn->ne[0], dn->ne[1], n_expert);
+        rs[3] = mgl::q_bytes(dn->ne[0], dn->ne[1], n_expert);
+    }
+
+    if (!gdev.plain) {
+        // the GPU-layout expert file (format: tools/moe-gpu-bench/moe-gpu-layout.h)
+        const std::string & path = params.gpu_stage_path;
+        const int fd = open(path.c_str(), O_RDONLY);
+        if (fd < 0) {
+            throw std::runtime_error("moe-flash: cannot open the GPU-layout expert file " + path + ": " + strerror(errno));
+        }
+        mgl::file_header h;
+        bool ok = pread(fd, &h, sizeof(h), 0) == (ssize_t) sizeof(h) && memcmp(h.magic, mgl::MAGIC, 8) == 0 && h.version == mgl::VERSION &&
+                  h.align == mgl::ALIGN && h.n_expert == n_expert && h.n_embd == (uint32_t) cls[0]->tensors[0].w->ne[0] && h.n_ff == (uint32_t) cls[0]->tensors[1].w->ne[0] &&
+                  h.src_type == (uint32_t) GGML_TYPE_Q4_0 && h.n_layers > 0 && h.n_layers < 4096;
+        std::vector<mgl::layer_entry> tab(ok ? h.n_layers : 0);
+        ok = ok && pread(fd, tab.data(), tab.size() * sizeof(mgl::layer_entry), sizeof(h)) == (ssize_t) (tab.size() * sizeof(mgl::layer_entry));
+        const off_t fsize = lseek(fd, 0, SEEK_END);
+        close(fd);
+        if (!ok) {
+            throw std::runtime_error("moe-flash: " + path + " is not a GPU-layout expert file (MOEGPUX1) for this model");
+        }
+        for (auto & L : layers) {
+            if (L.tensors.empty()) {
+                continue;
+            }
+            const mgl::layer_entry * e = nullptr;
+            for (const auto & x : tab) {
+                if (x.layer == L.il) {
+                    e = &x;
+                }
+            }
+            for (int i = 0; e && i < 4; ++i) {
+                if (e->size[i] != rs[i] || e->off[i] % mgl::ALIGN != 0 || (off_t) (e->off[i] + e->size[i]) > fsize) {
+                    e = nullptr;
+                    break;
+                }
+                L.goff[i] = e->off[i];
+            }
+            if (!e) {
+                throw std::runtime_error("moe-flash: " + path + ": layer " + std::to_string(L.il) + " is missing or has other region sizes");
+            }
+        }
+        // integrity block (moe-gpu-stage-file.h): the file must be whole and packed from this model
+        {
+            std::string why;
+            const double t0 = ggml_time_us() / 1000.0;
+            const mgl::stage_check chk = mgl::moe_gpu_stage_check(path, params.model_path, &why);
+            if (chk == mgl::STAGE_BAD) {
+                throw std::runtime_error("moe-flash: GPU-layout expert file refused: " + why);
+            }
+            if (chk == mgl::STAGE_NO_SUM) {
+                fprintf(stderr, "moe-flash: warning: %s has no integrity block (tools/moe-gpupack stamp); it is not checked against the model\n", path.c_str());
+            }
+            fprintf(stderr, "metric: gpu_stage_file_checked=%d\nmetric: gpu_stage_file_check_ms=%.1f\n", chk == mgl::STAGE_OK ? 1 : 0, ggml_time_us() / 1000.0 - t0);
+        }
+        gio = std::make_unique<moe_flash_io>(path, params.direct, params.io_threads);
+    }
+
+    gsets.resize(n_sets * n_cls);
+    bool aligned = true;
+    for (int si = 0; si < n_sets * n_cls; ++si) {
+        gset & S = gsets[si];
+        const std::vector<moe_flash_tensor> & w0 = cls[si % n_cls]->tensors;
+        const size_t n_t = w0.size();
+        S.t.resize(n_t);
+        S.ctx.resize(n_t);
+        S.buf.resize(n_t);
+        S.r.resize(n_t);
+        for (size_t ti = 0; ti < n_t; ++ti) {
+            // each tensor in a buffer of its own: the regions then start on a page (O_DIRECT reads into the mapping)
+            ggml_init_params ip = { ggml_tensor_overhead(), nullptr, /*no_alloc =*/ true };
+            S.ctx[ti] = ggml_init(ip);
+            S.t[ti]   = ggml_new_tensor_3d(S.ctx[ti], w0[ti].w->type, w0[ti].w->ne[0], w0[ti].w->ne[1], n_expert);
+            // the OpenCL backend picks its MoE kernels by name: "ffn" and "exps"; "as" would re-sort the ids per matmul
+            const char * kind = strstr(ggml_get_name(w0[ti].w), "ffn_"); // blk.N.ffn_gate_up_exps.weight -> ffn_gate_up_exps
+            const std::string k = kind ? std::string(kind).substr(0, std::string(kind).find('.')) : "ffn_exps" + std::to_string(ti);
+            ggml_format_name(S.t[ti], "moe_gstage%d.%s", si, k.c_str());
+            GGML_ASSERT(strstr(S.t[ti]->name, "ffn") && strstr(S.t[ti]->name, "exps") && !strstr(S.t[ti]->name, "as"));
+            S.buf[ti] = ggml_backend_alloc_ctx_tensors_from_buft(S.ctx[ti], gdev.buft);
+            if (!S.buf[ti]) {
+                throw std::runtime_error("moe-flash: cannot allocate a GPU staging buffer");
+            }
+            // a weight: the scheduler runs the expert matmuls on the device that owns it, and never copies it
+            ggml_backend_buffer_set_usage(S.buf[ti], GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+        }
+        // first map: the device creates the regions; check that it takes the tensors and what it hands out
+        for (size_t ti = 0; ti < n_t; ++ti) {
+            if (!gdev.map(gdev.ctx, S.t[ti], S.r[ti].r)) {
+                throw std::runtime_error("moe-flash: the device refuses the GPU staging tensors (no batched Q4_0 MoE kernels for this GPU class?)");
+            }
+        }
+        S.mapped = true;
+        for (size_t ti = 0; ti < n_t; ++ti) {
+            const bool sizes = gdev.plain ? S.r[ti].r[0].size == ggml_nbytes(S.t[ti])
+                                          : S.r[ti].r[0].size == rs[2 * ti] && S.r[ti].r[1].size == rs[2 * ti + 1];
+            if (!sizes) {
+                gpu_unmap(S);
+                throw std::runtime_error("moe-flash: GPU staging: the device's regions have unexpected sizes");
+            }
+            for (int k = 0; k < 2; ++k) {
+                aligned = aligned && (uintptr_t) S.r[ti].r[k].p % 4096 == 0;
+            }
+            fprintf(stderr, "moe-flash: gpu stage set %d %s: %p + %zu, %p + %zu\n", si, S.t[ti]->name, S.r[ti].r[0].p, S.r[ti].r[0].size, S.r[ti].r[1].p, S.r[ti].r[1].size);
+        }
+        gpu_unmap(S);
+    }
+    two_sets = n_sets == 2;
+    if (two_sets) {
+        ggml_init_params ip = { ggml_tensor_overhead(), nullptr, /*no_alloc =*/ true };
+        gdummy_ctx = ggml_init(ip);
+        gdummy     = ggml_new_tensor_1d(gdummy_ctx, GGML_TYPE_I32, 1);
+        ggml_set_name(gdummy, "moe_gstage.token");
+        gdummy_buf = ggml_backend_alloc_ctx_tensors_from_buft(gdummy_ctx, ggml_backend_cpu_buffer_type());
+        if (!gdummy_buf) {
+            throw std::runtime_error("moe-flash: cannot allocate the GPU staging token");
+        }
+        ggml_backend_buffer_set_usage(gdummy_buf, GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+        ggml_backend_buffer_clear(gdummy_buf, 0);
+    }
+    fprintf(stderr, "metric: gpu_stage_sets=%d\nmetric: gpu_stage_classes=%d\nmetric: gpu_stage_ptrs_page_aligned=%d\nmetric: gpu_stage_min_rows=%lld\n", n_sets, n_cls, aligned ? 1 : 0, (long long) gpu_min_rows);
+}
+
+void moe_flash_engine::gpu_map(gset & S) {
+    if (S.mapped) {
+        return;
+    }
+    const int64_t t0 = ggml_time_us();
+    // blocks until the device has finished the work queued before (the set's last user included)
+    for (size_t ti = 0; ti < S.t.size(); ++ti) {
+        if (!gdev.map(gdev.ctx, S.t[ti], S.r[ti].r)) {
+            GGML_ABORT("moe-flash: mapping a GPU staging set failed");
+        }
+    }
+    S.mapped = true;
+    st.gpu_map_ms += (ggml_time_us() - t0) / 1000.0;
+}
+
+void moe_flash_engine::gpu_unmap(gset & S) {
+    if (!S.mapped) {
+        return;
+    }
+    for (size_t ti = 0; ti < S.t.size(); ++ti) {
+        gdev.unmap(gdev.ctx, S.t[ti], S.r[ti].r);
+    }
+    S.mapped = false;
+}
+
+void moe_flash_engine::gpu_fill(layer & L, gset & S, const uint8_t * want) {
+    moe_flash_io & f = gpu_io();
+    const int fill = f.begin_fill(false);
+    // runs of wanted experts become one read each; per region an expert is one contiguous piece
+    for (uint32_t a = 0; a < n_expert; ) {
+        if (want && !want[a]) {
+            a++;
+            continue;
+        }
+        uint32_t b = a + 1;
+        while (b < n_expert && (!want || want[b])) {
+            b++;
+        }
+        for (size_t ti = 0; ti < S.t.size(); ++ti) {
+            if (gdev.plain) {
+                const size_t nb = L.tensors[ti].w->nb[2];
+                f.read(fill, (uint8_t *) S.r[ti].r[0].p + a * nb, L.tensors[ti].offs + a * nb, (b - a) * nb);
+                st.gpu_bytes += (b - a) * nb;
+                continue;
+            }
+            for (int k = 0; k < 2; ++k) {
+                // scales: an expert is not whole pages, so with O_DIRECT these pieces take the bounce buffer;
+                // quants (89% of the bytes): whole pages in the file and in the mapping, read in place
+                const size_t per = S.r[ti].r[k].size / n_expert;
+                f.read(fill, (uint8_t *) S.r[ti].r[k].p + a * per, L.goff[2 * ti + k] + a * per, (b - a) * per);
+                st.gpu_bytes += (b - a) * per;
+            }
+        }
+        st.gpu_experts += b - a;
+        a = b;
+    }
+    f.submit();
+    S.layer  = (int) L.il;
+    S.ubatch = ubatch;
+    st.gpu_fills++;
+}
+
+void moe_flash_engine::stage_gpu(layer & L, const ggml_tensor * ids, ggml_tensor * dst) {
+    gset & S = gsets[L.gset];
+    gpu_io().wait(); // normally a no-op: the previous layer's join waited
+    gpu_map(S);
+    std::vector<uint8_t> want(n_expert, 0);
+    for (int64_t r = 0; r < ids->ne[1]; ++r) {
+        for (int64_t j = 0; j < ids->ne[0]; ++j) {
+            int32_t e;
+            std::memcpy(&e, (const char *) ids->data + j*ids->nb[0] + r*ids->nb[1], sizeof(e));
+            GGML_ASSERT(e >= 0 && (uint32_t) e < n_expert);
+            std::memcpy((char *) dst->data + j*dst->nb[0] + r*dst->nb[1], &e, sizeof(e)); // real ids (trace, tests)
+            st.staged_experts += !want[e];
+            want[e] = 1;
+        }
+    }
+    static const bool full = getenv("MOE_FLASH_GPU_STAGE_FULL") && atoi(getenv("MOE_FLASH_GPU_STAGE_FULL")) != 0;
+    gpu_fill(L, S, full ? nullptr : want.data());
+}
+
+void moe_flash_engine::stage_gpu_ahead(layer & L) {
+    gset & S = gsets[L.gset];
+    if (S.layer != (int) L.il || S.ubatch != ubatch || !S.mapped) {
+        // not started ahead (the first GPU layer of a graph when begin_ubatch did not start it)
+        gpu_io().wait();
+        gpu_map(S);
+        gpu_fill(L, S, nullptr);
+    } else {
+        st.gpu_fills_ahead++;
+    }
+    const double w_ms = gpu_io().wait() / 1000.0;
+    st.join_wait_ms += w_ms;
+    st.gpu_wait_ms  += w_ms;
+    gpu_unmap(S);
+    // the next layer's fill into the other set: its last user (the layer before this one) is done, since the
+    // scheduler waits for the device before a CPU split that takes no input from it
+    if (L.next >= 0 && layers[L.next].gpu && layers[L.next].gset != L.gset) {
+        gset & T = gsets[layers[L.next].gset];
+        gpu_map(T);
+        gpu_fill(layers[L.next], T, nullptr);
+    }
+}
+
+void moe_flash_engine::gstage_op(ggml_tensor * dst, const ggml_tensor * a, int ith, int nth, void * userdata) {
+    (void) dst;
+    (void) a;
+    (void) nth;
+    if (ith != 0) {
+        return;
+    }
+    layer & L = *static_cast<layer *>(userdata);
+    L.engine->stage_gpu_ahead(L);
 }
 
 moe_flash_engine::~moe_flash_engine() {
@@ -486,8 +843,49 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: lookahead_min_p=%.3f\n",   la_min_p);
         fprintf(stderr, "metric: lookahead_q8_routers=%d\n", (int) std::count_if(la_router.begin(), la_router.end(), [](ggml_tensor * t) { return t != nullptr; }));
         fprintf(stderr, "metric: spec_used=%llu\n",         (unsigned long long) st.spec_used);
+        if (!gsets.empty()) {
+            fprintf(stderr, "metric: gpu_fills=%llu\n",          (unsigned long long) st.gpu_fills);
+            fprintf(stderr, "metric: gpu_fills_ahead=%llu\n",    (unsigned long long) st.gpu_fills_ahead);
+            fprintf(stderr, "metric: gpu_experts=%llu\n",        (unsigned long long) st.gpu_experts);
+            fprintf(stderr, "metric: gpu_stage_bytes=%llu\n",    (unsigned long long) st.gpu_bytes);
+            fprintf(stderr, "metric: gpu_map_ms=%.1f\n",         st.gpu_map_ms);
+            fprintf(stderr, "metric: gpu_fill_wait_ms=%.1f\n",   st.gpu_wait_ms);
+            if (gio) {
+                fprintf(stderr, "metric: gpu_io_bytes=%llu\n",        (unsigned long long) gio->bytes);
+                fprintf(stderr, "metric: gpu_io_busy_ms=%.1f\n",      gio->busy_ms);
+                fprintf(stderr, "metric: gpu_io_wall_ms=%.1f\n",      gio->wall_ms);
+                fprintf(stderr, "metric: gpu_io_direct_bytes=%llu\n", (unsigned long long) gio->direct_bytes.load());
+                fprintf(stderr, "metric: gpu_io_bounce_bytes=%llu\n", (unsigned long long) gio->bounce_bytes.load());
+            }
+        }
     }
+    if (gio) {
+        gio->wait_all();
+    }
+    if (io) {
+        io->wait_all();
+    }
+    for (gset & S : gsets) {
+        gpu_unmap(S); // the context frees the engine before its backends
+    }
+    gio.reset();
     io.reset(); // waits for and stops the reads before their destinations go away
+    for (gset & S : gsets) {
+        for (size_t ti = 0; ti < S.t.size(); ++ti) {
+            if (S.buf[ti]) {
+                ggml_backend_buffer_free(S.buf[ti]);
+            }
+            if (S.ctx[ti]) {
+                ggml_free(S.ctx[ti]);
+            }
+        }
+    }
+    if (gdummy_buf) {
+        ggml_backend_buffer_free(gdummy_buf);
+    }
+    if (gdummy_ctx) {
+        ggml_free(gdummy_ctx);
+    }
     for (ggml_backend_buffer * b : { stage_buf, rstage_buf, rpool_buf }) {
         if (b) {
             ggml_backend_buffer_free(b);
@@ -520,6 +918,9 @@ moe_flash_engine::~moe_flash_engine() {
 }
 
 const moe_flash_engine::stats & moe_flash_engine::get_stats() {
+    if (gio) {
+        gio->wait_all();
+    }
     if (io) {
         io->wait_all();
         st.read_ms      = io->fill_ms;
@@ -535,7 +936,7 @@ bool moe_flash_engine::fits(int64_t n_rows) const {
     return n_slot > 0 && (n_slot >= n_expert || n_rows * n_used <= n_slot);
 }
 
-void moe_flash_engine::begin_ubatch(uint32_t n_tokens, const int32_t * ubatch_pos, const int8_t * output) {
+bool moe_flash_engine::begin_ubatch(uint32_t n_tokens, const int32_t * ubatch_pos, const int8_t * output) {
     if (trace) {
         trace->flush(); // previous ubatch is complete; keeps the file usable if the process is killed
     }
@@ -548,6 +949,29 @@ void moe_flash_engine::begin_ubatch(uint32_t n_tokens, const int32_t * ubatch_po
             out_rows.push_back((int32_t) i);
         }
     }
+    if (stage_only && ((n_tokens > 0 && !gpu_rows(n_tokens)) || (!out_rows.empty() && !gpu_rows((int64_t) out_rows.size())))) {
+        // no pool and no CPU staging copy: such a graph would read the experts through the mmap (wrong for a prepacked file)
+        // (an error return, not an exception: llama_decode() has no handler and the process would abort)
+        fprintf(stderr, "moe-flash: stage only: a ubatch of %u row(s) with %zu output row(s) has no GPU staging path (minimum %lld rows) "
+                "and this context has no slot pool: refused\n", n_tokens, out_rows.size(), (long long) gpu_min_rows);
+        return false;
+    }
+    if (two_sets && n_tokens > 1) {
+        // two sets: the first GPU layer's whole-layer fill starts now and overlaps that layer's attention.
+        // The graph of this ubatch is built already, so layer::gpu says how it runs each layer.
+        for (layer & L : layers) {
+            if (!L.tensors.empty()) {
+                if (L.gpu) {
+                    gset & S = gsets[L.gset];
+                    gpu_io().wait();
+                    gpu_map(S);
+                    gpu_fill(L, S, nullptr);
+                }
+                break;
+            }
+        }
+    }
+    return true;
 }
 
 ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf, int il, ggml_tensor * ids, ggml_tensor * weights, ggml_tensor ** slots) {
@@ -562,7 +986,14 @@ ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf
         return ids;
     }
     layer & L = layers[il];
-    if (L.pool.empty()) {
+    if (stage_only && !L.tensors.empty()) {
+        if (!gpu_rows(ids->ne[1])) {
+            // 0 rows (the last layer of a ubatch without output): the matmuls read nothing. 1 .. gpu_min_rows - 1
+            // rows: only the graphs a context reserves at creation; begin_ubatch() refuses to compute one.
+            L.gpu = false;
+            return ids;
+        }
+    } else if (L.pool.empty()) {
         if (!trace) {
             return ids;
         }
@@ -574,6 +1005,22 @@ ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf
     // decided per graph from the row count only, so a reused graph stays valid
     L.staged = !fits(ids->ne[1]);
     L.hf     = hf_graph(ids->ne[1]);
+    L.gpu    = gpu_rows(ids->ne[1]);
+    if (L.gpu) {
+        L.staged = false;
+    }
+    if (L.gpu && two_sets) {
+        // whole-layer fills one layer ahead: no ids on the CPU, one op that takes no input from the graph, placed
+        // after everything the layer computes before its expert matmuls (they are added to the graph after it)
+        for (ggml_tensor * t : { ovl, ovl_in }) {
+            if (t) {
+                ggml_build_forward_expand(gf, t);
+            }
+        }
+        ggml_build_forward_expand(gf, ggml_map_custom1(ctx, gdummy, gstage_op, 1, &L));
+        *slots = ids; // the router's own top-k view: the staging set holds the experts at their real numbers
+        return ids;
+    }
     if (!overlap_on) {
         // one island: everything kick, join and the matmuls need except the ids is computed first
         for (ggml_tensor * t : { ovl, ovl_in }) {
@@ -602,6 +1049,14 @@ ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf
     if (ovl) {
         ggml_build_forward_expand(gf, ovl); // computed while the reads run
     }
+    if (L.gpu) {
+        // The matmuls take the router's own top-k view, not the kick output: the OpenCL MoE kernels read the
+        // expert count from the row stride of the ids. So nothing reads the join; it goes into the graph here,
+        // before the matmuls that are added after this call, and that order is what makes them wait for it.
+        ggml_build_forward_expand(gf, ggml_map_custom1_inplace(ctx, kick, join_op, 1, &L));
+        *slots = ids;
+        return ids;
+    }
     // join: waits for the reads; a view of kick, so the matmuls that use it come after it
     *slots = ggml_map_custom1_inplace(ctx, kick, join_op, join_help ? GGML_N_TASKS_MAX : 1, &L);
     return ids;
@@ -613,6 +1068,9 @@ ggml_tensor * moe_flash_engine::pool_of(const ggml_tensor * w) const {
         return nullptr;
     }
     const layer & L = layers[it->second.first];
+    if (L.gpu) {
+        return gsets[L.gset].t[it->second.second];
+    }
     return L.staged ? L.stage[it->second.second] : L.pool[it->second.second];
 }
 
@@ -705,6 +1163,9 @@ ggml_tensor * moe_flash_engine::pool_scale_of(const ggml_tensor * w) const {
         return nullptr;
     }
     const layer & L = layers[it->second.first];
+    if (L.gpu) {
+        return L.tensors[it->second.second].scale_t; // real expert numbers: the model's own scale tensor
+    }
     return L.staged ? L.stage_scale[it->second.second] : L.pool_scale[it->second.second];
 }
 
@@ -722,7 +1183,10 @@ void moe_flash_engine::kick3_op(ggml_tensor * dst, const ggml_tensor * ids, cons
     route_op(dst, ids, weights, ith, nth, userdata);
 }
 
-bool moe_flash_engine::wants_lookahead(int il) const {
+bool moe_flash_engine::wants_lookahead(int il, int64_t n_rows) const {
+    if (gpu_rows(n_rows)) {
+        return false; // batch graphs with GPU staging: the lookahead router would only add a CPU split per layer
+    }
     return lookahead > 0 && il >= 0 && il + 1 < (int) layers.size() && !layers[il].pool.empty() && !layers[il + 1].pool.empty();
 }
 
@@ -821,10 +1285,18 @@ void moe_flash_engine::route_op(ggml_tensor * dst, const ggml_tensor * ids, cons
     if (E.trace) {
         E.trace_rows(L.il, ids, weights);
     }
-    if (!L.pool.empty()) {
+    if (!L.pool.empty() || E.stage_only) {
         const int64_t  t0 = ggml_time_us();
         const uint64_t m0 = E.st.decode_misses;
-        E.io->wait(); // normally a no-op: the previous layer's join waited already
+        if (E.io) {
+            E.io->wait(); // normally a no-op: the previous layer's join waited already
+        }
+        if (E.gpu_rows(ids->ne[1])) {
+            E.stage_gpu(L, ids, dst);
+            E.kick_end_us = ggml_time_us();
+            E.kick_misses = 0;
+            return;
+        }
         if (E.fits(ids->ne[1])) {
             E.remap(L, ids, dst);
         } else {
@@ -872,6 +1344,16 @@ void moe_flash_engine::join_op(ggml_tensor * dst, const ggml_tensor * a, int ith
     moe_flash_engine & E = *L.engine;
     const int64_t t_in = ggml_time_us();
     E.st.gap_ms       += (t_in - E.kick_end_us) / 1000.0; // compute the reads could overlap
+    if (E.gpu_rows(a->ne[1])) {
+        // GPU staging, one set: wait for the reads into the mapping, then hand the set back to the device. The
+        // unmap is queued behind whatever the device still computes and ahead of the expert matmuls.
+        const double w_ms = E.gpu_io().wait() / 1000.0;
+        E.st.join_wait_ms += w_ms;
+        E.st.gpu_wait_ms  += w_ms;
+        E.gpu_unmap(E.gsets[L.gset]);
+        E.join_also.clear();
+        return;
+    }
     if (E.hf_graph(a->ne[1])) {
         // hits first: no wait here. Each expert matmul of this layer waits per slot (gate_wait) for the reads
         // into the slots it uses, normal and early ones alike; the counter it loads is what publishes a read's
@@ -1134,7 +1616,10 @@ void moe_flash_engine::build_la_routers(const std::vector<const ggml_tensor *> &
     }
 }
 
-bool moe_flash_engine::wants_late(int il) const {
+bool moe_flash_engine::wants_late(int il, int64_t n_rows) const {
+    if (gpu_rows(n_rows)) {
+        return false;
+    }
     return late > 0 && il >= 0 && il + 1 < (int) layers.size() && !layers[il].pool.empty() && !layers[il + 1].pool.empty();
 }
 

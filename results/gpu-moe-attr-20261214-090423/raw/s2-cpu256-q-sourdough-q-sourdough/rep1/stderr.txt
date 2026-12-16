@@ -1,0 +1,736 @@
+0.00.027.771 I ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+0.00.031.845 I 
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+0.00.031.886 I ggml_opencl: Adreno class in use: A8X
+0.00.031.911 I ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+0.00.033.217 I llama_completion: llama backend init
+0.00.033.225 I llama_completion: load the model and apply lora adapter, if any
+0.00.033.238 I cmn  common_fit_a: fitting params to device memory ...
+0.00.033.239 I cmn  common_fit_a: (for bugs during this step try to reproduce them with -fit off, or provide --verbose logs if the bug only occurs with -fit on)
+0.00.033.257 I common_params_fit_impl: getting device memory data for initial parameters:
+0.00.558.514 I common_memory_breakdown_print: | memory breakdown [MiB]                  | total   free     self   model   context   compute    unaccounted |
+0.00.558.535 I common_memory_breakdown_print: |   - GPUOpenCL (QUALCOMM Adreno(TM) 825) |  7595 = 6571 + (    0 =     0 +       0 +       0) +        1024 |
+0.00.558.536 I common_memory_breakdown_print: |   - Host                                |                 13475 = 12872 +     330 +     272                |
+0.00.558.537 I common_memory_breakdown_print: |   - CPU_REPACK                          |                   882 =   882 +       0 +       0                |
+0.00.647.304 I common_params_fit_impl: projected to use 0 MiB of device memory vs. 6571 MiB of free device memory
+0.00.647.323 I common_params_fit_impl: will leave 6571 >= 1024 MiB of free device memory, no changes needed
+0.00.647.324 I common_fit_params: successfully fit params to free device memory
+0.00.647.328 I common_fit_params: fitting params to free memory took 0.61 seconds
+0.00.747.819 I llama_model_loader: loaded meta data with 53 key-value pairs and 658 tensors from /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf (version GGUF V3 (latest))
+0.00.747.842 I llama_model_loader: Dumping metadata keys/values. Note: KV overrides do not apply in this output.
+0.00.747.845 I llama_model_loader: - kv   0:                       general.architecture str              = gemma4
+0.00.747.846 I llama_model_loader: - kv   1:                               general.type str              = model
+0.00.747.848 I llama_model_loader: - kv   2:                     general.sampling.top_k i32              = 64
+0.00.747.853 I llama_model_loader: - kv   3:                     general.sampling.top_p f32              = 0.950000
+0.00.747.855 I llama_model_loader: - kv   4:                      general.sampling.temp f32              = 1.000000
+0.00.747.856 I llama_model_loader: - kv   5:                               general.name str              = Hf
+0.00.747.857 I llama_model_loader: - kv   6:                         general.size_label str              = 128x2.6B
+0.00.747.858 I llama_model_loader: - kv   7:                            general.license str              = apache-2.0
+0.00.747.860 I llama_model_loader: - kv   8:                       general.license.link str              = https://ai.google.dev/gemma/docs/gemm...
+0.00.747.861 I llama_model_loader: - kv   9:                   general.base_model.count u32              = 1
+0.00.747.862 I llama_model_loader: - kv  10:                  general.base_model.0.name str              = Gemma 4 26B A4B It
+0.00.747.862 I llama_model_loader: - kv  11:          general.base_model.0.organization str              = Google
+0.00.747.864 I llama_model_loader: - kv  12:              general.base_model.0.repo_url str              = https://huggingface.co/google/gemma-4...
+0.00.747.866 I llama_model_loader: - kv  13:                               general.tags arr[str,1]       = ["image-text-to-text"]
+0.00.747.867 I llama_model_loader: - kv  14:                         gemma4.block_count u32              = 30
+0.00.747.867 I llama_model_loader: - kv  15:                      gemma4.context_length u32              = 262144
+0.00.747.868 I llama_model_loader: - kv  16:                    gemma4.embedding_length u32              = 2816
+0.00.747.868 I llama_model_loader: - kv  17:                 gemma4.feed_forward_length u32              = 2112
+0.00.747.869 I llama_model_loader: - kv  18:                gemma4.attention.head_count u32              = 16
+0.00.747.872 I llama_model_loader: - kv  19:             gemma4.attention.head_count_kv arr[i32,30]      = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, ...
+0.00.747.873 I llama_model_loader: - kv  20:                      gemma4.rope.freq_base f32              = 1000000.000000
+0.00.747.874 I llama_model_loader: - kv  21:                  gemma4.rope.freq_base_swa f32              = 10000.000000
+0.00.747.876 I llama_model_loader: - kv  22:    gemma4.attention.layer_norm_rms_epsilon f32              = 0.000001
+0.00.747.876 I llama_model_loader: - kv  23:                        gemma4.expert_count u32              = 128
+0.00.747.877 I llama_model_loader: - kv  24:                   gemma4.expert_used_count u32              = 8
+0.00.747.877 I llama_model_loader: - kv  25:                gemma4.attention.key_length u32              = 512
+0.00.747.878 I llama_model_loader: - kv  26:              gemma4.attention.value_length u32              = 512
+0.00.747.879 I llama_model_loader: - kv  27:             gemma4.final_logit_softcapping f32              = 30.000000
+0.00.747.879 I llama_model_loader: - kv  28:            gemma4.attention.sliding_window u32              = 1024
+0.00.747.880 I llama_model_loader: - kv  29:          gemma4.attention.shared_kv_layers u32              = 0
+0.00.747.880 I llama_model_loader: - kv  30:    gemma4.embedding_length_per_layer_input u32              = 0
+0.00.747.883 I llama_model_loader: - kv  31:    gemma4.attention.sliding_window_pattern arr[bool,30]     = [true, true, true, true, true, false,...
+0.00.747.883 I llama_model_loader: - kv  32:            gemma4.attention.key_length_swa u32              = 256
+0.00.747.884 I llama_model_loader: - kv  33:          gemma4.attention.value_length_swa u32              = 256
+0.00.747.884 I llama_model_loader: - kv  34:          gemma4.expert_feed_forward_length u32              = 704
+0.00.747.884 I llama_model_loader: - kv  35:                gemma4.rope.dimension_count u32              = 512
+0.00.747.885 I llama_model_loader: - kv  36:            gemma4.rope.dimension_count_swa u32              = 256
+0.00.747.886 I llama_model_loader: - kv  37:                       tokenizer.ggml.model str              = gemma4
+0.00.747.888 I llama_model_loader: - kv  38:                      tokenizer.ggml.tokens arr[str,262144]  = ["<pad>", "<eos>", "<bos>", "<unk>", ...
+0.00.747.891 I llama_model_loader: - kv  39:                      tokenizer.ggml.scores arr[f32,262144]  = [-1000.000000, -1000.000000, -1000.00...
+0.00.747.893 I llama_model_loader: - kv  40:                  tokenizer.ggml.token_type arr[i32,262144]  = [3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, ...
+0.00.747.898 I llama_model_loader: - kv  41:                      tokenizer.ggml.merges arr[str,514906]  = ["\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n \n", ...
+0.00.747.898 I llama_model_loader: - kv  42:                tokenizer.ggml.bos_token_id u32              = 2
+0.00.747.899 I llama_model_loader: - kv  43:                tokenizer.ggml.eos_token_id u32              = 1
+0.00.747.899 I llama_model_loader: - kv  44:            tokenizer.ggml.unknown_token_id u32              = 3
+0.00.747.900 I llama_model_loader: - kv  45:            tokenizer.ggml.padding_token_id u32              = 0
+0.00.747.900 I llama_model_loader: - kv  46:               tokenizer.ggml.mask_token_id u32              = 4
+0.00.747.903 I llama_model_loader: - kv  47:                    tokenizer.chat_template str              = {#\n  Template: Google Gemma 4 Canonic...
+0.00.747.903 I llama_model_loader: - kv  48:            tokenizer.ggml.add_space_prefix bool             = false
+0.00.747.904 I llama_model_loader: - kv  49:               tokenizer.ggml.add_bos_token bool             = true
+0.00.747.904 I llama_model_loader: - kv  50:               general.quantization_version u32              = 2
+0.00.747.905 I llama_model_loader: - kv  51:                          general.file_type u32              = 2
+0.00.747.905 I llama_model_loader: - kv  52:                    moe_flash.expert_layout str              = q4_0:2cabca0d345ab51c
+0.00.747.906 I llama_model_loader: - type  f32:  392 tensors
+0.00.747.906 I llama_model_loader: - type q4_0:  265 tensors
+0.00.747.907 I llama_model_loader: - type q6_K:    1 tensors
+0.00.747.909 I print_info: file format = GGUF V3 (latest)
+0.00.747.909 I print_info: file type   = Q4_0
+0.00.747.910 I print_info: file size   = 13.43 GiB (4.57 BPW) 
+0.00.747.921 I llama_prepare_model_devices: using device GPUOpenCL (QUALCOMM Adreno(TM) 825) (unknown id) - 6571 MiB free
+0.00.747.964 I validate_override: Using metadata override (  int) 'gemma4.expert_used_count' = 0.00.747.965 I 6
+0.01.014.510 I load: 0 unused tokens
+0.01.047.675 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.047.746 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.060.214 I load: printing all EOG tokens:
+0.01.060.230 I load:   - 1 ('<eos>')
+0.01.060.231 I load:   - 50 ('<|tool_response>')
+0.01.060.232 I load:   - 106 ('<turn|>')
+0.01.060.232 I load:   - 212 ('</s>')
+0.01.060.236 W load: '</s>' is a normal token here, removing it from EOG list
+0.01.060.603 I load: special tokens cache size = 24
+0.01.080.144 I load: token to piece cache size = 1.9445 MB
+0.01.080.179 I print_info: arch                  = gemma4
+0.01.080.180 I print_info: vocab_only            = 0
+0.01.080.181 I print_info: no_alloc              = 0
+0.01.080.182 I print_info: n_ctx_train           = 262144
+0.01.080.184 I print_info: n_embd_inp            = 2816
+0.01.080.185 I print_info: n_embd                = 2816
+0.01.080.186 I print_info: n_embd_out            = 2816
+0.01.080.187 I print_info: n_layer               = 30
+0.01.080.188 I print_info: n_layer_all           = 30
+0.01.080.201 I print_info: n_head                = 16
+0.01.080.211 I print_info: n_head_kv             = [8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2, 8, 8, 8, 8, 8, 2]
+0.01.080.212 I print_info: n_rot                 = 512
+0.01.080.213 I print_info: n_swa                 = 1024
+0.01.080.213 I print_info: is_swa_any            = 1
+0.01.080.214 I print_info: non_causal_type       = 1
+0.01.080.215 I print_info: n_embd_head_k         = 512
+0.01.080.216 I print_info: n_embd_head_v         = 512
+0.01.080.220 I print_info: n_gqa                 = [2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8, 2, 2, 2, 2, 2, 8]
+0.01.080.227 I print_info: n_embd_k_gqa          = [2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024]
+0.01.080.231 I print_info: n_embd_v_gqa          = [2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024, 2048, 2048, 2048, 2048, 2048, 1024]
+0.01.080.235 I print_info: f_norm_eps            = 0.0e+00
+0.01.080.236 I print_info: f_norm_rms_eps        = 1.0e-06
+0.01.080.236 I print_info: f_clamp_kqv           = 0.0e+00
+0.01.080.237 I print_info: f_max_alibi_bias      = 0.0e+00
+0.01.080.237 I print_info: f_logit_scale         = 0.0e+00
+0.01.080.238 I print_info: f_attn_scale          = 1.0e+00
+0.01.080.238 I print_info: f_attn_value_scale    = 0.0000
+0.01.080.240 I print_info: n_ff                  = 2112
+0.01.080.242 I print_info: n_expert              = 128
+0.01.080.243 I print_info: n_expert_used         = 6
+0.01.080.243 I print_info: n_expert_groups       = 0
+0.01.080.244 I print_info: n_group_used          = 0
+0.01.080.245 I print_info: causal attn           = 1
+0.01.080.245 I print_info: pooling type          = -1
+0.01.080.247 I print_info: rope type             = 2
+0.01.080.247 I print_info: rope scaling          = linear
+0.01.080.248 I print_info: freq_base_train       = 1000000.0
+0.01.080.249 I print_info: freq_scale_train      = 1
+0.01.080.249 I print_info: freq_base_swa         = 10000.0
+0.01.080.250 I print_info: freq_scale_swa        = 1
+0.01.080.250 I print_info: n_embd_head_k_swa     = 256
+0.01.080.251 I print_info: n_embd_head_v_swa     = 256
+0.01.080.251 I print_info: n_rot_swa             = 256
+0.01.080.251 I print_info: n_ctx_orig_yarn       = 262144
+0.01.080.252 I print_info: rope_yarn_log_mul     = 0.0000
+0.01.080.252 I print_info: rope_finetuned        = unknown
+0.01.080.254 I print_info: model type            = 26B.A4B
+0.01.080.254 I print_info: model params          = 25.23 B
+0.01.080.255 I print_info: general.name          = Hf
+0.01.080.257 I print_info: vocab type            = BPE
+0.01.080.257 I print_info: n_vocab               = 262144
+0.01.080.258 I print_info: n_merges              = 514906
+0.01.080.259 I print_info: BOS token             = 2 '<bos>'
+0.01.080.259 I print_info: EOS token             = 1 '<eos>'
+0.01.080.260 I print_info: UNK token             = 3 '<unk>'
+0.01.080.260 I print_info: PAD token             = 0 '<pad>'
+0.01.080.261 I print_info: MASK token            = 4 '<mask>'
+0.01.080.262 I print_info: LF token              = 107 '
+'
+0.01.080.263 I print_info: EOG token             = 1 '<eos>'
+0.01.080.263 I print_info: EOG token             = 50 '<|tool_response>'
+0.01.080.264 I print_info: EOG token             = 106 '<turn|>'
+0.01.080.264 I print_info: max token length      = 93
+0.01.080.268 I load_tensors: loading model tensors, this can take a while... (load_mode = none)
+0.01.080.748 I add: tensor blk.0.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.080.823 I add: tensor blk.0.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.080.996 I add: tensor blk.1.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.081.009 I add: tensor blk.1.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.081.178 I add: tensor blk.2.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.081.197 I add: tensor blk.2.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.081.370 I add: tensor blk.3.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.081.408 I add: tensor blk.3.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.081.589 I add: tensor blk.4.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.081.605 I add: tensor blk.4.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.081.749 I add: tensor blk.5.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.081.768 I add: tensor blk.5.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.081.912 I add: tensor blk.6.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.081.930 I add: tensor blk.6.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.082.073 I add: tensor blk.7.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.082.090 I add: tensor blk.7.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.082.244 I add: tensor blk.8.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.082.262 I add: tensor blk.8.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.082.425 I add: tensor blk.9.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.082.442 I add: tensor blk.9.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.082.611 I add: tensor blk.10.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.082.638 I add: tensor blk.10.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.082.802 I add: tensor blk.11.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.082.819 I add: tensor blk.11.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.082.971 I add: tensor blk.12.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.082.989 I add: tensor blk.12.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.083.141 I add: tensor blk.13.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.083.159 I add: tensor blk.13.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.083.305 I add: tensor blk.14.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.083.322 I add: tensor blk.14.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.083.485 I add: tensor blk.15.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.083.503 I add: tensor blk.15.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.083.665 I add: tensor blk.16.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.083.682 I add: tensor blk.16.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.083.822 I add: tensor blk.17.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.083.839 I add: tensor blk.17.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.083.977 I add: tensor blk.18.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.083.994 I add: tensor blk.18.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.084.133 I add: tensor blk.19.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.084.150 I add: tensor blk.19.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.084.295 I add: tensor blk.20.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.084.319 I add: tensor blk.20.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.084.483 I add: tensor blk.21.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.084.498 I add: tensor blk.21.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.084.676 I add: tensor blk.22.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.084.695 I add: tensor blk.22.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.084.839 I add: tensor blk.23.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.084.857 I add: tensor blk.23.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.085.019 I add: tensor blk.24.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.085.055 I add: tensor blk.24.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.085.224 I add: tensor blk.25.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.085.245 I add: tensor blk.25.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.085.418 I add: tensor blk.26.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.085.439 I add: tensor blk.26.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.085.606 I add: tensor blk.27.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.085.628 I add: tensor blk.27.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.085.791 I add: tensor blk.28.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.085.810 I add: tensor blk.28.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.085.975 I add: tensor blk.29.ffn_gate_up_exps.weight (size = 272 MiB) lazy read enabled
+0.01.085.995 I add: tensor blk.29.ffn_down_exps.weight (size = 136 MiB) lazy read enabled
+0.01.086.736 I load_tensors: offloading 0 repeating layers to GPU
+0.01.086.745 I load_tensors: offloaded 0/31 layers to GPU
+0.01.086.747 I load_tensors:          CPU model buffer size =   621.42 MiB
+0.01.086.748 I load_tensors:   CPU_REPACK model buffer size =   882.69 MiB
+0.01.086.751 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.752 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.753 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.753 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.754 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.755 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.756 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.756 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.757 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.758 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.758 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.759 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.759 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.760 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.761 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.761 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.762 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.762 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.763 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.764 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.765 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.765 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.766 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.767 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.768 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.768 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.769 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.770 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.770 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.771 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.772 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.772 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.773 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.774 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.774 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.775 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.776 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.777 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.778 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.778 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.779 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.780 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.781 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.781 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.782 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.782 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.783 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.784 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.784 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.785 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.786 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.786 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.787 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.788 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.788 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.789 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.790 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.790 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+0.01.086.791 I load_tensors:   CPU_Mapped model buffer size =   136.12 MiB
+0.01.086.791 I load_tensors:   CPU_Mapped model buffer size =   272.25 MiB
+...................................................................
+0.01.737.699 I cmn  common_init_: added <eos> logit bias = -inf
+0.01.737.708 I cmn  common_init_: added <|tool_response> logit bias = -inf
+0.01.737.709 I cmn  common_init_: added <turn|> logit bias = -inf
+0.01.738.479 I llama_context: constructing llama_context
+0.01.738.487 I llama_context: n_seq_max             = 1
+0.01.738.487 I llama_context: n_ctx                 = 4096
+0.01.738.488 I llama_context: n_ctx_seq             = 4096
+0.01.738.488 I llama_context: n_batch               = 2048
+0.01.738.489 I llama_context: n_ubatch              = 256
+0.01.738.490 I llama_context: causal_attn           = 1
+0.01.738.491 I llama_context: flash_attn            = auto
+0.01.738.492 I llama_context: kv_unified            = false
+0.01.738.494 I llama_context: freq_base             = 1000000.0
+0.01.738.495 I llama_context: freq_scale            = 1
+0.01.738.496 I llama_context: n_rs_seq              = 0
+0.01.738.496 I llama_context: rs_replay             = false
+0.01.738.497 I llama_context: n_outputs_max         = 2048
+0.01.738.497 I llama_context: n_outputs_max_per_seq = 1
+0.01.738.498 I llama_context: n_ctx_seq (4096) < n_ctx_train (262144) -- the full capacity of the model will not be utilized
+0.01.738.554 I ggml_opencl: OpenCL device: QUALCOMM Adreno(TM) 825
+0.01.738.555 I ggml_opencl: OpenCL driver: OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50
+0.01.738.556 I ggml_opencl: vector subgroup broadcast support: true
+0.01.738.556 I ggml_opencl: subgroup shuffle support: true
+0.01.738.556 I ggml_opencl: device FP16 support: true
+0.01.738.557 I ggml_opencl: khr dot product support: true
+0.01.738.558 I ggml_opencl: mem base addr align: 128
+0.01.738.558 I ggml_opencl: global mem size: 7595 MB
+0.01.738.559 I ggml_opencl: max mem alloc size: 1024 MB
+0.01.738.559 I ggml_opencl: device max image buffer size (pixels): 134217728
+0.01.738.560 I ggml_opencl: device max image2d size: 16384 x 16384
+0.01.738.560 I ggml_opencl: device max workgroup size: 1024
+0.01.738.561 I ggml_opencl: SVM coarse grain buffer support: true
+0.01.738.561 I ggml_opencl: SVM fine grain buffer support: true
+0.01.738.562 I ggml_opencl: SVM fine grain system support: false
+0.01.738.563 I ggml_opencl: SVM atomics support: true
+0.01.738.563 I ggml_opencl: cl_qcom_subgroup_shuffle support: true
+0.01.738.564 I ggml_opencl: flattening quantized weights representation as struct of arrays (GGML_OPENCL_SOA_Q)
+0.01.738.564 I ggml_opencl: using kernels optimized for Adreno (GGML_OPENCL_USE_ADRENO_KERNELS)
+0.01.738.565 I ggml_opencl: Adreno xmem F16xF32 GEMM enabled (temporary weight prepack)
+0.01.738.632 I llama_context:        CPU  output buffer size =     1.00 MiB
+0.01.738.635 I llama_kv_cache_iswa: creating non-SWA KV cache, size = 4096 cells
+0.01.753.654 I llama_kv_cache:        CPU KV buffer size =    80.00 MiB
+0.01.753.672 I llama_kv_cache: size =   80.00 MiB (  4096 cells,   5 layers,  1/1 seqs), K (f16):   40.00 MiB, V (f16):   40.00 MiB
+0.01.753.678 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 512
+0.01.753.679 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 512
+0.01.753.685 I llama_kv_cache_iswa: creating     SWA KV cache, size = 1280 cells
+0.01.805.540 I llama_kv_cache:        CPU KV buffer size =   250.00 MiB
+0.01.805.583 I llama_kv_cache: size =  250.00 MiB (  1280 cells,  25 layers,  1/1 seqs), K (f16):  125.00 MiB, V (f16):  125.00 MiB
+0.01.805.587 I llama_kv_cache: n_rot_k = 0, n_embd_head_k_all = 256
+0.01.805.587 I llama_kv_cache: n_rot_v = 0, n_embd_head_k_all = 256
+metric: prefault_mib=766
+metric: prefault_ms=159
+0.02.073.221 I moe_flash_init: moe-flash head screen: exact rows from token_embd.weight in buffer CPU
+0.02.591.901 I moe_flash_init: moe-flash /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf: 8 slots per layer, policy lfu, 4 I/O threads, direct reads
+0.02.591.916 I sched_reserve: reserving ...
+0.02.593.401 I resolve_fused_ops: Flash Attention enabled
+0.02.593.408 I resolve_fused_ops: resolving fused DeepSeek V4 HC support:
+0.02.594.218 I resolve_fused_ops: fused DeepSeek V4 HC pre enabled
+0.02.594.982 I resolve_fused_ops: fused DeepSeek V4 HC comb enabled
+0.02.595.735 I resolve_fused_ops: fused DeepSeek V4 HC post enabled
+0.02.599.142 I sched_reserve:        CPU compute buffer size =   528.39 MiB
+0.02.599.176 I sched_reserve: graph: nodes = 2469, splits = 1, input objects = 4, input tensors = 13
+0.02.599.177 I sched_reserve: reserve took 7.26 ms, sched copies = 1
+0.02.599.254 I cmn          init: llama threadpool init, n_threads = 6
+0.02.599.266 I cmn  common_init_: warming up the model with an empty run - please wait ... (--no-warmup to disable)
+0.03.051.708 I 
+0.03.051.821 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | OPENMP = 1 | REPACK = 1 | 
+0.03.051.845 I 
+0.03.055.440 I sampler seed: 4294967295
+0.03.055.470 I sampler params: 
+	repeat_last_n = 64, repeat_penalty = 1.000, frequency_penalty = 0.000, presence_penalty = 0.000
+	dry_multiplier = 0.000, dry_base = 1.750, dry_allowed_length = 2, dry_penalty_last_n = 64
+	top_k = 64, top_p = 0.950, min_p = 0.050, xtc_probability = 0.000, xtc_threshold = 0.100, typical_p = 1.000, top_n_sigma = -1.000, temp = 0.000
+	mirostat = 0, mirostat_lr = 0.100, mirostat_ent = 5.000, adaptive_target = -1.000, adaptive_decay = 0.900
+0.03.055.486 I sampler chain: logits -> ?penalties -> ?dry -> ?top-n-sigma -> top-k -> ?typical -> top-p -> min-p -> ?xtc -> temp-ext -> greedy 
+0.03.055.487 I generate: n_ctx = 4096, n_batch = 2048, n_predict = 48, n_keep = 1
+0.03.055.487 I 
+moe_topk: tok=0 rank=0 id=45518 logit=20.384346 piece='thought'
+moe_topk: tok=0 rank=1 id=107 logit=17.958403 piece=' '
+moe_topk: tok=0 rank=2 id=100 logit=16.300318 piece='<|channel>'
+moe_topk: tok=0 rank=3 id=5596 logit=15.205084 piece=' ability'
+moe_topk: tok=0 rank=4 id=398 logit=14.899159 piece='�'
+moe_tok: i=0 id=45518
+moe_topk: tok=1 rank=0 id=107 logit=22.946880 piece=' '
+moe_topk: tok=1 rank=1 id=236789 logit=11.129800 piece='''
+moe_topk: tok=1 rank=2 id=893 logit=11.074221 piece='de'
+moe_topk: tok=1 rank=3 id=1346 logit=10.927958 piece=' most'
+moe_topk: tok=1 rank=4 id=7714 logit=10.295183 piece=' Each'
+moe_tok: i=1 id=107
+moe_topk: tok=2 rank=0 id=101 logit=20.699211 piece='<channel|>'
+moe_topk: tok=2 rank=1 id=45518 logit=10.972678 piece='thought'
+moe_topk: tok=2 rank=2 id=524 logit=9.242141 piece='ed'
+moe_topk: tok=2 rank=3 id=880 logit=9.144566 piece=' man'
+moe_topk: tok=2 rank=4 id=236865 logit=9.120044 piece='#'
+moe_tok: i=2 id=101
+moe_topk: tok=3 rank=0 id=22515 logit=25.749897 piece='Based'
+moe_topk: tok=3 rank=1 id=2021 logit=13.671410 piece='To'
+moe_topk: tok=3 rank=2 id=5140 logit=10.643831 piece='based'
+moe_topk: tok=3 rank=3 id=8728 logit=10.500297 piece='Base'
+moe_topk: tok=3 rank=4 id=8291 logit=10.017129 piece='Here'
+moe_tok: i=3 id=22515
+moe_topk: tok=4 rank=0 id=580 logit=27.492674 piece=' on'
+moe_topk: tok=4 rank=1 id=1082 logit=14.740326 piece=' than'
+moe_topk: tok=4 rank=2 id=1852 logit=11.927478 piece=' own'
+moe_topk: tok=4 rank=3 id=1135 logit=11.923487 piece=' off'
+moe_topk: tok=4 rank=4 id=5596 logit=11.213251 piece=' ability'
+moe_tok: i=4 id=580
+moe_topk: tok=5 rank=0 id=506 logit=27.903908 piece=' the'
+moe_topk: tok=5 rank=1 id=496 logit=13.702281 piece=' a'
+moe_topk: tok=5 rank=2 id=15621 logit=12.796538 piece=' calculations'
+moe_topk: tok=5 rank=3 id=236772 logit=11.959426 piece='-'
+moe_topk: tok=5 rank=4 id=822 logit=11.788877 piece=' your'
+moe_tok: i=5 id=506
+moe_topk: tok=6 rank=0 id=4122 logit=26.406969 piece=' training'
+moe_topk: tok=6 rank=1 id=1816 logit=23.443726 piece=' text'
+moe_topk: tok=6 rank=2 id=2354 logit=21.664795 piece=' document'
+moe_topk: tok=6 rank=3 id=3847 logit=21.376482 piece=' provided'
+moe_topk: tok=6 rank=4 id=13049 logit=18.805155 piece=' documentation'
+moe_tok: i=6 id=4122
+moe_topk: tok=7 rank=0 id=11709 logit=24.071417 piece=' folder'
+moe_topk: tok=7 rank=1 id=2354 logit=22.060806 piece=' document'
+moe_topk: tok=7 rank=2 id=12040 logit=21.115192 piece=' manual'
+moe_topk: tok=7 rank=3 id=3104 logit=19.374359 piece=' page'
+moe_topk: tok=7 rank=4 id=13049 logit=18.371546 piece=' documentation'
+moe_tok: i=7 id=11709
+moe_topk: tok=8 rank=0 id=3847 logit=27.156757 piece=' provided'
+moe_topk: tok=8 rank=1 id=236764 logit=18.443842 piece=','
+moe_topk: tok=8 rank=2 id=60130 logit=15.109913 piece=' Provided'
+moe_topk: tok=8 rank=3 id=3104 logit=14.538251 piece=' page'
+moe_topk: tok=8 rank=4 id=2847 logit=13.344755 piece=' provide'
+moe_tok: i=8 id=3847
+moe_topk: tok=9 rank=0 id=236764 logit=28.445681 piece=','
+moe_topk: tok=9 rank=1 id=236787 logit=19.369682 piece=':'
+moe_topk: tok=9 rank=2 id=573 logit=12.882952 piece=' for'
+moe_topk: tok=9 rank=3 id=1082 logit=11.400949 piece=' than'
+moe_topk: tok=9 rank=4 id=236751 logit=10.526233 piece='s'
+moe_tok: i=9 id=236764
+moe_topk: tok=10 rank=0 id=1590 logit=25.992006 piece=' here'
+moe_topk: tok=10 rank=1 id=506 logit=12.252114 piece=' the'
+moe_topk: tok=10 rank=2 id=1852 logit=12.173944 piece=' own'
+moe_topk: tok=10 rank=3 id=1082 logit=10.158785 piece=' than'
+moe_topk: tok=10 rank=4 id=237323 logit=10.111171 piece='로'
+moe_tok: i=10 id=1590
+moe_topk: tok=11 rank=0 id=659 logit=24.324463 piece=' are'
+moe_topk: tok=11 rank=1 id=563 logit=13.824357 piece=' is'
+moe_topk: tok=11 rank=2 id=1852 logit=10.373738 piece=' own'
+moe_topk: tok=11 rank=3 id=1595 logit=9.700892 piece=' way'
+moe_topk: tok=11 rank=4 id=237049 logit=9.611923 piece='ة'
+moe_tok: i=11 id=659
+moe_topk: tok=12 rank=0 id=506 logit=26.698185 piece=' the'
+moe_topk: tok=12 rank=1 id=15633 logit=11.799905 piece=' requested'
+moe_topk: tok=12 rank=2 id=1027 logit=11.797338 piece=' any'
+moe_topk: tok=12 rank=3 id=822 logit=11.653727 piece=' your'
+moe_topk: tok=12 rank=4 id=1061 logit=11.502298 piece=' its'
+moe_tok: i=12 id=506
+moe_topk: tok=13 rank=0 id=12102 logit=25.960775 piece=' answers'
+moe_topk: tok=13 rank=1 id=15621 logit=18.329111 piece=' calculations'
+moe_topk: tok=13 rank=2 id=53821 logit=13.858490 piece='answers'
+moe_topk: tok=13 rank=3 id=9255 logit=13.689571 piece=' calculated'
+moe_topk: tok=13 rank=4 id=58691 logit=13.394001 piece='Answers'
+moe_tok: i=13 id=12102
+moe_topk: tok=14 rank=0 id=531 logit=27.264778 piece=' to'
+moe_topk: tok=14 rank=1 id=236787 logit=15.090018 piece=':'
+moe_topk: tok=14 rank=2 id=236751 logit=12.192299 piece='s'
+moe_topk: tok=14 rank=3 id=616 logit=12.109865 piece='ers'
+moe_topk: tok=14 rank=4 id=573 logit=11.363966 piece=' for'
+moe_tok: i=14 id=531
+moe_topk: tok=15 rank=0 id=822 logit=26.859331 piece=' your'
+moe_topk: tok=15 rank=1 id=506 logit=12.628053 piece=' the'
+moe_topk: tok=15 rank=2 id=55513 logit=10.871983 piece=' உங்கள்'
+moe_topk: tok=15 rank=3 id=616 logit=10.518654 piece='ers'
+moe_topk: tok=15 rank=4 id=22276 logit=10.453476 piece='你的'
+moe_tok: i=15 id=822
+moe_topk: tok=16 rank=0 id=4137 logit=25.571243 piece=' questions'
+moe_topk: tok=16 rank=1 id=1806 logit=13.015315 piece=' three'
+moe_topk: tok=16 rank=2 id=15621 logit=12.136023 piece=' calculations'
+moe_topk: tok=16 rank=3 id=6035 logit=10.678955 piece=' requirements'
+moe_topk: tok=16 rank=4 id=3530 logit=10.654273 piece=' specific'
+moe_tok: i=16 id=4137
+moe_topk: tok=17 rank=0 id=236787 logit=27.923853 piece=':'
+moe_topk: tok=17 rank=1 id=8859 logit=16.706924 piece=' regarding'
+moe_topk: tok=17 rank=2 id=573 logit=14.538144 piece=' for'
+moe_topk: tok=17 rank=3 id=13899 logit=11.893976 piece=' concerning'
+moe_topk: tok=17 rank=4 id=236761 logit=11.722355 piece='.'
+moe_tok: i=17 id=236787
+moe_topk: tok=18 rank=0 id=108 logit=25.490967 piece='  '
+moe_topk: tok=18 rank=1 id=107 logit=13.055676 piece=' '
+moe_topk: tok=18 rank=2 id=1852 logit=12.117741 piece=' own'
+moe_topk: tok=18 rank=3 id=237323 logit=11.903686 piece='로'
+moe_topk: tok=18 rank=4 id=236743 logit=11.550907 piece=' '
+moe_tok: i=18 id=108
+moe_topk: tok=19 rank=0 id=1018 logit=28.448507 piece='**'
+moe_topk: tok=19 rank=1 id=236829 logit=21.651979 piece='*'
+moe_topk: tok=19 rank=2 id=10354 logit=20.922974 piece='###'
+moe_topk: tok=19 rank=3 id=13513 logit=16.917402 piece='***'
+moe_topk: tok=19 rank=4 id=5213 logit=14.661804 piece=' **'
+moe_tok: i=19 id=1018
+moe_topk: tok=20 rank=0 id=236770 logit=27.026457 piece='1'
+moe_topk: tok=20 rank=1 id=236823 logit=23.348442 piece='G'
+moe_topk: tok=20 rank=2 id=74855 logit=22.769791 piece='Weights'
+moe_topk: tok=20 rank=3 id=64690 logit=21.904135 piece='Ingredients'
+moe_topk: tok=20 rank=4 id=20170 logit=21.776609 piece='Quant'
+moe_tok: i=20 id=236770
+moe_topk: tok=21 rank=0 id=236761 logit=26.673529 piece='.'
+moe_topk: tok=21 rank=1 id=569 logit=12.308282 piece=' de'
+moe_topk: tok=21 rank=2 id=236771 logit=12.266014 piece='0'
+moe_topk: tok=21 rank=3 id=236778 logit=12.245852 piece='2'
+moe_topk: tok=21 rank=4 id=236828 logit=11.757321 piece='8'
+moe_tok: i=21 id=236761
+moe_topk: tok=22 rank=0 id=23433 logit=24.254709 piece=' Gram'
+moe_topk: tok=22 rank=1 id=143951 logit=23.249477 piece=' Ingredient'
+moe_topk: tok=22 rank=2 id=15864 logit=23.135229 piece=' Quant'
+moe_topk: tok=22 rank=3 id=80225 logit=22.996960 piece=' Ingredients'
+moe_topk: tok=22 rank=4 id=208112 logit=21.860775 piece=' Amounts'
+moe_tok: i=22 id=23433
+moe_topk: tok=23 rank=0 id=236751 logit=23.002159 piece='s'
+moe_topk: tok=23 rank=1 id=12136 logit=16.900421 piece=' amounts'
+moe_topk: tok=23 rank=2 id=17772 logit=16.745483 piece=' quantities'
+moe_topk: tok=23 rank=3 id=18710 logit=16.600264 piece=' weights'
+moe_topk: tok=23 rank=4 id=38357 logit=14.063988 piece='weights'
+moe_tok: i=23 id=236751
+moe_topk: tok=24 rank=0 id=529 logit=27.944592 piece=' of'
+moe_topk: tok=24 rank=1 id=573 logit=25.313980 piece=' for'
+moe_topk: tok=24 rank=2 id=3149 logit=21.989681 piece=' required'
+moe_topk: tok=24 rank=3 id=1456 logit=20.154312 piece=' used'
+moe_topk: tok=24 rank=4 id=4354 logit=19.224400 piece=' needed'
+moe_tok: i=24 id=529
+moe_topk: tok=25 rank=0 id=1813 logit=27.002432 piece=' water'
+moe_topk: tok=25 rank=1 id=13153 logit=26.239683 piece=' ingredients'
+moe_topk: tok=25 rank=2 id=7768 logit=23.838200 piece=' Water'
+moe_topk: tok=25 rank=3 id=31831 logit=22.306501 piece=' ingredient'
+moe_topk: tok=25 rank=4 id=80225 logit=20.375406 piece=' Ingredients'
+moe_tok: i=25 id=1813
+moe_topk: tok=26 rank=0 id=236764 logit=27.791817 piece=','
+moe_topk: tok=26 rank=1 id=568 logit=10.360713 piece=' ('
+moe_topk: tok=26 rank=2 id=497 logit=10.284596 piece='er'
+moe_topk: tok=26 rank=3 id=586 logit=10.243101 piece='ly'
+moe_topk: tok=26 rank=4 id=1595 logit=9.143705 piece=' way'
+moe_tok: i=26 id=236764
+moe_topk: tok=27 rank=0 id=9551 logit=21.769382 piece=' salt'
+moe_topk: tok=27 rank=1 id=1595 logit=8.400886 piece=' way'
+moe_topk: tok=27 rank=2 id=1623 logit=7.652184 piece=' much'
+moe_topk: tok=27 rank=3 id=569 logit=7.645404 piece=' de'
+moe_topk: tok=27 rank=4 id=3825 logit=7.374661 piece=' weight'
+moe_tok: i=27 id=9551
+moe_topk: tok=28 rank=0 id=236764 logit=27.952469 piece=','
+moe_topk: tok=28 rank=1 id=532 logit=21.989563 piece=' and'
+moe_topk: tok=28 rank=2 id=237323 logit=12.163973 piece='로'
+moe_topk: tok=28 rank=3 id=1089 logit=11.957083 piece='ER'
+moe_topk: tok=28 rank=4 id=524 logit=11.631264 piece='ed'
+moe_tok: i=28 id=236764
+moe_topk: tok=29 rank=0 id=532 logit=28.718391 piece=' and'
+moe_topk: tok=29 rank=1 id=653 logit=12.053364 piece=' or'
+moe_topk: tok=29 rank=2 id=1623 logit=11.704291 piece=' much'
+moe_topk: tok=29 rank=3 id=86570 logit=10.768125 piece='Pear'
+moe_topk: tok=29 rank=4 id=52374 logit=10.450465 piece=' starch'
+moe_tok: i=29 id=532
+moe_topk: tok=30 rank=0 id=32013 logit=23.007164 piece=' starter'
+moe_topk: tok=30 rank=1 id=33396 logit=6.700613 piece='starter'
+moe_topk: tok=30 rank=2 id=1852 logit=6.685801 piece=' own'
+moe_topk: tok=30 rank=3 id=1623 logit=6.019737 piece=' much'
+moe_topk: tok=30 rank=4 id=1595 logit=5.805361 piece=' way'
+moe_tok: i=30 id=32013
+moe_topk: tok=31 rank=0 id=573 logit=27.975430 piece=' for'
+moe_topk: tok=31 rank=1 id=568 logit=26.006798 piece=' ('
+moe_topk: tok=31 rank=2 id=528 logit=23.197697 piece=' in'
+moe_topk: tok=31 rank=3 id=4354 logit=18.766790 piece=' needed'
+moe_topk: tok=31 rank=4 id=3149 logit=18.503063 piece=' required'
+moe_tok: i=31 id=573
+moe_topk: tok=32 rank=0 id=496 logit=27.928259 piece=' a'
+moe_topk: tok=32 rank=1 id=506 logit=26.554752 piece=' the'
+moe_topk: tok=32 rank=2 id=236743 logit=25.832588 piece=' '
+moe_topk: tok=32 rank=3 id=14988 logit=13.963056 piece=' calculation'
+moe_topk: tok=32 rank=4 id=236786 logit=13.948082 piece='/'
+moe_tok: i=32 id=496
+moe_topk: tok=33 rank=0 id=236743 logit=27.887938 piece=' '
+moe_topk: tok=33 rank=1 id=12539 logit=13.830779 piece=' batch'
+moe_topk: tok=33 rank=2 id=3161 logit=12.060406 piece=' single'
+moe_topk: tok=33 rank=3 id=236772 logit=11.060177 piece='-'
+moe_topk: tok=33 rank=4 id=2606 logit=10.426601 piece=' lot'
+moe_tok: i=33 id=236743
+moe_topk: tok=34 rank=0 id=236770 logit=26.891136 piece='1'
+moe_topk: tok=34 rank=1 id=236772 logit=11.580757 piece='-'
+moe_topk: tok=34 rank=2 id=107 logit=10.872907 piece=' '
+moe_topk: tok=34 rank=3 id=236778 logit=9.942124 piece='2'
+moe_topk: tok=34 rank=4 id=236812 logit=9.551046 piece='4'
+moe_tok: i=34 id=236770
+moe_topk: tok=35 rank=0 id=236778 logit=26.963854 piece='2'
+moe_topk: tok=35 rank=1 id=236812 logit=10.702830 piece='4'
+moe_topk: tok=35 rank=2 id=236764 logit=10.652486 piece=','
+moe_topk: tok=35 rank=3 id=100 logit=9.944427 piece='<|channel>'
+moe_topk: tok=35 rank=4 id=236786 logit=9.653872 piece='/'
+moe_tok: i=35 id=236778
+moe_topk: tok=36 rank=0 id=236772 logit=27.474857 piece='-'
+moe_topk: tok=36 rank=1 id=523 logit=14.409131 piece='nd'
+moe_topk: tok=36 rank=2 id=7221 logit=12.574972 piece='rd'
+moe_topk: tok=36 rank=3 id=236779 logit=12.131566 piece='_'
+moe_topk: tok=36 rank=4 id=540 logit=11.967936 piece='st'
+moe_tok: i=36 id=236772
+moe_topk: tok=37 rank=0 id=157192 logit=24.341396 piece='loaf'
+moe_topk: tok=37 rank=1 id=844 logit=13.025872 piece='lo'
+moe_topk: tok=37 rank=2 id=1587 logit=11.884792 piece='log'
+moe_topk: tok=37 rank=3 id=26670 logit=11.842874 piece='lot'
+moe_topk: tok=37 rank=4 id=13939 logit=11.321463 piece='loop'
+moe_tok: i=37 id=157192
+moe_topk: tok=38 rank=0 id=12539 logit=23.433136 piece=' batch'
+moe_topk: tok=38 rank=1 id=568 logit=9.626489 piece=' ('
+moe_topk: tok=38 rank=2 id=237610 logit=6.321142 piece='나'
+moe_topk: tok=38 rank=3 id=13679 logit=5.914759 piece='batch'
+moe_topk: tok=38 rank=4 id=1623 logit=5.890585 piece=' much'
+moe_tok: i=38 id=12539
+moe_topk: tok=39 rank=0 id=53121 logit=27.927034 piece=':**'
+moe_topk: tok=39 rank=1 id=1018 logit=22.629635 piece='**'
+moe_topk: tok=39 rank=2 id=568 logit=22.334215 piece=' ('
+moe_topk: tok=39 rank=3 id=236881 logit=11.917886 piece='?'
+moe_topk: tok=39 rank=4 id=236751 logit=11.273513 piece='s'
+moe_tok: i=39 id=53121
+moe_topk: tok=40 rank=0 id=107 logit=26.778248 piece=' '
+moe_topk: tok=40 rank=1 id=236743 logit=18.912474 piece=' '
+moe_topk: tok=40 rank=2 id=138 logit=16.261675 piece='  '
+moe_topk: tok=40 rank=3 id=568 logit=12.343633 piece=' ('
+moe_topk: tok=40 rank=4 id=108 logit=11.902070 piece='  '
+moe_tok: i=40 id=107
+moe_topk: tok=41 rank=0 id=818 logit=26.738361 piece='The'
+moe_topk: tok=41 rank=1 id=2021 logit=25.262911 piece='To'
+moe_topk: tok=41 rank=2 id=236829 logit=24.126713 piece='*'
+moe_topk: tok=41 rank=3 id=22304 logit=24.038128 piece='Calcul'
+moe_topk: tok=41 rank=4 id=236769 logit=23.922443 piece='('
+moe_tok: i=41 id=818
+moe_topk: tok=42 rank=0 id=15621 logit=26.959738 piece=' calculations'
+moe_topk: tok=42 rank=1 id=2558 logit=26.150541 piece=' total'
+moe_topk: tok=42 rank=2 id=6581 logit=24.715296 piece=' formula'
+moe_topk: tok=42 rank=3 id=18710 logit=23.808506 piece=' weights'
+moe_topk: tok=42 rank=4 id=14988 logit=23.629534 piece=' calculation'
+moe_tok: i=42 id=15621
+moe_topk: tok=43 rank=0 id=659 logit=25.833410 piece=' are'
+moe_topk: tok=43 rank=1 id=568 logit=16.364216 piece=' ('
+moe_topk: tok=43 rank=2 id=3426 logit=13.828416 piece=' below'
+moe_topk: tok=43 rank=3 id=573 logit=13.556301 piece=' for'
+moe_topk: tok=43 rank=4 id=1161 logit=13.344183 piece=' use'
+moe_tok: i=43 id=659
+moe_topk: tok=44 rank=0 id=2721 logit=24.457355 piece=' based'
+moe_topk: tok=44 rank=1 id=784 logit=12.977340 piece=' all'
+moe_topk: tok=44 rank=2 id=618 logit=10.600223 piece=' as'
+moe_topk: tok=44 rank=3 id=497 logit=9.582131 piece='er'
+moe_topk: tok=44 rank=4 id=18186 logit=9.364932 piece=' Based'
+moe_tok: i=44 id=2721
+moe_topk: tok=45 rank=0 id=580 logit=26.010698 piece=' on'
+moe_topk: tok=45 rank=1 id=618 logit=13.258335 piece=' as'
+moe_topk: tok=45 rank=2 id=236751 logit=12.485273 piece='s'
+moe_topk: tok=45 rank=3 id=1135 logit=11.983141 piece=' off'
+moe_topk: tok=45 rank=4 id=2369 logit=11.974101 piece=' son'
+moe_tok: i=45 id=580
+moe_topk: tok=46 rank=0 id=506 logit=28.283072 piece=' the'
+moe_topk: tok=46 rank=1 id=496 logit=25.899706 piece=' a'
+moe_topk: tok=46 rank=2 id=236743 logit=24.858496 piece=' '
+moe_topk: tok=46 rank=3 id=2558 logit=22.401775 piece=' total'
+moe_topk: tok=46 rank=4 id=1699 logit=17.298080 piece=' using'
+moe_tok: i=46 id=506
+moe_topk: tok=47 rank=0 id=2558 logit=27.788696 piece=' total'
+moe_topk: tok=47 rank=1 id=236743 logit=22.404137 piece=' '
+moe_topk: tok=47 rank=2 id=86396 logit=18.179369 piece=' baker'
+moe_topk: tok=47 rank=3 id=6581 logit=17.838976 piece=' formula'
+moe_topk: tok=47 rank=4 id=12613 logit=17.638897 piece=' Total'
+moe_tok: i=47 id=2558
+0.26.903.389 I common_perf_print:    sampling time =      26.49 ms
+0.26.903.391 I common_perf_print:    samplers time =      10.84 ms /   658 tokens
+0.26.903.393 I common_perf_print:        load time =    2298.75 ms
+0.26.903.398 I common_perf_print: prompt eval time =   15999.90 ms /   610 tokens (   26.23 ms per token,    38.13 tokens per second)
+0.26.903.401 I common_perf_print:        eval time =    7769.25 ms /    47 runs   (  165.30 ms per token,     6.05 tokens per second)
+0.26.903.402 I common_perf_print:       total time =   23851.69 ms /   657 tokens
+0.26.903.405 I common_perf_print: unaccounted time =      56.05 ms /   0.2 %      (total - sampling - prompt eval - eval) / (total)
+0.26.903.424 I common_perf_print:    graphs reused =         46
+0.26.903.425 I common_perf_print:   graph reallocs =          0    /     0        (same size) / (changed size)
+0.26.903.473 I common_memory_breakdown_print: | memory breakdown [MiB]                  | total   free     self   model   context   compute    unaccounted |
+0.26.903.474 I common_memory_breakdown_print: |   - GPUOpenCL (QUALCOMM Adreno(TM) 825) |  7595 = 6571 + (    0 =     0 +       0 +       0) +        1024 |
+0.26.903.475 I common_memory_breakdown_print: |   - Host                                |                 13731 = 12872 +     330 +     528                |
+0.26.903.476 I common_memory_breakdown_print: |   - CPU_REPACK                          |                   882 =   882 +       0 +       0                |
+metric: hits=3523
+metric: misses=4949
+metric: hit_rate=0.4158
+metric: hit_rate_decode=0.4163
+metric: bytes_read=42446536704
+metric: read_ms_sum=14366.7
+metric: read_ms_p50=2.587
+metric: read_ms_p99=6.501
+metric: io_threads=4
+metric: io_busy_ms=46923.4
+metric: io_wall_ms=12765.5
+metric: join_wait_ms=10566.0
+metric: io_overlap_ms=2199.5
+metric: kick_join_gap_ms=1560.3
+metric: staged_ubatches=4
+metric: staged_experts=7739
+metric: n_slots_per_layer=8
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=0
+metric: decode_kick_n=1410
+metric: decode_kick_ms=90.2
+metric: decode_join_hit_n=20
+metric: decode_join_hit_ms=0.0
+metric: decode_join_miss_n=1390
+metric: decode_join_miss_ms=4099.9
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=1412
+metric: hf_waits=3346
+metric: hf_sleeps=2759
+metric: hf_wait_ms=4114.2
+metric: decode_hf_waits=3342
+metric: decode_hf_wait_ms=4099.9
+metric: decode_hf_waits_per_token=71.106
+metric: decode_hf_wait_ms_per_token=87.233
+metric: decode_blocked_ms_per_token=89.153
+metric: decode_gate_wait_t0_ms_per_token=85.872
+metric: decode_gate_wait_t0_per_token=55.298
+metric: decode_gate_spin_t0_thread_ms_per_token=510.378
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=1.361
+metric: decode_gate_wait_t1_per_token=15.809
+metric: decode_gate_spin_t1_thread_ms_per_token=8.138
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=0.000
+metric: decode_gate_wait_spec_per_token=0.000
+metric: decode_misses_per_token=105.064
+metric: decode_miss_never_predicted_per_token=0.000
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=0.000
+metric: read_bounce_bytes=42332319744
+metric: read_direct_bytes=114216960
+metric: read_bounce_copy_ms=3411.9
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=0
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=4949
+metric: gate_up_fill_ms_p50=2.350
+metric: gate_up_fill_ms_p90=4.607
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=0
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=480
+metric: head_screen_mib=396
+metric: head_rows=49

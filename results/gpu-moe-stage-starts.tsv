@@ -1,0 +1,20 @@
+07:16:09	gs1-q	batt_start=310	memavail_kb=10777232	engine_app_pid=none
+07:16:59	gs1-q	batt_end=320	memavail_min_kb=5802536	 decode 4.66 t/s prompt 92.33 t/s rss 2066.9 MB dT 0.29 C throttled=no cooldown 0.1s
+07:17:29	cpu-q	batt_start=330	memavail_kb=10888844	engine_app_pid=none
+07:18:50	cpu-q	batt_end=360	memavail_min_kb=6658340	 decode 5.19 t/s prompt 38.82 t/s rss 3717.0 MB dT 2.55 C throttled=yes cooldown 0.1s
+07:19:00	gs1	batt_start=350	memavail_kb=10832036	engine_app_pid=none
+07:20:40	gs1	batt_end=370	memavail_min_kb=5789100	 decode None t/s prompt 92.47 t/s rss 2063.9 MB dT 0.76 C throttled=yes cooldown 55.7s
+07:21:05	gs2-q	batt_start=350	memavail_kb=10888300	engine_app_pid=none
+07:22:25	gs2-q	batt_end=370	memavail_min_kb=5330424	 decode 4.7 t/s prompt 139.57 t/s rss 2462.5 MB dT 0.68 C throttled=yes cooldown 35.5s
+07:22:33	gs2	batt_start=370	memavail_kb=10855260	engine_app_pid=none
+07:24:16	gs2	batt_end=380	memavail_min_kb=5307588	 decode None t/s prompt 137.33 t/s rss 2464.7 MB dT 1.01 C throttled=yes cooldown 65.8s
+07:24:33	gs1-ngl0-q	batt_start=380	memavail_kb=10882000	engine_app_pid=none
+07:26:31	gs1-ngl0-q	batt_end=390	memavail_min_kb=6383556	 decode 4.61 t/s prompt 55.89 t/s rss 3937.0 MB dT 1.87 C throttled=yes cooldown 55.6s
+07:28:33	gs2	batt_start=380	memavail_kb=10892460	engine_app_pid=none
+07:29:35	gs2	batt_end=380	memavail_min_kb=5333336	 decode None t/s prompt 137.09 t/s rss 2462.3 MB dT 1.52 C throttled=yes cooldown 25.4s
+07:29:35	gs1	batt_start=380	memavail_kb=10854172	engine_app_pid=none
+07:31:45	gs1	batt_end=370	memavail_min_kb=5692648	 decode None t/s prompt 92.58 t/s rss 2064.3 MB dT 1.73 C throttled=yes cooldown 86.1s
+07:31:56	gs2-ub1024	batt_start=380	memavail_kb=10795024	engine_app_pid=none
+07:33:35	gs2-ub1024	batt_end=380	memavail_min_kb=4475524	 decode None t/s prompt 172.31 t/s rss 2476.2 MB dT 1.12 C throttled=yes cooldown 65.8s
+07:33:35	gs2-ub1024-q	batt_start=380	memavail_kb=10825268	engine_app_pid=none
+07:35:32	gs2-ub1024-q	batt_end=380	memavail_min_kb=4443784	 decode 4.61 t/s prompt 172.28 t/s rss 2477.8 MB dT 0.67 C throttled=yes cooldown 75.9s

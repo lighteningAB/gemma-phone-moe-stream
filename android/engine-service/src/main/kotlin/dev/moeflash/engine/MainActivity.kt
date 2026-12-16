@@ -64,6 +64,7 @@ class MainActivity : Activity() {
         val threads = field("Threads", s.threads.toString())
         val idle = field("Idle unload, minutes (0 = off)", s.idleUnloadMinutes.toString())
         val path = field("Model path (empty = auto)", s.modelPath, number = false)
+        val stage = field("GPU expert file (empty = next to the model)", s.stagePath, number = false)
 
         fun button(label: String, onClick: () -> Unit) = Button(this).apply { text = label; setOnClickListener { onClick() } }
         val buttons = LinearLayout(this)
@@ -73,11 +74,22 @@ class MainActivity : Activity() {
             s.threads = threads.text.toString().toIntOrNull() ?: 6
             s.idleUnloadMinutes = idle.text.toString().toIntOrNull() ?: 0
             s.modelPath = path.text.toString()
+            s.stagePath = stage.text.toString()
             output.text = "Saved. Settings apply at the next model load."
         })
         buttons.addView(button("Load") { EngineHost.requestLoad() })
         buttons.addView(button("Unload") { EngineHost.requestUnload() })
         root.addView(buttons)
+        // GPU prompt reading: Auto (default) / Off; applies at the next model load, like the other settings
+        fun gpuLabel() = "GPU prompt reading: ${if (s.gpuPrompt) "Auto" else "Off"}"
+        root.addView(Button(this).apply {
+            text = gpuLabel()
+            setOnClickListener {
+                s.gpuPrompt = !s.gpuPrompt
+                text = gpuLabel()
+                output.text = "${gpuLabel()}. Applies at the next model load (Unload, then Load)."
+            }
+        })
         val more = LinearLayout(this)
         more.addView(button("Storage test") { storageBench() })
         // the service runs in the foreground without it; the permission only makes its notification visible
@@ -102,7 +114,9 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleAction(intent) }
 
-    /** adb hooks: am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models
+    /** adb hooks: am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
+     *    --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P]
+     *        (persisted settings, as the Save button; apply at the next load; an empty path = auto)
      *  Debuggable builds only, to test the memory guard without starving the phone:
      *    --es action mem_guard --el floor_kb N [--ei samples M]   (0 = back to the constants; not persisted) */
     private fun handleAction(intent: Intent?) {
@@ -115,6 +129,15 @@ class MainActivity : Activity() {
                 EngineHost.debugMemSamples = intent.getIntExtra("samples", 0)
                 Log.i(EngineHost.TAG, "memory guard test override: floor ${EngineHost.debugMemFloorKb} kB, samples ${EngineHost.debugMemSamples} (0 = default)")
             }
+            "set" -> with(EngineHost.settings) {
+                intent.getStringExtra("gpu_prompt")?.let { gpuPrompt = it != "off" }
+                if (intent.hasExtra("k")) expertsPerToken = intent.getIntExtra("k", 8)
+                intent.getStringExtra("model_path")?.let { modelPath = it }
+                intent.getStringExtra("stage_path")?.let { stagePath = it }
+                Log.i(EngineHost.TAG, "settings: GPU prompt reading ${if (gpuPrompt) "Auto" else "Off"}, k=$expertsPerToken, " +
+                    "model path '$modelPath', expert file '$stagePath' (apply at the next load)")
+            }
+            "status" -> Log.i(EngineHost.TAG, "status: ${EngineHost.gpuStatus().replace("\n", "; ")}")
             "load" -> EngineHost.requestLoad()
             "unload" -> EngineHost.requestUnload()
             "bench_storage" -> storageBench()
@@ -162,6 +185,7 @@ class MainActivity : Activity() {
                 s.lastDecodeTps, s.lastPromptTps, if (s.poolHitRate < 0) "n/a" else "%.3f".format(s.poolHitRate)))
             append("\nRSS %.2f GB (peak %.2f), MemAvailable %.2f GB".format(s.rssKb / 1048576.0, s.peakRssKb / 1048576.0, s.memAvailableKb / 1048576.0))
             append("\nbattery %.1f C, thermal status ${s.thermalStatus}".format(s.batteryTempC))
+            append("\n${EngineHost.gpuStatus()}")
             s.lastError?.let { append("\nerror: $it") }
         }
     }

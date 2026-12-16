@@ -1,0 +1,15 @@
+<|channel>thought
+<channel|>1. **First Harvest:**
+   - Total watermelons = 120
+   - Ashlyn takes 30% of 120: $0.30 \times 120 = 36$ melons.
+   - Remaining melons: $120 - 36 = 84$ melons.
+
+2. **Second Harvest:**
+   - Two weeks later, 3/4 of the remaining 84 melons are ready.
+   - Ready melons: $\frac{3}{4} \times 84 = 3 \times 21 = 63$ melons.
+   - Remaining melons (not ready): $84 - 63 = 21$ melons.
+
+Alternatively, if 3/4 are ready, then 1/4 are not ready:
+$\frac{1}{4} \times 84 = 21$ melons.
+
+Answer: 21

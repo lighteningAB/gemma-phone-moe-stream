@@ -1,28 +1,26 @@
-// Thin JNI layer over the patched llama.cpp + moe-flash engine.
-// One engine handle = one model + one context. All calls on a handle except nativeSetCancel must
-// come from the same (worker) thread. CPU only: n_gpu_layers is forced to 0.
-// A model is loaded either with the moe-flash engine (pool_mib > 0, MoE models) or as a plain
-// dense model (pool_mib == 0, no engine flags).
+// Thin JNI layer over moeflash-core (the patched llama.cpp + moe-flash engine + hybrid session).
+// One engine handle = one model + one decode context. All calls on a handle except nativeSetCancel and
+// nativeReleaseGpu must come from the same (worker) thread.
+// A model is loaded either with the moe-flash engine (pool_mib > 0, MoE models: prompts through the hybrid
+// session, long ones on the GPU when its policy says so; decode on the CPU) or as a plain dense model
+// (pool_mib == 0, no engine flags, no device).
+// OpenCL is loaded lazily (opencl-loader.c): without libOpenCL.so the library still loads and runs on the CPU.
 
 #include <jni.h>
 #include <android/log.h>
 
-#include "llama.h"
-#include "gguf.h"
-#include "arg.h"
-#include "chat.h"
-#include "common.h"
-#include "json.h"
-#include "json-schema-to-grammar.h"
-#include "sampling.h"
+#include "moeflash-core.h"
+#include "opencl-loader.h"
 
+#include "gguf.h"
 #include "llama-context.h" // private llama.cpp header: llama_context::get_cparams().moe_flash
-#include "moe-flash.h"     // engine statistics
+#include "moe-flash.h"     // n_slots()
 
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
@@ -39,35 +37,40 @@
 
 namespace {
 
-struct engine {
-    common_params             params;
-    common_init_result_ptr    init;
-    llama_model *             model = nullptr;
-    llama_context *           ctx   = nullptr;
-    const llama_vocab *       vocab = nullptr;
-    common_chat_templates_ptr tmpls;
-    std::atomic<bool>         cancel{false};
-    std::vector<llama_token>  cached; // tokens currently in the context memory
-    llama_token               tok_channel_open  = LLAMA_TOKEN_NULL; // "<|channel>"
-    llama_token               tok_channel_close = LLAMA_TOKEN_NULL; // "<channel|>"
-};
-
-// set from the memory guard thread while a load is in progress; the load stops at the next progress step
-std::atomic<bool> g_abort_load{false};
-
-bool load_progress(float, void *) { return !g_abort_load.load(); }
-
-llama_token single_token(const llama_vocab * vocab, const char * text) {
-    auto t = common_tokenize(vocab, text, false, true);
-    return t.size() == 1 ? t[0] : LLAMA_TOKEN_NULL;
-}
+char g_opencl_msg[512] = "";
 
 void log_cb(ggml_log_level level, const char * text, void *) {
     if (level == GGML_LOG_LEVEL_ERROR) {
         __android_log_write(ANDROID_LOG_ERROR, "llama", text);
     } else if (level == GGML_LOG_LEVEL_WARN) {
         __android_log_write(ANDROID_LOG_WARN, "llama", text);
+    } else if (level == GGML_LOG_LEVEL_INFO && strncmp(text, "ggml_opencl:", 12) == 0) {
+        __android_log_write(ANDROID_LOG_INFO, "llama", text); // device and kernel-cache lines of the GPU side
     }
+}
+
+// The hybrid session logs to stderr (`moe-hybrid: ...` lines: routing, heat stop, fallback), which is /dev/null in an
+// app process. A pipe on fd 2 and a reader thread put every line into logcat (tag moeflash-native).
+void start_stderr_pump() {
+    int fds[2];
+    if (pipe(fds) != 0) { return; }
+    if (dup2(fds[1], STDERR_FILENO) < 0) { close(fds[0]); close(fds[1]); return; }
+    close(fds[1]);
+    setvbuf(stderr, nullptr, _IOLBF, 0);
+    std::thread([rd = fds[0]] {
+        std::string line;
+        char buf[1024];
+        for (ssize_t n; (n = read(rd, buf, sizeof(buf))) > 0 || (n < 0 && errno == EINTR);) {
+            for (ssize_t i = 0; i < n; i++) {
+                if (buf[i] == '\n') {
+                    __android_log_write(ANDROID_LOG_INFO, "moeflash-native", line.c_str());
+                    line.clear();
+                } else if (line.size() < 4000) {
+                    line += buf[i];
+                }
+            }
+        }
+    }).detach();
 }
 
 void throw_java(JNIEnv * env, const std::string & msg) {
@@ -99,146 +102,101 @@ std::string from_jstring(JNIEnv * env, jstring s) {
     return r;
 }
 
-// length of the longest prefix of s[0, n) that ends on a UTF-8 character boundary
-size_t utf8_complete(const std::string & s, size_t n) {
-    size_t i = n;
-    int back = 0;
-    while (i > 0 && back < 4) {
-        unsigned char c = (unsigned char) s[i - 1];
-        if ((c & 0xC0) == 0x80) { i--; back++; continue; } // continuation byte
-        int need = c >= 0xF0 ? 4 : c >= 0xE0 ? 3 : c >= 0xC0 ? 2 : 1;
-        return (int) (n - (i - 1)) >= need ? n : i - 1;
-    }
-    return n;
-}
-
-std::vector<common_chat_msg> read_messages(JNIEnv * env, jobjectArray roles, jobjectArray contents) {
-    std::vector<common_chat_msg> msgs;
+std::vector<std::pair<std::string, std::string>> read_messages(JNIEnv * env, jobjectArray roles, jobjectArray contents) {
+    std::vector<std::pair<std::string, std::string>> msgs;
     jsize n = roles ? env->GetArrayLength(roles) : 0;
     for (jsize i = 0; i < n; i++) {
-        common_chat_msg m;
         auto r = (jstring) env->GetObjectArrayElement(roles, i);
         auto c = (jbyteArray) env->GetObjectArrayElement(contents, i);
-        m.role    = from_jstring(env, r);
-        m.content = from_bytes(env, c);
+        msgs.emplace_back(from_jstring(env, r), from_bytes(env, c));
         env->DeleteLocalRef(r);
         env->DeleteLocalRef(c);
-        msgs.push_back(std::move(m));
     }
     return msgs;
 }
 
-// The schema is not given to the template: Gemma 4's handler would wrap the answer in a ```json
-// fence and allow a thought block first. Grammars are applied from the first generated token instead.
-common_chat_params apply_template(engine * e, std::vector<common_chat_msg> msgs, bool thinking) {
-    common_chat_templates_inputs in;
-    in.messages              = std::move(msgs);
-    in.add_generation_prompt = true;
-    in.use_jinja             = true;
-    in.enable_thinking       = thinking;
-    return common_chat_templates_apply(e->tmpls.get(), in);
-}
-
-// template text is tokenised with special tokens parsed, user input parts without
-std::vector<llama_token> tokenize_chat(engine * e, const common_chat_prompt & prompt) {
-    std::vector<llama_token> out;
-    for (size_t i = 0; i < prompt.parts.size(); i++) {
-        auto t = common_tokenize(e->vocab, prompt.parts[i].text, i == 0, !prompt.parts[i].is_input);
-        out.insert(out.end(), t.begin(), t.end());
-    }
-    const llama_token bos = llama_vocab_bos(e->vocab);
-    if (out.size() >= 2 && out[0] == bos && out[1] == bos) { out.erase(out.begin()); }
-    return out;
-}
-
-const moe_flash_engine::stats * engine_stats(engine * e) {
-    return e->ctx && e->ctx->get_cparams().moe_flash ? &e->ctx->get_cparams().moe_flash->get_stats() : nullptr;
+jstring to_jstring(JNIEnv * env, const std::string & s) {
+    // the strings here are ASCII log text; NewStringUTF needs modified UTF-8, so drop anything else
+    std::string a;
+    for (char c : s) { if ((unsigned char) c < 0x80 && c) { a += c; } }
+    return env->NewStringUTF(a.c_str());
 }
 
 } // namespace
 
 extern "C" {
 
+JNIEXPORT jint JNI_OnLoad(JavaVM *, void *) {
+    start_stderr_pump();
+    moeflash_opencl_load(g_opencl_msg, sizeof(g_opencl_msg));
+    LOGI("%s", g_opencl_msg);
+    llama_log_set(log_cb, nullptr);
+    return JNI_VERSION_1_6;
+}
+
+// gpu_mode: -1 auto, 0 off. stage_path: GPU-layout expert file ("" = none: CPU only). MoE models only.
 JNIEXPORT jlong JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeLoad(JNIEnv * env, jobject, jstring jpath, jint pool_mib, jint k,
-                                                 jint threads, jint n_ctx) {
+                                                 jint threads, jint n_ctx, jint gpu_mode, jstring jstage) {
     try {
-        static bool backend_ready = false;
-        if (!backend_ready) {
-            llama_log_set(log_cb, nullptr);
-            llama_backend_init();
-            backend_ready = true;
-        }
-        const std::string path = from_jstring(env, jpath);
-        const bool flash = pool_mib != 0; // 0 = dense model, no engine
-        if (flash && (pool_mib < 256 || pool_mib > 4096)) { throw std::runtime_error("pool size must be 256..4096 MiB"); }
-
-        // the same flags the shell runs use, parsed by llama.cpp's own argument parser
-        std::vector<std::string> args = {
-            "moeflash", "-m", path, "-c", std::to_string(n_ctx), "-t", std::to_string(threads), "-ngl", "0",
-        };
-        if (flash) {
-            for (const char * a : {"--moe-flash-mib", "", "--moe-flash-policy", "lfu", "--moe-flash-direct", "--moe-flash-io-threads", "4"}) {
-                args.push_back(*a ? a : std::to_string(pool_mib));
-            }
-        }
-        if (flash) {
-            // the fastest shell configuration (docs/notebook/06): two-stage head, hits first, lookahead 4
-            // with the Q8_0 predictor router; the engine reads these when it is created. An already set
-            // variable is kept (overwrite = 0).
-            setenv("MOE_FLASH_HEAD_SCREEN", "1024", 0);
-            setenv("MOE_FLASH_HITS_FIRST", "1", 0);
-            setenv("MOE_FLASH_LOOKAHEAD", "4", 0);
-            setenv("MOE_FLASH_LOOKAHEAD_Q8", "1", 0);
-        }
-        if (flash && k > 0 && k != 8) {
-            args.push_back("--override-kv");
-            args.push_back("gemma4.expert_used_count=int:" + std::to_string(k));
-        }
-        std::vector<char *> argv;
-        for (auto & a : args) { argv.push_back(a.data()); }
-
-        auto e = std::make_unique<engine>();
-        if (!common_params_parse((int) argv.size(), argv.data(), e->params, LLAMA_EXAMPLE_COMPLETION)) {
-            throw std::runtime_error("engine arguments rejected");
-        }
-        e->params.n_gpu_layers = 0; // never offload
-        g_abort_load.store(false);
-        e->params.load_progress_callback = load_progress;
-        llama_log_set(log_cb, nullptr); // the parser may reset logging
-
-        e->init  = common_init_from_params(e->params);
-        e->model = e->init ? e->init->model() : nullptr;
-        e->ctx   = e->init ? e->init->context() : nullptr;
-        if (!e->model || !e->ctx) {
-            throw std::runtime_error((g_abort_load.load() ? "model load aborted: " : "failed to load model: ") + path);
-        }
-        if (flash && !e->ctx->get_cparams().moe_flash) { throw std::runtime_error("model loaded without the moe-flash engine; refusing to run"); }
-        if (!flash && e->ctx->get_cparams().moe_flash) { throw std::runtime_error("dense load came up with the moe-flash engine"); }
-        e->vocab = llama_model_get_vocab(e->model);
-        e->tmpls = common_chat_templates_init(e->model, "");
-        e->tok_channel_open  = single_token(e->vocab, "<|channel>");
-        e->tok_channel_close = single_token(e->vocab, "<channel|>");
-        llama_memory_clear(llama_get_memory(e->ctx), true);
-        LOGI("loaded %s pool=%d MiB k=%d threads=%d n_ctx=%d slots/layer=%u channel tokens=%d/%d", path.c_str(), pool_mib, k, threads,
-             (int) llama_n_ctx(e->ctx), flash ? e->ctx->get_cparams().moe_flash->n_slots() : 0u,
-             (int) e->tok_channel_open, (int) e->tok_channel_close);
+        moeflash_load_args a;
+        a.path       = from_jstring(env, jpath);
+        a.pool_mib   = pool_mib;
+        a.k          = k;
+        a.threads    = threads;
+        a.n_ctx      = n_ctx;
+        a.gpu        = gpu_mode < 0 ? MOE_HYBRID_GPU_AUTO : MOE_HYBRID_GPU_OFF;
+        a.stage_path = from_jstring(env, jstage);
+        auto e = moeflash_load(a);
+        llama_log_set(log_cb, nullptr); // the argument parser may reset logging
+        llama_context * ctx = moeflash_ctx(e.get());
+        LOGI("loaded %s pool=%d MiB k=%d threads=%d n_ctx=%d slots/layer=%u channel tokens=%d/%d; GPU prompt: %s", a.path.c_str(),
+             pool_mib, k, threads, (int) llama_n_ctx(ctx), ctx->get_cparams().moe_flash ? ctx->get_cparams().moe_flash->n_slots() : 0u,
+             (int) e->tok_channel_open, (int) e->tok_channel_close, moeflash_gpu_status(e.get()).c_str());
         return (jlong) e.release();
     } catch (const std::exception & ex) {
+        llama_log_set(log_cb, nullptr);
         throw_java(env, std::string("load: ") + ex.what());
         return 0;
     }
 }
 
+// Never called from a destructor or a finaliser: the worker thread unloads explicitly.
 JNIEXPORT void JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeUnload(JNIEnv *, jobject, jlong h) {
-    delete (engine *) h;
+    delete (moeflash_engine *) h;
 }
 
 // Stops a load in progress (any thread). Cleared at the start of every load.
 JNIEXPORT void JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeAbortLoad(JNIEnv *, jobject) {
-    g_abort_load.store(true);
+    g_moeflash_abort_load.store(true);
+}
+
+// Frees the GPU-side model (model G) now, or when a prompt read in progress returns. Any thread; the caller makes
+// sure the handle is not being unloaded meanwhile (EngineHost holds its lock). For onTrimMemory.
+JNIEXPORT void JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeReleaseGpu(JNIEnv *, jobject, jlong h) {
+    auto e = (moeflash_engine *) h;
+    if (e && e->S) { e->S->release_gpu(); }
+}
+
+// "available" / "not available: <why>"
+JNIEXPORT jstring JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeGpuStatus(JNIEnv * env, jobject, jlong h) {
+    return to_jstring(env, moeflash_gpu_status((moeflash_engine *) h));
+}
+
+// routing reason of the last prompt (moe_hybrid_why_str, "gpu-off", "gpu-failed"; "" for a dense model)
+JNIEXPORT jstring JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeLastWhy(JNIEnv * env, jobject, jlong h) {
+    return to_jstring(env, ((moeflash_engine *) h)->last_why);
+}
+
+// what the OpenCL loader did at library load (one line)
+JNIEXPORT jstring JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeOpenclStatus(JNIEnv * env, jobject) {
+    return to_jstring(env, g_opencl_msg);
 }
 
 // GGUF metadata without loading the model: {expert_count (0 = dense), architecture known (0/1)}; null if unreadable
@@ -264,13 +222,13 @@ Java_dev_moeflash_engine_NativeEngine_nativeModelInfo(JNIEnv * env, jobject, jst
 
 JNIEXPORT void JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeSetCancel(JNIEnv *, jobject, jlong h, jboolean on) {
-    if (h) { ((engine *) h)->cancel.store(on); }
+    if (h) { ((moeflash_engine *) h)->cancel.store(on); }
 }
 
 JNIEXPORT jstring JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeModelDesc(JNIEnv * env, jobject, jlong h) {
     char buf[256] = {0};
-    auto e = (engine *) h;
+    auto e = (moeflash_engine *) h;
     if (llama_model_meta_val_str(e->model, "general.name", buf, sizeof(buf)) <= 0) {
         llama_model_desc(e->model, buf, sizeof(buf));
     }
@@ -281,7 +239,7 @@ JNIEXPORT jintArray JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeTokenize(JNIEnv * env, jobject, jlong h, jbyteArray text,
                                                      jboolean add_special, jboolean parse_special) {
     try {
-        auto e    = (engine *) h;
+        auto e    = (moeflash_engine *) h;
         auto toks = common_tokenize(e->vocab, from_bytes(env, text), add_special, parse_special);
         jintArray a = env->NewIntArray((jsize) toks.size());
         env->SetIntArrayRegion(a, 0, (jsize) toks.size(), (const jint *) toks.data());
@@ -296,220 +254,72 @@ JNIEXPORT jbyteArray JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeApplyTemplate(JNIEnv * env, jobject, jlong h, jobjectArray roles,
                                                           jobjectArray contents) {
     try {
-        auto e = (engine *) h;
-        return to_bytes(env, apply_template(e, read_messages(env, roles, contents), false).prompt.str());
+        return to_bytes(env, moeflash_apply_template((moeflash_engine *) h, read_messages(env, roles, contents)));
     } catch (const std::exception & ex) {
         throw_java(env, std::string("chat template: ") + ex.what());
         return nullptr;
     }
 }
 
-// Returns {n_prompt_tokens, n_prompt_evaluated, prompt_ms, n_decode_evals, decode_ms, n_generated,
-//          stop_reason (0 end of turn, 1 max tokens, 2 stop string, 3 cancelled), decode_hits, decode_misses,
-//          n_thought_tokens}
-// Output text: Gemma 4 wraps reasoning in <|channel>thought\n ... <channel|>. Text between those two
-// tokens never goes to sink.onToken; it goes to sink.onThought when `thinking` is set and is dropped
-// otherwise. Special tokens are never rendered. Stop strings apply to the answer text only. A grammar
-// (or JSON schema) constrains the output from the first token, so no thought block can appear with one.
+// Returns MOEFLASH_GEN_N values, layout in moeflash-core.h. Output pieces go to sink.onToken / sink.onThought.
 JNIEXPORT jdoubleArray JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeGenerate(JNIEnv * env, jobject, jlong h, jbyteArray raw_prompt,
                                                      jobjectArray roles, jobjectArray contents, jint max_tokens,
                                                      jfloat temperature, jint seed, jobjectArray jstops,
                                                      jbyteArray jgrammar, jbyteArray jschema, jboolean cache_prompt,
                                                      jboolean thinking, jobject sink) {
-    auto e = (engine *) h;
-    common_sampler * smpl = nullptr;
+    auto e = (moeflash_engine *) h;
     try {
-        const std::string schema = from_bytes(env, jschema);
-        std::string grammar      = from_bytes(env, jgrammar);
-
-        if (grammar.empty() && !schema.empty()) {
-            try {
-                grammar = json_schema_to_grammar(common_json::parse(schema));
-            } catch (const std::exception & ex) {
-                throw std::runtime_error(std::string("bad JSON schema: ") + ex.what());
-            }
-        }
-        std::vector<llama_token> prompt;
-        if (raw_prompt) {
-            prompt = common_tokenize(e->vocab, from_bytes(env, raw_prompt), true, true);
+        moeflash_gen_args a;
+        a.raw = raw_prompt != nullptr;
+        if (a.raw) {
+            a.raw_prompt = from_bytes(env, raw_prompt);
         } else {
-            auto chat = apply_template(e, read_messages(env, roles, contents), thinking && grammar.empty());
-            prompt    = tokenize_chat(e, chat.prompt);
+            a.messages = read_messages(env, roles, contents);
         }
-        const int n_ctx = (int) llama_n_ctx(e->ctx);
-        if (prompt.empty()) { throw std::runtime_error("empty prompt"); }
-        if (max_tokens < 1) { max_tokens = 1; }
-        if ((int) prompt.size() + max_tokens > n_ctx) {
-            throw std::runtime_error("prompt (" + std::to_string(prompt.size()) + " tokens) + max tokens exceeds the context of " + std::to_string(n_ctx));
-        }
-
-        std::vector<std::string> stops;
+        a.max_tokens   = max_tokens;
+        a.temperature  = temperature;
+        a.seed         = seed;
         for (jsize i = 0, n = jstops ? env->GetArrayLength(jstops) : 0; i < n; i++) {
             auto s = (jbyteArray) env->GetObjectArrayElement(jstops, i);
-            auto v = from_bytes(env, s);
+            a.stops.push_back(from_bytes(env, s));
             env->DeleteLocalRef(s);
-            if (!v.empty()) { stops.push_back(std::move(v)); }
         }
+        a.grammar      = from_bytes(env, jgrammar);
+        a.schema       = from_bytes(env, jschema);
+        a.cache_prompt = cache_prompt;
+        a.thinking     = thinking;
 
-        common_params_sampling sp = e->params.sampling;
-        sp.temp = temperature;
-        if (seed >= 0) { sp.seed = (uint32_t) seed; }
-        if (!grammar.empty()) { sp.grammar = common_grammar(COMMON_GRAMMAR_TYPE_USER, grammar); }
-        smpl = common_sampler_init(e->model, sp);
-        if (!smpl) { throw std::runtime_error("sampler init failed (bad grammar?)"); }
-
-        // context memory: keep the common prefix with the previous job if asked, else start clean
-        llama_memory_t mem = llama_get_memory(e->ctx);
-        size_t n_keep = 0;
-        if (cache_prompt) {
-            while (n_keep < e->cached.size() && n_keep + 1 < prompt.size() && e->cached[n_keep] == prompt[n_keep]) { n_keep++; }
-        }
-        if (n_keep == 0 || !llama_memory_seq_rm(mem, 0, (llama_pos) n_keep, -1)) {
-            llama_memory_clear(mem, true);
-            n_keep = 0;
-        }
-        e->cached.assign(prompt.begin(), prompt.begin() + n_keep);
-
-        const auto * st0 = engine_stats(e);
-        const uint64_t hits0 = st0 ? st0->decode_hits : 0, miss0 = st0 ? st0->decode_misses : 0;
-        llama_perf_context_reset(e->ctx);
-
-        jclass    sink_cls = env->GetObjectClass(sink);
+        jclass    sink_cls   = env->GetObjectClass(sink);
         jmethodID on_token   = env->GetMethodID(sink_cls, "onToken", "([B)V");
         jmethodID on_thought = env->GetMethodID(sink_cls, "onThought", "([B)V");
-
-        // prompt, in chunks of the logical batch size
-        const int n_batch = (int) llama_n_batch(e->ctx);
-        int stop_reason = 1;
-        for (size_t i = n_keep; i < prompt.size() && !e->cancel.load(); i += n_batch) {
-            std::vector<llama_token> chunk(prompt.begin() + i, prompt.begin() + std::min(prompt.size(), i + n_batch));
-            common_batch batch = common_batch_get_one(e->ctx, chunk);
-            if (llama_process(e->ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get())) { throw std::runtime_error("prompt eval failed"); }
-            e->cached.insert(e->cached.end(), chunk.begin(), chunk.end());
-        }
-
-        std::string pending; // answer bytes not yet delivered
-        std::string thought; // thought bytes not yet delivered
-        int n_gen = 0, n_thought = 0;
-        bool in_thought = false, thought_header = false, answer_started = false;
-        auto send = [&](jmethodID m, std::string & buf, size_t n) {
-            if (n == 0) { return; }
-            jbyteArray a = to_bytes(env, buf.substr(0, n));
-            env->CallVoidMethod(sink, m, a);
-            env->DeleteLocalRef(a);
-            buf.erase(0, n);
+        auto call = [&](jmethodID m, const std::string & s) {
+            jbyteArray b = to_bytes(env, s);
+            env->CallVoidMethod(sink, m, b);
+            env->DeleteLocalRef(b);
+            return !env->ExceptionCheck();
         };
-        auto emit = [&](size_t n) { send(on_token, pending, n); };
-        // thought text: the channel name line ("thought\n") is dropped, the rest is sent when asked for
-        auto emit_thought = [&](bool flush) {
-            if (thought_header) {
-                static const std::string hdr = "thought";
-                const size_t n = std::min(hdr.size(), thought.size());
-                if (thought.compare(0, n, hdr, 0, n) != 0) {
-                    thought_header = false; // some other channel name: keep the text
-                } else if (thought.size() > hdr.size() || flush) {
-                    thought.erase(0, n);
-                    thought_header = false;
-                } else {
-                    return;
-                }
-                thought.erase(0, thought.find_first_not_of("\r\n"));
-            }
-            if (!thinking) { thought.clear(); return; }
-            send(on_thought, thought, flush ? thought.size() : utf8_complete(thought, thought.size()));
-        };
+        moeflash_sink sk;
+        sk.on_token   = [&](const std::string & s) { return call(on_token, s); };
+        sk.on_thought = [&](const std::string & s) { return call(on_thought, s); };
 
-        while (!env->ExceptionCheck()) {
-            if (e->cancel.load()) { stop_reason = 3; break; }
-            const llama_token id = common_sampler_sample(smpl, e->ctx, -1);
-            common_sampler_accept(smpl, id, true);
-            if (llama_vocab_is_eog(e->vocab, id)) { stop_reason = 0; break; }
-            n_gen++;
-            bool marker = false;
-            if (id == e->tok_channel_open) {
-                in_thought = thought_header = marker = true;
-            } else if (id == e->tok_channel_close) {
-                if (in_thought) { emit_thought(true); }
-                in_thought = false;
-                marker = true;
-            } else if (in_thought) {
-                n_thought++;
-                thought += common_token_to_piece(e->vocab, id, false);
-                emit_thought(false);
-            } else {
-                std::string piece = common_token_to_piece(e->vocab, id, false);
-                // the answer starts at its first visible character (the model may put a newline after a thought block)
-                if (!answer_started && !raw_prompt) { piece.erase(0, piece.find_first_not_of(" \t\r\n")); }
-                answer_started = answer_started || !piece.empty();
-                pending += piece;
-            }
-            if (marker) { LOGI("channel %s token at generated token %d", id == e->tok_channel_open ? "open" : "close", n_gen); }
-            if (marker || in_thought) {
-                if (n_gen >= max_tokens) { stop_reason = 1; break; }
-                common_batch batch = common_batch_get_one(e->ctx, &id, 1);
-                if (llama_process(e->ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get())) { throw std::runtime_error("decode failed"); }
-                e->cached.push_back(id);
-                continue;
-            }
-
-            size_t hold = 0;
-            bool   hit  = false;
-            for (const auto & s : stops) {
-                size_t pos = pending.find(s);
-                if (pos != std::string::npos) { pending.resize(pos); hit = true; break; }
-                for (size_t l = std::min(s.size() - 1, pending.size()); l > hold; l--) {
-                    if (pending.compare(pending.size() - l, l, s, 0, l) == 0) { hold = l; break; }
-                }
-            }
-            if (hit) { stop_reason = 2; break; }
-            emit(utf8_complete(pending, pending.size() - hold));
-
-            if (n_gen >= max_tokens) { stop_reason = 1; break; }
-            common_batch batch = common_batch_get_one(e->ctx, &id, 1);
-            if (llama_process(e->ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get())) { throw std::runtime_error("decode failed"); }
-            e->cached.push_back(id);
-        }
-        if (!env->ExceptionCheck() && in_thought) { emit_thought(true); }
-        if (!env->ExceptionCheck()) { emit(pending.size()); }
-        common_sampler_free(smpl);
-        smpl = nullptr;
-        if (env->ExceptionCheck()) { return nullptr; }
-
-        const auto   perf = llama_perf_context(e->ctx);
-        const auto * st1  = engine_stats(e);
-        const double out[10] = {
-            (double) prompt.size(), (double) perf.n_p_eval, perf.t_p_eval_ms, (double) perf.n_eval, perf.t_eval_ms,
-            (double) n_gen, (double) stop_reason,
-            (double) ((st1 ? st1->decode_hits : 0) - hits0), (double) ((st1 ? st1->decode_misses : 0) - miss0),
-            (double) n_thought,
-        };
-        jdoubleArray a = env->NewDoubleArray(10);
-        env->SetDoubleArrayRegion(a, 0, 10, out);
-        return a;
+        double out[MOEFLASH_GEN_N];
+        moeflash_generate(e, a, sk, out);
+        jdoubleArray r = env->NewDoubleArray(MOEFLASH_GEN_N);
+        env->SetDoubleArrayRegion(r, 0, MOEFLASH_GEN_N, out);
+        return r;
     } catch (const std::exception & ex) {
-        if (smpl) { common_sampler_free(smpl); }
-        // the context memory may be half written: forget it
-        e->cached.clear();
-        llama_memory_clear(llama_get_memory(e->ctx), true);
-        throw_java(env, std::string("generate: ") + ex.what());
+        throw_java(env, std::string("generate: ") + ex.what()); // keeps a pending Java exception from the sink
         return nullptr;
     }
 }
 
-// Cumulative engine statistics since load:
+// Cumulative engine statistics of the current decode context (a prompt read on the GPU makes a new one):
 // {hits, misses, decode_hits, decode_misses, bytes_read, slots_per_layer, staged_ubatches}
 JNIEXPORT jdoubleArray JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeEngineStats(JNIEnv * env, jobject, jlong h) {
-    auto e = (engine *) h;
-    const auto * st = engine_stats(e);
-    double out[7] = {0};
-    if (st) {
-        out[0] = (double) st->hits;          out[1] = (double) st->misses;
-        out[2] = (double) st->decode_hits;   out[3] = (double) st->decode_misses;
-        out[4] = (double) st->bytes_read;    out[5] = (double) e->ctx->get_cparams().moe_flash->n_slots();
-        out[6] = (double) st->staged_ubatches;
-    }
+    double out[7];
+    moeflash_engine_stats((moeflash_engine *) h, out);
     jdoubleArray a = env->NewDoubleArray(7);
     env->SetDoubleArrayRegion(a, 0, 7, out);
     return a;

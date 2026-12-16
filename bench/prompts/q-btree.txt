@@ -1,0 +1,17 @@
+<|turn>user
+Here is a short design note. Answer the question after it.
+
+# Design note: page size for the order index
+
+The order index is a B+ tree keyed by a 16-byte order id. Leaf entries hold the key and an 8-byte row pointer; inner entries hold the key and a 6-byte child page number. Each page has a 96-byte header. Pages are filled to 70% on average after random inserts, and to about 100% after a bulk load in key order.
+
+With the present 4 KiB pages an inner page holds (4096 - 96) / 22 = 181 entries when full and about 127 at the average fill; a leaf holds 166 entries when full and about 116 at the average fill. The table has 310 million rows. At the average fill that is about 2.7 million leaf pages, 21 thousand inner pages on the level above, 166 on the next, 2 on the next, and a root: a height of five levels. The upper three levels fit in memory at all times (under 1 MiB). The fourth level, 21 thousand pages or 83 MiB, is in the buffer pool on the primary but not on the two small replicas, which have 64 MiB for this index.
+
+A point lookup on a replica therefore costs two page reads from the disk in the common case: one inner page and one leaf. Measured on the replica's disk, a random 4 KiB read takes 95 microseconds and a random 16 KiB read takes 118 microseconds.
+
+Proposal: move the index to 16 KiB pages. An inner page then holds 740 entries when full and about 518 at the average fill; a leaf holds 678 and about 475. The same table needs about 653 thousand leaf pages, 1,261 inner pages above them (19.7 MiB), 3 pages above those, and a root: four levels, of which every inner level fits in the replicas' 64 MiB.
+
+Costs named by the reviewers: larger pages mean more bytes logged per page split, more contention on a hot leaf under concurrent inserts (the last leaf takes 40% of all inserts, since order ids grow with time), and a rebuild of the index that takes about 50 minutes per replica, during which the replica serves no reads.
+
+Question: On a replica, how long does a point lookup spend on disk reads before and after the change, according to the note? Then give the strongest argument against the proposal that the note itself supports, in two sentences.<turn|>
+<|turn>model

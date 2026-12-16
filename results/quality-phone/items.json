@@ -1,0 +1,2312 @@
+[
+{
+"fid": "gsm-929",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-929",
+"n": 400
+},
+{
+"fid": "arc-Mercury_184730",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_184730",
+"n": 1
+},
+{
+"fid": "mmlu-12070",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12070",
+"n": 1
+},
+{
+"fid": "gsm-448",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-448",
+"n": 400
+},
+{
+"fid": "arc-LEAP__7_10339",
+"set": "base",
+"kind": "mc",
+"id": "arc-LEAP__7_10339",
+"n": 1
+},
+{
+"fid": "arc-MCAS_2009_5_6518",
+"set": "base",
+"kind": "mc",
+"id": "arc-MCAS_2009_5_6518",
+"n": 1
+},
+{
+"fid": "gsm-727",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-727",
+"n": 400
+},
+{
+"fid": "gsm-958",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-958",
+"n": 400
+},
+{
+"fid": "gsm-255",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-255",
+"n": 400
+},
+{
+"fid": "HumanEval_110",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/110",
+"n": 640
+},
+{
+"fid": "mmlu-13954",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13954",
+"n": 1
+},
+{
+"fid": "arc-ACTAAP_2014_5_8",
+"set": "base",
+"kind": "mc",
+"id": "arc-ACTAAP_2014_5_8",
+"n": 1
+},
+{
+"fid": "mmlu-2463",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2463",
+"n": 1
+},
+{
+"fid": "mmlu-11529",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-11529",
+"n": 1
+},
+{
+"fid": "mmlu-12051",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12051",
+"n": 1
+},
+{
+"fid": "gsm-112",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-112",
+"n": 400
+},
+{
+"fid": "mmlu-10275",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-10275",
+"n": 1
+},
+{
+"fid": "mmlu-13926",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13926",
+"n": 1
+},
+{
+"fid": "arc-CSZ20754",
+"set": "base",
+"kind": "mc",
+"id": "arc-CSZ20754",
+"n": 1
+},
+{
+"fid": "gsm-1042",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1042",
+"n": 400
+},
+{
+"fid": "mmlu-783",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-783",
+"n": 1
+},
+{
+"fid": "arc-Mercury_401428",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_401428",
+"n": 1
+},
+{
+"fid": "mmlu-9784",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9784",
+"n": 1
+},
+{
+"fid": "mmlu-9713",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9713",
+"n": 1
+},
+{
+"fid": "HumanEval_34",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/34",
+"n": 640
+},
+{
+"fid": "gsm-944",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-944",
+"n": 400
+},
+{
+"fid": "mmlu-5392",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5392",
+"n": 1
+},
+{
+"fid": "mmlu-5554",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5554",
+"n": 1
+},
+{
+"fid": "gsm-754",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-754",
+"n": 400
+},
+{
+"fid": "arc-TIMSS_2003_4_pg82",
+"set": "base",
+"kind": "mc",
+"id": "arc-TIMSS_2003_4_pg82",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7189000",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7189000",
+"n": 1
+},
+{
+"fid": "mmlu-703",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-703",
+"n": 1
+},
+{
+"fid": "gsm-103",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-103",
+"n": 400
+},
+{
+"fid": "mmlu-1654",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-1654",
+"n": 1
+},
+{
+"fid": "mmlu-12473",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12473",
+"n": 1
+},
+{
+"fid": "mmlu-5585",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5585",
+"n": 1
+},
+{
+"fid": "gsm-953",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-953",
+"n": 400
+},
+{
+"fid": "arc-Mercury_7205870",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7205870",
+"n": 1
+},
+{
+"fid": "mmlu-3097",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3097",
+"n": 1
+},
+{
+"fid": "mmlu-9720",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9720",
+"n": 1
+},
+{
+"fid": "gsm-469",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-469",
+"n": 400
+},
+{
+"fid": "gsm-197",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-197",
+"n": 400
+},
+{
+"fid": "mmlu-9905",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9905",
+"n": 1
+},
+{
+"fid": "gsm-277",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-277",
+"n": 400
+},
+{
+"fid": "arc-Mercury_400687",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_400687",
+"n": 1
+},
+{
+"fid": "arc-NYSEDREGENTS_2008_4_3",
+"set": "base",
+"kind": "mc",
+"id": "arc-NYSEDREGENTS_2008_4_3",
+"n": 1
+},
+{
+"fid": "mmlu-2456",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2456",
+"n": 1
+},
+{
+"fid": "mmlu-5337",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5337",
+"n": 1
+},
+{
+"fid": "mmlu-10274",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-10274",
+"n": 1
+},
+{
+"fid": "mmlu-1603",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-1603",
+"n": 1
+},
+{
+"fid": "gsm-971",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-971",
+"n": 400
+},
+{
+"fid": "HumanEval_53",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/53",
+"n": 640
+},
+{
+"fid": "gsm-1082",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1082",
+"n": 400
+},
+{
+"fid": "HumanEval_115",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/115",
+"n": 640
+},
+{
+"fid": "gsm-1012",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1012",
+"n": 400
+},
+{
+"fid": "arc-Mercury_SC_400059",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_400059",
+"n": 1
+},
+{
+"fid": "mmlu-8946",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-8946",
+"n": 1
+},
+{
+"fid": "gsm-1023",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1023",
+"n": 400
+},
+{
+"fid": "mmlu-7751",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-7751",
+"n": 1
+},
+{
+"fid": "mmlu-12445",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12445",
+"n": 1
+},
+{
+"fid": "HumanEval_2",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/2",
+"n": 640
+},
+{
+"fid": "mmlu-2497",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2497",
+"n": 1
+},
+{
+"fid": "HumanEval_124",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/124",
+"n": 640
+},
+{
+"fid": "HumanEval_65",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/65",
+"n": 640
+},
+{
+"fid": "gsm-1015",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1015",
+"n": 400
+},
+{
+"fid": "arc-Mercury_400877",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_400877",
+"n": 1
+},
+{
+"fid": "mmlu-9903",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9903",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7219678",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7219678",
+"n": 1
+},
+{
+"fid": "arc-MSA_2015_8_30",
+"set": "base",
+"kind": "mc",
+"id": "arc-MSA_2015_8_30",
+"n": 1
+},
+{
+"fid": "gsm-413",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-413",
+"n": 400
+},
+{
+"fid": "mmlu-9850",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9850",
+"n": 1
+},
+{
+"fid": "mmlu-9247",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9247",
+"n": 1
+},
+{
+"fid": "arc-TIMSS_2007_8_pg60",
+"set": "base",
+"kind": "mc",
+"id": "arc-TIMSS_2007_8_pg60",
+"n": 1
+},
+{
+"fid": "mmlu-9294",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9294",
+"n": 1
+},
+{
+"fid": "mmlu-6575",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-6575",
+"n": 1
+},
+{
+"fid": "mmlu-8999",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-8999",
+"n": 1
+},
+{
+"fid": "arc-Mercury_400084",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_400084",
+"n": 1
+},
+{
+"fid": "mmlu-13216",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13216",
+"n": 1
+},
+{
+"fid": "HumanEval_97",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/97",
+"n": 640
+},
+{
+"fid": "arc-MCAS_2014_8_16",
+"set": "base",
+"kind": "mc",
+"id": "arc-MCAS_2014_8_16",
+"n": 1
+},
+{
+"fid": "mmlu-6504",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-6504",
+"n": 1
+},
+{
+"fid": "mmlu-9960",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9960",
+"n": 1
+},
+{
+"fid": "mmlu-3058",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3058",
+"n": 1
+},
+{
+"fid": "mmlu-13",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13",
+"n": 1
+},
+{
+"fid": "mmlu-7731",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-7731",
+"n": 1
+},
+{
+"fid": "HumanEval_0",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/0",
+"n": 640
+},
+{
+"fid": "mmlu-3037",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3037",
+"n": 1
+},
+{
+"fid": "arc-MCAS_2004_9_21-v1",
+"set": "base",
+"kind": "mc",
+"id": "arc-MCAS_2004_9_21-v1",
+"n": 1
+},
+{
+"fid": "HumanEval_7",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/7",
+"n": 640
+},
+{
+"fid": "HumanEval_26",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/26",
+"n": 640
+},
+{
+"fid": "arc-Mercury_7268048",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7268048",
+"n": 1
+},
+{
+"fid": "mmlu-2986",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2986",
+"n": 1
+},
+{
+"fid": "mmlu-6564",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-6564",
+"n": 1
+},
+{
+"fid": "arc-Mercury_401926",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_401926",
+"n": 1
+},
+{
+"fid": "mmlu-5775",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5775",
+"n": 1
+},
+{
+"fid": "mmlu-5395",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5395",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7057103",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7057103",
+"n": 1
+},
+{
+"fid": "gsm-1092",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1092",
+"n": 400
+},
+{
+"fid": "HumanEval_142",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/142",
+"n": 640
+},
+{
+"fid": "mmlu-8989",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-8989",
+"n": 1
+},
+{
+"fid": "HumanEval_16",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/16",
+"n": 640
+},
+{
+"fid": "mmlu-10282",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-10282",
+"n": 1
+},
+{
+"fid": "arc-MCAS_2013_5_29411",
+"set": "base",
+"kind": "mc",
+"id": "arc-MCAS_2013_5_29411",
+"n": 1
+},
+{
+"fid": "mmlu-13294",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13294",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7139878",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7139878",
+"n": 1
+},
+{
+"fid": "mmlu-9939",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9939",
+"n": 1
+},
+{
+"fid": "gsm-126",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-126",
+"n": 400
+},
+{
+"fid": "arc-MDSA_2008_8_27",
+"set": "base",
+"kind": "mc",
+"id": "arc-MDSA_2008_8_27",
+"n": 1
+},
+{
+"fid": "HumanEval_99",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/99",
+"n": 640
+},
+{
+"fid": "mmlu-9256",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9256",
+"n": 1
+},
+{
+"fid": "HumanEval_151",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/151",
+"n": 640
+},
+{
+"fid": "mmlu-2928",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2928",
+"n": 1
+},
+{
+"fid": "arc-TAKS_2009_8_27",
+"set": "base",
+"kind": "mc",
+"id": "arc-TAKS_2009_8_27",
+"n": 1
+},
+{
+"fid": "arc-TIMSS_2003_8_pg80",
+"set": "base",
+"kind": "mc",
+"id": "arc-TIMSS_2003_8_pg80",
+"n": 1
+},
+{
+"fid": "mmlu-5342",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5342",
+"n": 1
+},
+{
+"fid": "gsm-183",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-183",
+"n": 400
+},
+{
+"fid": "gsm-728",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-728",
+"n": 400
+},
+{
+"fid": "mmlu-9893",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9893",
+"n": 1
+},
+{
+"fid": "mmlu-12458",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12458",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7043820",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7043820",
+"n": 1
+},
+{
+"fid": "mmlu-3482",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3482",
+"n": 1
+},
+{
+"fid": "mmlu-3423",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3423",
+"n": 1
+},
+{
+"fid": "mmlu-5315",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5315",
+"n": 1
+},
+{
+"fid": "gsm-292",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-292",
+"n": 400
+},
+{
+"fid": "mmlu-12029",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12029",
+"n": 1
+},
+{
+"fid": "gsm-902",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-902",
+"n": 400
+},
+{
+"fid": "mmlu-7753",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-7753",
+"n": 1
+},
+{
+"fid": "HumanEval_24",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/24",
+"n": 640
+},
+{
+"fid": "mmlu-2929",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2929",
+"n": 1
+},
+{
+"fid": "mmlu-2467",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2467",
+"n": 1
+},
+{
+"fid": "gsm-792",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-792",
+"n": 400
+},
+{
+"fid": "mmlu-9211",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9211",
+"n": 1
+},
+{
+"fid": "mmlu-2970",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2970",
+"n": 1
+},
+{
+"fid": "mmlu-5736",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5736",
+"n": 1
+},
+{
+"fid": "mmlu-5724",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5724",
+"n": 1
+},
+{
+"fid": "gsm-1091",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1091",
+"n": 400
+},
+{
+"fid": "arc-NCEOGA_2013_8_5",
+"set": "base",
+"kind": "mc",
+"id": "arc-NCEOGA_2013_8_5",
+"n": 1
+},
+{
+"fid": "gsm-797",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-797",
+"n": 400
+},
+{
+"fid": "mmlu-9990",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9990",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7163818",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7163818",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_416167",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_416167",
+"n": 1
+},
+{
+"fid": "mmlu-2",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_407228",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_407228",
+"n": 1
+},
+{
+"fid": "gsm-200",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-200",
+"n": 400
+},
+{
+"fid": "mmlu-11521",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-11521",
+"n": 1
+},
+{
+"fid": "arc-LEAP_2001_8_10379",
+"set": "base",
+"kind": "mc",
+"id": "arc-LEAP_2001_8_10379",
+"n": 1
+},
+{
+"fid": "mmlu-12634",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12634",
+"n": 1
+},
+{
+"fid": "gsm-298",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-298",
+"n": 400
+},
+{
+"fid": "arc-Mercury_7168823",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7168823",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_413549",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_413549",
+"n": 1
+},
+{
+"fid": "arc-Mercury_401699",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_401699",
+"n": 1
+},
+{
+"fid": "gsm-162",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-162",
+"n": 400
+},
+{
+"fid": "arc-Mercury_SC_414129",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_414129",
+"n": 1
+},
+{
+"fid": "HumanEval_5",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/5",
+"n": 640
+},
+{
+"fid": "mmlu-12693",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12693",
+"n": 1
+},
+{
+"fid": "HumanEval_55",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/55",
+"n": 640
+},
+{
+"fid": "arc-Mercury_401195",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_401195",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7212905",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7212905",
+"n": 1
+},
+{
+"fid": "mmlu-3480",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3480",
+"n": 1
+},
+{
+"fid": "gsm-475",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-475",
+"n": 400
+},
+{
+"fid": "mmlu-12069",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12069",
+"n": 1
+},
+{
+"fid": "HumanEval_81",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/81",
+"n": 640
+},
+{
+"fid": "arc-Mercury_7075023",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7075023",
+"n": 1
+},
+{
+"fid": "gsm-148",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-148",
+"n": 400
+},
+{
+"fid": "HumanEval_155",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/155",
+"n": 640
+},
+{
+"fid": "gsm-1095",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1095",
+"n": 400
+},
+{
+"fid": "mmlu-11501",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-11501",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_400402",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_400402",
+"n": 1
+},
+{
+"fid": "mmlu-10278",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-10278",
+"n": 1
+},
+{
+"fid": "arc-Mercury_407327",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_407327",
+"n": 1
+},
+{
+"fid": "gsm-229",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-229",
+"n": 400
+},
+{
+"fid": "mmlu-7795",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-7795",
+"n": 1
+},
+{
+"fid": "gsm-160",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-160",
+"n": 400
+},
+{
+"fid": "arc-Mercury_7217298",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7217298",
+"n": 1
+},
+{
+"fid": "mmlu-6550",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-6550",
+"n": 1
+},
+{
+"fid": "mmlu-40",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-40",
+"n": 1
+},
+{
+"fid": "mmlu-7785",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-7785",
+"n": 1
+},
+{
+"fid": "HumanEval_126",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/126",
+"n": 640
+},
+{
+"fid": "gsm-157",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-157",
+"n": 400
+},
+{
+"fid": "mmlu-5591",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5591",
+"n": 1
+},
+{
+"fid": "arc-MEA_2013_5_15",
+"set": "base",
+"kind": "mc",
+"id": "arc-MEA_2013_5_15",
+"n": 1
+},
+{
+"fid": "arc-Mercury_401241",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_401241",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_401147",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_401147",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7085295",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7085295",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_408366",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_408366",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7142520",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7142520",
+"n": 1
+},
+{
+"fid": "mmlu-9866",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9866",
+"n": 1
+},
+{
+"fid": "HumanEval_30",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/30",
+"n": 640
+},
+{
+"fid": "arc-Mercury_7097493",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7097493",
+"n": 1
+},
+{
+"fid": "mmlu-748",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-748",
+"n": 1
+},
+{
+"fid": "arc-Mercury_401763",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_401763",
+"n": 1
+},
+{
+"fid": "arc-MCAS_2013_8_29425",
+"set": "base",
+"kind": "mc",
+"id": "arc-MCAS_2013_8_29425",
+"n": 1
+},
+{
+"fid": "mmlu-11598",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-11598",
+"n": 1
+},
+{
+"fid": "gsm-297",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-297",
+"n": 400
+},
+{
+"fid": "arc-Mercury_7213413",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7213413",
+"n": 1
+},
+{
+"fid": "mmlu-5564",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5564",
+"n": 1
+},
+{
+"fid": "mmlu-3053",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3053",
+"n": 1
+},
+{
+"fid": "HumanEval_145",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/145",
+"n": 640
+},
+{
+"fid": "arc-Mercury_SC_400578",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_400578",
+"n": 1
+},
+{
+"fid": "gsm-1080",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1080",
+"n": 400
+},
+{
+"fid": "mmlu-2944",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2944",
+"n": 1
+},
+{
+"fid": "mmlu-12025",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12025",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_409666",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_409666",
+"n": 1
+},
+{
+"fid": "arc-MCAS_2005_9_6",
+"set": "base",
+"kind": "mc",
+"id": "arc-MCAS_2005_9_6",
+"n": 1
+},
+{
+"fid": "arc-Mercury_407019",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_407019",
+"n": 1
+},
+{
+"fid": "arc-TIMSS_2011_8_pg15",
+"set": "base",
+"kind": "mc",
+"id": "arc-TIMSS_2011_8_pg15",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_402612",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_402612",
+"n": 1
+},
+{
+"fid": "mmlu-11564",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-11564",
+"n": 1
+},
+{
+"fid": "mmlu-5592",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5592",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_408631",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_408631",
+"n": 1
+},
+{
+"fid": "gsm-986",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-986",
+"n": 400
+},
+{
+"fid": "mmlu-12465",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12465",
+"n": 1
+},
+{
+"fid": "gsm-149",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-149",
+"n": 400
+},
+{
+"fid": "gsm-763",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-763",
+"n": 400
+},
+{
+"fid": "mmlu-8970",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-8970",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7006160",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7006160",
+"n": 1
+},
+{
+"fid": "mmlu-769",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-769",
+"n": 1
+},
+{
+"fid": "gsm-403",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-403",
+"n": 400
+},
+{
+"fid": "mmlu-12444",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12444",
+"n": 1
+},
+{
+"fid": "HumanEval_68",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/68",
+"n": 640
+},
+{
+"fid": "HumanEval_6",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/6",
+"n": 640
+},
+{
+"fid": "arc-Mercury_SC_407080",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_407080",
+"n": 1
+},
+{
+"fid": "arc-NYSEDREGENTS_2012_4_29",
+"set": "base",
+"kind": "mc",
+"id": "arc-NYSEDREGENTS_2012_4_29",
+"n": 1
+},
+{
+"fid": "mmlu-9765",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9765",
+"n": 1
+},
+{
+"fid": "mmlu-9862",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9862",
+"n": 1
+},
+{
+"fid": "HumanEval_114",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/114",
+"n": 640
+},
+{
+"fid": "arc-Mercury_7040775",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7040775",
+"n": 1
+},
+{
+"fid": "gsm-234",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-234",
+"n": 400
+},
+{
+"fid": "arc-Mercury_417150",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_417150",
+"n": 1
+},
+{
+"fid": "mmlu-12684",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12684",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_401361",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_401361",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_408872",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_408872",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7216423",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7216423",
+"n": 1
+},
+{
+"fid": "gsm-487",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-487",
+"n": 400
+},
+{
+"fid": "mmlu-10250",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-10250",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7018410",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7018410",
+"n": 1
+},
+{
+"fid": "mmlu-3412",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3412",
+"n": 1
+},
+{
+"fid": "mmlu-9847",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9847",
+"n": 1
+},
+{
+"fid": "gsm-401",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-401",
+"n": 400
+},
+{
+"fid": "arc-Mercury_7099190",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7099190",
+"n": 1
+},
+{
+"fid": "arc-NCEOGA_2013_8_42",
+"set": "base",
+"kind": "mc",
+"id": "arc-NCEOGA_2013_8_42",
+"n": 1
+},
+{
+"fid": "mmlu-5738",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5738",
+"n": 1
+},
+{
+"fid": "mmlu-3002",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3002",
+"n": 1
+},
+{
+"fid": "arc-MCAS_2013_8_29435",
+"set": "base",
+"kind": "mc",
+"id": "arc-MCAS_2013_8_29435",
+"n": 1
+},
+{
+"fid": "gsm-767",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-767",
+"n": 400
+},
+{
+"fid": "arc-Mercury_7004725",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7004725",
+"n": 1
+},
+{
+"fid": "gsm-756",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-756",
+"n": 400
+},
+{
+"fid": "gsm-257",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-257",
+"n": 400
+},
+{
+"fid": "mmlu-12670",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12670",
+"n": 1
+},
+{
+"fid": "mmlu-701",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-701",
+"n": 1
+},
+{
+"fid": "gsm-770",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-770",
+"n": 400
+},
+{
+"fid": "mmlu-9799",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9799",
+"n": 1
+},
+{
+"fid": "gsm-937",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-937",
+"n": 400
+},
+{
+"fid": "HumanEval_58",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/58",
+"n": 640
+},
+{
+"fid": "HumanEval_120",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/120",
+"n": 640
+},
+{
+"fid": "mmlu-13249",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13249",
+"n": 1
+},
+{
+"fid": "mmlu-13971",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13971",
+"n": 1
+},
+{
+"fid": "arc-MSA_2012_5_23",
+"set": "base",
+"kind": "mc",
+"id": "arc-MSA_2012_5_23",
+"n": 1
+},
+{
+"fid": "mmlu-13999",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13999",
+"n": 1
+},
+{
+"fid": "HumanEval_138",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/138",
+"n": 640
+},
+{
+"fid": "gsm-440",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-440",
+"n": 400
+},
+{
+"fid": "mmlu-13265",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13265",
+"n": 1
+},
+{
+"fid": "HumanEval_108",
+"set": "base",
+"kind": "code",
+"id": "HumanEval/108",
+"n": 640
+},
+{
+"fid": "gsm-289",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-289",
+"n": 400
+},
+{
+"fid": "mmlu-13200",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13200",
+"n": 1
+},
+{
+"fid": "arc-Mercury_SC_408321",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_408321",
+"n": 1
+},
+{
+"fid": "mmlu-75",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-75",
+"n": 1
+},
+{
+"fid": "mmlu-1687",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-1687",
+"n": 1
+},
+{
+"fid": "mmlu-1627",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-1627",
+"n": 1
+},
+{
+"fid": "mmlu-2428",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-2428",
+"n": 1
+},
+{
+"fid": "arc-Mercury_400744",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_400744",
+"n": 1
+},
+{
+"fid": "mmlu-6561",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-6561",
+"n": 1
+},
+{
+"fid": "mmlu-13966",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-13966",
+"n": 1
+},
+{
+"fid": "arc-TAKS_2009_8_32",
+"set": "base",
+"kind": "mc",
+"id": "arc-TAKS_2009_8_32",
+"n": 1
+},
+{
+"fid": "gsm-483",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-483",
+"n": 400
+},
+{
+"fid": "mmlu-3",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3",
+"n": 1
+},
+{
+"fid": "gsm-402",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-402",
+"n": 400
+},
+{
+"fid": "arc-Mercury_SC_414156",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_SC_414156",
+"n": 1
+},
+{
+"fid": "mmlu-1692",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-1692",
+"n": 1
+},
+{
+"fid": "gsm-997",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-997",
+"n": 400
+},
+{
+"fid": "mmlu-5763",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-5763",
+"n": 1
+},
+{
+"fid": "mmlu-12677",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-12677",
+"n": 1
+},
+{
+"fid": "arc-Mercury_7141750",
+"set": "base",
+"kind": "mc",
+"id": "arc-Mercury_7141750",
+"n": 1
+},
+{
+"fid": "gsm-928",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-928",
+"n": 400
+},
+{
+"fid": "gsm-703",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-703",
+"n": 400
+},
+{
+"fid": "gsm-1037",
+"set": "base",
+"kind": "gsm",
+"id": "gsm-1037",
+"n": 400
+},
+{
+"fid": "mmlu-8922",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-8922",
+"n": 1
+},
+{
+"fid": "arc-MSA_2013_5_11",
+"set": "base",
+"kind": "mc",
+"id": "arc-MSA_2013_5_11",
+"n": 1
+},
+{
+"fid": "mmlu-3471",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-3471",
+"n": 1
+},
+{
+"fid": "mmlu-9286",
+"set": "base",
+"kind": "mc",
+"id": "mmlu-9286",
+"n": 1
+},
+{
+"fid": "L-gsm-469",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-469",
+"n": 400
+},
+{
+"fid": "L-mmlu-9939",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-9939",
+"n": 1
+},
+{
+"fid": "L-mmlu-11564",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-11564",
+"n": 1
+},
+{
+"fid": "L-gsm-1080",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-1080",
+"n": 400
+},
+{
+"fid": "L-gsm-902",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-902",
+"n": 400
+},
+{
+"fid": "L-mmlu-2467",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-2467",
+"n": 1
+},
+{
+"fid": "L-gsm-770",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-770",
+"n": 400
+},
+{
+"fid": "L-gsm-183",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-183",
+"n": 400
+},
+{
+"fid": "L-mmlu-12677",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-12677",
+"n": 1
+},
+{
+"fid": "L-gsm-257",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-257",
+"n": 400
+},
+{
+"fid": "L-gsm-162",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-162",
+"n": 400
+},
+{
+"fid": "L-gsm-1091",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-1091",
+"n": 400
+},
+{
+"fid": "L-gsm-448",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-448",
+"n": 400
+},
+{
+"fid": "L-gsm-767",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-767",
+"n": 400
+},
+{
+"fid": "L-mmlu-1654",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-1654",
+"n": 1
+},
+{
+"fid": "L-gsm-297",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-297",
+"n": 400
+},
+{
+"fid": "L-arc-Mercury_SC_413549",
+"set": "long",
+"kind": "mc",
+"id": "arc-Mercury_SC_413549",
+"n": 1
+},
+{
+"fid": "L-mmlu-2944",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-2944",
+"n": 1
+},
+{
+"fid": "L-mmlu-1692",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-1692",
+"n": 1
+},
+{
+"fid": "L-mmlu-783",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-783",
+"n": 1
+},
+{
+"fid": "L-gsm-148",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-148",
+"n": 400
+},
+{
+"fid": "L-mmlu-12684",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-12684",
+"n": 1
+},
+{
+"fid": "L-mmlu-13216",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-13216",
+"n": 1
+},
+{
+"fid": "L-gsm-1042",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-1042",
+"n": 400
+},
+{
+"fid": "L-gsm-126",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-126",
+"n": 400
+},
+{
+"fid": "L-mmlu-5392",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-5392",
+"n": 1
+},
+{
+"fid": "L-mmlu-8946",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-8946",
+"n": 1
+},
+{
+"fid": "L-mmlu-12445",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-12445",
+"n": 1
+},
+{
+"fid": "L-mmlu-2428",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-2428",
+"n": 1
+},
+{
+"fid": "L-mmlu-2463",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-2463",
+"n": 1
+},
+{
+"fid": "L-arc-Mercury_401428",
+"set": "long",
+"kind": "mc",
+"id": "arc-Mercury_401428",
+"n": 1
+},
+{
+"fid": "L-arc-Mercury_7139878",
+"set": "long",
+"kind": "mc",
+"id": "arc-Mercury_7139878",
+"n": 1
+},
+{
+"fid": "L-mmlu-6575",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-6575",
+"n": 1
+},
+{
+"fid": "L-arc-Mercury_SC_416167",
+"set": "long",
+"kind": "mc",
+"id": "arc-Mercury_SC_416167",
+"n": 1
+},
+{
+"fid": "L-arc-Mercury_417150",
+"set": "long",
+"kind": "mc",
+"id": "arc-Mercury_417150",
+"n": 1
+},
+{
+"fid": "L-mmlu-2970",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-2970",
+"n": 1
+},
+{
+"fid": "L-gsm-763",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-763",
+"n": 400
+},
+{
+"fid": "L-mmlu-2986",
+"set": "long",
+"kind": "mc",
+"id": "mmlu-2986",
+"n": 1
+},
+{
+"fid": "L-gsm-1092",
+"set": "long",
+"kind": "gsm",
+"id": "gsm-1092",
+"n": 400
+},
+{
+"fid": "L-arc-Mercury_400687",
+"set": "long",
+"kind": "mc",
+"id": "arc-Mercury_400687",
+"n": 1
+}
+]

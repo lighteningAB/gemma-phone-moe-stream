@@ -1,0 +1,14 @@
+<|channel>thought
+<channel|>1. **Calculate time for small holes:**
+30 small holes × 3 minutes/hole = 90 minutes
+
+2. **Calculate time for large holes:**
+15 large holes × 10 minutes/hole = 150 minutes
+
+3. **Calculate total time in minutes:**
+90 minutes + 150 minutes = 240 minutes
+
+4. **Convert minutes to hours:**
+240 minutes ÷ 60 minutes/hour = 4 hours
+
+Answer: 4

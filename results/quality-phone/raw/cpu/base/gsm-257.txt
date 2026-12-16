@@ -1,0 +1,15 @@
+<|channel>thought
+<channel|>1. **Calculate the total weight of the tree if it were solid:**
+   The tree is 200 feet tall.
+   Total 10-foot sections = $200 / 10 = 20$ sections.
+   Total weight = $20 \text{ sections} \times 400 \text{ pounds/section} = 8,000$ pounds.
+
+2. **Calculate the weight lost to termites:**
+   Termites ate 30% of the wood.
+   Weight lost = $8,000 \times 0.30 = 2,400$ pounds.
+
+3. **Calculate the remaining weight:**
+   Remaining weight = $8,000 - 2,400 = 5,600$ pounds.
+   (Alternatively: $8,000 \times 0.70 = 5,600$ pounds).
+
+Answer: 5600

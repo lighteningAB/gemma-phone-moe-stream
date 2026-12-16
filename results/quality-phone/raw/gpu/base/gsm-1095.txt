@@ -1,0 +1,14 @@
+<|channel>thought
+<channel|>1. **Determine the speeds of the trains:**
+   - Train 1 speed: $60\text{ mph}$
+   - Train 2 speed: Half of $60\text{ mph} = 30\text{ mph}$
+
+2. **Determine the relative speed:**
+   Since they are traveling in opposite directions, their speeds are added to find the rate at which the distance between them increases:
+   - Relative speed: $60 + 30 = 90\text{ mph}$
+
+3. **Calculate the distance after 3 hours:**
+   - $\text{Distance} = \text{Relative Speed} \times \text{Time}$
+   - $\text{Distance} = 90\text{ mph} \times 3\text{ hours} = 270\text{ miles}$
+
+Answer: 270

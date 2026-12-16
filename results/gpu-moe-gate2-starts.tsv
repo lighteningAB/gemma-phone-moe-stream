@@ -1,0 +1,24 @@
+07:40:20	cpu	batt_start=350	memavail_kb=10787784	engine_app_pid=none
+07:41:33	cpu	batt_end=380	memavail_min_kb=6594804	 decode None t/s prompt 39.3 t/s rss 3715.3 MB dT 3.09 C throttled=yes cooldown 0.1s
+07:41:33	cpu	batt_start=380	memavail_kb=10799684	engine_app_pid=none
+07:44:34	cpu	batt_end=400	memavail_min_kb=6612520	 decode None t/s prompt 38.7 t/s rss 3714.7 MB dT 2.45 C throttled=yes cooldown 106.3s
+07:44:54	gs1	batt_start=380	memavail_kb=10758184	engine_app_pid=none
+07:47:44	gs1	batt_end=380	memavail_min_kb=5682136	 decode None t/s prompt 92.26 t/s rss 2062.8 MB dT 1.8 C throttled=yes cooldown 126.4s
+07:47:44	gs1	batt_start=380	memavail_kb=10785612	engine_app_pid=none
+07:49:44	gs1	batt_end=380	memavail_min_kb=5637720	 decode None t/s prompt 92.69 t/s rss 2063.4 MB dT 1.67 C throttled=yes cooldown 75.9s
+07:49:44	gs2	batt_start=380	memavail_kb=10753292	engine_app_pid=none
+07:51:27	gs2	batt_end=380	memavail_min_kb=5292756	 decode None t/s prompt 137.08 t/s rss 2463.0 MB dT 1.55 C throttled=yes cooldown 65.8s
+07:51:28	gs2	batt_start=380	memavail_kb=10825048	engine_app_pid=none
+07:53:41	gs2	batt_end=370	memavail_min_kb=5231916	 decode None t/s prompt 137.27 t/s rss 2465.5 MB dT 0.88 C throttled=yes cooldown 96.2s
+07:59:03	gs1-ub1024	batt_start=350	memavail_kb=10810984	engine_app_pid=none
+07:59:39	gs1-ub1024	batt_end=350	memavail_min_kb=4816704	 decode None t/s prompt 125.25 t/s rss 2085.6 MB dT 1.95 C throttled=yes cooldown 0.1s
+07:59:46	gs1-ub2048	batt_start=350	memavail_kb=10770768	engine_app_pid=none
+08:00:11	gs1-ub2048	batt_end=360	memavail_min_kb=5661680	 decode None t/s prompt None t/s rss 1593.9 MB dT -0.59 C throttled=yes cooldown 15.2s
+08:00:32	cpu-q	batt_start=360	memavail_kb=10747856	engine_app_pid=none
+08:01:53	cpu-q	batt_end=390	memavail_min_kb=6509548	 decode 5.19 t/s prompt 38.99 t/s rss 3716.2 MB dT 2.64 C throttled=yes cooldown 0.1s
+08:03:14	gs1-ub1024-q	batt_start=380	memavail_kb=10770448	engine_app_pid=none
+08:04:33	gs1-ub1024-q	batt_end=370	memavail_min_kb=4760072	 decode 4.56 t/s prompt 125.67 t/s rss 2081.3 MB dT -0.08 C throttled=yes cooldown 35.4s
+08:04:33	gs1-ub1024	batt_start=370	memavail_kb=10740964	engine_app_pid=none
+08:06:36	gs1-ub1024	batt_end=380	memavail_min_kb=4747212	 decode None t/s prompt 125.42 t/s rss 2081.5 MB dT 1.35 C throttled=yes cooldown 86.1s
+08:06:36	gs1-ub1024	batt_start=380	memavail_kb=10708508	engine_app_pid=none
+08:08:08	gs1-ub1024	batt_end=380	memavail_min_kb=4742544	 decode None t/s prompt 125.69 t/s rss 2086.2 MB dT 1.79 C throttled=yes cooldown 55.7s

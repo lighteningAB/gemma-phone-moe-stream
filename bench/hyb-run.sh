@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Hybrid (GPU prefill, CPU decode): one phone job of bench/configs/gpu-moe-hybrid.json per id (gates as bench/sk2-run.sh).
+# Stop rule: refuses to start once two runs of this series passed 105 C on the GPU zone (build/hyb-logs/gpu-hot.count).
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
+S="${SERIAL:-${ANDROID_SERIAL:?set SERIAL or ANDROID_SERIAL}}"; LOG=build/hyb-logs; mkdir -p "$LOG"; ST=results/gpu-moe-hybrid-starts.tsv
+for ID in "$@"; do
+  HOT=$(cat "$LOG/gpu-hot.count" 2>/dev/null || echo 0)
+  if [ "$HOT" -ge 2 ]; then echo "$ID: GPU zone passed 105 C twice, series stopped" | tee -a "$ST"; exit 4; fi
+  while :; do
+    T=$(adb -s "$S" shell dumpsys battery | awk '/temperature/{print $2}')
+    [ "${T:-999}" -le 380 ] && break
+    sleep 20
+  done
+  MEM=$(adb -s "$S" shell cat /proc/meminfo | awk '/MemAvailable/{print $2}')
+  APP=$(adb -s "$S" shell pidof dev.moeflash.engine | tr -d '\r\n')
+  if [ "$MEM" -lt 6000000 ]; then echo "$ID: MemAvailable $MEM kB < 6000000, not started" | tee -a "$ST"; exit 2; fi
+  if adb -s "$S" shell pidof llama-completion llama-cli llama-bench llama-moe-hybrid | grep -q .; then echo "$ID: another job runs, not started" | tee -a "$ST"; exit 3; fi
+  printf '%s\t%s\tbatt_start=%s\tmemavail_kb=%s\tengine_app_pid=%s\n' "$(date +%H:%M:%S)" "$ID" "$T" "$MEM" "${APP:-none}" >> "$ST"
+  python3 bench/run.py --serial "$S" --config bench/configs/gpu-moe-hybrid.json --only "$ID" > "$LOG/$ID.log" 2>&1
+  MF="$LOG/mem-$ID-$(date +%H%M%S).tsv"
+  adb -s "$S" pull "/data/local/tmp/gemma/bench/out/mem-$ID.tsv" "$MF" > /dev/null 2>&1 && adb -s "$S" shell rm -f "/data/local/tmp/gemma/bench/out/mem-$ID.tsv"
+  MINMEM=$(awk 'NF==2 && (m=="" || $2<m){m=$2} END{print m}' "$MF" 2>/dev/null)
+  T2=$(adb -s "$S" shell dumpsys battery | awk '/temperature/{print $2}')
+  D=$(ls -d results/gpu-moe-hybrid-2* | tail -1)
+  GT=$(python3 -c "import csv,sys; r=list(csv.DictReader(open('$D/runs.csv')))[-1]; print(r['t_gpu_max_max'], r['throttled'])")
+  case "$GT" in 10[5-9].*|1[1-9][0-9].*) [ "$(python3 -c "print(int(float('${GT%% *}')>105.0))")" = 1 ] && echo $((HOT+1)) > "$LOG/gpu-hot.count";; esac
+  printf '%s\t%s\tbatt_end=%s\tmemavail_min_kb=%s\tgpu_zone_max=%s\tthrottled=%s\tdir=%s\t%s\n' "$(date +%H:%M:%S)" "$ID" "$T2" "${MINMEM:-?}" "${GT%% *}" "${GT##* }" "$D" "$(grep -E 'prompt eval time|^ +decode|abort=' "$LOG/$ID.log" | tr -s ' ')" >> "$ST"
+done

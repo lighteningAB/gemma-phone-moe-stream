@@ -66,6 +66,10 @@ object EngineHost {
     @Volatile private var loadedPool = 0
     @Volatile private var loadedK = 0
     @Volatile private var loadedThreads = 0
+    /** GPU prompt reading of the loaded model (setting, expert file, session's answer) */
+    @Volatile private var gpuInfo = ""
+    /** how the last prompt was read: route, ubatch, GPU rows, heat stop */
+    @Volatile private var lastRoute = ""
 
     private lateinit var app: Context
     lateinit var settings: Settings
@@ -231,7 +235,20 @@ object EngineHost {
             }
             // pool 0 = dense load without the engine
             val pool = if (m.moeFlash) s.poolMib else 0
-            val h = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens)
+            // GPU prompt reading (MoE models): the expert file in the GPU layout next to the model, unless set
+            val stage = if (m.moeFlash && s.gpuPrompt) s.stageFileFor(m.file) else null
+            val stageOk = stage != null && stage.isFile && stage.canRead()
+            if (stage != null && !stageOk) Log.i(TAG, "GPU prompt reading: no expert file ${stage.path}; prompts stay on the CPU")
+            val h = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
+                if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "")
+            gpuInfo = when {
+                !m.moeFlash -> "dense model, CPU"
+                !s.gpuPrompt -> "Off"
+                !stageOk -> "Auto, no expert file (${stage?.name}): CPU"
+                else -> "Auto, " + NativeEngine.nativeGpuStatus(h)
+            }
+            lastRoute = ""
+            if (m.moeFlash) Log.i(TAG, "GPU prompt reading: $gpuInfo; ${NativeEngine.nativeOpenclStatus()}")
             modelName = NativeEngine.nativeModelDesc(h)
             modelPath = m.file.path
             loadedFlash = m.moeFlash
@@ -307,6 +324,10 @@ object EngineHost {
                 rssKb = procStatusKb("VmRSS")
             }
             if (stats.decodeTps > 0) lastDecodeTps = stats.decodeTps
+            if (job.model.moeFlash) {
+                lastRoute = routeText(out, NativeEngine.nativeLastWhy(h), stats.promptTokensEvaluated)
+                Log.i(TAG, "job ${job.id} prompt: $lastRoute")
+            }
             if (stats.promptTps > 0) lastPromptTps = stats.promptTps
             NativeEngine.nativeEngineStats(h).let { if (it[2] + it[3] > 0) hitRate = it[2] / (it[2] + it[3]) }
             Log.i(TAG, "job ${job.id} done: model=${stats.model} reason=${stats.stopReason} prompt=${stats.promptTokensEvaluated}/${stats.promptTokens} tok " +
@@ -326,6 +347,31 @@ object EngineHost {
             }
             job.death?.let { d -> runCatching { job.cb.asBinder().unlinkToDeath(d, 0) } }
             waiting.forEachIndexed { i, j -> safe { j.cb.onQueued(j.id, i) } }
+        }
+    }
+
+    /** out: nativeGenerate's result (moeflash-core.h, values 10-17) */
+    private fun routeText(out: DoubleArray, why: String, nEval: Int): String =
+        if (out[10] > 0) {
+            "gpu, ubatch ${out[12].toInt()}, ${out[11].toInt()} of $nEval rows on the GPU, heat stop ${if (out[13] > 0) "yes" else "no"} " +
+                "(GPU zone %.1f C at start, max %.1f C)".format(out[16], out[15])
+        } else {
+            "cpu ($why${if (out[14] > 0) ", GPU path failed" else ""}), threshold ${out[17].toInt()} tokens, GPU zone %.1f C".format(out[16])
+        }
+
+    /** For the status screen: setting, state of the loaded model, last prompt. */
+    fun gpuStatus(): String = buildString {
+        append("GPU prompt reading: ${if (settings.gpuPrompt) "Auto" else "Off"}")
+        if (synchronized(lock) { handle != 0L } && gpuInfo.isNotEmpty()) append(" (loaded model: $gpuInfo)")
+        if (lastRoute.isNotEmpty()) append("\nlast prompt: $lastRoute")
+    }
+
+    /** ComponentCallbacks2.onTrimMemory: frees the GPU-side model of the session (now, or when a prompt read in
+     *  progress returns). Under [lock], so the handle cannot be unloaded meanwhile; the call does not wait for a prompt. */
+    fun onTrimMemory(level: Int) = synchronized(lock) {
+        if (handle != 0L && loadedFlash) {
+            NativeEngine.nativeReleaseGpu(handle)
+            Log.i(TAG, "onTrimMemory($level): GPU model released (after the running prompt, if one runs)")
         }
     }
 

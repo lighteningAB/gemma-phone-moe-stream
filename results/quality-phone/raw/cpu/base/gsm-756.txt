@@ -1,0 +1,26 @@
+<|channel>thought
+<channel|>To find the number of votes in favor of the regulation, we can set up a simple algebraic equation.
+
+1.  **Define the variables:**
+    Let $x$ be the number of votes against the regulation.
+    Since there were twice as many votes in favor as against, the number of votes in favor is $2x$.
+
+2.  **Set up the equation:**
+    The total number of council members is 33. Therefore, the sum of the votes in favor and the votes against must equal 33:
+    $2x + x = 33$
+
+3.  **Solve for $x$:**
+    $3x = 33$
+    $x = 11$
+
+4.  **Calculate the votes in favor:**
+    The number of votes in favor is $2x$:
+    $2 \times 11 = 22$
+
+**Verification:**
+Votes in favor: 22
+Votes against: 11
+Total: $22 + 11 = 33$
+Ratio: $22$ is twice $11$.
+
+Answer: 22

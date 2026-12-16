@@ -1,0 +1,8 @@
+<|channel>thought
+<channel|>1. First, determine the number of bags sold:
+   2000 apples ÷ 10 apples per bag = 200 bags.
+
+2. Next, calculate the total earnings:
+   200 bags × $5 per bag = $1,000.
+
+Answer: 1000

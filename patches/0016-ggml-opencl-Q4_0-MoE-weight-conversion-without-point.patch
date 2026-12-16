@@ -1,0 +1,90 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Mon, 14 Dec 2026 03:08:42 +0000
+Subject: [PATCH 16/18] ggml-opencl: Q4_0 MoE weight conversion without pointer
+ casts
+
+kernel_convert_block_q4_0_trans4_ns loaded the quants through a
+(global ushort8 *) cast of the 2-byte aligned qs and repacked them
+through uchar pointers into private vectors. The E031.47.18.50 compiler
+of the Adreno 825 miscompiles this: with the A8X MoE kernels every
+(row, slot) output of a 26B layer was off by about 32% (fp16 and dp4a
+GEMM alike). The kernel now uses vload16, vector swizzles and as_uint4:
+same arguments, same output layout.
+
+kernel_restore_block_q4_0_trans4_ns (get_tensor of such a tensor) had
+the same construct and is rewritten the same way with vstore16.
+
+The trans4_ns kernels of the other types (q4_1, q5_0, q5_1, K-quants,
+mxfp4) still use the old construct; they are not touched here.
+
+diff --git a/ggml/src/ggml-opencl/kernels/cvt.cl b/ggml/src/ggml-opencl/kernels/cvt.cl
+index 1a50ec4..87089da 100644
+--- a/ggml/src/ggml-opencl/kernels/cvt.cl
++++ b/ggml/src/ggml-opencl/kernels/cvt.cl
+@@ -319,23 +319,18 @@ kernel void kernel_convert_block_q4_0_trans4_ns(
+     global struct block_q4_0 * b = src0 + src_blk_offset;
+     dst_d[dst_blk_offset] = b->d;
+ 
+-    // extract quantization and unshuffle
+-    ushort8 pre_block = ((global ushort8 *)(&(b->qs[0])))[0];
+-
+-    ushort8 post_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
+-
+-    for (int i = 0; i < QK4_0 / 4; ++i) {
+-        uchar x0 = pre_block_ptr[2*i + 0];
+-        uchar x1 = pre_block_ptr[2*i + 1];
+-
+-        post_block_ptr[i + 0        ] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        post_block_ptr[i + QK4_0 / 4] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-
+-    uint4 q_block = as_uint4(post_block);
++    // extract quantization and unshuffle: qs[j] holds element j (low nibble) and element j + 16
++    // (high nibble); the output holds elements 0..31 in order, 4 bits each.
++    // No pointer casts here. The quants used to be loaded through a (global ushort8 *) cast of
++    // the 2-byte aligned qs and repacked through uchar pointers into private vectors; the
++    // E031.47 compiler of the Adreno 825 miscompiles that (every converted weight is wrong).
++    uchar16 qs = vload16(0, b->qs);
++    uchar8 x0 = qs.s02468ace;
++    uchar8 x1 = qs.s13579bdf;
++    uchar8 lo = (x0 & (uchar8)(0x0F)) | ((x1 & (uchar8)(0x0F)) << (uchar8)(4));
++    uchar8 hi = ((x0 & (uchar8)(0xF0)) >> (uchar8)(4)) | (x1 & (uchar8)(0xF0));
++
++    uint4 q_block = as_uint4((uchar16)(lo, hi));
+ 
+     uint offset = i02 * ne00_blk * ne01 * 4 + i00 * ne01 * 4 + i01;
+     dst_q[offset] = q_block.x;
+@@ -374,21 +369,15 @@ kernel void kernel_restore_block_q4_0_trans4_ns(
+     q_block.z = src_q[src_q_offset + ne01 * 2];
+     q_block.w = src_q[src_q_offset + ne01 * 3];
+ 
+-    ushort8 post_block = as_ushort8(q_block);
+-    ushort8 pre_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
++    // shuffle back, without pointer casts (see kernel_convert_block_q4_0_trans4_ns)
++    uchar16 nat = as_uchar16(q_block);
++    uchar8 x0 = nat.s01234567;
++    uchar8 x1 = nat.s89abcdef;
++    uchar8 even = (x0 & (uchar8)(0x0F)) | ((x1 & (uchar8)(0x0F)) << (uchar8)(4));
++    uchar8 odd  = ((x0 & (uchar8)(0xF0)) >> (uchar8)(4)) | (x1 & (uchar8)(0xF0));
+ 
+-    for (int i = 0; i < QK4_0 / 4; ++i) {
+-        uchar x0 = post_block_ptr[i + 0];
+-        uchar x1 = post_block_ptr[i + QK4_0 / 4];
+-
+-        pre_block_ptr[2 * i + 0] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        pre_block_ptr[2 * i + 1] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-
+-    ((__global ushort8 *)(&(b->qs[0])))[0] = pre_block;
++    vstore16((uchar16)(even.s0, odd.s0, even.s1, odd.s1, even.s2, odd.s2, even.s3, odd.s3,
++                       even.s4, odd.s4, even.s5, odd.s5, even.s6, odd.s6, even.s7, odd.s7), 0, b->qs);
+ }
+ 
+ //------------------------------------------------------------------------------

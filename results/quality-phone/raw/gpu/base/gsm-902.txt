@@ -1,0 +1,8 @@
+<|channel>thought
+<channel|>To find the total amount William spent, we calculate the cost of the notebooks and the ballpen separately and then add them together.
+
+1.  **Cost of notebooks:** 5 notebooks × $1.50 each = $7.50
+2.  **Cost of ballpen:** 1 ballpen × $0.50 = $0.50
+3.  **Total cost:** $7.50 + $0.50 = $8.00
+
+Answer: 8.00

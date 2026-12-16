@@ -1,0 +1,37 @@
+{
+ "n": 40,
+ "session_right": 34,
+ "cpu_right": 32,
+ "cpu_run": [
+  "L-arc-Mercury_7139878",
+  "L-gsm-1042",
+  "L-gsm-1080",
+  "L-mmlu-11564",
+  "L-mmlu-12445",
+  "L-mmlu-1654",
+  "L-mmlu-1692",
+  "L-mmlu-2463",
+  "L-mmlu-783",
+  "L-mmlu-8946"
+ ],
+ "rule_ids": [
+  "L-mmlu-11564",
+  "L-gsm-1080",
+  "L-mmlu-1654",
+  "L-mmlu-1692",
+  "L-mmlu-783",
+  "L-gsm-1042",
+  "L-mmlu-8946",
+  "L-mmlu-12445",
+  "L-mmlu-2463",
+  "L-arc-Mercury_7139878"
+ ],
+ "both": 32,
+ "cpu_only": 0,
+ "session_only_lower_bound": 2,
+ "mcnemar_p": 0.5,
+ "routes": {
+  "gpu/gpu/512": 40
+ },
+ "stops": []
+}

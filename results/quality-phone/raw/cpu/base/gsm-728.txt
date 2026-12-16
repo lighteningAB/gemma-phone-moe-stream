@@ -1,0 +1,20 @@
+<|channel>thought
+<channel|>To find the percentage of spools that are blue, follow these steps:
+
+1.  **Identify the number of blue spools:**
+    *   Light blue: 15
+    *   Dark blue: 45
+    *   Total blue = $15 + 45 = 60$
+
+2.  **Identify the total number of spools:**
+    *   Blue spools: 60
+    *   Light green: 40
+    *   Dark green: 50
+    *   Total spools = $60 + 40 + 50 = 150$
+
+3.  **Calculate the percentage:**
+    *   $\text{Percentage} = \left( \frac{\text{Total Blue}}{\text{Total Spools}} \right) \times 100$
+    *   $\text{Percentage} = \left( \frac{60}{150} \right) \times 100$
+    *   $\text{Percentage} = \frac{2}{5} \times 100 = 0.4 \times 100 = 40\%$
+
+Answer: 40%

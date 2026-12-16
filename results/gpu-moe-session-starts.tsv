@@ -1,0 +1,262 @@
+08:45:35	a-unstamped	batt_start=260	memavail_kb=10843748	engine_app_pid=none
+08:45:45	a-unstamped	batt_end=260	memavail_min_kb=4477796	gpu_zone_max=55.6	throttled=no	dir=results/gpu-moe-session-20261215-084536	 decode 7.98 t/s prompt 16.25 t/s rss 7768.9 MB dT -0.26 C throttled=no cooldown 0.1s
+08:56:25	b-long	batt_start=270	memavail_kb=11072912	engine_app_pid=none
+08:57:07	b-long	batt_end=290	memavail_min_kb=4314200	gpu_zone_max=90.7	throttled=no	dir=results/gpu-moe-session-20261215-085626	 decode 6.01 t/s prompt 106.04 t/s rss 8089.2 MB dT -0.17 C throttled=no cooldown 0.1s
+08:57:08	b-long-off	batt_start=290	memavail_kb=11151004	engine_app_pid=none
+08:58:45	b-long-off	batt_end=340	memavail_min_kb=4597876	gpu_zone_max=75.3	throttled=no	dir=results/gpu-moe-session-20261215-085708	 decode 6.82 t/s prompt 37.53 t/s rss 7852.2 MB dT 2.08 C throttled=no cooldown 15.2s
+08:58:45	b-long	batt_start=340	memavail_kb=11103004	engine_app_pid=none
+09:00:12	b-long	batt_end=340	memavail_min_kb=3880704	gpu_zone_max=96.3	throttled=yes	dir=results/gpu-moe-session-20261215-085846	 decode 7.55 t/s prompt 102.09 t/s rss 8089.3 MB dT -0.3 C throttled=yes cooldown 45.6s
+09:00:12	b-long-off	batt_start=340	memavail_kb=10950404	engine_app_pid=none
+09:02:11	b-long-off	batt_end=370	memavail_min_kb=4494156	gpu_zone_max=76.9	throttled=yes	dir=results/gpu-moe-session-20261215-090013	 decode 6.95 t/s prompt 37.14 t/s rss 7851.6 MB dT 2.76 C throttled=yes cooldown 35.4s
+09:02:11	b-short	batt_start=370	memavail_kb=10959344	engine_app_pid=none
+09:04:24	b-short	batt_end=360	memavail_min_kb=2752680	gpu_zone_max=67.1	throttled=yes	dir=results/gpu-moe-session-20261215-090212	 decode 8.09 t/s prompt 13.72 t/s rss 8560.9 MB dT -1.39 C throttled=yes cooldown 116.4s
+09:04:25	b-short-lc	batt_start=360	memavail_kb=11272080	engine_app_pid=none
+09:05:25	b-short-lc	batt_end=360	memavail_min_kb=3886948	gpu_zone_max=66.3	throttled=yes	dir=results/gpu-moe-session-20261215-090425	 decode 11.86 t/s prompt 19.57 t/s rss 6893.1 MB dT -1.21 C throttled=yes cooldown 45.6s
+09:05:25	b-short	batt_start=360	memavail_kb=11310300	engine_app_pid=none
+09:06:31	b-short	batt_end=360	memavail_min_kb=2799252	gpu_zone_max=68.2	throttled=yes	dir=results/gpu-moe-session-20261215-090525	 decode 5.69 t/s prompt 11.94 t/s rss 8568.9 MB dT -1.33 C throttled=yes cooldown 45.6s
+09:06:31	b-short-lc	batt_start=360	memavail_kb=11314948	engine_app_pid=none
+09:08:01	b-short-lc	batt_end=370	memavail_min_kb=3846360	gpu_zone_max=65.9	throttled=yes	dir=results/gpu-moe-session-20261215-090632	 decode 11.99 t/s prompt 19.86 t/s rss 6890.6 MB dT -0.43 C throttled=yes cooldown 75.8s
+09:08:13	b-short-nopre	batt_start=370	memavail_kb=11267428	engine_app_pid=none
+09:08:51	b-short-nopre	batt_end=370	memavail_min_kb=4772032	gpu_zone_max=65.9	throttled=yes	dir=results/gpu-moe-session-20261215-090813	 decode 11.56 t/s prompt 17.07 t/s rss 7773.9 MB dT -0.7 C throttled=yes cooldown 25.3s
+09:08:51	b-short-off	batt_start=370	memavail_kb=11157704	engine_app_pid=none
+09:09:49	b-short-off	batt_end=370	memavail_min_kb=4820496	gpu_zone_max=65.5	throttled=yes	dir=results/gpu-moe-session-20261215-090852	 decode 11.57 t/s prompt 17.69 t/s rss 7772.4 MB dT -1.25 C throttled=yes cooldown 45.6s
+09:09:50	b-short-nopre	batt_start=370	memavail_kb=11220524	engine_app_pid=none
+09:10:38	b-short-nopre	batt_end=370	memavail_min_kb=4794500	gpu_zone_max=65.5	throttled=yes	dir=results/gpu-moe-session-20261215-090950	 decode 11.54 t/s prompt 18.24 t/s rss 7771.7 MB dT -1.3 C throttled=yes cooldown 35.5s
+09:10:38	b-short-off	batt_start=370	memavail_kb=11185112	engine_app_pid=none
+09:11:36	b-short-off	batt_end=370	memavail_min_kb=4733972	gpu_zone_max=66.3	throttled=yes	dir=results/gpu-moe-session-20261215-091038	 decode 11.06 t/s prompt 17.4 t/s rss 7771.8 MB dT -0.24 C throttled=yes cooldown 45.5s
+09:11:37	h-chat	batt_start=370	memavail_kb=11126568	engine_app_pid=none
+09:14:17	h-chat	batt_end=410	memavail_min_kb=2612752	gpu_zone_max=78.9	throttled=yes	dir=results/gpu-moe-session-20261215-091137	 decode 5.77 t/s prompt 9.92 t/s rss 8446.9 MB dT 4.53 C throttled=yes cooldown 45.6s
+09:17:58	h-chat-off	batt_start=380	memavail_kb=10977964	engine_app_pid=none
+09:20:23	h-chat-off	batt_end=420	memavail_min_kb=4372892	gpu_zone_max=78.5	throttled=yes	dir=results/gpu-moe-session-20261215-091759	 decode 12.74 t/s prompt 15.76 t/s rss 7850.9 MB dT 4.48 C throttled=yes cooldown 45.6s
+09:25:45	d-nofile	batt_start=380	memavail_kb=10947328	engine_app_pid=none
+09:27:07	d-nofile	batt_end=410	memavail_min_kb=4419580	gpu_zone_max=76.5	throttled=yes	dir=results/gpu-moe-session-20261215-092546	 decode 6.15 t/s prompt 36.29 t/s rss 7851.0 MB dT 3.31 C throttled=yes cooldown 0.1s
+09:32:29	d-lowmem	batt_start=380	memavail_kb=10870112	engine_app_pid=none
+09:33:50	d-lowmem	batt_end=400	memavail_min_kb=4335488	gpu_zone_max=76.5	throttled=yes	dir=results/gpu-moe-session-20261215-093230	 decode 6.18 t/s prompt 37.28 t/s rss 7851.1 MB dT 2.91 C throttled=yes cooldown 0.1s
+09:38:51	b-long-off-split	batt_start=380	memavail_kb=10782784	engine_app_pid=none
+09:40:28	b-long-off-split	batt_end=400	memavail_min_kb=4267060	gpu_zone_max=77.3	throttled=yes	dir=results/gpu-moe-session-20261215-093852	 decode 7.2 t/s prompt 37.34 t/s rss 7853.2 MB dT 3.25 C throttled=yes cooldown 15.2s
+09:47:14	d-badsum	batt_start=380	memavail_kb=10722228	engine_app_pid=none
+09:48:37	d-badsum	batt_end=410	memavail_min_kb=4725492	gpu_zone_max=76.1	throttled=yes	dir=results/gpu-moe-session-20261215-094715	 decode 6.13 t/s prompt 36.76 t/s rss 7851.9 MB dT 3.28 C throttled=yes cooldown 0.1s
+09:53:58	h-chat-t40	batt_start=380	memavail_kb=11214328	engine_app_pid=none
+09:55:11	h-chat-t40	batt_end=400	memavail_min_kb=2836912	gpu_zone_max=105.3	throttled=yes	dir=results/gpu-moe-session-20261215-095359	 decode 11.89 t/s prompt 14.71 t/s rss 8582.5 MB dT 1.97 C throttled=yes cooldown 15.2s
+09:59:12	h-chat-t40-nopre	batt_start=380	memavail_kb=11215748	engine_app_pid=none
+10:00:28	h-chat-t40-nopre	batt_end=400	memavail_min_kb=3979184	gpu_zone_max=106.1	throttled=yes	dir=results/gpu-moe-session-20261215-095913	 decode 12.32 t/s prompt 17.3 t/s rss 8140.1 MB dT 1.67 C throttled=yes cooldown 15.2s
+i-ub1024: GPU zone passed 105 C twice, series stopped
+10:06:49	b-short	batt_start=370	memavail_kb=11176900	engine_app_pid=none
+10:07:03	b-short	batt_end=370	memavail_min_kb=2955284	gpu_zone_max=66.3	throttled=yes	dir=results/gpu-moe-session-20261215-100649	 decode 11.51 t/s prompt 15.6 t/s rss 8564.6 MB dT -0.77 C throttled=yes cooldown 0.1s
+10:07:17	b-long	batt_start=370	memavail_kb=11481076	engine_app_pid=none
+10:11:13	b-long	batt_end=380	memavail_min_kb=4364036	gpu_zone_max=88.8	throttled=yes	dir=results/gpu-moe-session-20261215-100717	 decode 7.96 t/s prompt 79.82 t/s rss 8091.1 MB dT 1.04 C throttled=yes cooldown 187.2s
+10:11:25	d-fail3	batt_start=380	memavail_kb=11325716	engine_app_pid=none
+10:16:04	d-fail3	batt_end=420	memavail_min_kb=3998968	gpu_zone_max=90.3	throttled=yes	dir=results/gpu-moe-session-20261215-101125	 decode 6.22 t/s prompt 36.09 t/s rss 7996.7 MB dT 4.04 C throttled=yes cooldown 166.9s
+10:22:57	b-long-lc	batt_start=380	memavail_kb=11204416	engine_app_pid=none
+10:24:19	b-long-lc	batt_end=420	memavail_min_kb=3679028	gpu_zone_max=77.3	throttled=yes	dir=results/gpu-moe-session-20261215-102258	 decode 7.09 t/s prompt 38.06 t/s rss 6970.8 MB dT 3.7 C throttled=yes cooldown 0.1s
+--- gate4c start 10:31:58 commit fb61e9f
+10:32:03	b-short	batt_start=380	memavail_kb=11235660	engine_app_pid=none
+10:33:22	b-short	batt_end=380	memavail_min_kb=4796432	gpu_zone_max=66.3	throttled=yes	dir=results/gpu-moe-session-20261215-103204	 decode 11.82 t/s prompt 17.3 t/s rss 7772.8 MB dT -0.7 C throttled=yes cooldown 65.8s
+10:33:22	b-short	batt_start=380	memavail_kb=11204480	engine_app_pid=none
+10:34:51	b-short	batt_end=380	memavail_min_kb=4780364	gpu_zone_max=66.3	throttled=yes	dir=results/gpu-moe-session-20261215-103323	 decode 11.68 t/s prompt 18.08 t/s rss 7772.1 MB dT -0.81 C throttled=yes cooldown 76.0s
+10:34:51	b-short	batt_start=380	memavail_kb=11173328	engine_app_pid=none
+10:36:40	b-short	batt_end=380	memavail_min_kb=4857660	gpu_zone_max=66.7	throttled=yes	dir=results/gpu-moe-session-20261215-103451	 decode 12.18 t/s prompt 17.9 t/s rss 7772.0 MB dT 0.02 C throttled=yes cooldown 96.2s
+10:36:40	b-short	batt_start=380	memavail_kb=11269948	engine_app_pid=none
+10:38:08	b-short	batt_end=380	memavail_min_kb=4801504	gpu_zone_max=66.3	throttled=yes	dir=results/gpu-moe-session-20261215-103640	 decode 11.66 t/s prompt 17.1 t/s rss 7772.2 MB dT -0.49 C throttled=yes cooldown 75.9s
+10:38:09	j-short	batt_start=380	memavail_kb=11206808	engine_app_pid=none
+10:39:52	j-short	batt_end=380	memavail_min_kb=4748808	gpu_zone_max=69.0	throttled=yes	dir=results/gpu-moe-session-20261215-103809	 decode 13.06 t/s prompt 17.95 t/s rss 7772.3 MB dT -1.11 C throttled=yes cooldown 86.1s
+10:39:52	j-short-pre	batt_start=380	memavail_kb=11148112	engine_app_pid=none
+10:41:56	j-short-pre	batt_end=380	memavail_min_kb=4321632	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-20261215-103953	 decode 13.02 t/s prompt 17.53 t/s rss 7900.9 MB dT -1.16 C throttled=yes cooldown 106.3s
+10:41:57	j-short-pre	batt_start=380	memavail_kb=11239756	engine_app_pid=none
+10:44:01	j-short-pre	batt_end=380	memavail_min_kb=4269956	gpu_zone_max=69.0	throttled=yes	dir=results/gpu-moe-session-20261215-104157	 decode 12.87 t/s prompt 17.09 t/s rss 7901.0 MB dT -1.24 C throttled=yes cooldown 106.3s
+10:44:01	j-short	batt_start=380	memavail_kb=11201152	engine_app_pid=none
+10:45:54	j-short	batt_end=380	memavail_min_kb=4797048	gpu_zone_max=69.0	throttled=yes	dir=results/gpu-moe-session-20261215-104402	 decode 13.02 t/s prompt 17.67 t/s rss 7772.8 MB dT -1.16 C throttled=yes cooldown 96.2s
+10:46:04	j-short-prekeep	batt_start=380	memavail_kb=11193344	engine_app_pid=none
+10:47:49	j-short-prekeep	batt_end=380	memavail_min_kb=2845640	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-20261215-104605	 decode 12.63 t/s prompt 15.0 t/s rss 8568.7 MB dT -1.25 C throttled=yes cooldown 86.0s
+10:47:49	j-short	batt_start=380	memavail_kb=11349728	engine_app_pid=none
+10:49:53	j-short	batt_end=380	memavail_min_kb=4909148	gpu_zone_max=69.0	throttled=yes	dir=results/gpu-moe-session-20261215-104750	 decode 12.79 t/s prompt 17.89 t/s rss 7771.2 MB dT -1.04 C throttled=yes cooldown 106.3s
+10:49:53	j-short-prekeep	batt_start=380	memavail_kb=11297860	engine_app_pid=none
+10:51:37	j-short-prekeep	batt_end=380	memavail_min_kb=2815428	gpu_zone_max=69.8	throttled=yes	dir=results/gpu-moe-session-20261215-104954	 decode 12.95 t/s prompt 16.74 t/s rss 8565.4 MB dT -1.03 C throttled=yes cooldown 86.1s
+10:51:38	j-short-prekeep	batt_start=380	memavail_kb=11362548	engine_app_pid=none
+10:53:52	j-short-prekeep	batt_end=380	memavail_min_kb=2773800	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-20261215-105138	 decode 12.9 t/s prompt 17.1 t/s rss 8565.4 MB dT -1.26 C throttled=yes cooldown 116.4s
+10:53:52	j-short	batt_start=380	memavail_kb=11303664	engine_app_pid=none
+10:55:45	j-short	batt_end=380	memavail_min_kb=4856424	gpu_zone_max=69.0	throttled=yes	dir=results/gpu-moe-session-20261215-105353	 decode 12.84 t/s prompt 17.67 t/s rss 7770.2 MB dT -1.12 C throttled=yes cooldown 96.2s
+10:55:46	j-short-prekeep	batt_start=380	memavail_kb=11252348	engine_app_pid=none
+10:57:50	j-short-prekeep	batt_end=380	memavail_min_kb=2807660	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-20261215-105546	 decode 12.8 t/s prompt 16.58 t/s rss 8564.0 MB dT -1.2 C throttled=yes cooldown 106.3s
+10:58:54	b-long	batt_start=380	memavail_kb=11350672	engine_app_pid=none
+11:00:09	b-long	batt_end=390	memavail_min_kb=4318296	gpu_zone_max=89.9	throttled=yes	dir=results/gpu-moe-session-20261215-105855	 decode 7.78 t/s prompt 79.16 t/s rss 8086.3 MB dT 0.49 C throttled=yes cooldown 25.4s
+11:02:30	b-long	batt_start=380	memavail_kb=11292340	engine_app_pid=none
+11:03:36	b-long	batt_end=390	memavail_min_kb=4066248	gpu_zone_max=98.2	throttled=yes	dir=results/gpu-moe-session-20261215-110230	 decode 7.7 t/s prompt 103.25 t/s rss 8086.9 MB dT 1.56 C throttled=yes cooldown 25.3s
+11:05:32	h-chat	batt_start=380	memavail_kb=11230780	engine_app_pid=none
+11:07:35	h-chat	batt_end=410	memavail_min_kb=4781760	gpu_zone_max=78.5	throttled=yes	dir=results/gpu-moe-session-20261215-110532	 decode 12.43 t/s prompt 16.76 t/s rss 7848.7 MB dT 4.12 C throttled=yes cooldown 25.3s
+11:13:43	i-ub1024	batt_start=380	memavail_kb=11264444	engine_app_pid=none
+11:14:40	i-ub1024	batt_end=390	memavail_min_kb=4269908	gpu_zone_max=97.1	throttled=yes	dir=results/gpu-moe-session-20261215-111344	 decode 7.88 t/s prompt 102.48 t/s rss 8087.4 MB dT 0.6 C throttled=yes cooldown 15.2s
+11:17:21	i-ub1024	batt_start=380	memavail_kb=11199228	engine_app_pid=none
+11:18:17	i-ub1024	batt_end=380	memavail_min_kb=4234392	gpu_zone_max=101.8	throttled=yes	dir=results/gpu-moe-session-20261215-111721	 decode 7.73 t/s prompt 103.32 t/s rss 8089.2 MB dT 1.06 C throttled=yes cooldown 15.2s
+11:18:17	i-ub1024	batt_start=380	memavail_kb=11255416	engine_app_pid=none
+11:21:36	i-ub1024	batt_end=390	memavail_min_kb=4206912	gpu_zone_max=99.0	throttled=yes	dir=results/gpu-moe-session-20261215-111818	 decode 7.9 t/s prompt 102.96 t/s rss 8088.6 MB dT 0.4 C throttled=yes cooldown 156.8s
+11:23:57	i-ub1024	batt_start=380	memavail_kb=11156876	engine_app_pid=none
+11:25:14	i-ub1024	batt_end=390	memavail_min_kb=4256116	gpu_zone_max=102.6	throttled=yes	dir=results/gpu-moe-session-20261215-112357	 decode 7.8 t/s prompt 103.19 t/s rss 8087.8 MB dT 1.85 C throttled=yes cooldown 35.5s
+11:27:34	i-ub1024	batt_start=380	memavail_kb=11208360	engine_app_pid=none
+11:28:31	i-ub1024	batt_end=380	memavail_min_kb=4195332	gpu_zone_max=95.9	throttled=yes	dir=results/gpu-moe-session-20261215-112735	 decode 7.84 t/s prompt 102.89 t/s rss 8087.9 MB dT 0.33 C throttled=yes cooldown 15.2s
+11:28:31	i-ub1024	batt_start=380	memavail_kb=11182848	engine_app_pid=none
+11:31:49	i-ub1024	batt_end=380	memavail_min_kb=4241692	gpu_zone_max=99.0	throttled=yes	dir=results/gpu-moe-session-20261215-112832	 decode 7.93 t/s prompt 102.99 t/s rss 8086.9 MB dT 2.14 C throttled=yes cooldown 156.8s
+11:31:50	i-ub1024	batt_start=380	memavail_kb=11219956	engine_app_pid=none
+11:35:08	i-ub1024	batt_end=380	memavail_min_kb=4157132	gpu_zone_max=99.4	throttled=yes	dir=results/gpu-moe-session-20261215-113150	 decode 7.91 t/s prompt 102.9 t/s rss 8087.1 MB dT 0.55 C throttled=yes cooldown 156.8s
+11:35:08	i-ub1024	batt_start=380	memavail_kb=11219896	engine_app_pid=none
+11:38:17	i-ub1024	batt_end=390	memavail_min_kb=4201272	gpu_zone_max=101.4	throttled=yes	dir=results/gpu-moe-session-20261215-113509	 decode 7.85 t/s prompt 103.02 t/s rss 8086.5 MB dT 0.05 C throttled=yes cooldown 146.8s
+11:38:44	k-heat	batt_start=390	memavail_kb=11160376	engine_app_pid=none
+11:41:39	k-heat	batt_end=380	memavail_min_kb=4134120	gpu_zone_max=93.5	throttled=yes	dir=results/gpu-moe-session-20261215-113844	 decode 7.88 t/s prompt 80.01 t/s rss 8087.2 MB dT 0.78 C throttled=yes cooldown 126.4s
+11:41:39	k-heat	batt_start=380	memavail_kb=11190000	engine_app_pid=none
+11:45:15	k-heat	batt_end=380	memavail_min_kb=4245128	gpu_zone_max=91.5	throttled=yes	dir=results/gpu-moe-session-20261215-114140	 decode 7.82 t/s prompt 79.96 t/s rss 8087.5 MB dT 1.22 C throttled=yes cooldown 167.0s
+11:45:15	k-heat	batt_start=380	memavail_kb=11176976	engine_app_pid=none
+11:48:30	k-heat	batt_end=390	memavail_min_kb=4013124	gpu_zone_max=91.1	throttled=yes	dir=results/gpu-moe-session-20261215-114515	 decode 7.85 t/s prompt 80.02 t/s rss 8087.9 MB dT 1.65 C throttled=yes cooldown 146.8s
+11:48:31	k-heat	batt_start=390	memavail_kb=11234312	engine_app_pid=none
+11:51:56	k-heat	batt_end=380	memavail_min_kb=4348992	gpu_zone_max=87.6	throttled=yes	dir=results/gpu-moe-session-20261215-114831	 decode 7.92 t/s prompt 79.93 t/s rss 8092.4 MB dT 2.15 C throttled=yes cooldown 156.8s
+--- gate5 start 12:36:50 binary 112a92b6 (bdc1a7b)
+12:40:31	g5-short	batt_start=380	memavail_kb=11216408	engine_app_pid=none
+12:40:43	g5-short	batt_end=380	memavail_min_kb=4895216	gpu_zone_max=66.7	throttled=yes	dir=results/gpu-moe-session-g5-20261215-124031	 decode 11.55 t/s prompt 17.5 t/s rss 7771.5 MB dT -0.82 C throttled=yes cooldown 0.1s
+12:40:44	g5-long	batt_start=380	memavail_kb=11293300	engine_app_pid=none
+12:43:39	g5-long	batt_end=390	memavail_min_kb=4292616	gpu_zone_max=89.2	throttled=yes	dir=results/gpu-moe-session-g5-20261215-124044	 decode 7.86 t/s prompt 79.65 t/s rss 8085.8 MB dT 0.71 C throttled=yes cooldown 126.4s
+12:47:00	g5-short	batt_start=380	memavail_kb=11285712	engine_app_pid=none
+12:47:28	g5-short	batt_end=380	memavail_min_kb=4848456	gpu_zone_max=66.7	throttled=yes	dir=results/gpu-moe-session-g5-20261215-124701	 decode 11.55 t/s prompt 17.47 t/s rss 7771.2 MB dT -1.01 C throttled=yes cooldown 15.2s
+12:47:28	g5-long	batt_start=380	memavail_kb=11251676	engine_app_pid=none
+12:49:53	g5-long	batt_end=390	memavail_min_kb=3902684	gpu_zone_max=90.3	throttled=yes	dir=results/gpu-moe-session-g5-20261215-124729	 decode 7.92 t/s prompt 79.91 t/s rss 8086.1 MB dT 3.04 C throttled=yes cooldown 96.2s
+--- gate5 heat series start 12:54:08 (cooldown off, NOWAIT)
+12:54:09	g5-heat	batt_start=380	memavail_kb=11279568	engine_app_pid=none
+12:54:50	g5-heat	batt_end=390	memavail_min_kb=4269024	gpu_zone_max=97.1	throttled=yes	dir=results/gpu-moe-session-g5heat-20261215-125409	 decode 7.7 t/s prompt 102.93 t/s rss 8087.5 MB dT 0.35 C throttled=yes cooldown 0.0s
+12:54:50	g5-heat	batt_start=390	memavail_kb=11264868	engine_app_pid=none
+12:56:16	g5-heat	batt_end=420	memavail_min_kb=4723580	gpu_zone_max=78.1	throttled=yes	dir=results/gpu-moe-session-g5heat-20261215-125451	 decode 6.83 t/s prompt 35.83 t/s rss 7849.8 MB dT 4.35 C throttled=yes cooldown 0.0s
+12:56:17	g5-heat	batt_start=420	memavail_kb=11313660	engine_app_pid=none
+12:57:47	g5-heat	batt_end=450	memavail_min_kb=4805828	gpu_zone_max=80.1	throttled=yes	dir=results/gpu-moe-session-g5heat-20261215-125617	 decode 6.85 t/s prompt 34.08 t/s rss 7848.3 MB dT 0.76 C throttled=yes cooldown 0.0s
+12:57:47	g5-heat	batt_start=450	memavail_kb=11282724	engine_app_pid=none
+12:59:19	g5-heat	batt_end=470	memavail_min_kb=4800524	gpu_zone_max=81.3	throttled=yes	dir=results/gpu-moe-session-g5heat-20261215-125748	 decode 6.5 t/s prompt 33.47 t/s rss 7853.0 MB dT 0.31 C throttled=yes cooldown 0.0s
+--- gate5 reclaim probe start 12:59:48
+13:12:11	g5-rec	batt_start=380	memavail_kb=11237632	engine_app_pid=none
+13:12:29	g5-rec	batt_end=380	memavail_min_kb=4801240	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-g5-20261215-131212	 decode 13.03 t/s prompt 17.37 t/s rss 7772.2 MB dT -1.1 C throttled=yes cooldown 0.1s
+13:12:29	g5-rec-g	batt_start=380	memavail_kb=11230996	engine_app_pid=none
+13:14:34	g5-rec-g	batt_end=380	memavail_min_kb=2818428	gpu_zone_max=69.8	throttled=yes	dir=results/gpu-moe-session-g5-20261215-131230	 decode 12.56 t/s prompt 14.47 t/s rss 8561.5 MB dT -0.99 C throttled=yes cooldown 106.3s
+13:14:34	g5-rec	batt_start=380	memavail_kb=11357076	engine_app_pid=none
+13:17:01	g5-rec	batt_end=380	memavail_min_kb=4978840	gpu_zone_max=69.8	throttled=yes	dir=results/gpu-moe-session-g5-20261215-131435	 decode 11.58 t/s prompt 10.86 t/s rss 7772.4 MB dT -0.96 C throttled=yes cooldown 126.5s
+13:17:01	g5-rec-g	batt_start=380	memavail_kb=11377740	engine_app_pid=none
+13:19:37	g5-rec-g	batt_end=380	memavail_min_kb=2818536	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-g5-20261215-131702	 decode 11.89 t/s prompt 16.4 t/s rss 8561.9 MB dT -1.0 C throttled=yes cooldown 136.6s
+13:19:37	g5-rec	batt_start=380	memavail_kb=11438368	engine_app_pid=none
+13:22:11	g5-rec	batt_end=380	memavail_min_kb=5080128	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-g5-20261215-131938	 decode 12.53 t/s prompt 17.91 t/s rss 7769.3 MB dT -1.12 C throttled=yes cooldown 136.6s
+13:22:12	g5-rec-g	batt_start=380	memavail_kb=11475840	engine_app_pid=none
+13:24:36	g5-rec-g	batt_end=380	memavail_min_kb=2871144	gpu_zone_max=69.0	throttled=yes	dir=results/gpu-moe-session-g5-20261215-132212	 decode 12.67 t/s prompt 17.38 t/s rss 8561.8 MB dT -1.17 C throttled=yes cooldown 126.6s
+13:24:36	g5-rec	batt_start=380	memavail_kb=11398648	engine_app_pid=none
+13:26:50	g5-rec	batt_end=380	memavail_min_kb=5053428	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-g5-20261215-132437	 decode 12.77 t/s prompt 17.53 t/s rss 7769.5 MB dT -1.13 C throttled=yes cooldown 116.4s
+13:26:50	g5-rec-g	batt_start=380	memavail_kb=11463480	engine_app_pid=none
+13:28:55	g5-rec-g	batt_end=380	memavail_min_kb=2898616	gpu_zone_max=69.8	throttled=yes	dir=results/gpu-moe-session-g5-20261215-132651	 decode 12.82 t/s prompt 17.25 t/s rss 8561.9 MB dT -1.08 C throttled=yes cooldown 106.3s
+13:28:55	g5-rec	batt_start=380	memavail_kb=11435216	engine_app_pid=none
+13:30:58	g5-rec	batt_end=380	memavail_min_kb=4954760	gpu_zone_max=68.6	throttled=yes	dir=results/gpu-moe-session-g5-20261215-132855	 decode 12.66 t/s prompt 17.39 t/s rss 7772.3 MB dT -1.04 C throttled=yes cooldown 106.2s
+13:30:59	g5-rec-g	batt_start=380	memavail_kb=11458300	engine_app_pid=none
+13:32:43	g5-rec-g	batt_end=380	memavail_min_kb=2901368	gpu_zone_max=69.8	throttled=yes	dir=results/gpu-moe-session-g5-20261215-133059	 decode 12.69 t/s prompt 17.35 t/s rss 8562.3 MB dT -1.14 C throttled=yes cooldown 86.0s
+13:32:43	g5-rec	batt_start=380	memavail_kb=11419072	engine_app_pid=none
+13:34:57	g5-rec	batt_end=380	memavail_min_kb=4964848	gpu_zone_max=69.0	throttled=yes	dir=results/gpu-moe-session-g5-20261215-133244	 decode 12.7 t/s prompt 18.07 t/s rss 7771.5 MB dT -1.11 C throttled=yes cooldown 116.4s
+13:34:57	g5-rec-g	batt_start=380	memavail_kb=11364236	engine_app_pid=none
+13:36:31	g5-rec-g	batt_end=380	memavail_min_kb=2889948	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-g5-20261215-133458	 decode 12.64 t/s prompt 17.62 t/s rss 8562.0 MB dT -1.0 C throttled=yes cooldown 76.0s
+13:36:32	g5-short-off	batt_start=380	memavail_kb=11434512	engine_app_pid=none
+13:38:35	g5-short-off	batt_end=380	memavail_min_kb=4729812	gpu_zone_max=69.0	throttled=yes	dir=results/gpu-moe-session-g5-20261215-133632	 decode 12.6 t/s prompt 17.37 t/s rss 7770.6 MB dT -0.88 C throttled=yes cooldown 106.3s
+13:38:35	g5-short-off	batt_start=380	memavail_kb=11178112	engine_app_pid=none
+13:40:29	g5-short-off	batt_end=380	memavail_min_kb=4838020	gpu_zone_max=69.4	throttled=yes	dir=results/gpu-moe-session-g5-20261215-133836	 decode 12.73 t/s prompt 17.54 t/s rss 7769.4 MB dT -1.09 C throttled=yes cooldown 96.1s
+--- gate5 skeptic start 13:51:58
+13:51:59	i-ub1024	batt_start=360	memavail_kb=11193256	engine_app_pid=none
+13:52:40	i-ub1024	batt_end=370	memavail_min_kb=4199624	gpu_zone_max=97.4	throttled=yes	dir=results/gpu-moe-session-20261215-135159	 decode 7.68 t/s prompt 102.34 t/s rss 8087.1 MB dT 0.54 C throttled=yes cooldown 0.1s
+13:53:06	i-ub1024	batt_start=380	memavail_kb=11172680	engine_app_pid=none
+13:55:04	i-ub1024	batt_end=380	memavail_min_kb=4175440	gpu_zone_max=102.6	throttled=yes	dir=results/gpu-moe-session-20261215-135307	 decode 7.63 t/s prompt 102.93 t/s rss 8088.2 MB dT 1.97 C throttled=yes cooldown 76.0s
+--- gate6 phone start 14:33:18 (binary abb25701)
+14:37:00	g6-long	batt_start=380	memavail_kb=10961948	engine_app_pid=none
+14:38:27	g6-long	batt_end=410	memavail_min_kb=3806936	gpu_zone_max=77.3	throttled=yes	dir=results/gpu-moe-session-g6-20261215-143700	 decode 6.81 t/s prompt 37.92 t/s rss 7964.1 MB dT 3.13 C throttled=yes cooldown 0.1s
+14:45:29	g6-long	batt_start=380	memavail_kb=10931804	engine_app_pid=none
+14:46:57	g6-long	batt_end=420	memavail_min_kb=3969680	gpu_zone_max=83.6	throttled=yes	dir=results/gpu-moe-session-g6-20261215-144530	 decode 6.91 t/s prompt 38.11 t/s rss 7962.9 MB dT 3.37 C throttled=yes cooldown 0.1s
+14:52:58	g6-short	batt_start=380	memavail_kb=11126556	engine_app_pid=none
+14:53:12	g6-short	batt_end=380	memavail_min_kb=4712348	gpu_zone_max=66.7	throttled=yes	dir=results/gpu-moe-session-g6-20261215-145259	 decode 11.52 t/s prompt 17.53 t/s rss 7772.2 MB dT -0.97 C throttled=yes cooldown 0.1s
+14:53:31	g6-stop85	batt_start=380	memavail_kb=11120524	engine_app_pid=none
+14:56:27	g6-stop85	batt_end=410	memavail_min_kb=?	gpu_zone_max=85.2	throttled=yes	dir=results/gpu-moe-session-g6-20261215-145332	 decode 6.75 t/s prompt 32.15 t/s rss 7961.4 MB dT 3.76 C throttled=yes cooldown 75.9s
+15:03:09	g6-stop85	batt_start=380	memavail_kb=11141548	engine_app_pid=none
+15:04:48	g6-stop85	batt_end=420	memavail_min_kb=?	gpu_zone_max=81.7	throttled=yes	dir=results/gpu-moe-session-g6-20261215-150310	 decode 6.48 t/s prompt 32.92 t/s rss 7967.4 MB dT 4.07 C throttled=yes cooldown 0.1s
+15:11:09	g6-stop85	batt_start=380	memavail_kb=11089708	engine_app_pid=none
+15:12:46	g6-stop85	batt_end=420	memavail_min_kb=?	gpu_zone_max=77.7	throttled=yes	dir=results/gpu-moe-session-g6-20261215-151110	 decode 6.62 t/s prompt 33.73 t/s rss 7962.2 MB dT 3.68 C throttled=yes cooldown 0.1s
+15:18:47	g6-stop100	batt_start=380	memavail_kb=11151328	engine_app_pid=none
+15:20:04	g6-stop100	batt_end=410	memavail_min_kb=?	gpu_zone_max=94.3	throttled=yes	dir=results/gpu-moe-session-g6-20261215-151848	 decode 6.83 t/s prompt 44.76 t/s rss 8052.0 MB dT 2.63 C throttled=yes cooldown 0.1s
+15:25:25	g6-off	batt_start=380	memavail_kb=11094392	engine_app_pid=none
+15:26:49	g6-off	batt_end=410	memavail_min_kb=?	gpu_zone_max=76.9	throttled=yes	dir=results/gpu-moe-session-g6-20261215-152526	 decode 6.79 t/s prompt 37.0 t/s rss 7848.7 MB dT 3.94 C throttled=yes cooldown 0.1s
+--- gate7 phone start 16:05:23 (binary e8cde594, 89ba00b)
+16:10:05	g7-long	batt_start=380	memavail_kb=11000128	engine_app_pid=none
+16:10:54	g7-long	batt_end=390	memavail_min_kb=?	gpu_zone_max=91.5	throttled=yes	dir=results/gpu-moe-session-g7-20261215-161005	 decode 7.74 t/s prompt 79.77 t/s rss 8068.7 MB dT 0.46 C throttled=yes cooldown 0.1s
+16:14:55	g7-long	batt_start=380	memavail_kb=11122540	engine_app_pid=none
+16:16:27	g7-long	batt_end=410	memavail_min_kb=?	gpu_zone_max=92.3	throttled=yes	dir=results/gpu-moe-session-g7-20261215-161456	 decode 6.68 t/s prompt 35.59 t/s rss 7959.4 MB dT 3.13 C throttled=yes cooldown 0.1s
+16:22:49	g7-long	batt_start=380	memavail_kb=11114596	engine_app_pid=none
+16:23:38	g7-long	batt_end=400	memavail_min_kb=?	gpu_zone_max=91.9	throttled=yes	dir=results/gpu-moe-session-g7-20261215-162250	 decode 7.67 t/s prompt 80.27 t/s rss 8071.6 MB dT 2.1 C throttled=yes cooldown 0.1s
+16:26:59	g7-short	batt_start=380	memavail_kb=11125464	engine_app_pid=none
+16:27:12	g7-short	batt_end=380	memavail_min_kb=4698532	gpu_zone_max=67.1	throttled=yes	dir=results/gpu-moe-session-g7-20261215-162700	 decode 11.36 t/s prompt 16.83 t/s rss 7769.3 MB dT -0.82 C throttled=yes cooldown 0.1s
+16:27:12	g7-off	batt_start=380	memavail_kb=11127868	engine_app_pid=none
+16:29:42	g7-off	batt_end=420	memavail_min_kb=?	gpu_zone_max=77.3	throttled=yes	dir=results/gpu-moe-session-g7-20261215-162713	 decode 6.92 t/s prompt 36.89 t/s rss 7847.7 MB dT 3.23 C throttled=yes cooldown 65.9s
+16:32:42	g7-stop88	batt_start=380	memavail_kb=11031564	engine_app_pid=none
+16:37:10	g7-stop88	batt_end=410	memavail_min_kb=?	gpu_zone_max=85.6	throttled=yes	dir=results/gpu-moe-session-g7-20261215-163243	 decode 6.78 t/s prompt 41.55 t/s rss 8053.6 MB dT 3.05 C throttled=yes cooldown 187.3s
+16:42:31	g7-stop88	batt_start=380	memavail_kb=11042740	engine_app_pid=none
+16:44:01	g7-stop88	batt_end=420	memavail_min_kb=?	gpu_zone_max=83.6	throttled=yes	dir=results/gpu-moe-session-g7-20261215-164232	 decode 6.64 t/s prompt 36.44 t/s rss 7961.0 MB dT 3.61 C throttled=yes cooldown 0.1s
+16:49:43	g7-stop88	batt_start=380	memavail_kb=10964684	engine_app_pid=none
+16:51:04	g7-stop88	batt_end=400	memavail_min_kb=?	gpu_zone_max=86.8	throttled=yes	dir=results/gpu-moe-session-g7-20261215-164944	 decode 6.78 t/s prompt 41.23 t/s rss 8051.6 MB dT 2.64 C throttled=yes cooldown 0.1s
+16:56:06	g7-chat-off	batt_start=380	memavail_kb=10959672	engine_app_pid=none
+16:57:32	g7-chat-off	batt_end=410	memavail_min_kb=?	gpu_zone_max=76.9	throttled=yes	dir=results/gpu-moe-session-g7-20261215-165606	 decode 7.83 t/s prompt 17.1 t/s rss 7847.7 MB dT 3.66 C throttled=yes cooldown 0.1s
+17:05:54	g7-chat-stop88	batt_start=380	memavail_kb=11075476	engine_app_pid=none
+17:08:47	g7-chat-stop88	batt_end=410	memavail_min_kb=?	gpu_zone_max=77.3	throttled=yes	dir=results/gpu-moe-session-g7-20261215-170555	 decode 7.56 t/s prompt 16.98 t/s rss 7847.6 MB dT 3.34 C throttled=yes cooldown 86.1s
+17:14:49	g7-chat-stop88	batt_start=380	memavail_kb=11018932	engine_app_pid=none
+17:16:15	g7-chat-stop88	batt_end=420	memavail_min_kb=?	gpu_zone_max=76.9	throttled=yes	dir=results/gpu-moe-session-g7-20261215-171449	 decode 7.66 t/s prompt 17.04 t/s rss 7849.8 MB dT 3.76 C throttled=yes cooldown 0.1s
+17:22:17	g7-s0	batt_start=380	memavail_kb=11083092	engine_app_pid=none
+17:23:07	g7-s0	batt_end=390	memavail_min_kb=?	gpu_zone_max=89.6	throttled=yes	dir=results/gpu-moe-session-g7-20261215-172217	 decode 5.7 t/s prompt 80.33 t/s rss 8084.9 MB dT 1.0 C throttled=yes cooldown 0.1s
+17:26:08	g7-s0	batt_start=380	memavail_kb=11001712	engine_app_pid=none
+17:26:57	g7-s0	batt_end=400	memavail_min_kb=?	gpu_zone_max=93.5	throttled=yes	dir=results/gpu-moe-session-g7-20261215-172609	 decode 7.68 t/s prompt 80.27 t/s rss 8085.6 MB dT 0.61 C throttled=yes cooldown 0.1s
+--- gate7 chat series 17:27:25 (binary de779ee0, a936bdd = 89ba00b engine + --hybrid-pause-ms)
+17:29:25	g7-chatp-stop88	batt_start=380	memavail_kb=11030360	engine_app_pid=none
+17:32:28	g7-chatp-stop88	batt_end=420	memavail_min_kb=?	gpu_zone_max=90.3	throttled=yes	dir=results/gpu-moe-session-g7-20261215-172926	 decode 7.93 t/s prompt 17.15 t/s rss 8000.7 MB dT 4.42 C throttled=yes cooldown 25.3s
+11:18:33	g7-chatp-stop88	batt_start=290	memavail_kb=10639548	engine_app_pid=none
+11:21:30	g7-chatp-stop88	batt_end=340	memavail_min_kb=?	gpu_zone_max=88.0	throttled=yes	dir=results/gpu-moe-session-g7-20261216-111834	 decode 7.4 t/s prompt 12.65 t/s rss 7675.8 MB dT 7.54 C throttled=yes cooldown 0.1s
+11:25:22	g7-long	batt_start=320	memavail_kb=11069872	engine_app_pid=none
+11:26:36	g7-long	batt_end=340	memavail_min_kb=?	gpu_zone_max=93.5	throttled=no	dir=results/gpu-moe-session-g7-20261216-112523	 decode 6.85 t/s prompt 47.4 t/s rss 8067.4 MB dT 2.99 C throttled=no cooldown 0.1s
+11:27:13	g7sk-ub512	batt_start=350	memavail_kb=11360484	engine_app_pid=none
+11:28:04	g7sk-ub512	batt_end=350	memavail_min_kb=?	gpu_zone_max=88.8	throttled=yes	dir=results/gpu-moe-session-g7sk-20261216-112714	 decode 7.37 t/s prompt 80.08 t/s rss 8087.2 MB dT 0.0 C throttled=yes cooldown 0.1s
+--- gate8 phone start 2026-12-16
+12:05:22	g8-long	batt_start=260	memavail_kb=11014412	engine_app_pid=none
+12:06:10	g8-long	batt_end=260	memavail_min_kb=?	gpu_zone_max=76.9	throttled=no	dir=results/gpu-moe-session-g8-20261216-120522	 decode 7.65 t/s prompt 81.41 t/s rss 8088.6 MB dT 1.49 C throttled=no cooldown 0.1s
+12:06:11	g8-long	batt_start=260	memavail_kb=11374824	engine_app_pid=none
+12:07:15	g8-long	batt_end=290	memavail_min_kb=?	gpu_zone_max=82.1	throttled=no	dir=results/gpu-moe-session-g8-20261216-120612	 decode 7.62 t/s prompt 81.05 t/s rss 8085.0 MB dT -0.62 C throttled=no cooldown 15.2s
+12:07:15	g8-long	batt_start=290	memavail_kb=11449132	engine_app_pid=none
+12:08:19	g8-long	batt_end=320	memavail_min_kb=?	gpu_zone_max=90.3	throttled=no	dir=results/gpu-moe-session-g8-20261216-120716	 decode 6.96 t/s prompt 81.23 t/s rss 8091.2 MB dT -0.28 C throttled=no cooldown 15.2s
+12:08:42	g8-cforce-off	batt_start=320	memavail_kb=11395836	engine_app_pid=none
+12:10:08	g8-cforce-off	batt_end=350	memavail_min_kb=?	gpu_zone_max=75.7	throttled=yes	dir=results/gpu-moe-session-g8-20261216-120843	 decode 8.04 t/s prompt 16.81 t/s rss 7851.0 MB dT 1.8 C throttled=yes cooldown 0.1s
+12:10:09	g8-long	batt_start=350	memavail_kb=11354280	engine_app_pid=none
+12:11:54	g8-long	batt_end=350	memavail_min_kb=?	gpu_zone_max=92.7	throttled=yes	dir=results/gpu-moe-session-g8-20261216-121009	 decode 7.84 t/s prompt 79.55 t/s rss 8085.2 MB dT 0.24 C throttled=yes cooldown 55.7s
+12:11:54	g8-long	batt_start=350	memavail_kb=11562580	engine_app_pid=none
+12:13:29	g8-long	batt_end=350	memavail_min_kb=?	gpu_zone_max=87.6	throttled=yes	dir=results/gpu-moe-session-g8-20261216-121155	 decode 7.71 t/s prompt 80.09 t/s rss 8071.3 MB dT 0.51 C throttled=yes cooldown 45.6s
+12:13:30	g8-long	batt_start=350	memavail_kb=11401140	engine_app_pid=none
+12:15:04	g8-long	batt_end=360	memavail_min_kb=?	gpu_zone_max=88.8	throttled=yes	dir=results/gpu-moe-session-g8-20261216-121330	 decode 7.89 t/s prompt 80.11 t/s rss 8087.8 MB dT 0.85 C throttled=yes cooldown 45.6s
+12:17:58	g8-cforce-nostop	batt_start=340	memavail_kb=11388588	engine_app_pid=none
+12:19:53	g8-cforce-nostop	batt_end=360	memavail_min_kb=?	gpu_zone_max=91.5	throttled=yes	dir=results/gpu-moe-session-g8-20261216-121758	 decode 8.02 t/s prompt 16.87 t/s rss 8134.9 MB dT 1.35 C throttled=yes cooldown 0.1s
+12:19:53	g8-cforce-stop88	batt_start=360	memavail_kb=11350996	engine_app_pid=none
+12:22:40	g8-cforce-stop88	batt_end=380	memavail_min_kb=?	gpu_zone_max=86.8	throttled=yes	dir=results/gpu-moe-session-g8-20261216-121954	 decode 8.28 t/s prompt 16.97 t/s rss 8102.0 MB dT 3.02 C throttled=yes cooldown 15.2s
+12:22:40	g8-short	batt_start=380	memavail_kb=11304820	engine_app_pid=none
+12:23:49	g8-short	batt_end=370	memavail_min_kb=4908456	gpu_zone_max=65.9	throttled=yes	dir=results/gpu-moe-session-g8-20261216-122241	 decode 11.73 t/s prompt 17.25 t/s rss 7772.0 MB dT -1.3 C throttled=yes cooldown 55.7s
+12:28:44	g8-cforce-stop85	batt_start=330	memavail_kb=11284564	engine_app_pid=none
+12:31:03	g8-cforce-stop85	batt_end=370	memavail_min_kb=?	gpu_zone_max=86.4	throttled=yes	dir=results/gpu-moe-session-g8-20261216-122845	 decode 8.15 t/s prompt 16.77 t/s rss 8110.3 MB dT 3.53 C throttled=yes cooldown 0.1s
+12:32:40	g8w-long	batt_start=340	memavail_kb=11254820	engine_app_pid=none
+12:33:29	g8w-long	batt_end=360	memavail_min_kb=?	gpu_zone_max=87.2	throttled=yes	dir=results/gpu-moe-session-g8w-20261216-123241	 decode 7.85 t/s prompt 80.0 t/s rss 8083.8 MB dT 0.33 C throttled=yes cooldown 0.1s
+12:33:30	g8w-long	batt_start=360	memavail_kb=11204940	engine_app_pid=none
+12:34:35	g8w-long	batt_end=370	memavail_min_kb=?	gpu_zone_max=92.7	throttled=yes	dir=results/gpu-moe-session-g8w-20261216-123330	 decode 7.6 t/s prompt 79.93 t/s rss 8086.2 MB dT -1.02 C throttled=yes cooldown 15.2s
+12:34:35	g8w-long	batt_start=370	memavail_kb=11371968	engine_app_pid=none
+12:35:57	g8w-long	batt_end=390	memavail_min_kb=?	gpu_zone_max=93.5	throttled=yes	dir=results/gpu-moe-session-g8w-20261216-123436	 decode 6.85 t/s prompt 53.89 t/s rss 8060.5 MB dT -0.76 C throttled=yes cooldown 15.2s
+12:55:23	svc-long	batt_start=290	memavail_kb=11307964	engine_app_pid=none
+12:56:12	svc-long	batt_end=300	memavail_min_kb=?	gpu_zone_max=81.7	throttled=no	dir=results/service-core-20261216-125524	 decode 7.64 t/s prompt 68.11 t/s rss 8128.6 MB dT 1.03 C throttled=no cooldown 0.1s
+12:57:00	svc-long	batt_start=320	memavail_kb=11298064	engine_app_pid=none
+12:57:50	svc-long	batt_end=320	memavail_min_kb=?	gpu_zone_max=84.8	throttled=no	dir=results/service-core-20261216-125701	 decode 7.55 t/s prompt 67.62 t/s rss 8130.8 MB dT 0.75 C throttled=no cooldown 0.1s
+12:57:50	svc-short	batt_start=320	memavail_kb=11364716	engine_app_pid=none
+12:58:18	svc-short	batt_end=330	memavail_min_kb=?	gpu_zone_max=67.8	throttled=no	dir=results/service-core-20261216-125750	 decode 11.58 t/s prompt 17.0 t/s rss 7772.7 MB dT -2.74 C throttled=no cooldown 15.2s
+16:31:15	svc-long-k8	batt_start=340	memavail_kb=10563884	engine_app_pid=19080
+16:32:08	svc-long-k8	batt_end=340	memavail_min_kb=?	gpu_zone_max=90.3	throttled=yes	dir=results/service-core-20261216-163116	 decode 6.83 t/s prompt 63.02 t/s rss 8134.6 MB dT 0.69 C throttled=yes cooldown 0.1s
+16:32:08	svc-long-k8-off	batt_start=340	memavail_kb=10562756	engine_app_pid=19080
+16:34:21	svc-long-k8-off	batt_end=390	memavail_min_kb=?	gpu_zone_max=77.3	throttled=yes	dir=results/service-core-20261216-163209	 decode 6.27 t/s prompt 27.7 t/s rss 7873.2 MB dT 2.56 C throttled=yes cooldown 25.3s
+17:02:11	g10-k8-long	batt_start=370	memavail_kb=10517392	engine_app_pid=19080
+17:04:39	g10-k8-long	batt_end=380	memavail_min_kb=?	gpu_zone_max=89.6	throttled=yes	dir=results/gpu-moe-session-g10-20261216-170212	 decode 7.07 t/s prompt 74.56 t/s rss 8092.5 MB dT 0.72 C throttled=yes cooldown 96.1s
+17:04:39	g10-k8-long-off	batt_start=380	memavail_kb=10585772	engine_app_pid=19080
+17:07:44	g10-k8-long-off	batt_end=410	memavail_min_kb=?	gpu_zone_max=77.7	throttled=yes	dir=results/gpu-moe-session-g10-20261216-170440	 decode 6.15 t/s prompt 27.59 t/s rss 7872.2 MB dT 3.41 C throttled=yes cooldown 76.0s
+17:10:05	g10-k8-long	batt_start=380	memavail_kb=10596152	engine_app_pid=19080
+17:11:22	g10-k8-long	batt_end=380	memavail_min_kb=?	gpu_zone_max=91.1	throttled=yes	dir=results/gpu-moe-session-g10-20261216-171006	 decode 7.17 t/s prompt 74.92 t/s rss 8093.0 MB dT 0.7 C throttled=yes cooldown 25.4s
+17:11:22	g10-k8-long-off	batt_start=380	memavail_kb=10546976	engine_app_pid=19080
+17:14:47	g10-k8-long-off	batt_end=410	memavail_min_kb=?	gpu_zone_max=77.7	throttled=yes	dir=results/gpu-moe-session-g10-20261216-171123	 decode 6.22 t/s prompt 27.66 t/s rss 7873.8 MB dT 3.15 C throttled=yes cooldown 96.2s

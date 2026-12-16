@@ -1,0 +1,4 @@
+08:13:47	gs1-q2	batt_start=340	memavail_kb=10749176	engine_app_pid=none
+08:14:57	gs1-q2	batt_end=370	memavail_min_kb=5572972	 decode 4.58 t/s prompt 92.19 t/s rss 2064.9 MB dT 2.94 C throttled=no cooldown 0.1s
+08:14:57	cpu-q2	batt_start=370	memavail_kb=10684356	engine_app_pid=none
+08:17:33	cpu-q2	batt_end=400	memavail_min_kb=6430140	 decode 4.98 t/s prompt 38.42 t/s rss 3716.4 MB dT 4.21 C throttled=yes cooldown 55.7s

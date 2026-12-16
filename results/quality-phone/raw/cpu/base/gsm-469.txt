@@ -1,0 +1,10 @@
+<|channel>thought
+<channel|>1. **Find the total number of cupcakes:**
+Mary has 6 jars, and each jar covers 8 cupcakes.
+6 jars × 8 cupcakes/jar = 48 cupcakes.
+
+2. **Find the number of pans needed:**
+Each pan holds 12 cupcakes.
+48 cupcakes ÷ 12 cupcakes/pan = 4 pans.
+
+Answer: 4

@@ -1,0 +1,20 @@
+<|channel>thought
+<channel|>To find the total number of dumplings Larry cooked, we need to determine how many dumplings each person ate and how many people were in the group.
+
+1.  **Identify the number of people:**
+    *   Males: 8 (including Larry)
+    *   Females: 6
+    *   Total people: $8 + 6 = 14$
+
+2.  **Determine how many dumplings each person ate:**
+    *   Each female ate 3 dumplings.
+    *   Each male ate 1 more than each female: $3 + 1 = 4$ dumplings.
+
+3.  **Calculate the total number of dumplings eaten:**
+    *   Dumplings eaten by females: $6 \text{ females} \times 3 \text{ dumplings/female} = 18$ dumplings.
+    *   Dumplings eaten by males: $8 \text{ males} \times 4 \text{ dumplings/male} = 32$ dumplings.
+    *   Total dumplings: $18 + 32 = 50$ dumplings.
+
+Since there were no leftovers, the total number of dumplings cooked is 50.
+
+Answer: 50

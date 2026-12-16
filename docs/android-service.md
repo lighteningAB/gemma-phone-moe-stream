@@ -25,25 +25,34 @@ demo-chat / any app          engine-service process
   MoeFlashClient  --AIDL-->  EngineService (foreground, specialUse)
   Flow<GenEvent>  <-oneway-    EngineHost: FIFO queue + one worker thread
                                  NativeEngine (JNI) -> libmoeflash_jni.so
-                                   patched llama.cpp + engine/moe-flash, CPU only
+                                   patched llama.cpp + engine/moe-flash + hybrid session
+                                   (long prompts on the GPU via OpenCL when the policy says so, decode on the CPU)
 ```
 
 - **Native library.** `android/build-native.sh` configures
   `engine-service/src/main/cpp/CMakeLists.txt` with the NDK toolchain (Release, the same options
-  as `scripts/build-android.sh cpu`, tools off). That file adds `third_party/llama.cpp` as a
+  as `scripts/build-android.sh opencl` with `ARM_ARCH=armv8.6-a+dotprod+i8mm+fp16`, tools off; `OPENCL=0` for a
+  CPU-only library). That file adds `third_party/llama.cpp` as a
   subdirectory, so the engine sources come in through the existing `LLAMA_MOE_FLASH_DIR` wiring,
   and links everything statically into `libmoeflash_jni.so`. The script strips it and copies it,
   with the NDK's `libomp.so`, into `engine-service/src/main/jniLibs/arm64-v8a/` (not committed).
   Gradle only packages the result. A script was chosen over `externalNativeBuild` because Gradle
   would build a Debug variant of llama.cpp for debug APKs and keep one build tree per variant;
   the script gives one Release tree (about 0.8 GB) for every APK variant.
-  No OpenCL or Vulkan backend is configured and `n_gpu_layers` is forced to 0.
-- **JNI layer** (`moeflash_jni.cpp`). `nativeLoad` builds the same flags the shell runs use
+  The OpenCL backend is on, but ggml-opencl is linked against `opencl-loader.c` instead of `libOpenCL.so`: 36
+  trampolines that `JNI_OnLoad` points at the vendor library (`dlopen("libOpenCL.so")`, all functions or none). The
+  library has no `DT_NEEDED` entry for OpenCL (the script fails if it gets one), so it loads on a phone without it;
+  there `clGetPlatformIDs` reports no platform and ggml registers no OpenCL device (CPU only). The manifest declares
+  `<uses-native-library android:name="libOpenCL.so" android:required="false"/>` (API 31+: needed to open a public
+  vendor library). The decode model never offloads (`n_gpu_layers` 0); a dense model is loaded with `-dev none`.
+  The script also builds `moeflash-core-test`, a shell driver of the same native code (below).
+- **JNI layer** (`moeflash_jni.cpp` over `moeflash-core.cpp`). `nativeLoad` builds the same flags the shell runs use
   (`-c 4096 -t N --moe-flash-mib N --moe-flash-policy lfu --moe-flash-direct
   --moe-flash-io-threads 4`, plus `--override-kv gemma4.expert_used_count=int:k` when k is not 8)
   and passes them through llama.cpp's own argument parser and `common_init_from_params`, so the
-  configuration path is the one the command-line tools use. It refuses to continue if the context
-  came up without the engine. A dense model (pool size 0) is loaded with `-m -c -t -ngl 0` only,
+  configuration path is the one the command-line tools use. A MoE model is then loaded through
+  `moe_hybrid_session::create()` (`engine/moe-flash/moe-hybrid.h`), the same session as `llama-moe-session`; it refuses
+  to continue if the decode context came up without the engine. A dense model (pool size 0) is loaded with `-m -c -t -ngl 0` only,
   and the load is refused if the engine came up anyway. `nativeModelInfo` reads a file's GGUF
   metadata without loading it; a model with `<architecture>.expert_count` above 0 is a MoE model.
   Other entry points: tokenise, apply the model's chat template, generate with per-piece callbacks
@@ -51,6 +60,26 @@ demo-chat / any app          engine-service process
   checked by llama.cpp's load progress callback, engine statistics, and a storage read benchmark. Pool statistics are read through
   `llama_context::get_cparams().moe_flash->get_stats()`, which needs llama.cpp's private headers
   but no change to the engine or the patches.
+- **GPU prompt reading** (MoE models). `nativeGenerate` hands the new part of the prompt (after a reused prefix) to
+  `ingest()` in one call; the session's policy decides CPU or GPU (length threshold, GPU zone, MemAvailable) and the
+  decode then runs on the CPU engine as before. Settings: "GPU prompt reading" Auto (default) / Off, and the expert
+  file (empty = `<model stem>.experts-adreno-trans4ns.bin` next to the model, stem without `.gguf` and
+  `.prepacked-*`; it must carry the integrity block, `tools/moe-gpupack stamp`). No readable file: one log line,
+  CPU only. The GPU zone is read by the session from `/sys/class/thermal` (no `gpu_temp_fn`, never a fixed value);
+  if the app may not read it, long prompts stay on the CPU (one `moe-hybrid: GPU zone unknown` line). Heat stop as in
+  the shell runs (95 C, 2 readings within 1 s, 100 ms sampler), predictive rule off, model G not preloaded.
+  `ingest()` -4 (conversation lost after a GPU failure) and -5 (no decode context) end the job with `onError`; the
+  service and the model stay up (after -4 the GPU stays off until the next load). `onTrimMemory` (in `EngineApp`)
+  calls `release_gpu()` under the host lock (never from a destructor). `GGML_OPENCL_KERNEL_CACHE_DIR` = the app's
+  `cacheDir/opencl-kernels`. The session's stderr lines go to logcat (tag `moeflash-native`). The status screen
+  shows the setting, the loaded model's GPU state and the last prompt's route, ubatch, GPU rows and heat stop; the
+  log has `job N prompt: ...`. AIDL is unchanged. The job's cancel flag is the session's `params.cancel_flag`: a cancel
+  stops a GPU prompt read at the next CPU graph node (`ingest()` -7; the job ends `cancelled`, the rows read so far stay
+  cached), and the session's memory guard (MemAvailable < 2.5 GB during the GPU part) ends the job with `onError`.
+  Phone (gate 9): a client cancel 10 s into the GPU read stopped the graph 49-58 ms later and ended the job 1.9-2.2 s
+  later (the hand-off to the decode context still runs); the next job worked. One line per GPU prompt
+  (`moeflash-core: GPU part: N zone readings ...`) shows the heat stop's readings (about one per 102 ms in the app).
+  The app reads the GPU zone from `/sys/class/thermal` (checked: `GPU zone 31-43 C` at routing, never unknown).
 - **EngineHost.** One worker thread owns the model and is the only thread that loads, unloads or
   generates. Binder threads only add to or mark entries in the queue. The model is loaded on the
   first job (or from the activity) and stays loaded; an idle-unload timeout can be set (default
@@ -202,7 +231,8 @@ adb shell "run-as dev.moeflash.engine sh -c 'mkdir -p files/models && cp /data/l
 adb hooks used for the measurements below (the phone must be awake and unlocked):
 
 ```
-adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models
+adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
+adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P]
 adb shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < bench/prompts/prose-turn.txt | tr -d '\n')" \
     --ez raw true --ei max_tokens 128 --ef temperature 0 --es tag run1
 # more ChatActivity extras: --es model NAME, --es schema_b64 / grammar_b64 / stop_b64 (one stop string per line) /
@@ -211,8 +241,13 @@ adb shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(ba
 # memory guard test override (debuggable builds, not persisted; floor_kb 0 = back to the constants):
 adb shell am start -n dev.moeflash.engine/.MainActivity --es action mem_guard --el floor_kb 99000000 [--ei samples 1]
 adb shell am start -n dev.moeflash.demo.chat/.SecondClientActivity --es prompt_b64 ... --es tag B   # second client process
-adb logcat -s 'MoeEngine:*' 'MoeDemo:*'
+adb logcat -s 'MoeEngine:*' 'MoeDemo:*' 'moeflash-jni:*' 'moeflash-native:*' 'llama:*'
 ```
+
+GPU prompt path in the app: `bench/service-gpu-test.sh` (check, install, setup, long, short, trim, off, restore,
+report) is the adb procedure with the expected log lines. The same native code runs from a shell without installing
+the app: `moeflash-core-test` (pushed to `/data/local/tmp/gemma/svc-core/` with `libomp.so`), config
+`bench/configs/service-core.json`, one id per `CONFIG=bench/configs/service-core.json bench/prod-run.sh <id>`.
 
 ## Measurements (Nothing Phone (3), Android 16, 2026-12-04)
 
@@ -386,9 +421,12 @@ service log.
 - One phone, one short session, phone on USB with the screen on, cool. No hot steady-state runs,
   no runs with the screen off or in doze, none with other heavy apps competing for memory, and
   only 8 experts per token was run in the app.
-- The cancel flag is checked between tokens and between prompt batches. A long prompt batch (up to
-  2048 tokens) cannot be interrupted. llama.cpp's abort callback was left unused because its
-  interaction with the engine's pending reads is untested.
+- The cancel flag is checked between tokens, for dense models between prompt batches, and during a MoE prompt read
+  on the GPU (session abort callback). On the CPU route of a MoE prompt it is checked only between the decode
+  context's batches (no abort callback there), so a long CPU prompt read still runs on for up to one batch.
+- A kernel build failure in ggml-opencl calls `exit(1)` and ends the service process (about 300 call sites; not
+  patched). `JNI_OnLoad` opens `libOpenCL.so` also when the setting is Off: ggml-opencl probes its devices once per
+  process, so loading it later would leave the GPU off until the process restarts.
 - Implemented but not exercised on the phone: the idle-unload timeout, the memory guard under real
   memory pressure (only the override test), the dense-model size check, the unload button and the
   activity's own prompt box (load and unload through the adb hook and the storage test were run).

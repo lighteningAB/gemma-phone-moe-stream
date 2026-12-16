@@ -1,0 +1,4 @@
+<|channel>thought
+<channel|>1. 2.95 tok/s (Jetson Orin Nano 8 GB, anyesh `moe-stream` fork)
+2. ~23 tok/s (Apple Silicon, TurboFieldfare)
+3. 14 tok/s (Mac, Swift

@@ -1,0 +1,468 @@
+# Gate 7 phone table (bench/prod-g7.py)
+
+Binary: runs 161005-172609 e8cde594 (89ba00b); 172926 and 20261216-111834 de779ee0 (a936bdd = 89ba00b engine + --hybrid-pause-ms). Long refs: g7-off 162713. Session refs: g7-chat-off 165606.
+
+## gpu-moe-session-g7-20261215-161005
+- dir: 20261215-161005
+- id: g7-long
+- route: gpu/512
+- zone_at_chunk: 43.8
+- stop/pred/mid: 0/0/0
+- heat_max_c: 94.3
+- heat_samples: 171
+- gpu_rows/cpu_rows: 2720/1
+- gpu_read_ms: 33618.1
+- gpu_rows_per_s: 80.91
+- tail_ms: 492.3
+- ttft_ms: 42328.2
+- decode_tps: 7.74
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.4/91.5
+- cpu_zone_max: 105.5
+- throttled: yes
+- stop_line: none
+- trace: zt-g7-long-161054.tsv n=369 dt_med=0.13s
+- gpu_read_s: 6.0-39.6
+- zone_at_gpu_start: 46.5
+- max_in_gpu_read: 94.7 at 29.6 s
+- max_all: 94.7 at 29.6 s
+- n_trace_ge_100: 0
+- c0: gpu/gpu zone 43.8 ub 512; rows gpu/cpu 2720/1; stop/mid 0/0 heat_max 94.3 (171 readings); GPU read 33618.1 ms = 80.91 rows/s; ingest 41315.0 ms; decode 7.74 tok/s, n_gen 34; vs ref: ids 34/34; top-5 ids equal in order 13/34, as a set 22/34; max logit diff 1.5200 (tokens with equal top-5); max top-1 logit diff 2.1566
+- log: chunk 2721 tokens: GPU (gpu), threshold 1036, ubatch 512, GPU zone 43.8 C, MemAvailable 9981904 kB; gpu 2720 tokens in 33618 ms (to-gpu 0, model G 4406, context 599, hand-off 2183, kept 0), cpu 1 tokens in 492 ms, total 41315 ms
+## gpu-moe-session-g7-20261215-161456
+- dir: 20261215-161456
+- id: g7-long
+- route: gpu/1024
+- zone_at_chunk: 43.0
+- stop/pred/mid: 1/0/1
+- heat_max_c: 99.0
+- heat_samples: 62
+- gpu_rows/cpu_rows: 512/2209
+- gpu_read_ms: 12395.0
+- gpu_rows_per_s: 41.31
+- tail_ms: 64055.8
+- ttft_ms: 84991.0
+- decode_tps: 6.68
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.4/92.3
+- cpu_zone_max: 107.1
+- throttled: yes
+- stop_line: GPU zone 99.0 C >= 95.0 C inside GPU ubatch 2 (graph stopped) after 512 of 2720 GPU rows: the decode context reads the other 2208 (62 readings)
+- trace: zt-g7-long-161627.tsv n=717 dt_med=0.13s
+- gpu_read_s: 6.5-18.9
+- zone_at_gpu_start: 46.9
+- stop_at_s: 18.93 (log line seen; GPU read started 6.5)
+- zone_at_stop: 73.0
+- max_before_stop: 93.1
+- max_after_stop_to_ttft: 73.8 at 84.9 s
+- max_after_stop_all: 77.3 at 89.9 s
+- abort_at_s (llama clock): 18.79
+- max_in_5s_after_stop: 67.1
+- c0: gpu/gpu zone 43.0 ub 1024; rows gpu/cpu 512/2209; stop/mid 1/1 heat_max 99.0 (62 readings); GPU read 12395.0 ms = 41.31 rows/s; ingest 83744.6 ms; decode 6.68 tok/s, n_gen 34; vs ref: ids 34/34; top-5 ids equal in order 14/34, as a set 25/34; max logit diff 0.7585 (tokens with equal top-5); max top-1 logit diff 0.3489
+- log: GPU zone 99.0 C >= 95.0 C inside GPU ubatch 2 (graph stopped) after 512 of 2720 GPU rows: the decode context reads the other 2208 (62 readings)
+- log: chunk 2721 tokens: GPU (gpu), threshold 1024, ubatch 1024, GPU zone 43.0 C, MemAvailable 10049804 kB; gpu 512 tokens in 12395 ms (to-gpu 0, model G 4555, context 658, hand-off 2072, kept 0), cpu 2209 tokens in 64056 ms, total 83745 ms
+## gpu-moe-session-g7-20261215-162250
+- dir: 20261215-162250
+- id: g7-long
+- route: gpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 0/0/0
+- heat_max_c: 92.3
+- heat_samples: 171
+- gpu_rows/cpu_rows: 2720/1
+- gpu_read_ms: 33588.1
+- gpu_rows_per_s: 80.98
+- tail_ms: 309.1
+- ttft_ms: 42019.4
+- decode_tps: 7.67
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.4/91.9
+- cpu_zone_max: 106.3
+- throttled: yes
+- stop_line: none
+- trace: zt-g7-long-162338.tsv n=363 dt_med=0.13s
+- gpu_read_s: 6.0-39.6
+- zone_at_gpu_start: 45.7
+- max_in_gpu_read: 93.5 at 27.8 s
+- max_all: 93.5 at 27.8 s
+- n_trace_ge_100: 0
+- c0: gpu/gpu zone 43.4 ub 512; rows gpu/cpu 2720/1; stop/mid 0/0 heat_max 92.3 (171 readings); GPU read 33588.1 ms = 80.98 rows/s; ingest 40991.8 ms; decode 7.67 tok/s, n_gen 34; vs ref: ids 34/34; top-5 ids equal in order 13/34, as a set 22/34; max logit diff 1.5200 (tokens with equal top-5); max top-1 logit diff 2.1566
+- log: chunk 2721 tokens: GPU (gpu), threshold 1036, ubatch 512, GPU zone 43.4 C, MemAvailable 10052056 kB; gpu 2720 tokens in 33588 ms (to-gpu 0, model G 4371, context 596, hand-off 2116, kept 0), cpu 1 tokens in 309 ms, total 40992 ms
+## gpu-moe-session-g7-20261215-162713
+- dir: 20261215-162713
+- id: g7-off
+- route: cpu/0
+- zone_at_chunk: 43.8
+- stop/pred/mid: 0/0/0
+- heat_max_c: -1000.0
+- heat_samples: 0
+- gpu_rows/cpu_rows: 0/2721
+- gpu_read_ms: 0.0
+- gpu_rows_per_s: 0.00
+- tail_ms: 73756.4
+- ttft_ms: 76273.1
+- decode_tps: 6.92
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.8/77.3
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: none
+- trace: zt-g7-off-162941.tsv n=652 dt_med=0.13s
+- gpu_read_s: 0.9-0.9
+- zone_at_gpu_start: 43.4
+- max_all: 77.7 at 81.0 s
+- n_trace_ge_100: 0
+- c0: cpu/gpu-off zone 43.8 ub 0; rows gpu/cpu 0/2721; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 75376.6 ms; decode 6.92 tok/s, n_gen 34; vs ref: ids 34/34; top-5 ids equal in order 34/34, as a set 34/34; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- log: chunk 2721 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 43.8 C, MemAvailable 10067244 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2721 tokens in 73756 ms, total 75377 ms
+## gpu-moe-session-g7-20261215-163243
+- dir: 20261215-163243
+- id: g7-stop88
+- route: gpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 1/0/1
+- heat_max_c: 89.6
+- heat_samples: 81
+- gpu_rows/cpu_rows: 1024/1697
+- gpu_read_ms: 16105.4
+- gpu_rows_per_s: 63.58
+- tail_ms: 49374.3
+- ttft_ms: 73522.2
+- decode_tps: 6.78
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.4/85.6
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: GPU zone 89.6 C >= 88.0 C inside GPU ubatch 3 (graph stopped) after 1024 of 2720 GPU rows: the decode context reads the other 1696 (81 readings)
+- trace: zt-g7-stop88-163710.tsv n=625 dt_med=0.13s
+- gpu_read_s: 6.0-22.1
+- zone_at_gpu_start: 46.1
+- stop_at_s: 22.11 (log line seen; GPU read started 6.0)
+- zone_at_stop: 67.1
+- max_before_stop: 88.8
+- max_after_stop_to_ttft: 73.4 at 73.2 s
+- max_after_stop_all: 76.9 at 78.2 s
+- abort_at_s (llama clock): 22.04
+- trace_first_ge_limit_s: 19.78 (stop seen 2.33 s later)
+- peak_from_crossing_to_stop+1s: 88.8 at 19.78 s (limit + 0.8)
+- max_in_5s_after_stop: 63.9
+- c0: gpu/gpu zone 43.4 ub 512; rows gpu/cpu 1024/1697; stop/mid 1/1 heat_max 89.6 (81 readings); GPU read 16105.4 ms = 63.58 rows/s; ingest 72481.4 ms; decode 6.78 tok/s, n_gen 34; vs ref: ids 34/34; top-5 ids equal in order 14/34, as a set 22/34; max logit diff 0.9269 (tokens with equal top-5); max top-1 logit diff 0.5957
+- log: GPU zone 89.6 C >= 88.0 C inside GPU ubatch 3 (graph stopped) after 1024 of 2720 GPU rows: the decode context reads the other 1696 (81 readings)
+- log: chunk 2721 tokens: GPU (gpu), threshold 1036, ubatch 512, GPU zone 43.4 C, MemAvailable 10015192 kB; gpu 1024 tokens in 16105 ms (to-gpu 0, model G 4333, context 595, hand-off 2061, kept 0), cpu 1697 tokens in 49374 ms, total 72481 ms
+## gpu-moe-session-g7-20261215-164232
+- dir: 20261215-164232
+- id: g7-stop88
+- route: gpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 1/0/1
+- heat_max_c: 89.6
+- heat_samples: 61
+- gpu_rows/cpu_rows: 512/2209
+- gpu_read_ms: 12177.6
+- gpu_rows_per_s: 42.04
+- tail_ms: 62484.5
+- ttft_ms: 82671.8
+- decode_tps: 6.64
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.4/83.6
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: GPU zone 89.6 C >= 88.0 C inside GPU ubatch 2 (graph stopped) after 512 of 2720 GPU rows: the decode context reads the other 2208 (61 readings)
+- trace: zt-g7-stop88-164401.tsv n=701 dt_med=0.13s
+- gpu_read_s: 6.0-18.2
+- zone_at_gpu_start: 46.1
+- stop_at_s: 18.18 (log line seen; GPU read started 6.0)
+- zone_at_stop: 83.2
+- max_before_stop: 86.8
+- max_after_stop_to_ttft: 73.8 at 82.4 s
+- max_after_stop_all: 77.7 at 87.6 s
+- abort_at_s (llama clock): 18.13
+- max_in_5s_after_stop: 63.9
+- c0: gpu/gpu zone 43.4 ub 512; rows gpu/cpu 512/2209; stop/mid 1/1 heat_max 89.6 (61 readings); GPU read 12177.6 ms = 42.04 rows/s; ingest 81656.7 ms; decode 6.64 tok/s, n_gen 34; vs ref: ids 34/34; top-5 ids equal in order 14/34, as a set 25/34; max logit diff 0.7585 (tokens with equal top-5); max top-1 logit diff 0.3489
+- log: GPU zone 89.6 C >= 88.0 C inside GPU ubatch 2 (graph stopped) after 512 of 2720 GPU rows: the decode context reads the other 2208 (61 readings)
+- log: chunk 2721 tokens: GPU (gpu), threshold 1036, ubatch 512, GPU zone 43.4 C, MemAvailable 10004116 kB; gpu 512 tokens in 12178 ms (to-gpu 0, model G 4387, context 588, hand-off 2013, kept 0), cpu 2209 tokens in 62484 ms, total 81657 ms
+## gpu-moe-session-g7-20261215-164944
+- dir: 20261215-164944
+- id: g7-stop88
+- route: gpu/512
+- zone_at_chunk: 43.8
+- stop/pred/mid: 1/0/1
+- heat_max_c: 88.0
+- heat_samples: 84
+- gpu_rows/cpu_rows: 1024/1697
+- gpu_read_ms: 16673.4
+- gpu_rows_per_s: 61.42
+- tail_ms: 49318.8
+- ttft_ms: 74123.9
+- decode_tps: 6.78
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.8/86.8
+- cpu_zone_max: 107.9
+- throttled: yes
+- stop_line: GPU zone 88.0 C >= 88.0 C inside GPU ubatch 3 (graph stopped) after 1024 of 2720 GPU rows: the decode context reads the other 1696 (84 readings)
+- trace: zt-g7-stop88-165104.tsv n=631 dt_med=0.13s
+- gpu_read_s: 6.0-22.7
+- zone_at_gpu_start: 45.7
+- stop_at_s: 22.82 (log line seen; GPU read started 6.0)
+- zone_at_stop: 67.1
+- max_before_stop: 87.6
+- max_after_stop_to_ttft: 73.4 at 73.8 s
+- max_after_stop_all: 76.9 at 79.0 s
+- abort_at_s (llama clock): 22.67
+- max_in_5s_after_stop: 63.9
+- c0: gpu/gpu zone 43.8 ub 512; rows gpu/cpu 1024/1697; stop/mid 1/1 heat_max 88.0 (84 readings); GPU read 16673.4 ms = 61.42 rows/s; ingest 73104.8 ms; decode 6.78 tok/s, n_gen 34; vs ref: ids 34/34; top-5 ids equal in order 14/34, as a set 22/34; max logit diff 0.9269 (tokens with equal top-5); max top-1 logit diff 0.5957
+- log: GPU zone 88.0 C >= 88.0 C inside GPU ubatch 3 (graph stopped) after 1024 of 2720 GPU rows: the decode context reads the other 1696 (84 readings)
+- log: chunk 2721 tokens: GPU (gpu), threshold 1036, ubatch 512, GPU zone 43.8 C, MemAvailable 9908692 kB; gpu 1024 tokens in 16673 ms (to-gpu 0, model G 4421, context 593, hand-off 2085, kept 0), cpu 1697 tokens in 49319 ms, total 73105 ms
+## gpu-moe-session-g7-20261215-172217
+- dir: 20261215-172217
+- id: g7-s0
+- route: gpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 0/0/0
+- heat_max_c: 88.8
+- heat_samples: 6
+- gpu_rows/cpu_rows: 2720/1
+- gpu_read_ms: 33569.0
+- gpu_rows_per_s: 81.03
+- tail_ms: 304.0
+- ttft_ms: 41910.7
+- decode_tps: 5.70
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.4/89.6
+- cpu_zone_max: 107.1
+- throttled: yes
+- stop_line: none
+- trace: zt-g7-s0-172307.tsv n=377 dt_med=0.13s
+- gpu_read_s: 5.9-39.5
+- zone_at_gpu_start: 46.1
+- max_in_gpu_read: 91.1 at 32.5 s
+- max_all: 91.1 at 32.5 s
+- n_trace_ge_100: 0
+- c0: gpu/gpu zone 43.4 ub 512; rows gpu/cpu 2720/1; stop/mid 0/0 heat_max 88.8 (6 readings); GPU read 33569.0 ms = 81.03 rows/s; ingest 40911.9 ms; decode 5.70 tok/s, n_gen 34; vs ref: ids 34/34; top-5 ids equal in order 13/34, as a set 22/34; max logit diff 1.5200 (tokens with equal top-5); max top-1 logit diff 2.1566
+- log: chunk 2721 tokens: GPU (gpu), threshold 1036, ubatch 512, GPU zone 43.4 C, MemAvailable 10036212 kB; gpu 2720 tokens in 33569 ms (to-gpu 0, model G 4319, context 589, hand-off 2116, kept 0), cpu 1 tokens in 304 ms, total 40912 ms
+## gpu-moe-session-g7-20261215-172609
+- dir: 20261215-172609
+- id: g7-s0
+- route: gpu/512
+- zone_at_chunk: 43.8
+- stop/pred/mid: 0/0/0
+- heat_max_c: 87.2
+- heat_samples: 6
+- gpu_rows/cpu_rows: 2720/1
+- gpu_read_ms: 33591.3
+- gpu_rows_per_s: 80.97
+- tail_ms: 308.1
+- ttft_ms: 42057.5
+- decode_tps: 7.68
+- n_gen: 34
+- ids: 34/34
+- gpu_zone_start/max: 41.8/93.5
+- cpu_zone_max: 106.3
+- throttled: yes
+- stop_line: none
+- trace: zt-g7-s0-172657.tsv n=365 dt_med=0.13s
+- gpu_read_s: 6.0-39.6
+- zone_at_gpu_start: 46.5
+- max_in_gpu_read: 92.7 at 33.2 s
+- max_all: 92.7 at 33.2 s
+- n_trace_ge_100: 0
+- c0: gpu/gpu zone 43.8 ub 512; rows gpu/cpu 2720/1; stop/mid 0/0 heat_max 87.2 (6 readings); GPU read 33591.3 ms = 80.97 rows/s; ingest 41042.2 ms; decode 7.68 tok/s, n_gen 34; vs ref: ids 34/34; top-5 ids equal in order 13/34, as a set 22/34; max logit diff 1.5200 (tokens with equal top-5); max top-1 logit diff 2.1566
+- log: chunk 2721 tokens: GPU (gpu), threshold 1036, ubatch 512, GPU zone 43.8 C, MemAvailable 9942776 kB; gpu 2720 tokens in 33591 ms (to-gpu 0, model G 4434, context 594, hand-off 2101, kept 0), cpu 1 tokens in 308 ms, total 41042 ms
+## gpu-moe-session-g7-20261215-162700
+- dir: 20261215-162700
+- id: g7-short
+- route: cpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 0/0/0
+- heat_max_c: -1000.0
+- heat_samples: 0
+- gpu_rows/cpu_rows: 0/42
+- gpu_read_ms: 0.0
+- gpu_rows_per_s: 0.00
+- tail_ms: 2495.0
+- ttft_ms: 5127.5
+- decode_tps: 11.36
+- n_gen: 64
+- ids: 64/64
+- gpu_zone_start/max: 41.8/67.1
+- cpu_zone_max: 106.3
+- throttled: yes
+- stop_line: none
+- c0: cpu/short zone 43.4 ub 512; rows gpu/cpu 0/42; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 4117.4 ms; decode 11.36 tok/s, n_gen 64; vs ref: ids 64/64; top-5 ids equal in order 64/64, as a set 64/64; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- log: chunk 42 tokens: CPU (short), threshold 1036, ubatch 512, GPU zone 43.4 C, MemAvailable 10066820 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 42 tokens in 2495 ms, total 4117 ms
+## gpu-moe-session-g7-20261215-165606
+- dir: 20261215-165606
+- id: g7-chat-off
+- route: cpu/0
+- zone_at_chunk: 43.4
+- stop/pred/mid: 0/0/0
+- heat_max_c: -1000.0
+- heat_samples: 0
+- gpu_rows/cpu_rows: 0/42
+- gpu_read_ms: 0.0
+- gpu_rows_per_s: 0.00
+- tail_ms: 2455.5
+- ttft_ms: 4996.4
+- decode_tps: 7.83
+- n_gen: 16
+- ids: 48/48
+- gpu_zone_start/max: 41.4/76.9
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: none
+- trace: zt-g7-chat-off-165732.tsv n=671 dt_med=0.13s
+- gpu_read_s: 0.9-0.9
+- zone_at_gpu_start: 43.4
+- max_all: 77.3 at 83.7 s
+- n_trace_ge_100: 0
+- c0: cpu/gpu-off zone 43.4 ub 0; rows gpu/cpu 0/42; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 4070.3 ms; decode 7.83 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- c1: cpu/gpu-off zone 61.1 ub 0; rows gpu/cpu 0/2820; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 70086.8 ms; decode 6.38 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- c2: cpu/gpu-off zone 76.5 ub 0; rows gpu/cpu 0/31; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 2332.2 ms; decode 7.07 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- log: chunk 42 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 43.4 C, MemAvailable 9907184 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 42 tokens in 2455 ms, total 4070 ms
+- log: chunk 2820 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 61.1 C, MemAvailable 4535448 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2820 tokens in 70086 ms, total 70087 ms
+- log: chunk 31 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 76.5 C, MemAvailable 4520608 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 31 tokens in 2331 ms, total 2332 ms
+## gpu-moe-session-g7-20261215-170555
+- dir: 20261215-170555
+- id: g7-chat-stop88
+- route: cpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 0/0/0
+- heat_max_c: -1000.0
+- heat_samples: 0
+- gpu_rows/cpu_rows: 0/42
+- gpu_read_ms: 0.0
+- gpu_rows_per_s: 0.00
+- tail_ms: 2472.8
+- ttft_ms: 5092.8
+- decode_tps: 7.56
+- n_gen: 16
+- ids: 48/48
+- gpu_zone_start/max: 41.0/77.3
+- cpu_zone_max: 107.1
+- throttled: yes
+- stop_line: none
+- trace: zt-g7-chat-stop88-170847.tsv n=670 dt_med=0.13s
+- gpu_read_s: 1.0-1.0
+- zone_at_gpu_start: 43.0
+- max_all: 77.3 at 83.8 s
+- n_trace_ge_100: 0
+- c0: cpu/short zone 43.4 ub 512; rows gpu/cpu 0/42; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 4080.4 ms; decode 7.56 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- c1: cpu/hot zone 61.1 ub 0; rows gpu/cpu 0/2820; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 69881.3 ms; decode 6.49 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- c2: cpu/short zone 76.1 ub 0; rows gpu/cpu 0/31; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 2366.5 ms; decode 7.11 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- log: chunk 42 tokens: CPU (short), threshold 1036, ubatch 512, GPU zone 43.4 C, MemAvailable 10015280 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 42 tokens in 2473 ms, total 4080 ms
+- log: chunk 2820 tokens: CPU (hot), threshold 1221, ubatch 0, GPU zone 61.1 C, MemAvailable 4643312 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2820 tokens in 69880 ms, total 69881 ms
+- log: chunk 31 tokens: CPU (short), threshold 1221, ubatch 0, GPU zone 76.1 C, MemAvailable 4598368 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 31 tokens in 2365 ms, total 2366 ms
+## gpu-moe-session-g7-20261215-171449
+- dir: 20261215-171449
+- id: g7-chat-stop88
+- route: cpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 0/0/0
+- heat_max_c: -1000.0
+- heat_samples: 0
+- gpu_rows/cpu_rows: 0/42
+- gpu_read_ms: 0.0
+- gpu_rows_per_s: 0.00
+- tail_ms: 2465.2
+- ttft_ms: 5060.3
+- decode_tps: 7.66
+- n_gen: 16
+- ids: 48/48
+- gpu_zone_start/max: 41.8/76.9
+- cpu_zone_max: 108.3
+- throttled: yes
+- stop_line: none
+- trace: zt-g7-chat-stop88-171615.tsv n=673 dt_med=0.13s
+- gpu_read_s: 1.0-1.0
+- zone_at_gpu_start: 43.8
+- max_all: 77.3 at 84.3 s
+- n_trace_ge_100: 0
+- c0: cpu/short zone 43.4 ub 512; rows gpu/cpu 0/42; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 4068.8 ms; decode 7.66 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- c1: cpu/hot zone 61.1 ub 0; rows gpu/cpu 0/2820; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 70292.1 ms; decode 6.55 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- c2: cpu/short zone 76.1 ub 0; rows gpu/cpu 0/31; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 2342.1 ms; decode 7.09 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- log: chunk 42 tokens: CPU (short), threshold 1036, ubatch 512, GPU zone 43.4 C, MemAvailable 10049952 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 42 tokens in 2465 ms, total 4069 ms
+- log: chunk 2820 tokens: CPU (hot), threshold 1221, ubatch 0, GPU zone 61.1 C, MemAvailable 4671980 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2820 tokens in 70291 ms, total 70292 ms
+- log: chunk 31 tokens: CPU (short), threshold 1221, ubatch 0, GPU zone 76.1 C, MemAvailable 4572900 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 31 tokens in 2341 ms, total 2342 ms
+## gpu-moe-session-g7-20261215-172926
+- dir: 20261215-172926
+- id: g7-chatp-stop88
+- route: cpu/512
+- zone_at_chunk: 43.4
+- stop/pred/mid: 0/0/0
+- heat_max_c: -1000.0
+- heat_samples: 0
+- gpu_rows/cpu_rows: 0/42
+- gpu_read_ms: 0.0
+- gpu_rows_per_s: 0.00
+- tail_ms: 2449.4
+- ttft_ms: 5086.9
+- decode_tps: 7.93
+- n_gen: 16
+- ids: diff at 20 of 48
+- gpu_zone_start/max: 41.4/90.3
+- cpu_zone_max: 107.5
+- throttled: yes
+- stop_line: GPU zone 93.9 C >= 88.0 C inside GPU ubatch 2 (graph stopped) after 512 of 2819 GPU rows: the decode context reads the other 2307 (52 readings)
+- trace: zt-g7-chatp-stop88-173228.tsv n=1196 dt_med=0.13s
+- gpu_read_s: 1.0-1.0
+- zone_at_gpu_start: 43.4
+- stop_at_s: 53.04 (log line seen; GPU read started 1.0)
+- zone_at_stop: 67.8
+- max_before_stop: 92.3
+- max_after_stop_all: 76.1 at 121.3 s
+- abort_at_s (llama clock): 52.87
+- trace_first_ge_limit_s: 52.38 (stop seen 0.66 s later)
+- peak_from_crossing_to_stop+1s: 92.3 at 52.38 s (limit + 4.3)
+- max_in_5s_after_stop: 63.9
+- c0: cpu/short zone 43.4 ub 512; rows gpu/cpu 0/42; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 4079.5 ms; decode 7.93 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- c1: gpu/gpu zone 41.4 ub 1024; rows gpu/cpu 512/2308; stop/mid 1/1 heat_max 93.9 (52 readings); GPU read 10470.7 ms = 48.90 rows/s; ingest 81569.8 ms; decode 5.75 tok/s, n_gen 16; vs ref: ids diff at 4 of 16; top-5 ids equal in order 2/16, as a set 3/16; max logit diff 0.6287 (tokens with equal top-5); max top-1 logit diff 0.1822
+- c2: cpu/short zone 46.9 ub 512; rows gpu/cpu 0/31; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 2080.9 ms; decode 8.07 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 5/16, as a set 10/16; max logit diff 1.9766 (tokens with equal top-5); max top-1 logit diff 0.7122
+- log: chunk 42 tokens: CPU (short), threshold 1036, ubatch 512, GPU zone 43.4 C, MemAvailable 9981684 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 42 tokens in 2449 ms, total 4079 ms
+- log: GPU zone 93.9 C >= 88.0 C inside GPU ubatch 2 (graph stopped) after 512 of 2819 GPU rows: the decode context reads the other 2307 (52 readings)
+- log: chunk 2820 tokens: GPU (gpu), threshold 1024, ubatch 1024, GPU zone 41.4 C, MemAvailable 4594732 kB; gpu 512 tokens in 10471 ms (to-gpu 305, model G 4359, context 684, hand-off 2018, kept 0), cpu 2308 tokens in 63719 ms, total 81570 ms
+- log: chunk 31 tokens: CPU (short), threshold 867, ubatch 512, GPU zone 46.9 C, MemAvailable 3813712 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 31 tokens in 2076 ms, total 2081 ms
+## gpu-moe-session-g7-20261216-111834
+- dir: 20261216-111834
+- id: g7-chatp-stop88
+- route: cpu/1024
+- zone_at_chunk: 34.7
+- stop/pred/mid: 0/0/0
+- heat_max_c: -1000.0
+- heat_samples: 0
+- gpu_rows/cpu_rows: 0/42
+- gpu_read_ms: 0.0
+- gpu_rows_per_s: 0.00
+- tail_ms: 3321.1
+- ttft_ms: 7197.4
+- decode_tps: 7.40
+- n_gen: 16
+- ids: diff at 20 of 48
+- gpu_zone_start/max: 31.9/88.0
+- cpu_zone_max: 109.5
+- throttled: yes
+- stop_line: GPU zone 88.0 C >= 88.0 C inside GPU ubatch 2 (graph stopped) after 512 of 2819 GPU rows: the decode context reads the other 2307 (64 readings)
+- trace: zt-g7-chatp-stop88-112129.tsv n=1306 dt_med=0.13s
+- gpu_read_s: 1.7-1.7
+- zone_at_gpu_start: 34.3
+- stop_at_s: 58.38 (log line seen; GPU read started 1.7)
+- zone_at_stop: 71.0
+- max_before_stop: 89.9
+- max_after_stop_all: 73.8 at 139.1 s
+- abort_at_s (llama clock): 58.27
+- trace_first_ge_limit_s: 58.24 (stop seen 0.14 s later)
+- peak_from_crossing_to_stop+1s: 89.9 at 58.24 s (limit + 1.9)
+- max_in_5s_after_stop: 60.7
+- c0: cpu/short zone 34.7 ub 1024; rows gpu/cpu 0/42; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 5482.9 ms; decode 7.40 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 16/16, as a set 16/16; max logit diff 0.0000 (tokens with equal top-5); max top-1 logit diff 0.0000
+- c1: gpu/gpu zone 33.1 ub 1024; rows gpu/cpu 512/2308; stop/mid 1/1 heat_max 88.0 (64 readings); GPU read 12799.1 ms = 40.00 rows/s; ingest 96209.6 ms; decode 4.46 tok/s, n_gen 16; vs ref: ids diff at 4 of 16; top-5 ids equal in order 2/16, as a set 3/16; max logit diff 0.6287 (tokens with equal top-5); max top-1 logit diff 0.1822
+- c2: cpu/short zone 41.8 ub 1024; rows gpu/cpu 0/31; stop/mid 0/0 heat_max -1000.0 (0 readings); GPU read 0.0 ms = 0.00 rows/s; ingest 2231.6 ms; decode 7.30 tok/s, n_gen 16; vs ref: ids 16/16; top-5 ids equal in order 5/16, as a set 10/16; max logit diff 1.9766 (tokens with equal top-5); max top-1 logit diff 0.7122
+- log: chunk 42 tokens: CPU (short), threshold 1024, ubatch 1024, GPU zone 34.7 C, MemAvailable 9594960 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 42 tokens in 3321 ms, total 5482 ms
+- log: GPU zone 88.0 C >= 88.0 C inside GPU ubatch 2 (graph stopped) after 512 of 2819 GPU rows: the decode context reads the other 2307 (64 readings)
+- log: chunk 2820 tokens: GPU (gpu), threshold 1024, ubatch 1024, GPU zone 33.1 C, MemAvailable 5086032 kB; gpu 512 tokens in 12799 ms (to-gpu 282, model G 5007, context 897, hand-off 2767, kept 0), cpu 2308 tokens in 74438 ms, total 96209 ms
+- log: chunk 31 tokens: CPU (short), threshold 867, ubatch 1024, GPU zone 41.8 C, MemAvailable 4241904 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 31 tokens in 2227 ms, total 2232 ms

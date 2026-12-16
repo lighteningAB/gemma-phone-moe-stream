@@ -6,9 +6,15 @@ target_sources(llama PRIVATE
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-head.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-model.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-flash-policy.cpp
+    ${LLAMA_MOE_FLASH_DIR}/moe-hybrid.cpp
+    ${LLAMA_MOE_FLASH_DIR}/moe-hybrid-policy.cpp
     ${LLAMA_MOE_FLASH_DIR}/moe-trace.cpp
 )
 target_include_directories(llama PRIVATE ${LLAMA_MOE_FLASH_DIR})
+# GPU staging (MOE_FLASH_GPU_STAGE) talks to the OpenCL backend's Q4_0 MoE map / unmap calls
+if (GGML_OPENCL)
+    target_compile_definitions(llama PRIVATE MOE_FLASH_OPENCL)
+endif()
 
 # slot remap unit test, built on request: scripts/test-engine.sh
 add_executable(test-moe-flash-remap EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/tests/test-remap.cpp)
@@ -38,3 +44,21 @@ endif()
 # decode flash-attention microbenchmark at Gemma 4 26B's shapes (tools/fa-bench)
 add_executable(fa-bench EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/fa-bench/fa-bench.cpp)
 target_link_libraries(fa-bench PRIVATE ggml)
+
+# hybrid driver: prompt on the GPU (stage-only context), decode on the CPU engine, in one process (tools/moe-hybrid)
+add_executable(llama-moe-hybrid EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-hybrid/moe-hybrid.cpp)
+target_link_libraries(llama-moe-hybrid PRIVATE llama-common llama ggml ${CMAKE_THREAD_LIBS_INIT})
+
+# hybrid session driver: routing policy, fallback, more than one chunk per process (tools/moe-hybrid/moe-session.cpp)
+add_executable(llama-moe-session EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-hybrid/moe-session.cpp)
+target_link_libraries(llama-moe-session PRIVATE llama-common llama ggml ${CMAKE_THREAD_LIBS_INIT})
+target_include_directories(llama-moe-session PRIVATE ${LLAMA_MOE_FLASH_DIR})
+
+# builds, stamps and checks the GPU-layout expert file (tools/moe-gpupack); CPU only
+add_executable(moe-gpupack EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-gpupack/moe-gpupack.cpp)
+target_link_libraries(moe-gpupack PRIVATE ggml ${CMAKE_THREAD_LIBS_INIT})
+target_include_directories(moe-gpupack PRIVATE ${LLAMA_MOE_FLASH_DIR})
+
+# routing policy unit test of the hybrid session, built on request: scripts/test-engine.sh
+add_executable(test-moe-hybrid-policy EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/tests/test-hybrid-policy.cpp ${LLAMA_MOE_FLASH_DIR}/moe-hybrid-policy.cpp)
+target_include_directories(test-moe-hybrid-policy PRIVATE ${LLAMA_MOE_FLASH_DIR})

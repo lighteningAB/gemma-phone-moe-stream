@@ -1,0 +1,27 @@
+trace	rule	phase	max_c	first_ge97_s	engine_stop_s	fire_s	overshoot_c	verdict
+zt-g8-cforce-nostop-121953.tsv	kin_1.0_2_95	0	91.5					no-stop
+zt-g8-cforce-nostop-121953.tsv	single_95	0	91.5					no-stop
+zt-g8-cforce-off-121008.tsv	kin_1.0_2_95	0	76.1					no-stop
+zt-g8-cforce-off-121008.tsv	single_95	0	76.1					no-stop
+zt-g8-cforce-stop85-123103.tsv	kin_1.0_2_95	0	88.0		62.12			no-stop-before-engine-stop
+zt-g8-cforce-stop85-123103.tsv	single_95	0	88.0		62.12			no-stop-before-engine-stop
+zt-g8-cforce-stop88-122240.tsv	kin_1.0_2_95	0	89.2		60.91			no-stop-before-engine-stop
+zt-g8-cforce-stop88-122240.tsv	single_95	0	89.2		60.91			no-stop-before-engine-stop
+zt-g8-long-120610.tsv	kin_1.0_2_95	0	80.1					no-stop
+zt-g8-long-120610.tsv	single_95	0	80.1					no-stop
+zt-g8-long-120714.tsv	kin_1.0_2_95	0	86.8					no-stop
+zt-g8-long-120714.tsv	single_95	0	86.8					no-stop
+zt-g8-long-120819.tsv	kin_1.0_2_95	0	91.5					no-stop
+zt-g8-long-120819.tsv	single_95	0	91.5					no-stop
+zt-g8-long-121154.tsv	kin_1.0_2_95	0	92.3					no-stop
+zt-g8-long-121154.tsv	single_95	0	92.3					no-stop
+zt-g8-long-121329.tsv	kin_1.0_2_95	0	89.9					no-stop
+zt-g8-long-121329.tsv	single_95	0	89.9					no-stop
+zt-g8-long-121504.tsv	kin_1.0_2_95	0	90.3					no-stop
+zt-g8-long-121504.tsv	single_95	0	90.3					no-stop
+zt-g8w-long-123329.tsv	kin_1.0_2_95	0	90.7					no-stop
+zt-g8w-long-123329.tsv	single_95	0	90.7					no-stop
+zt-g8w-long-123435.tsv	kin_1.0_2_95	0	95.1					no-stop
+zt-g8w-long-123435.tsv	single_95	0	95.1			36.49	+0.1	stop
+zt-g8w-long-123556.tsv	kin_1.0_2_95	0	96.3		35.28	31.78	+1.3	stop
+zt-g8w-long-123556.tsv	single_95	0	96.3		35.28	24.70	+0.9	stop

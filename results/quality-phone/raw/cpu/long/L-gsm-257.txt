@@ -1,0 +1,13 @@
+<|channel>thought
+<channel|>1.  **Calculate the total weight of the tree without termite damage:**
+    The tree is 200 feet tall. Since each 10-foot section weighs 400 pounds, there are $200 / 10 = 20$ sections.
+    Total weight = $20 \times 400 = 8,000$ pounds.
+
+2.  **Calculate the weight lost to termites:**
+    Termites ate 30% of the wood.
+    Weight lost = $8,000 \times 0.30 = 2,400$ pounds.
+
+3.  **Calculate the remaining weight:**
+    Remaining weight = $8,000 - 2,400 = 5,600$ pounds.
+
+Answer: 5600

@@ -1,0 +1,615 @@
+ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+ggml_opencl: Adreno class in use: A8X
+ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+0.00.542.231 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.542.339 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.552.261 W load: '</s>' is a normal token here, removing it from EOG list
+hybrid: GPU prompt path available
+metric: prefault_mib=4020
+metric: prefault_ms=882
+0.02.625.819 I cmn          init: llama threadpool init, n_threads = 6
+moe-hybrid: chunk 42 tokens: CPU (short), threshold 1036, ubatch 512, GPU zone 43.4 C, MemAvailable 10207016 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 42 tokens in 2346 ms, total 3984 ms
+moe_topk: tok=0 rank=0 id=100 logit=16.430531 piece='<|channel>'
+moe_topk: tok=0 rank=1 id=101 logit=15.743717 piece='<channel|>'
+moe_topk: tok=0 rank=2 id=45518 logit=15.422328 piece='thought'
+moe_topk: tok=0 rank=3 id=107 logit=13.128098 piece=' '
+moe_topk: tok=0 rank=4 id=3282 logit=13.099438 piece=' reason'
+moe_tok: i=0 id=100
+moe_topk: tok=1 rank=0 id=101 logit=14.959423 piece='<channel|>'
+moe_topk: tok=1 rank=1 id=45518 logit=13.694134 piece='thought'
+moe_topk: tok=1 rank=2 id=100 logit=12.176047 piece='<|channel>'
+moe_topk: tok=1 rank=3 id=140 logit=11.883095 piece='    '
+moe_topk: tok=1 rank=4 id=5596 logit=11.589757 piece=' ability'
+moe_tok: i=1 id=101
+moe_topk: tok=2 rank=0 id=51836 logit=23.578529 piece='Think'
+moe_topk: tok=2 rank=1 id=818 logit=23.240053 piece='The'
+moe_topk: tok=2 rank=2 id=4420 logit=22.534805 piece='When'
+moe_topk: tok=2 rank=3 id=70895 logit=21.669136 piece='Imagine'
+moe_topk: tok=2 rank=4 id=2021 logit=20.921085 piece='To'
+moe_tok: i=2 id=51836
+moe_topk: tok=3 rank=0 id=529 logit=24.522913 piece=' of'
+moe_topk: tok=3 rank=1 id=1003 logit=15.018695 piece=' about'
+moe_topk: tok=3 rank=2 id=616 logit=13.189093 piece='ers'
+moe_topk: tok=3 rank=3 id=1063 logit=12.521086 piece=' back'
+moe_topk: tok=3 rank=4 id=872 logit=11.674185 piece=' up'
+moe_tok: i=3 id=529
+moe_topk: tok=4 rank=0 id=26808 logit=25.567961 piece=' sunlight'
+moe_topk: tok=4 rank=1 id=3768 logit=16.080997 piece=' sun'
+moe_topk: tok=4 rank=2 id=2214 logit=15.978936 piece=' light'
+moe_topk: tok=4 rank=3 id=506 logit=15.177142 piece=' the'
+moe_topk: tok=4 rank=4 id=37863 logit=15.101915 piece=' sunshine'
+moe_tok: i=4 id=26808
+moe_topk: tok=5 rank=0 id=618 logit=23.570976 piece=' as'
+moe_topk: tok=5 rank=1 id=1133 logit=21.159201 piece=' like'
+moe_topk: tok=5 rank=2 id=711 logit=19.431068 piece=' not'
+moe_topk: tok=5 rank=3 id=3643 logit=15.086424 piece=' actually'
+moe_topk: tok=5 rank=4 id=236764 logit=14.403188 piece=','
+moe_tok: i=5 id=618
+moe_topk: tok=6 rank=0 id=496 logit=24.878670 piece=' a'
+moe_topk: tok=6 rank=1 id=1646 logit=17.356028 piece=' being'
+moe_topk: tok=6 rank=2 id=614 logit=14.554533 piece=' an'
+moe_topk: tok=6 rank=3 id=623 logit=14.340302 piece=' "'
+moe_topk: tok=6 rank=4 id=1623 logit=14.254846 piece=' much'
+moe_tok: i=6 id=496
+moe_topk: tok=7 rank=0 id=2563 logit=20.521376 piece=' big'
+moe_topk: tok=7 rank=1 id=16784 logit=19.912043 piece=' giant'
+moe_topk: tok=7 rank=2 id=11497 logit=19.126303 piece=' hidden'
+moe_topk: tok=7 rank=3 id=5693 logit=18.710033 piece=' bag'
+moe_topk: tok=7 rank=4 id=623 logit=18.353378 piece=' "'
+moe_tok: i=7 id=2563
+moe_topk: tok=8 rank=0 id=5693 logit=22.231289 piece=' bag'
+moe_topk: tok=8 rank=1 id=3673 logit=21.989494 piece=' box'
+moe_topk: tok=8 rank=2 id=6921 logit=18.414762 piece=' mix'
+moe_topk: tok=8 rank=3 id=9714 logit=17.832148 piece=' container'
+moe_topk: tok=8 rank=4 id=236764 logit=15.796952 piece=','
+moe_tok: i=8 id=5693
+moe_topk: tok=9 rank=0 id=529 logit=26.124722 piece=' of'
+moe_topk: tok=9 rank=1 id=7906 logit=20.133736 piece=' containing'
+moe_topk: tok=9 rank=2 id=9772 logit=19.955038 piece=' filled'
+moe_topk: tok=9 rank=3 id=9726 logit=16.766895 piece=' mixed'
+moe_topk: tok=9 rank=4 id=27603 logit=16.322283 piece='gie'
+moe_tok: i=9 id=529
+moe_topk: tok=10 rank=0 id=12815 logit=23.339409 piece=' colorful'
+moe_topk: tok=10 rank=1 id=9726 logit=22.436321 piece=' mixed'
+moe_topk: tok=10 rank=2 id=76971 logit=22.432968 piece=' multicolored'
+moe_topk: tok=10 rank=3 id=5074 logit=21.579502 piece=' multi'
+moe_topk: tok=10 rank=4 id=30591 logit=18.322365 piece=' rainbow'
+moe_tok: i=10 id=12815
+moe_topk: tok=11 rank=0 id=147437 logit=18.086576 piece=' marbles'
+moe_topk: tok=11 rank=1 id=168804 logit=16.007906 piece=' sprinkles'
+moe_topk: tok=11 rank=2 id=587 logit=15.229417 piece=' M'
+moe_topk: tok=11 rank=3 id=29495 logit=14.763681 piece=' candy'
+moe_topk: tok=11 rank=4 id=7357 logit=14.634897 piece=' Sk'
+moe_tok: i=11 id=147437
+moe_topk: tok=12 rank=0 id=237028 logit=22.447779 piece='—'
+moe_topk: tok=12 rank=1 id=568 logit=22.390451 piece=' ('
+moe_topk: tok=12 rank=2 id=236764 logit=22.325722 piece=','
+moe_topk: tok=12 rank=3 id=7906 logit=22.324532 piece=' containing'
+moe_topk: tok=12 rank=4 id=9726 logit=21.862507 piece=' mixed'
+moe_tok: i=12 id=237028
+moe_topk: tok=13 rank=0 id=1192 logit=24.142311 piece='red'
+moe_topk: tok=13 rank=1 id=509 logit=24.114317 piece='it'
+moe_topk: tok=13 rank=2 id=712 logit=23.582890 piece='all'
+moe_topk: tok=13 rank=3 id=93424 logit=20.258993 piece='mostly'
+moe_topk: tok=13 rank=4 id=145300 logit=20.220175 piece='specifically'
+moe_tok: i=13 id=1192
+moe_topk: tok=14 rank=0 id=236764 logit=28.017038 piece=','
+moe_topk: tok=14 rank=1 id=236751 logit=20.971655 piece='s'
+moe_topk: tok=14 rank=2 id=563 logit=17.143402 piece=' is'
+moe_topk: tok=14 rank=3 id=5906 logit=15.030476 piece=' ones'
+moe_topk: tok=14 rank=4 id=532 logit=14.812057 piece=' and'
+moe_tok: i=14 id=236764
+moe_topk: tok=15 rank=0 id=11167 logit=25.397963 piece=' orange'
+moe_topk: tok=15 rank=1 id=3730 logit=15.246892 piece=' blue'
+moe_topk: tok=15 rank=2 id=1852 logit=12.976085 piece=' own'
+moe_topk: tok=15 rank=3 id=28975 logit=12.788522 piece='orange'
+moe_topk: tok=15 rank=4 id=167433 logit=12.254289 piece='オレンジ'
+moe_tok: i=15 id=11167
+moe_topk: tok=16 rank=0 id=236764 logit=27.717911 piece=','
+moe_topk: tok=16 rank=1 id=237323 logit=11.257005 piece='로'
+moe_topk: tok=16 rank=2 id=8728 logit=11.162504 piece='Base'
+moe_topk: tok=16 rank=3 id=568 logit=9.734090 piece=' ('
+moe_topk: tok=16 rank=4 id=25261 logit=9.701863 piece='Master'
+moe_tok: i=16 id=236764
+moe_topk: tok=17 rank=0 id=7070 logit=26.064224 piece=' yellow'
+moe_topk: tok=17 rank=1 id=532 logit=16.983976 piece=' and'
+moe_topk: tok=17 rank=2 id=228481 logit=16.022442 piece=' पीले'
+moe_topk: tok=17 rank=3 id=23861 logit=15.844318 piece='yellow'
+moe_topk: tok=17 rank=4 id=223817 logit=15.427474 piece=' yellows'
+moe_tok: i=17 id=7070
+moe_topk: tok=18 rank=0 id=236764 logit=27.034897 piece=','
+moe_topk: tok=18 rank=1 id=237323 logit=12.534433 piece='로'
+moe_topk: tok=18 rank=2 id=618 logit=12.267599 piece=' as'
+moe_topk: tok=18 rank=3 id=524 logit=11.904729 piece='ed'
+moe_topk: tok=18 rank=4 id=568 logit=11.877449 piece=' ('
+moe_tok: i=18 id=236764
+moe_topk: tok=19 rank=0 id=3826 logit=26.054502 piece=' green'
+moe_topk: tok=19 rank=1 id=3730 logit=20.757883 piece=' blue'
+moe_topk: tok=19 rank=2 id=784 logit=18.126242 piece=' all'
+moe_topk: tok=19 rank=3 id=1418 logit=16.825764 piece=' every'
+moe_topk: tok=19 rank=4 id=532 logit=16.150946 piece=' and'
+moe_tok: i=19 id=3826
+moe_topk: tok=20 rank=0 id=236764 logit=26.814243 piece=','
+moe_topk: tok=20 rank=1 id=237323 logit=12.266519 piece='로'
+moe_topk: tok=20 rank=2 id=524 logit=10.513840 piece='ed'
+moe_topk: tok=20 rank=3 id=236779 logit=10.275580 piece='_'
+moe_topk: tok=20 rank=4 id=586 logit=10.239579 piece='ly'
+moe_tok: i=20 id=236764
+moe_topk: tok=21 rank=0 id=3730 logit=25.764128 piece=' blue'
+moe_topk: tok=21 rank=1 id=532 logit=21.551506 piece=' and'
+moe_topk: tok=21 rank=2 id=784 logit=20.757662 piece=' all'
+moe_topk: tok=21 rank=3 id=1418 logit=16.486715 piece=' every'
+moe_topk: tok=21 rank=4 id=4326 logit=15.790427 piece=' everything'
+moe_tok: i=21 id=3730
+moe_topk: tok=22 rank=0 id=236764 logit=27.658907 piece=','
+moe_topk: tok=22 rank=1 id=532 logit=15.764381 piece=' and'
+moe_topk: tok=22 rank=2 id=237028 logit=14.111860 piece='—'
+moe_topk: tok=22 rank=3 id=237323 logit=13.497963 piece='로'
+moe_topk: tok=22 rank=4 id=522 logit=12.801317 piece='ing'
+moe_tok: i=22 id=236764
+moe_topk: tok=23 rank=0 id=532 logit=24.488907 piece=' and'
+moe_topk: tok=23 rank=1 id=108355 logit=24.228012 piece=' indigo'
+moe_topk: tok=23 rank=2 id=39261 logit=18.773808 piece=' violet'
+moe_topk: tok=23 rank=3 id=9514 logit=14.624251 piece=' pink'
+moe_topk: tok=23 rank=4 id=236772 logit=14.527190 piece='-'
+moe_tok: i=23 id=532
+moe_topk: tok=24 rank=0 id=39261 logit=24.451115 piece=' violet'
+moe_topk: tok=24 rank=1 id=108355 logit=18.147440 piece=' indigo'
+moe_topk: tok=24 rank=2 id=16045 logit=14.511100 piece=' purple'
+moe_topk: tok=24 rank=3 id=75738 logit=12.425046 piece=' Violet'
+moe_topk: tok=24 rank=4 id=68002 logit=11.697948 piece='violet'
+moe_tok: i=24 id=39261
+moe_topk: tok=25 rank=0 id=237028 logit=27.430403 piece='—'
+moe_topk: tok=25 rank=1 id=236761 logit=24.749472 piece='.'
+moe_topk: tok=25 rank=2 id=784 logit=20.148016 piece=' all'
+moe_topk: tok=25 rank=3 id=236764 logit=17.365149 piece=','
+moe_topk: tok=25 rank=4 id=2192 logit=17.116789 piece=' —'
+moe_tok: i=25 id=237028
+moe_topk: tok=26 rank=0 id=712 logit=25.759966 piece='all'
+moe_topk: tok=26 rank=1 id=43201 logit=20.200298 piece='travel'
+moe_topk: tok=26 rank=2 id=135044 logit=17.773687 piece='trav'
+moe_topk: tok=26 rank=3 id=41831 logit=17.726244 piece='moving'
+moe_topk: tok=26 rank=4 id=7705 logit=16.948729 piece='that'
+moe_tok: i=26 id=712
+moe_topk: tok=27 rank=0 id=18154 logit=22.123234 piece=' traveling'
+moe_topk: tok=27 rank=1 id=9726 logit=20.658741 piece=' mixed'
+moe_topk: tok=27 rank=2 id=6049 logit=17.614443 piece=' moving'
+moe_topk: tok=27 rank=3 id=81754 logit=17.418613 piece=' bundled'
+moe_topk: tok=27 rank=4 id=21064 logit=16.584616 piece=' packed'
+moe_tok: i=27 id=18154
+moe_topk: tok=28 rank=0 id=3075 logit=26.167067 piece=' together'
+moe_topk: tok=28 rank=1 id=1343 logit=18.002144 piece=' through'
+moe_topk: tok=28 rank=2 id=8797 logit=17.600760 piece=' toward'
+moe_topk: tok=28 rank=3 id=21064 logit=17.231451 piece=' packed'
+moe_topk: tok=28 rank=4 id=528 logit=15.944377 piece=' in'
+moe_tok: i=28 id=3075
+moe_topk: tok=29 rank=0 id=528 logit=25.719885 piece=' in'
+moe_topk: tok=29 rank=1 id=236761 logit=23.129263 piece='.'
+moe_topk: tok=29 rank=2 id=8797 logit=22.070705 piece=' toward'
+moe_topk: tok=29 rank=3 id=618 logit=20.282495 piece=' as'
+moe_topk: tok=29 rank=4 id=1343 logit=18.574432 piece=' through'
+moe_tok: i=29 id=528
+moe_topk: tok=30 rank=0 id=496 logit=26.162928 piece=' a'
+moe_topk: tok=30 rank=1 id=2173 logit=22.817118 piece=' white'
+moe_topk: tok=30 rank=2 id=886 logit=22.461676 piece=' one'
+moe_topk: tok=30 rank=3 id=11707 logit=19.845362 piece=' waves'
+moe_topk: tok=30 rank=4 id=614 logit=18.570257 piece=' an'
+moe_tok: i=30 id=496
+moe_topk: tok=31 rank=0 id=3161 logit=22.202667 piece=' single'
+moe_topk: tok=31 rank=1 id=6850 logit=22.097895 piece=' straight'
+moe_topk: tok=31 rank=2 id=2173 logit=20.910522 piece=' white'
+moe_topk: tok=31 rank=3 id=13343 logit=19.300499 piece=' beam'
+moe_topk: tok=31 rank=4 id=4592 logit=17.808281 piece=' fast'
+moe_tok: i=31 id=3161
+moe_topk: tok=32 rank=0 id=2173 logit=24.722786 piece=' white'
+moe_topk: tok=32 rank=1 id=13343 logit=23.964542 piece=' beam'
+moe_topk: tok=32 rank=2 id=6794 logit=20.308134 piece=' wave'
+moe_topk: tok=32 rank=3 id=6381 logit=19.926939 piece=' stream'
+moe_topk: tok=32 rank=4 id=16293 logit=18.866056 piece=' ray'
+moe_tok: i=32 id=2173
+moe_topk: tok=33 rank=0 id=13343 logit=24.356371 piece=' beam'
+moe_topk: tok=33 rank=1 id=2214 logit=18.079147 piece=' light'
+moe_topk: tok=33 rank=2 id=6381 logit=17.770283 piece=' stream'
+moe_topk: tok=33 rank=3 id=41726 logit=15.583552 piece=' streak'
+moe_topk: tok=33 rank=4 id=16293 logit=15.084093 piece=' ray'
+moe_tok: i=33 id=13343
+moe_topk: tok=34 rank=0 id=236761 logit=28.149725 piece='.'
+moe_topk: tok=34 rank=1 id=8797 logit=16.422905 piece=' toward'
+moe_topk: tok=34 rank=2 id=5645 logit=13.013862 piece=' towards'
+moe_topk: tok=34 rank=3 id=1343 logit=12.442694 piece=' through'
+moe_topk: tok=34 rank=4 id=699 logit=11.700011 piece=' from'
+moe_tok: i=34 id=236761
+moe_topk: tok=35 rank=0 id=7712 logit=24.526012 piece=' Even'
+moe_topk: tok=35 rank=1 id=5978 logit=23.728600 piece=' While'
+moe_topk: tok=35 rank=2 id=3026 logit=22.802719 piece=' When'
+moe_topk: tok=35 rank=3 id=8035 logit=21.995846 piece=' Although'
+moe_topk: tok=35 rank=4 id=7714 logit=20.448866 piece=' Each'
+moe_tok: i=35 id=7712
+moe_topk: tok=36 rank=0 id=3635 logit=24.649622 piece=' though'
+moe_topk: tok=36 rank=1 id=586 logit=12.250968 piece='ly'
+moe_topk: tok=36 rank=2 id=1663 logit=11.372392 piece=' else'
+moe_topk: tok=36 rank=3 id=3487 logit=11.224208 piece=' enough'
+moe_topk: tok=36 rank=4 id=1056 logit=11.080608 piece=' when'
+moe_tok: i=36 id=3635
+moe_topk: tok=37 rank=0 id=625 logit=24.612251 piece=' it'
+moe_topk: tok=37 rank=1 id=901 logit=24.432863 piece=' they'
+moe_topk: tok=37 rank=2 id=26808 logit=24.274961 piece=' sunlight'
+moe_topk: tok=37 rank=3 id=506 logit=24.127844 piece=' the'
+moe_topk: tok=37 rank=4 id=2214 logit=23.244724 piece=' light'
+moe_tok: i=37 id=625
+moe_topk: tok=38 rank=0 id=5724 logit=27.072834 piece=' looks'
+moe_topk: tok=38 rank=1 id=1385 logit=16.722824 piece=' look'
+moe_topk: tok=38 rank=2 id=128181 logit=16.512648 piece='looks'
+moe_topk: tok=38 rank=3 id=56549 logit=15.553829 piece=' Looks'
+moe_topk: tok=38 rank=4 id=784 logit=15.463876 piece=' all'
+moe_tok: i=38 id=5724
+moe_topk: tok=39 rank=0 id=2173 logit=25.371529 piece=' white'
+moe_topk: tok=39 rank=1 id=3582 logit=22.041988 piece=' clear'
+moe_topk: tok=39 rank=2 id=1133 logit=21.516369 piece=' like'
+moe_topk: tok=39 rank=3 id=86767 logit=19.902683 piece=' colorless'
+moe_topk: tok=39 rank=4 id=14529 logit=15.684870 piece=' plain'
+moe_tok: i=39 id=2173
+moe_topk: tok=40 rank=0 id=236764 logit=28.131495 piece=','
+moe_topk: tok=40 rank=1 id=531 logit=24.852734 piece=' to'
+moe_topk: tok=40 rank=2 id=699 logit=14.906281 piece=' from'
+moe_topk: tok=40 rank=3 id=653 logit=14.825531 piece=' or'
+moe_topk: tok=40 rank=4 id=236762 logit=14.495745 piece='y'
+moe_tok: i=40 id=236764
+moe_topk: tok=41 rank=0 id=625 logit=23.872276 piece=' it'
+moe_topk: tok=41 rank=1 id=506 logit=22.851402 piece=' the'
+moe_topk: tok=41 rank=2 id=784 logit=22.294811 piece=' all'
+moe_topk: tok=41 rank=3 id=600 logit=21.718576 piece=' that'
+moe_topk: tok=41 rank=4 id=26808 logit=21.390099 piece=' sunlight'
+moe_tok: i=41 id=625
+moe_topk: tok=42 rank=0 id=236858 logit=25.217087 piece='’'
+moe_topk: tok=42 rank=1 id=563 logit=24.016815 piece=' is'
+moe_topk: tok=42 rank=2 id=3643 logit=23.773306 piece=' actually'
+moe_topk: tok=42 rank=3 id=236789 logit=22.214632 piece='''
+moe_topk: tok=42 rank=4 id=6097 logit=18.266180 piece=' contains'
+moe_tok: i=42 id=236858
+moe_topk: tok=43 rank=0 id=236751 logit=24.978554 piece='s'
+moe_topk: tok=43 rank=1 id=236745 logit=11.175341 piece='t'
+moe_topk: tok=43 rank=2 id=511 logit=10.297625 piece='is'
+moe_topk: tok=43 rank=3 id=238526 logit=10.105326 piece='ๆ'
+moe_topk: tok=43 rank=4 id=45518 logit=9.915668 piece='thought'
+moe_tok: i=43 id=236751
+moe_topk: tok=44 rank=0 id=3643 logit=26.011660 piece=' actually'
+moe_topk: tok=44 rank=1 id=63787 logit=17.697252 piece=' secretly'
+moe_topk: tok=44 rank=2 id=1603 logit=15.426603 piece=' made'
+moe_topk: tok=44 rank=3 id=496 logit=14.893981 piece=' a'
+moe_topk: tok=44 rank=4 id=21064 logit=13.690955 piece=' packed'
+moe_tok: i=44 id=3643
+moe_topk: tok=45 rank=0 id=496 logit=24.165949 piece=' a'
+moe_topk: tok=45 rank=1 id=1603 logit=23.257925 piece=' made'
+moe_topk: tok=45 rank=2 id=21064 logit=17.701878 piece=' packed'
+moe_topk: tok=45 rank=3 id=33495 logit=17.379917 piece=' hiding'
+moe_topk: tok=45 rank=4 id=13418 logit=17.143362 piece=' carrying'
+moe_tok: i=45 id=496
+moe_topk: tok=46 rank=0 id=6921 logit=21.491789 piece=' mix'
+moe_topk: tok=46 rank=1 id=30591 logit=19.898539 piece=' rainbow'
+moe_topk: tok=46 rank=2 id=11711 logit=18.790691 piece=' mixture'
+moe_topk: tok=46 rank=3 id=2434 logit=16.570316 piece=' team'
+moe_topk: tok=46 rank=4 id=6789 logit=16.473484 piece=' secret'
+moe_tok: i=46 id=6921
+moe_topk: tok=47 rank=0 id=529 logit=27.160189 piece=' of'
+moe_topk: tok=47 rank=1 id=7906 logit=17.286922 piece=' containing'
+moe_topk: tok=47 rank=2 id=236761 logit=15.621586 piece='.'
+moe_topk: tok=47 rank=3 id=13803 logit=12.888268 piece=' involving'
+moe_topk: tok=47 rank=4 id=524 logit=11.808528 piece='ed'
+moe_tok: i=47 id=529
+moe_topk: tok=48 rank=0 id=1418 logit=24.607065 piece=' every'
+moe_topk: tok=48 rank=1 id=784 logit=24.397190 piece=' all'
+moe_topk: tok=48 rank=2 id=1551 logit=16.264544 piece=' many'
+moe_topk: tok=48 rank=3 id=496 logit=15.162322 piece=' a'
+moe_topk: tok=48 rank=4 id=7913 logit=14.979987 piece=' colors'
+moe_tok: i=48 id=1418
+moe_topk: tok=49 rank=0 id=2258 logit=25.520823 piece=' color'
+moe_topk: tok=49 rank=1 id=30591 logit=17.812000 piece=' rainbow'
+moe_topk: tok=49 rank=2 id=3161 logit=14.303458 piece=' single'
+moe_topk: tok=49 rank=3 id=1595 logit=13.782841 piece=' way'
+moe_topk: tok=49 rank=4 id=236772 logit=12.610727 piece='-'
+moe_tok: i=49 id=2258
+moe_topk: tok=50 rank=0 id=528 logit=26.310589 piece=' in'
+moe_topk: tok=50 rank=1 id=529 logit=25.630198 piece=' of'
+moe_topk: tok=50 rank=2 id=236761 logit=25.045288 piece='.'
+moe_topk: tok=50 rank=3 id=611 logit=23.094692 piece=' you'
+moe_topk: tok=50 rank=4 id=236764 logit=18.795145 piece=','
+moe_tok: i=50 id=528
+moe_topk: tok=51 rank=0 id=506 logit=26.366970 piece=' the'
+moe_topk: tok=51 rank=1 id=496 logit=17.714542 piece=' a'
+moe_topk: tok=51 rank=2 id=822 logit=14.934221 piece=' your'
+moe_topk: tok=51 rank=3 id=993 logit=14.764444 piece=' there'
+moe_topk: tok=51 rank=4 id=1061 logit=13.442715 piece=' its'
+moe_tok: i=51 id=506
+moe_topk: tok=52 rank=0 id=30591 logit=23.895508 piece=' rainbow'
+moe_topk: tok=52 rank=1 id=48645 logit=14.209732 piece=' Rainbow'
+moe_topk: tok=52 rank=2 id=11731 logit=13.272114 piece=' spectrum'
+moe_topk: tok=52 rank=3 id=72764 logit=12.771248 piece='rainbow'
+moe_topk: tok=52 rank=4 id=11325 logit=10.829642 piece=' visible'
+moe_tok: i=52 id=30591
+moe_topk: tok=53 rank=0 id=236761 logit=28.157412 piece='.'
+moe_topk: tok=53 rank=1 id=236888 logit=19.564196 piece='!'
+moe_topk: tok=53 rank=2 id=236764 logit=19.453169 piece=','
+moe_topk: tok=53 rank=3 id=24285 logit=19.196835 piece=' hitting'
+moe_topk: tok=53 rank=4 id=9495 logit=19.119225 piece=' waiting'
+moe_tok: i=53 id=236761
+moe_topk: tok=54 rank=0 id=108 logit=25.205624 piece='  '
+moe_topk: tok=54 rank=1 id=3026 logit=24.162186 piece=' When'
+moe_topk: tok=54 rank=2 id=1773 logit=23.445675 piece=' As'
+moe_topk: tok=54 rank=3 id=669 logit=23.255121 piece=' The'
+moe_topk: tok=54 rank=4 id=236743 logit=22.315165 piece=' '
+moe_tok: i=54 id=108
+moe_topk: tok=55 rank=0 id=4420 logit=26.570976 piece='When'
+moe_topk: tok=55 rank=1 id=818 logit=24.480249 piece='The'
+moe_topk: tok=55 rank=2 id=2205 logit=23.336939 piece='As'
+moe_topk: tok=55 rank=3 id=52858 logit=23.162857 piece='Earth'
+moe_topk: tok=55 rank=4 id=7711 logit=21.620440 piece='Our'
+moe_tok: i=55 id=4420
+moe_topk: tok=56 rank=0 id=672 logit=24.400146 piece=' this'
+moe_topk: tok=56 rank=1 id=600 logit=24.086306 piece=' that'
+moe_topk: tok=56 rank=2 id=26808 logit=22.600662 piece=' sunlight'
+moe_topk: tok=56 rank=3 id=1239 logit=20.676945 piece=' these'
+moe_topk: tok=56 rank=4 id=1724 logit=19.400906 piece=' those'
+moe_tok: i=56 id=672
+moe_topk: tok=57 rank=0 id=2214 logit=25.233055 piece=' light'
+moe_topk: tok=57 rank=1 id=26808 logit=24.064178 piece=' sunlight'
+moe_topk: tok=57 rank=2 id=623 logit=19.009251 piece=' "'
+moe_topk: tok=57 rank=3 id=13343 logit=17.218088 piece=' beam'
+moe_topk: tok=57 rank=4 id=579 logit=16.578213 piece=' st'
+moe_tok: i=57 id=2214
+moe_topk: tok=58 rank=0 id=16737 logit=23.775526 piece=' hits'
+moe_topk: tok=58 rank=1 id=28062 logit=17.605890 piece=' enters'
+moe_topk: tok=58 rank=2 id=20881 logit=15.865249 piece=' reaches'
+moe_topk: tok=58 rank=3 id=33036 logit=13.978166 piece=' travels'
+moe_topk: tok=58 rank=4 id=24285 logit=12.801349 piece=' hitting'
+moe_tok: i=58 id=16737
+moe_topk: tok=59 rank=0 id=10824 logit=24.525143 piece=' Earth'
+moe_topk: tok=59 rank=1 id=506 logit=22.462593 piece=' the'
+moe_topk: tok=59 rank=2 id=1023 logit=19.436344 piece=' our'
+moe_topk: tok=59 rank=3 id=52858 logit=13.858979 piece='Earth'
+moe_topk: tok=59 rank=4 id=7764 logit=11.648220 piece=' earth'
+moe_tok: i=59 id=10824
+moe_topk: tok=60 rank=0 id=236858 logit=24.750292 piece='’'
+moe_topk: tok=60 rank=1 id=236789 logit=24.453253 piece='''
+moe_topk: tok=60 rank=2 id=236764 logit=18.650581 piece=','
+moe_topk: tok=60 rank=3 id=236751 logit=13.602226 piece='s'
+moe_topk: tok=60 rank=4 id=657 logit=12.521674 piece=' at'
+moe_tok: i=60 id=236858
+moe_topk: tok=61 rank=0 id=236751 logit=25.316828 piece='s'
+moe_topk: tok=61 rank=1 id=45518 logit=10.769999 piece='thought'
+moe_topk: tok=61 rank=2 id=6114 logit=9.925640 piece=' eyes'
+moe_topk: tok=61 rank=3 id=75910 logit=9.762115 piece=' মডেল'
+moe_topk: tok=61 rank=4 id=540 logit=9.324738 piece='st'
+moe_tok: i=61 id=236751
+moe_topk: tok=62 rank=0 id=11661 logit=23.482458 piece=' atmosphere'
+moe_topk: tok=62 rank=1 id=130388 logit=10.353045 piece='atmosphere'
+moe_topk: tok=62 rank=2 id=1623 logit=9.763466 piece=' much'
+moe_topk: tok=62 rank=3 id=1595 logit=9.588735 piece=' way'
+moe_topk: tok=62 rank=4 id=3582 logit=9.276043 piece=' clear'
+moe_tok: i=62 id=11661
+moe_topk: tok=63 rank=0 id=236764 logit=27.669662 piece=','
+moe_topk: tok=63 rank=1 id=237610 logit=10.345538 piece='나'
+moe_topk: tok=63 rank=2 id=237372 logit=9.903579 piece='서'
+moe_topk: tok=63 rank=3 id=1595 logit=9.702425 piece=' way'
+moe_topk: tok=63 rank=4 id=236762 logit=9.614923 piece='y'
+moe_tok: i=63 id=236764
+
+hybrid: chunk 0: prompt eval time =    2345.91 ms /    42 tokens (   55.86 ms per token,    17.90 tokens per second)
+hybrid: chunk 0:        eval time =    5171.14 ms /    63 runs   (   82.08 ms per token,    12.18 tokens per second)
+metric: hyb_c0_route=cpu
+metric: hyb_c0_why=short
+metric: hyb_mode=off
+metric: hyb_c0_n_prompt=42
+metric: hyb_n_prompt=42
+metric: hyb_c0_n_first=0
+metric: hyb_n_first=0
+metric: hyb_c0_n_cpu_prompt_tokens=42
+metric: hyb_n_cpu_prompt_tokens=42
+metric: hyb_c0_fell_back=0
+metric: hyb_fell_back=0
+metric: hyb_c0_threshold=1036
+metric: hyb_threshold=1036
+metric: hyb_c0_first_ubatch=512
+metric: hyb_first_ubatch=512
+metric: hyb_c0_gpu_temp_c=43.4
+metric: hyb_gpu_temp_c=43.4
+metric: hyb_c0_memavail_decision_kb=10207016
+metric: hyb_memavail_decision_kb=10207016
+metric: hyb_c0_to_gpu_ms=0.0
+metric: hyb_to_gpu_ms=0.0
+metric: hyb_c0_gpu_load_ms=0.0
+metric: hyb_gpu_load_ms=0.0
+metric: hyb_c0_gpu_ctx_ms=0.0
+metric: hyb_gpu_ctx_ms=0.0
+metric: hyb_c0_prompt_first_ms=0.0
+metric: hyb_prompt_first_ms=0.0
+metric: hyb_c0_prompt_first_tps=0.00
+metric: hyb_prompt_first_tps=0.00
+metric: hyb_c0_handoff_ms=0.0
+metric: hyb_handoff_ms=0.0
+metric: hyb_c0_cpu_ready_ms=1637.5
+metric: hyb_cpu_ready_ms=1637.5
+metric: hyb_c0_tail_ms=2345.9
+metric: hyb_tail_ms=2345.9
+metric: hyb_c0_state_mib=0.0
+metric: hyb_state_mib=0.0
+metric: hyb_c0_gpu_model_kept=0
+metric: hyb_gpu_model_kept=0
+metric: hyb_c0_prompt_tps=17.90
+metric: hyb_prompt_tps=17.90
+metric: hyb_c0_prompt_incl_handoff_tps=10.54
+metric: hyb_prompt_incl_handoff_tps=10.54
+metric: hyb_c0_ingest_ms=3984.3
+metric: hyb_ingest_ms=3984.3
+metric: hyb_c0_first_token_ms=3986.5
+metric: hyb_first_token_ms=3986.5
+metric: hyb_c0_decode_tps=12.18
+metric: hyb_decode_tps=12.18
+metric: hyb_c0_decode_first8_ms=1155.8
+metric: hyb_decode_first8_ms=1155.8
+metric: hyb_c0_decode_rest_tps=13.70
+metric: hyb_decode_rest_tps=13.70
+metric: hyb_c0_n_gen=64
+metric: hyb_n_gen=64
+metric: hyb_c0_memavail_min_prompt_kb=4863436
+metric: hyb_memavail_min_prompt_kb=4863436
+metric: hyb_c0_memavail_min_decode_kb=4857412
+metric: hyb_memavail_min_decode_kb=4857412
+hyb_tok_ms: chunk=0 i=1 ms=247.8 at=307066598
+hyb_tok_ms: chunk=0 i=2 ms=214.0 at=307066812
+hyb_tok_ms: chunk=0 i=3 ms=163.4 at=307066975
+hyb_tok_ms: chunk=0 i=4 ms=124.9 at=307067100
+hyb_tok_ms: chunk=0 i=5 ms=127.1 at=307067227
+hyb_tok_ms: chunk=0 i=6 ms=108.8 at=307067336
+hyb_tok_ms: chunk=0 i=7 ms=86.5 at=307067422
+hyb_tok_ms: chunk=0 i=8 ms=83.3 at=307067506
+hyb_tok_ms: chunk=0 i=9 ms=95.0 at=307067601
+hyb_tok_ms: chunk=0 i=10 ms=76.1 at=307067677
+hyb_tok_ms: chunk=0 i=11 ms=67.3 at=307067744
+hyb_tok_ms: chunk=0 i=12 ms=89.3 at=307067833
+hyb_tok_ms: chunk=0 i=13 ms=90.6 at=307067924
+hyb_tok_ms: chunk=0 i=14 ms=85.8 at=307068010
+hyb_tok_ms: chunk=0 i=15 ms=87.6 at=307068097
+hyb_tok_ms: chunk=0 i=16 ms=86.4 at=307068184
+hyb_tok_ms: chunk=0 i=17 ms=76.3 at=307068260
+hyb_tok_ms: chunk=0 i=18 ms=71.5 at=307068331
+hyb_tok_ms: chunk=0 i=19 ms=67.9 at=307068399
+hyb_tok_ms: chunk=0 i=20 ms=65.6 at=307068465
+hyb_tok_ms: chunk=0 i=21 ms=59.7 at=307068525
+hyb_tok_ms: chunk=0 i=22 ms=61.1 at=307068586
+hyb_tok_ms: chunk=0 i=23 ms=74.3 at=307068660
+hyb_tok_ms: chunk=0 i=24 ms=64.2 at=307068724
+hyb_tok_ms: chunk=0 i=25 ms=62.9 at=307068787
+hyb_tok_ms: chunk=0 i=26 ms=65.3 at=307068852
+hyb_tok_ms: chunk=0 i=27 ms=79.8 at=307068932
+hyb_tok_ms: chunk=0 i=28 ms=72.3 at=307069005
+hyb_tok_ms: chunk=0 i=29 ms=71.3 at=307069076
+hyb_tok_ms: chunk=0 i=30 ms=75.1 at=307069151
+hyb_tok_ms: chunk=0 i=31 ms=65.5 at=307069216
+hyb_tok_ms: chunk=0 i=32 ms=63.1 at=307069280
+hyb_tok_ms: chunk=0 i=33 ms=62.0 at=307069342
+hyb_tok_ms: chunk=0 i=34 ms=63.9 at=307069406
+hyb_tok_ms: chunk=0 i=35 ms=78.1 at=307069484
+hyb_tok_ms: chunk=0 i=36 ms=78.2 at=307069562
+hyb_tok_ms: chunk=0 i=37 ms=74.3 at=307069636
+hyb_tok_ms: chunk=0 i=38 ms=86.8 at=307069723
+hyb_tok_ms: chunk=0 i=39 ms=71.1 at=307069794
+hyb_tok_ms: chunk=0 i=40 ms=67.1 at=307069861
+hyb_tok_ms: chunk=0 i=41 ms=64.2 at=307069925
+hyb_tok_ms: chunk=0 i=42 ms=65.4 at=307069991
+hyb_tok_ms: chunk=0 i=43 ms=83.1 at=307070074
+hyb_tok_ms: chunk=0 i=44 ms=66.1 at=307070140
+hyb_tok_ms: chunk=0 i=45 ms=66.8 at=307070207
+hyb_tok_ms: chunk=0 i=46 ms=66.4 at=307070273
+hyb_tok_ms: chunk=0 i=47 ms=62.6 at=307070336
+hyb_tok_ms: chunk=0 i=48 ms=72.2 at=307070408
+hyb_tok_ms: chunk=0 i=49 ms=65.5 at=307070473
+hyb_tok_ms: chunk=0 i=50 ms=73.5 at=307070547
+hyb_tok_ms: chunk=0 i=51 ms=76.5 at=307070623
+hyb_tok_ms: chunk=0 i=52 ms=75.6 at=307070699
+hyb_tok_ms: chunk=0 i=53 ms=67.4 at=307070766
+hyb_tok_ms: chunk=0 i=54 ms=83.1 at=307070849
+hyb_tok_ms: chunk=0 i=55 ms=100.1 at=307070950
+hyb_tok_ms: chunk=0 i=56 ms=69.6 at=307071019
+hyb_tok_ms: chunk=0 i=57 ms=69.0 at=307071088
+hyb_tok_ms: chunk=0 i=58 ms=68.4 at=307071157
+hyb_tok_ms: chunk=0 i=59 ms=71.6 at=307071228
+hyb_tok_ms: chunk=0 i=60 ms=72.7 at=307071301
+hyb_tok_ms: chunk=0 i=61 ms=84.3 at=307071385
+hyb_tok_ms: chunk=0 i=62 ms=70.2 at=307071456
+hyb_tok_ms: chunk=0 i=63 ms=65.4 at=307071521
+hybrid:        load time =     985.57 ms
+hybrid:       total time =   10173.11 ms
+metric: hyb_clock0_ms=307061348
+metric: hyb_load_ms=985.6
+metric: hyb_gpu_available=1
+metric: hyb_n_chunks=1
+metric: hyb_n_gpu_chunks=0
+metric: hyb_n_fallbacks=0
+metric: hyb_n_gpu_loads=0
+metric: hyb_n_reeval=0
+metric: hyb_ttft_ms=5001.5
+metric: hyb_total_ms=10173.1
+metric: hyb_peak_rss_mib=7772
+metric: hyb_memavail_start_kb=11227204
+metric: hyb_memavail_min_kb=4857412
+metric: ttft_ms=5001.5
+metric: hits=10321
+metric: misses=1025
+metric: hit_rate=0.9097
+metric: hit_rate_decode=0.9101
+metric: bytes_read=13006946304
+metric: read_ms_sum=2320.7
+metric: read_ms_p50=1.913
+metric: read_ms_p99=6.455
+metric: io_threads=4
+metric: io_busy_ms=15730.6
+metric: io_wall_ms=3390.6
+metric: join_wait_ms=3122.2
+metric: io_overlap_ms=268.4
+metric: kick_join_gap_ms=685.5
+metric: staged_ubatches=1
+metric: staged_experts=1734
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=1890
+metric: decode_kick_ms=34.7
+metric: decode_join_hit_n=1221
+metric: decode_join_hit_ms=51.6
+metric: decode_join_miss_n=669
+metric: decode_join_miss_ms=1351.8
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=1891
+metric: hf_waits=1326
+metric: hf_sleeps=1073
+metric: hf_wait_ms=1410.4
+metric: decode_hf_waits=1324
+metric: decode_hf_wait_ms=1403.4
+metric: decode_hf_waits_per_token=21.016
+metric: decode_hf_wait_ms_per_token=22.276
+metric: decode_blocked_ms_per_token=22.827
+metric: decode_gate_wait_t0_ms_per_token=21.187
+metric: decode_gate_wait_t0_per_token=14.905
+metric: decode_gate_spin_t0_thread_ms_per_token=123.796
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=1.089
+metric: decode_gate_wait_t1_per_token=6.111
+metric: decode_gate_spin_t1_thread_ms_per_token=5.782
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=7.232
+metric: decode_gate_wait_spec_per_token=2.714
+metric: decode_misses_per_token=16.175
+metric: decode_miss_never_predicted_per_token=16.175
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=5.778
+metric: read_bounce_bytes=12955979776
+metric: read_direct_bytes=50966528
+metric: read_bounce_copy_ms=1383.8
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=1129
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=1025
+metric: gate_up_fill_ms_p50=1.776
+metric: gate_up_fill_ms_p90=3.482
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=754
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=500
+metric: head_screen_mib=396
+metric: head_rows=64

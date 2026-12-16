@@ -1,0 +1,10 @@
+<|channel>thought
+<channel|>First, calculate the cost of the plants for one basket:
+*   **Petunias:** 3 petunias × $3.00 = $9.00
+*   **Sweet potato vines:** 2 vines × $2.50 = $5.00
+*   **Total per basket:** $9.00 + $5.00 = $14.00
+
+Next, calculate the total cost for all 5 baskets:
+*   **Total cost:** 5 baskets × $14.00 = $70.00
+
+Answer: 70.00

@@ -1,0 +1,10 @@
+<|channel>thought
+<channel|>To find the total weight of the triceratops, we work backward from the final amount:
+
+1.  **The Allosaurus:** They ate the last **270 kg**. This represents the amount remaining after the Velociraptors finished scavenging.
+2.  **The Velociraptors:** They scavenged half of what was left after the T-Rex ate. This means the 270 kg left for the Allosaurus represents the *other* half.
+    *   Amount before Velociraptors: $270 \text{ kg} \times 2 = 540 \text{ kg}$.
+3.  **The T-Rex:** It ate half of the triceratops. This means the 540 kg remaining represents the *other* half of the original weight.
+    *   Total weight: $540 \text{ kg} \times 2 = 1,080 \text{ kg}$.
+
+Answer: 1080

@@ -1,0 +1,17 @@
+<|channel>thought
+<channel|>1.  **Determine the total number of 10-foot sections:**
+    The tree is 200 feet tall. Since each section is 10 feet, there are $200 / 10 = 20$ sections.
+
+2.  **Calculate the initial weight of the tree:**
+    Each section weighs 400 pounds.
+    $20 \text{ sections} \times 400 \text{ lbs/section} = 8,000 \text{ lbs}$.
+
+3.  **Calculate the weight lost to termites:**
+    Termites ate 30% of the wood.
+    $8,000 \text{ lbs} \times 0.30 = 2,400 \text{ lbs}$.
+
+4.  **Calculate the final weight:**
+    Subtract the weight lost from the initial weight.
+    $8,000 \text{ lbs} - 2,400 \text{ lbs} = 5,600 \text{ lbs}$.
+
+Answer: 5600

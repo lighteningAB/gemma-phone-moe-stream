@@ -1,0 +1,99 @@
+ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+ggml_opencl: Adreno class in use: A8X
+ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+hyb_list: mode off, 290 prompts, 5 to do
+0.00.431.019 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.431.098 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.442.218 W load: '</s>' is a normal token here, removing it from EOG list
+metric: prefault_mib=4020
+metric: prefault_ms=907
+0.02.552.800 I cmn          init: llama threadpool init, n_threads = 6
+hyb_list: gsm-1037 n_prompt=98 n_gen=116 eog=1 item_ms=15537 memavail_min_kb=4507568 zones=38000,61500,58800,65900,69400,65900,63500
+hyb_list: mmlu-8922 n_prompt=135 n_gen=1 eog=0 item_ms=3936 memavail_min_kb=4504088 zones=38000,61500,58800,65500,69400,65500,63500
+hyb_list: arc-MSA_2013_5_11 n_prompt=93 n_gen=1 eog=0 item_ms=3118 memavail_min_kb=4504980 zones=38000,61900,59600,65500,69000,65900,63900
+hyb_list: mmlu-3471 n_prompt=68 n_gen=1 eog=0 item_ms=2532 memavail_min_kb=4500304 zones=38000,62700,60700,66700,70200,67100,65100
+hyb_list: mmlu-9286 n_prompt=144 n_gen=1 eog=0 item_ms=4227 memavail_min_kb=4499092 zones=38000,63900,61900,67800,71000,67800,65900
+metric: hits=17784
+metric: misses=2946
+metric: hit_rate=0.8579
+metric: hit_rate_decode=0.8581
+metric: bytes_read=47280651264
+metric: read_ms_sum=7631.0
+metric: read_ms_p50=2.127
+metric: read_ms_p99=8.860
+metric: io_threads=4
+metric: io_busy_ms=62783.1
+metric: io_wall_ms=14503.7
+metric: join_wait_ms=12811.9
+metric: io_overlap_ms=1691.9
+metric: kick_join_gap_ms=2145.4
+metric: staged_ubatches=5
+metric: staged_experts=12049
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=3450
+metric: decode_kick_ms=98.3
+metric: decode_join_hit_n=1586
+metric: decode_join_hit_ms=225.8
+metric: decode_join_miss_n=1864
+metric: decode_join_miss_ms=4134.4
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=3455
+metric: hf_waits=3665
+metric: hf_sleeps=3055
+metric: hf_wait_ms=4374.5
+metric: decode_hf_waits=3658
+metric: decode_hf_wait_ms=4360.2
+metric: decode_hf_waits_per_token=31.809
+metric: decode_hf_wait_ms_per_token=37.914
+metric: decode_blocked_ms_per_token=38.769
+metric: decode_gate_wait_t0_ms_per_token=35.378
+metric: decode_gate_wait_t0_per_token=22.452
+metric: decode_gate_spin_t0_thread_ms_per_token=208.670
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=2.537
+metric: decode_gate_wait_t1_per_token=9.357
+metric: decode_gate_spin_t1_thread_ms_per_token=14.328
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=9.329
+metric: decode_gate_wait_spec_per_token=3.539
+metric: decode_misses_per_token=25.539
+metric: decode_miss_never_predicted_per_token=25.539
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=6.835
+metric: read_bounce_bytes=47127755776
+metric: read_direct_bytes=152895488
+metric: read_bounce_copy_ms=4294.9
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=2693
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=2946
+metric: gate_up_fill_ms_p50=1.861
+metric: gate_up_fill_ms_p90=4.525
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=1595
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=498
+metric: head_screen_mib=396
+metric: head_rows=120
+hyb_list: stop=done
+metric: hyb_list_ran=5
+metric: hyb_list_cycles=1
+metric: hyb_list_paused_ms=0
+metric: hyb_list_total_ms=32327

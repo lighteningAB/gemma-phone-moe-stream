@@ -1,0 +1,2041 @@
+--------- beginning of main
+12-16 15:59:25.083 I/MoeEngine(19080): settings: GPU prompt reading Auto, k=6, model path '/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf', expert file '' (apply at the next load)
+12-16 16:01:33.307 I/MoeEngine(19080): job 1 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it.prepacked-4x8)
+12-16 16:01:33.307 I/MoeEngine(19080): job 1 start (waited 0 ms, load 0 ms, model gemma-4-26B_q4_0-it.prepacked-4x8)
+12-16 16:01:33.309 I/MoeDemo (19770): [svc-app-long] job 1 queued, position 0
+12-16 16:01:33.311 I/MoeDemo (19770): [svc-app-long] job 1 started
+12-16 16:01:33.330 I/moeflash-native(19080): metric: hits=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: misses=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:01:33.330 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: join_wait_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: io_overlap_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: kick_join_gap_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: staged_experts=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:01:33.330 I/moeflash-native(19080): metric: pool_repacked=60
+12-16 16:01:33.330 I/moeflash-native(19080): metric: file_prepacked=1
+12-16 16:01:33.330 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:01:33.330 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:01:33.330 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:01:33.330 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: read_bounce_bytes=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: read_direct_bytes=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: read_bounce_copy_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: gate_up_fill_n=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: late_used=0
+12-16 16:01:33.330 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:01:33.330 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:01:33.330 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:01:33.511 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:01:33.511 I/moeflash-native(19080): metric: head_screen_build_ms=478
+12-16 16:01:33.511 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:01:33.511 I/moeflash-native(19080): metric: head_rows=0
+12-16 16:01:34.023 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:01:34.023 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:01:34.035 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:01:34.052 I/llama   (19080): ggml_opencl: failed to load libadreno-opencl-kernels.so, will use builtin kernels
+12-16 16:01:34.120 I/llama   (19080): ggml_opencl: kernel cache enabled at '/data/user/0/dev.moeflash.engine/cache/opencl-kernels'
+12-16 16:01:34.120 I/llama   (19080): ggml_opencl: loading OpenCL kernels
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: OpenCL device: QUALCOMM Adreno(TM) 825
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: OpenCL driver: OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: vector subgroup broadcast support: true
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: subgroup shuffle support: true
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: device FP16 support: true
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: khr dot product support: true
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: mem base addr align: 128
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: global mem size: 7595 MB
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: max mem alloc size: 1024 MB
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: device max image buffer size (pixels): 134217728
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: device max image2d size: 16384 x 16384
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: device max workgroup size: 1024
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: SVM coarse grain buffer support: true
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: SVM fine grain buffer support: true
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: SVM fine grain system support: false
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: SVM atomics support: true
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: cl_qcom_subgroup_shuffle support: true
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: flattening quantized weights representation as struct of arrays (GGML_OPENCL_SOA_Q)
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: using kernels optimized for Adreno (GGML_OPENCL_USE_ADRENO_KERNELS)
+12-16 16:01:38.117 I/llama   (19080): ggml_opencl: Adreno xmem F16xF32 GEMM enabled (temporary weight prepack)
+12-16 16:01:38.405 I/moeflash-native(19080): metric: gpu_stage_file_checked=1
+12-16 16:01:38.406 I/moeflash-native(19080): metric: gpu_stage_file_check_ms=94.2
+12-16 16:01:38.484 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x68cb90b000 + 31719424, 0x68cd74b000 + 253755392
+12-16 16:01:38.484 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x68c30ea000 + 15859712, 0x68c400a000 + 126877696
+12-16 16:01:38.484 I/moeflash-native(19080): metric: gpu_stage_sets=1
+12-16 16:01:38.484 I/moeflash-native(19080): metric: gpu_stage_classes=1
+12-16 16:01:38.484 I/moeflash-native(19080): metric: gpu_stage_ptrs_page_aligned=1
+12-16 16:01:38.484 I/moeflash-native(19080): metric: gpu_stage_min_rows=2
+12-16 16:01:38.484 I/moeflash-native(19080): metric: stage_only=1
+12-16 16:01:38.486 I/llama   (19080): ggml_opencl: compiling fa f32_f16 decode512 vec
+12-16 16:01:38.539 I/llama   (19080): ggml_opencl: compiling fa f32_f16 prefill512
+12-16 16:01:38.649 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:01:38.658 I/llama   (19080): ggml_opencl: lazy-compiling flash_attn prepass for DK=256 DV=256
+12-16 16:01:38.658 I/llama   (19080): ggml_opencl: compiling fa prepass f16
+12-16 16:01:38.722 I/llama   (19080): ggml_opencl: compiling fa f32_f16
+12-16 16:01:39.339 I/llama   (19080): ggml_opencl: flash_attn_f32_f16_q1_vec_mq_split_c8 DK=256 DV=256 per-kernel max 192 < required 256; skipping registration (will fall back)
+12-16 16:01:39.339 I/llama   (19080): ggml_opencl: compiling fa f32_f16 MQ_GQA=8
+12-16 16:01:39.719 I/llama   (19080): ggml_opencl: flash_attn_f32_f16_q1_vec_mq (g8) DK=256 DV=256 per-kernel max 128 < required 192; skipping registration (will fall back)
+12-16 16:01:39.719 I/llama   (19080): ggml_opencl: flash_attn_f32_f16_q1_vec_mq_split (g8) DK=256 DV=256 per-kernel max 128 < required 192; skipping registration (will fall back)
+12-16 16:01:39.719 I/llama   (19080): ggml_opencl: flash_attn_f32_f16_q1_vec_mq_split_c8 (g8) DK=256 DV=256 per-kernel max 128 < required 192; skipping registration (will fall back)
+12-16 16:01:39.719 I/llama   (19080): ggml_opencl: compiling fa f32_f16 c8 NSG2
+12-16 16:01:39.983 I/llama   (19080): ggml_opencl: compiling fa f32_f16 c32 g8 d256 NSG2
+12-16 16:01:40.328 I/llama   (19080): ggml_opencl: compiling fa f32_f16 c8 g8 NSG2
+12-16 16:01:40.700 I/llama   (19080): ggml_opencl: compiling fa f32_f16 split
+12-16 16:01:41.294 I/llama   (19080): ggml_opencl: flash_attn path in use: decomposed, 8-bit probabilities (kernel_mul_mm_f16_f32_kq_p8 + kernel_mul_mm_q8_f32_kqv) (kqv_direct=0 kq_int8=0 n_q=512 n_kv=512 dk=256)
+12-16 16:01:41.452 I/llama   (19080): ggml_opencl: Q4_0 MoE GEMM kernel in use: kernel_gemm_moe_q4_0_q8_1_dp4a (rows=512 k=6; A850 malu kernel loaded=0, coopmat kernel loaded=0)
+12-16 16:01:42.177 I/llama   (19080): ggml_opencl: lazy-compiling flash_attn prepass for DK=512 DV=512
+12-16 16:01:42.177 I/llama   (19080): ggml_opencl: compiling fa prepass f16
+12-16 16:01:42.290 I/llama   (19080): ggml_opencl: compiling fa f32_f16
+12-16 16:01:42.719 I/llama   (19080): ggml_opencl: compiling fa f32_f16 prefill512 split
+12-16 16:01:42.768 I/llama   (19080): ggml_opencl: compiling fa f32_f16 mq decode
+12-16 16:01:47.122 I/moeflash-native(19080): sched_pp_graph: n=1 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1439.9 copy_to_cpu_ms=3.0 wait_to_dev_ms=0.3 copy_to_dev_ms=1.9 inputs_ms=54.4 idle_sync_ms=393.7 cpu_compute_ms=2480.4 dev_enqueue_ms=3392.1 sync_first_ms=0.0 t_end_ms=412979569.2
+12-16 16:01:52.211 I/moeflash-native(19080): sched_pp_graph: n=2 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1629.8 copy_to_cpu_ms=2.0 wait_to_dev_ms=0.3 copy_to_dev_ms=1.1 inputs_ms=42.0 idle_sync_ms=405.3 cpu_compute_ms=2257.4 dev_enqueue_ms=117.6 sync_first_ms=0.0 t_end_ms=412984659.8
+12-16 16:01:57.554 I/moeflash-native(19080): sched_pp_graph: n=3 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1827.0 copy_to_cpu_ms=3.7 wait_to_dev_ms=0.3 copy_to_dev_ms=1.2 inputs_ms=43.5 idle_sync_ms=398.5 cpu_compute_ms=2289.3 dev_enqueue_ms=134.5 sync_first_ms=0.0 t_end_ms=412990002.5
+12-16 16:02:02.890 I/moeflash-native(19080): sched_pp_graph: n=4 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1860.9 copy_to_cpu_ms=2.2 wait_to_dev_ms=0.4 copy_to_dev_ms=0.8 inputs_ms=36.5 idle_sync_ms=393.2 cpu_compute_ms=2247.2 dev_enqueue_ms=148.4 sync_first_ms=0.0 t_end_ms=412995338.9
+12-16 16:02:08.469 I/moeflash-native(19080): sched_pp_graph: n=5 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1939.1 copy_to_cpu_ms=2.3 wait_to_dev_ms=0.4 copy_to_dev_ms=1.1 inputs_ms=37.6 idle_sync_ms=392.1 cpu_compute_ms=2356.9 dev_enqueue_ms=155.4 sync_first_ms=0.0 t_end_ms=413000919.4
+12-16 16:02:12.089 I/moeflash-native(19080): sched_pp_graph: n=6 splits=150 to_cpu=32 to_dev=31 mib=4.0 wait_to_cpu_ms=785.0 copy_to_cpu_ms=1.4 wait_to_dev_ms=0.2 copy_to_dev_ms=0.5 inputs_ms=23.0 idle_sync_ms=153.2 cpu_compute_ms=2239.8 dev_enqueue_ms=94.9 sync_first_ms=0.0 t_end_ms=413004538.8
+12-16 16:02:12.295 I/moeflash-native(19080): metric: hits=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: misses=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: io_threads=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: join_wait_ms=13650.9
+12-16 16:02:12.295 I/moeflash-native(19080): metric: io_overlap_ms=-13650.9
+12-16 16:02:12.295 I/moeflash-native(19080): metric: kick_join_gap_ms=2411.2
+12-16 16:02:12.295 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: staged_experts=17571
+12-16 16:02:12.295 I/moeflash-native(19080): metric: n_slots_per_layer=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: file_prepacked=1
+12-16 16:02:12.295 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: lookahead=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: hits_first=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:02:12.295 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: late_used=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:02:12.295 I/moeflash-native(19080): metric: lookahead_q8_routers=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_fills=174
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_fills_ahead=0
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_experts=17571
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_stage_bytes=58782163968
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_map_ms=119.4
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_fill_wait_ms=13650.9
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_io_bytes=58782163968
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_io_busy_ms=63384.8
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_io_wall_ms=16078.8
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_io_direct_bytes=54901493760
+12-16 16:02:12.295 I/moeflash-native(19080): metric: gpu_io_bounce_bytes=3880670208
+12-16 16:02:12.372 I/moeflash-native(19080): metric: sched_pp_graphs=6
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_splits=900
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_hops_to_cpu=192
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_hops_to_dev=186
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_hop_mib=67.8
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_wait_to_cpu_ms=9481.6
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_copy_to_cpu_ms=14.5
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_wait_to_dev_ms=2.0
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_copy_to_dev_ms=6.6
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_inputs_ms=237.1
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_idle_sync_ms=2136.0
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_cpu_compute_ms=13870.8
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_dev_enqueue_ms=4042.9
+12-16 16:02:12.377 I/moeflash-native(19080): metric: sched_pp_sync_first_ms=0.1
+12-16 16:02:13.519 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:02:13.519 I/moeflash-native(19080): metric: prefault_ms=779
+12-16 16:02:14.349 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:02:15.415 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: GPU (gpu), threshold 1221, ubatch 512, GPU zone 33.1 C, MemAvailable 4673320 kB; gpu 2721 tokens in 33445 ms (to-gpu 227, model G 4561, context 532, hand-off 2275, kept 0), cpu 1 tokens in 1031 ms, total 42086 ms
+12-16 16:02:15.415 I/moeflash-native(19080): moeflash-core: GPU part: 329 zone readings in 33445 ms (one per 102 ms), zone max 83.2 C
+12-16 16:02:16.295 I/MoeDemo (19770): [svc-app-long] first token
+12-16 16:02:20.307 I/MoeEngine(19080): job 1 prompt: gpu, ubatch 512, 2721 of 2722 rows on the GPU, heat stop no (GPU zone 33.1 C at start, max 83.2 C)
+12-16 16:02:20.309 I/MoeEngine(19080): job 1 done: model=gemma-4-26B_q4_0-it.prepacked-4x8 reason=end prompt=2722/2722 tok 64.68 t/s, decode=32 tok (2 thought) 5.60 t/s, hit=0.845, rss=7737960 kB (anon 6058556, file 1652200, peak 8510948), memavail=4345852 kB, batt=28.0 C
+12-16 16:02:20.317 I/MoeDemo (19770): [svc-app-long] done reason=end gen=32 decode_tps=5.60 prompt_tps=64.68 prompt_tokens=2722/2722 wait_ms=0 run_ms=46998 hit=0.845 rss_kb=7737960 model=gemma-4-26B_q4_0-it.prepacked-4x8 load_ms=0 thought_tokens=2 text=OpenCL beats 6 CPU threads at prompt processing by about 5x,
+12-16 16:02:20.317 I/MoeDemo (19770): [svc-app-long] answer_b64=T3BlbkNMIGJlYXRzIDYgQ1BVIHRocmVhZHMgYXQgcHJvbXB0IHByb2Nlc3NpbmcgYnkgYWJvdXQgNXgsIHdoaWxlIGl0cyBkZWNvZGUgaXMgb25seSBhYm91dCAyMCUgZmFzdGVyLg==
+12-16 16:03:01.328 I/MoeDemo (19770): [svc-app-short] job 2 queued, position 0
+12-16 16:03:01.330 I/MoeEngine(19080): job 2 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it.prepacked-4x8)
+12-16 16:03:01.330 I/MoeEngine(19080): job 2 start (waited 4 ms, load 0 ms, model gemma-4-26B_q4_0-it.prepacked-4x8)
+12-16 16:03:01.331 I/MoeDemo (19770): [svc-app-short] job 2 started
+12-16 16:03:03.493 I/moeflash-native(19080): moe-hybrid: chunk 43 tokens: CPU (short), threshold 867, ubatch 512, GPU zone 34.7 C, MemAvailable 4333384 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 43 tokens in 2140 ms, total 2141 ms
+12-16 16:03:03.991 I/MoeDemo (19770): [svc-app-short] first token
+12-16 16:03:09.081 I/MoeEngine(19080): job 2 prompt: cpu (short), threshold 867 tokens, GPU zone 34.7 C
+12-16 16:03:09.084 I/MoeEngine(19080): job 2 done: model=gemma-4-26B_q4_0-it.prepacked-4x8 reason=length prompt=43/43 tok 20.08 t/s, decode=64 tok (2 thought) 11.37 t/s, hit=0.916, rss=8159680 kB (anon 6487556, file 1644900, peak 8510948), memavail=4031208 kB, batt=30.0 C
+12-16 16:03:09.088 I/MoeDemo (19770): [svc-app-short] done reason=length gen=64 decode_tps=11.37 prompt_tps=20.08 prompt_tokens=43/43 wait_ms=4 run_ms=7750 hit=0.916 rss_kb=8159680 model=gemma-4-26B_q4_0-it.prepacked-4x8 load_ms=0 thought_tokens=2 text=Think of sunlight as a big bag of colorful marbles containin
+12-16 16:03:09.089 I/MoeDemo (19770): [svc-app-short] answer_b64=VGhpbmsgb2Ygc3VubGlnaHQgYXMgYSBiaWcgYmFnIG9mIGNvbG9yZnVsIG1hcmJsZXMgY29udGFpbmluZyBldmVyeSBjb2xvciBvZiB0aGUgcmFpbmJvdy4gRXZlbiB0aG91Z2ggc3VubGlnaHQgbG9va3Mgd2hpdGUsIGl0IGlzIGFjdHVhbGx5IG1hZGUgb2YgYWxsIGNvbG9yczogcmVkLCBvcmFuZ2UsIHllbGxvdywgZ3JlZW4sIGJsdWUsIGluZGlnbywgYW5kIHZpb2xldC4gVGhlc2UgY29sb3JzIHRyYXZlbCBpbiB3YXZlcywgYW5kIGVhY2ggY29sb3IgaGFzIGEgZGlmZmVyZW50ICJzaXpl
+12-16 16:03:18.738 I/MoeEngine(19080): onTrimMemory(10): GPU model released (after the running prompt, if one runs)
+12-16 16:03:24.093 I/MoeEngine(19080): settings: GPU prompt reading Off, k=6, model path '/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf', expert file '' (apply at the next load)
+12-16 16:03:24.144 I/moeflash-native(19080): metric: hits=15347
+12-16 16:03:24.144 I/moeflash-native(19080): metric: misses=1939
+12-16 16:03:24.144 I/moeflash-native(19080): metric: hit_rate=0.8878
+12-16 16:03:24.144 I/moeflash-native(19080): metric: hit_rate_decode=0.8879
+12-16 16:03:24.144 I/moeflash-native(19080): metric: bytes_read=17195397120
+12-16 16:03:24.144 I/moeflash-native(19080): metric: read_ms_sum=5477.5
+12-16 16:03:24.144 I/moeflash-native(19080): metric: read_ms_p50=2.267
+12-16 16:03:24.144 I/moeflash-native(19080): metric: read_ms_p99=10.185
+12-16 16:03:24.144 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:03:24.144 I/moeflash-native(19080): metric: io_busy_ms=27203.8
+12-16 16:03:24.144 I/moeflash-native(19080): metric: io_wall_ms=5561.7
+12-16 16:03:24.144 I/moeflash-native(19080): metric: join_wait_ms=5076.2
+12-16 16:03:24.144 I/moeflash-native(19080): metric: io_overlap_ms=485.5
+12-16 16:03:24.144 I/moeflash-native(19080): metric: kick_join_gap_ms=1357.1
+12-16 16:03:24.144 I/moeflash-native(19080): metric: staged_ubatches=1
+12-16 16:03:24.144 I/moeflash-native(19080): metric: staged_experts=1751
+12-16 16:03:24.144 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:03:24.144 I/moeflash-native(19080): metric: pool_repacked=60
+12-16 16:03:24.144 I/moeflash-native(19080): metric: file_prepacked=1
+12-16 16:03:24.144 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_kick_n=2880
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_kick_ms=86.1
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_join_hit_n=1623
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_join_hit_ms=263.4
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_join_miss_n=1257
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_join_miss_ms=3334.6
+12-16 16:03:24.144 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:03:24.144 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:03:24.144 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:03:24.144 I/moeflash-native(19080): metric: hf_joins=2881
+12-16 16:03:24.144 I/moeflash-native(19080): metric: hf_waits=2221
+12-16 16:03:24.144 I/moeflash-native(19080): metric: hf_sleeps=1946
+12-16 16:03:24.144 I/moeflash-native(19080): metric: hf_wait_ms=3600.7
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_hf_waits=2218
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_hf_wait_ms=3598.0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_hf_waits_per_token=23.104
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=37.479
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=38.376
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=35.542
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=17.990
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=207.550
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=1.937
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=5.115
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=10.899
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=8.524
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=3.135
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_misses_per_token=20.177
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=20.177
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:03:24.144 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=6.135
+12-16 16:03:24.144 I/moeflash-native(19080): metric: read_bounce_bytes=17117118464
+12-16 16:03:24.144 I/moeflash-native(19080): metric: read_direct_bytes=78278656
+12-16 16:03:24.144 I/moeflash-native(19080): metric: read_bounce_copy_ms=1918.5
+12-16 16:03:24.144 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: spec_reads=2113
+12-16 16:03:24.144 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: gate_up_fill_n=1939
+12-16 16:03:24.144 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=2.136
+12-16 16:03:24.144 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=5.137
+12-16 16:03:24.144 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: late_used=0
+12-16 16:03:24.144 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:03:24.144 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:03:24.144 I/moeflash-native(19080): metric: spec_used=1339
+12-16 16:03:24.354 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:03:24.354 I/moeflash-native(19080): metric: head_screen_build_ms=577
+12-16 16:03:24.354 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:03:24.354 I/moeflash-native(19080): metric: head_rows=97
+12-16 16:03:24.624 I/MoeEngine(19080): model unloaded (requested) in 480 ms, rss=362940 kB memavail=10312492 kB
+12-16 16:03:27.821 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:03:27.821 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:03:27.835 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:03:29.169 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:03:29.169 I/moeflash-native(19080): metric: prefault_ms=731
+12-16 16:03:29.650 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:03:29.663 I/moeflash-jni(19080): loaded /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf pool=4096 MiB k=6 threads=6 n_ctx=4096 slots/layer=42 channel tokens=100/101; GPU prompt: not available: off
+12-16 16:03:29.663 I/MoeEngine(19080): GPU prompt reading: Off; OpenCL loaded from libOpenCL.so (36 functions)
+12-16 16:03:29.664 I/MoeEngine(19080): model loaded in 2228 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.prepacked-4x8.gguf moe-flash pool=4096 k=6 threads=6 rss=7710820 kB memavail=4470768 kB
+12-16 16:03:30.811 I/MoeEngine(19080): job 3 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it.prepacked-4x8)
+12-16 16:03:30.811 I/MoeDemo (19770): [svc-app-long-off] job 3 queued, position 0
+12-16 16:03:30.812 I/MoeEngine(19080): job 3 start (waited 0 ms, load 0 ms, model gemma-4-26B_q4_0-it.prepacked-4x8)
+12-16 16:03:30.812 I/MoeDemo (19770): [svc-app-long-off] job 3 started
+12-16 16:04:42.864 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 41.4 C, MemAvailable 4468128 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2722 tokens in 72031 ms, total 72032 ms
+12-16 16:04:43.775 I/MoeDemo (19770): [svc-app-long-off] first token
+12-16 16:04:47.730 I/MoeEngine(19080): job 3 prompt: cpu (gpu-off), threshold 0 tokens, GPU zone 41.4 C
+12-16 16:04:47.733 I/MoeEngine(19080): job 3 done: model=gemma-4-26B_q4_0-it.prepacked-4x8 reason=end prompt=2722/2722 tok 37.79 t/s, decode=32 tok (2 thought) 6.61 t/s, hit=0.831, rss=8204740 kB (anon 6539472, file 1638804, peak 8510948), memavail=4106404 kB, batt=34.0 C
+12-16 16:04:47.735 I/MoeDemo (19770): [svc-app-long-off] done reason=end gen=32 decode_tps=6.61 prompt_tps=37.79 prompt_tokens=2722/2722 wait_ms=0 run_ms=76918 hit=0.831 rss_kb=8204740 model=gemma-4-26B_q4_0-it.prepacked-4x8 load_ms=0 thought_tokens=2 text=OpenCL beats 6 CPU threads at prompt processing by about 5x,
+12-16 16:04:47.735 I/MoeDemo (19770): [svc-app-long-off] answer_b64=T3BlbkNMIGJlYXRzIDYgQ1BVIHRocmVhZHMgYXQgcHJvbXB0IHByb2Nlc3NpbmcgYnkgYWJvdXQgNXgsIHdoaWxlIGl0cyBkZWNvZGUgaXMgb25seSBhYm91dCAyMCUgZmFzdGVyLg==
+12-16 16:04:53.541 I/MoeEngine(19080): settings: GPU prompt reading Auto, k=8, model path '', expert file '' (apply at the next load)
+12-16 16:04:53.571 I/moeflash-native(19080): metric: hits=4784
+12-16 16:04:53.571 I/moeflash-native(19080): metric: misses=982
+12-16 16:04:53.571 I/moeflash-native(19080): metric: hit_rate=0.8297
+12-16 16:04:53.571 I/moeflash-native(19080): metric: hit_rate_decode=0.8306
+12-16 16:04:53.571 I/moeflash-native(19080): metric: bytes_read=65613487104
+12-16 16:04:53.571 I/moeflash-native(19080): metric: read_ms_sum=2829.3
+12-16 16:04:53.571 I/moeflash-native(19080): metric: read_ms_p50=2.285
+12-16 16:04:53.571 I/moeflash-native(19080): metric: read_ms_p99=11.359
+12-16 16:04:53.571 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:04:53.571 I/moeflash-native(19080): metric: io_busy_ms=85076.6
+12-16 16:04:53.571 I/moeflash-native(19080): metric: io_wall_ms=20765.8
+12-16 16:04:53.571 I/moeflash-native(19080): metric: join_wait_ms=15924.1
+12-16 16:04:53.571 I/moeflash-native(19080): metric: io_overlap_ms=4841.7
+12-16 16:04:53.571 I/moeflash-native(19080): metric: kick_join_gap_ms=4998.8
+12-16 16:04:53.571 I/moeflash-native(19080): metric: staged_ubatches=6
+12-16 16:04:53.571 I/moeflash-native(19080): metric: staged_experts=17578
+12-16 16:04:53.571 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:04:53.571 I/moeflash-native(19080): metric: pool_repacked=60
+12-16 16:04:53.571 I/moeflash-native(19080): metric: file_prepacked=1
+12-16 16:04:53.571 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_kick_n=960
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_kick_ms=42.2
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_join_hit_n=404
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_join_hit_ms=82.8
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_join_miss_n=556
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_join_miss_ms=1410.4
+12-16 16:04:53.571 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:04:53.571 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:04:53.571 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:04:53.571 I/moeflash-native(19080): metric: hf_joins=961
+12-16 16:04:53.571 I/moeflash-native(19080): metric: hf_waits=1085
+12-16 16:04:53.571 I/moeflash-native(19080): metric: hf_sleeps=945
+12-16 16:04:53.571 I/moeflash-native(19080): metric: hf_wait_ms=1499.3
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_hf_waits=1083
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_hf_wait_ms=1493.2
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_hf_waits_per_token=33.844
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=46.662
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=47.982
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=43.291
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=25.156
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=253.442
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=3.371
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=8.688
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=18.828
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=11.717
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=3.469
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_misses_per_token=30.500
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=30.500
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:04:53.571 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=5.719
+12-16 16:04:53.571 I/moeflash-native(19080): metric: read_bounce_bytes=65480834048
+12-16 16:04:53.571 I/moeflash-native(19080): metric: read_direct_bytes=132653056
+12-16 16:04:53.571 I/moeflash-native(19080): metric: read_bounce_copy_ms=5863.8
+12-16 16:04:53.571 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: spec_reads=1053
+12-16 16:04:53.571 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: gate_up_fill_n=982
+12-16 16:04:53.571 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=2.085
+12-16 16:04:53.571 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=4.903
+12-16 16:04:53.571 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: late_used=0
+12-16 16:04:53.571 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:04:53.571 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:04:53.571 I/moeflash-native(19080): metric: spec_used=655
+12-16 16:04:53.799 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:04:53.799 I/moeflash-native(19080): metric: head_screen_build_ms=437
+12-16 16:04:53.799 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:04:53.799 I/moeflash-native(19080): metric: head_rows=33
+12-16 16:04:54.077 I/MoeEngine(19080): model unloaded (requested) in 507 ms, rss=336032 kB memavail=10369744 kB
+12-16 16:04:57.559 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:04:57.559 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:04:57.574 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:04:59.585 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:04:59.585 I/moeflash-native(19080): metric: prefault_ms=844
+12-16 16:05:00.344 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:05:00.358 I/moeflash-jni(19080): loaded /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf pool=4096 MiB k=8 threads=6 n_ctx=4096 slots/layer=42 channel tokens=100/101; GPU prompt: available
+12-16 16:05:00.358 I/MoeEngine(19080): GPU prompt reading: Auto, available; OpenCL loaded from libOpenCL.so (36 functions)
+12-16 16:05:00.359 I/MoeEngine(19080): model loaded in 3492 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf moe-flash pool=4096 k=8 threads=6 rss=7667628 kB memavail=4912004 kB
+12-16 16:05:01.275 I/MoeEngine(19080): job 4 start (waited 1 ms, load 0 ms, model gemma-4-26B_q4_0-it)
+12-16 16:05:01.275 I/MoeEngine(19080): job 4 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it)
+12-16 16:05:01.283 I/MoeDemo (19770): [svc-app-long-k8] job 4 queued, position 0
+12-16 16:05:01.283 I/MoeDemo (19770): [svc-app-long-k8] job 4 started
+12-16 16:06:43.501 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: CPU (hot), threshold 1221, ubatch 0, GPU zone 57.2 C, MemAvailable 4893184 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2722 tokens in 102206 ms, total 102207 ms
+12-16 16:06:44.432 I/MoeDemo (19770): [svc-app-long-k8] first token
+12-16 16:06:48.913 I/MoeEngine(19080): job 4 prompt: cpu (hot), threshold 1221 tokens, GPU zone 57.2 C
+12-16 16:06:48.916 I/MoeEngine(19080): job 4 done: model=gemma-4-26B_q4_0-it reason=end prompt=2722/2722 tok 26.63 t/s, decode=32 tok (2 thought) 5.95 t/s, hit=0.811, rss=8214600 kB (anon 6562900, file 1625192, peak 8510948), memavail=4264264 kB, batt=37.0 C
+12-16 16:06:48.918 I/MoeDemo (19770): [svc-app-long-k8] done reason=end gen=32 decode_tps=5.95 prompt_tps=26.63 prompt_tokens=2722/2722 wait_ms=1 run_ms=107637 hit=0.811 rss_kb=8214600 model=gemma-4-26B_q4_0-it load_ms=0 thought_tokens=2 text=OpenCL beats 6 CPU threads at prompt processing by about 5x,
+12-16 16:06:48.918 I/MoeDemo (19770): [svc-app-long-k8] answer_b64=T3BlbkNMIGJlYXRzIDYgQ1BVIHRocmVhZHMgYXQgcHJvbXB0IHByb2Nlc3NpbmcgYnkgYWJvdXQgNXgsIHdoaWxlIGl0cyBkZWNvZGUgaXMgb25seSBhYm91dCAyMCUgZmFzdGVyLg==
+12-16 16:06:50.330 I/MoeEngine(19080): settings: GPU prompt reading Off, k=8, model path '', expert file '' (apply at the next load)
+12-16 16:06:50.376 I/moeflash-native(19080): metric: hits=6231
+12-16 16:06:50.376 I/moeflash-native(19080): metric: misses=1457
+12-16 16:06:50.376 I/moeflash-native(19080): metric: hit_rate=0.8105
+12-16 16:06:50.376 I/moeflash-native(19080): metric: hit_rate_decode=0.8113
+12-16 16:06:50.376 I/moeflash-native(19080): metric: bytes_read=70889195520
+12-16 16:06:50.376 I/moeflash-native(19080): metric: read_ms_sum=4149.3
+12-16 16:06:50.376 I/moeflash-native(19080): metric: read_ms_p50=2.402
+12-16 16:06:50.376 I/moeflash-native(19080): metric: read_ms_p99=9.315
+12-16 16:06:50.376 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:06:50.376 I/moeflash-native(19080): metric: io_busy_ms=83643.3
+12-16 16:06:50.376 I/moeflash-native(19080): metric: io_wall_ms=20697.0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: join_wait_ms=15009.3
+12-16 16:06:50.376 I/moeflash-native(19080): metric: io_overlap_ms=5687.7
+12-16 16:06:50.376 I/moeflash-native(19080): metric: kick_join_gap_ms=5389.7
+12-16 16:06:50.376 I/moeflash-native(19080): metric: staged_ubatches=6
+12-16 16:06:50.376 I/moeflash-native(19080): metric: staged_experts=18752
+12-16 16:06:50.376 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:06:50.376 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_kick_n=960
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_kick_ms=55.9
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_join_hit_n=284
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_join_hit_ms=0.7
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_join_miss_n=676
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_join_miss_ms=1405.0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:06:50.376 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:06:50.376 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:06:50.376 I/moeflash-native(19080): metric: hf_joins=961
+12-16 16:06:50.376 I/moeflash-native(19080): metric: hf_waits=1323
+12-16 16:06:50.376 I/moeflash-native(19080): metric: hf_sleeps=1249
+12-16 16:06:50.376 I/moeflash-native(19080): metric: hf_wait_ms=1417.5
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_hf_waits=1315
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_hf_wait_ms=1405.7
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_hf_waits_per_token=41.094
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=43.928
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=45.676
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=42.899
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=38.188
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=258.275
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=1.029
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=2.906
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=5.512
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=6.666
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=1.438
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_misses_per_token=45.281
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=45.281
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:06:50.376 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=3.375
+12-16 16:06:50.376 I/moeflash-native(19080): metric: read_bounce_bytes=70887888896
+12-16 16:06:50.376 I/moeflash-native(19080): metric: read_direct_bytes=1306624
+12-16 16:06:50.376 I/moeflash-native(19080): metric: read_bounce_copy_ms=6676.8
+12-16 16:06:50.376 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: spec_reads=981
+12-16 16:06:50.376 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: gate_up_fill_n=1457
+12-16 16:06:50.376 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=2.187
+12-16 16:06:50.376 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=4.689
+12-16 16:06:50.376 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: late_used=0
+12-16 16:06:50.376 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:06:50.376 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:06:50.376 I/moeflash-native(19080): metric: spec_used=660
+12-16 16:06:50.593 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:06:50.593 I/moeflash-native(19080): metric: head_screen_build_ms=703
+12-16 16:06:50.593 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:06:50.593 I/moeflash-native(19080): metric: head_rows=33
+12-16 16:06:50.876 I/MoeEngine(19080): model unloaded (requested) in 502 ms, rss=327628 kB memavail=10618648 kB
+12-16 16:06:54.194 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:06:54.194 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:06:54.212 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:06:55.766 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:06:55.766 I/moeflash-native(19080): metric: prefault_ms=894
+12-16 16:06:56.317 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:06:56.333 I/moeflash-jni(19080): loaded /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf pool=4096 MiB k=8 threads=6 n_ctx=4096 slots/layer=42 channel tokens=100/101; GPU prompt: not available: off
+12-16 16:06:56.333 I/MoeEngine(19080): GPU prompt reading: Off; OpenCL loaded from libOpenCL.so (36 functions)
+12-16 16:06:56.334 I/MoeEngine(19080): model loaded in 2615 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf moe-flash pool=4096 k=8 threads=6 rss=7667000 kB memavail=4812916 kB
+12-16 16:06:57.097 I/MoeEngine(19080): job 5 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it)
+12-16 16:06:57.097 I/MoeEngine(19080): job 5 start (waited 1 ms, load 0 ms, model gemma-4-26B_q4_0-it)
+12-16 16:06:57.098 I/MoeDemo (19770): [svc-app-long-k8-off] job 5 queued, position 0
+12-16 16:06:57.098 I/MoeDemo (19770): [svc-app-long-k8-off] job 5 started
+12-16 16:08:41.236 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 61.1 C, MemAvailable 4806268 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2722 tokens in 104113 ms, total 104114 ms
+12-16 16:08:42.151 I/MoeDemo (19770): [svc-app-long-k8-off] first token
+12-16 16:08:46.704 I/MoeEngine(19080): job 5 prompt: cpu (gpu-off), threshold 0 tokens, GPU zone 61.1 C
+12-16 16:08:46.707 I/MoeEngine(19080): job 5 done: model=gemma-4-26B_q4_0-it reason=end prompt=2722/2722 tok 26.14 t/s, decode=32 tok (2 thought) 5.88 t/s, hit=0.811, rss=8212704 kB (anon 6561012, file 1625192, peak 8510948), memavail=4284936 kB, batt=40.0 C
+12-16 16:08:46.710 I/MoeDemo (19770): [svc-app-long-k8-off] done reason=end gen=32 decode_tps=5.88 prompt_tps=26.14 prompt_tokens=2722/2722 wait_ms=1 run_ms=109606 hit=0.811 rss_kb=8212704 model=gemma-4-26B_q4_0-it load_ms=0 thought_tokens=2 text=OpenCL beats 6 CPU threads at prompt processing by about 5x,
+12-16 16:08:46.710 I/MoeDemo (19770): [svc-app-long-k8-off] answer_b64=T3BlbkNMIGJlYXRzIDYgQ1BVIHRocmVhZHMgYXQgcHJvbXB0IHByb2Nlc3NpbmcgYnkgYWJvdXQgNXgsIHdoaWxlIGl0cyBkZWNvZGUgaXMgb25seSBhYm91dCAyMCUgZmFzdGVyLg==
+12-16 16:08:48.247 I/MoeEngine(19080): settings: GPU prompt reading Auto, k=8, model path '', expert file '' (apply at the next load)
+12-16 16:09:08.359 I/MoeEngine(19080): settings: GPU prompt reading Auto, k=8, model path '', expert file '' (apply at the next load)
+12-16 16:09:08.449 I/moeflash-native(19080): metric: hits=6231
+12-16 16:09:08.450 I/moeflash-native(19080): metric: misses=1457
+12-16 16:09:08.450 I/moeflash-native(19080): metric: hit_rate=0.8105
+12-16 16:09:08.450 I/moeflash-native(19080): metric: hit_rate_decode=0.8113
+12-16 16:09:08.450 I/moeflash-native(19080): metric: bytes_read=70889195520
+12-16 16:09:08.450 I/moeflash-native(19080): metric: read_ms_sum=4113.7
+12-16 16:09:08.450 I/moeflash-native(19080): metric: read_ms_p50=2.355
+12-16 16:09:08.450 I/moeflash-native(19080): metric: read_ms_p99=8.095
+12-16 16:09:08.450 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:09:08.450 I/moeflash-native(19080): metric: io_busy_ms=81523.4
+12-16 16:09:08.450 I/moeflash-native(19080): metric: io_wall_ms=20163.7
+12-16 16:09:08.450 I/moeflash-native(19080): metric: join_wait_ms=14237.3
+12-16 16:09:08.450 I/moeflash-native(19080): metric: io_overlap_ms=5926.5
+12-16 16:09:08.450 I/moeflash-native(19080): metric: kick_join_gap_ms=5574.3
+12-16 16:09:08.450 I/moeflash-native(19080): metric: staged_ubatches=6
+12-16 16:09:08.450 I/moeflash-native(19080): metric: staged_experts=18752
+12-16 16:09:08.450 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:09:08.450 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_kick_n=960
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_kick_ms=54.4
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_join_hit_n=284
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_join_hit_ms=1.5
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_join_miss_n=676
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_join_miss_ms=1311.5
+12-16 16:09:08.450 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:09:08.450 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:09:08.450 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:09:08.450 I/moeflash-native(19080): metric: hf_joins=961
+12-16 16:09:08.450 I/moeflash-native(19080): metric: hf_waits=1341
+12-16 16:09:08.450 I/moeflash-native(19080): metric: hf_sleeps=1265
+12-16 16:09:08.450 I/moeflash-native(19080): metric: hf_wait_ms=1322.1
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_hf_waits=1334
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_hf_wait_ms=1313.1
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_hf_waits_per_token=41.688
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=41.033
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=42.732
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=39.037
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=38.562
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=231.993
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=1.996
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=3.125
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=10.722
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=4.149
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=1.156
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_misses_per_token=45.281
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=45.281
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:09:08.450 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=3.281
+12-16 16:09:08.450 I/moeflash-native(19080): metric: read_bounce_bytes=70887888896
+12-16 16:09:08.450 I/moeflash-native(19080): metric: read_direct_bytes=1306624
+12-16 16:09:08.450 I/moeflash-native(19080): metric: read_bounce_copy_ms=6459.8
+12-16 16:09:08.450 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: spec_reads=981
+12-16 16:09:08.450 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: gate_up_fill_n=1457
+12-16 16:09:08.450 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=2.135
+12-16 16:09:08.450 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=4.672
+12-16 16:09:08.450 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: late_used=0
+12-16 16:09:08.450 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:09:08.450 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:09:08.450 I/moeflash-native(19080): metric: spec_used=660
+12-16 16:09:08.717 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:09:08.717 I/moeflash-native(19080): metric: head_screen_build_ms=496
+12-16 16:09:08.717 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:09:08.717 I/moeflash-native(19080): metric: head_rows=33
+12-16 16:09:09.047 I/MoeEngine(19080): model unloaded (requested) in 599 ms, rss=328724 kB memavail=10607912 kB
+12-16 16:11:12.730 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:11:12.730 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:11:12.748 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:11:14.281 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:11:14.281 I/moeflash-native(19080): metric: prefault_ms=885
+12-16 16:11:14.818 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:11:14.834 I/moeflash-jni(19080): loaded /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf pool=4096 MiB k=8 threads=6 n_ctx=4096 slots/layer=42 channel tokens=100/101; GPU prompt: available
+12-16 16:11:14.834 I/MoeEngine(19080): GPU prompt reading: Auto, available; OpenCL loaded from libOpenCL.so (36 functions)
+12-16 16:11:14.835 I/MoeEngine(19080): model loaded in 2701 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf moe-flash pool=4096 k=8 threads=6 rss=7669484 kB memavail=4781692 kB
+12-16 16:11:45.635 I/MoeEngine(19080): job 6 start (waited 0 ms, load 0 ms, model gemma-4-26B_q4_0-it)
+12-16 16:11:45.635 I/MoeEngine(19080): job 6 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it)
+12-16 16:11:45.644 I/MoeDemo (19770): [svc-app-long-k8] job 6 queued, position 0
+12-16 16:11:45.644 I/MoeDemo (19770): [svc-app-long-k8] job 6 started
+12-16 16:11:45.656 I/moeflash-native(19080): metric: hits=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: misses=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:11:45.656 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: join_wait_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: io_overlap_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: kick_join_gap_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: staged_experts=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:11:45.656 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:11:45.656 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:11:45.656 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:11:45.656 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: read_bounce_bytes=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: read_direct_bytes=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: read_bounce_copy_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: gate_up_fill_n=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: late_used=0
+12-16 16:11:45.656 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:11:45.656 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:11:45.656 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:11:45.850 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:11:45.853 I/moeflash-native(19080): metric: head_screen_build_ms=482
+12-16 16:11:45.853 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:11:45.853 I/moeflash-native(19080): metric: head_rows=0
+12-16 16:11:46.341 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:11:46.341 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:11:46.356 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: OpenCL device: QUALCOMM Adreno(TM) 825
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: OpenCL driver: OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: vector subgroup broadcast support: true
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: subgroup shuffle support: true
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: device FP16 support: true
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: khr dot product support: true
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: mem base addr align: 128
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: global mem size: 7595 MB
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: max mem alloc size: 1024 MB
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: device max image buffer size (pixels): 134217728
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: device max image2d size: 16384 x 16384
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: device max workgroup size: 1024
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: SVM coarse grain buffer support: true
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: SVM fine grain buffer support: true
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: SVM fine grain system support: false
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: SVM atomics support: true
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: cl_qcom_subgroup_shuffle support: true
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: flattening quantized weights representation as struct of arrays (GGML_OPENCL_SOA_Q)
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: using kernels optimized for Adreno (GGML_OPENCL_USE_ADRENO_KERNELS)
+12-16 16:11:50.456 I/llama   (19080): ggml_opencl: Adreno xmem F16xF32 GEMM enabled (temporary weight prepack)
+12-16 16:11:50.774 I/moeflash-native(19080): metric: gpu_stage_file_checked=1
+12-16 16:11:50.774 I/moeflash-native(19080): metric: gpu_stage_file_check_ms=122.5
+12-16 16:11:50.858 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x6c38390000 + 31719424, 0x6c3a1d0000 + 253755392
+12-16 16:11:50.858 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x6c2fb6f000 + 15859712, 0x6c30a8f000 + 126877696
+12-16 16:11:50.858 I/moeflash-native(19080): metric: gpu_stage_sets=1
+12-16 16:11:50.858 I/moeflash-native(19080): metric: gpu_stage_classes=1
+12-16 16:11:50.858 I/moeflash-native(19080): metric: gpu_stage_ptrs_page_aligned=1
+12-16 16:11:50.858 I/moeflash-native(19080): metric: gpu_stage_min_rows=2
+12-16 16:11:50.858 I/moeflash-native(19080): metric: stage_only=1
+12-16 16:11:50.891 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:11:56.393 I/moeflash-native(19080): sched_pp_graph: n=1 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1514.6 copy_to_cpu_ms=2.6 wait_to_dev_ms=0.5 copy_to_dev_ms=1.9 inputs_ms=64.2 idle_sync_ms=388.1 cpu_compute_ms=2561.7 dev_enqueue_ms=123.9 sync_first_ms=0.0 t_end_ms=413588843.2
+12-16 16:12:01.877 I/moeflash-native(19080): sched_pp_graph: n=2 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1691.5 copy_to_cpu_ms=2.3 wait_to_dev_ms=1.2 copy_to_dev_ms=1.0 inputs_ms=63.6 idle_sync_ms=401.7 cpu_compute_ms=2385.2 dev_enqueue_ms=126.4 sync_first_ms=0.0 t_end_ms=413594327.5
+12-16 16:12:07.601 I/moeflash-native(19080): sched_pp_graph: n=3 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1905.0 copy_to_cpu_ms=2.5 wait_to_dev_ms=0.8 copy_to_dev_ms=1.3 inputs_ms=57.2 idle_sync_ms=394.9 cpu_compute_ms=2394.5 dev_enqueue_ms=128.3 sync_first_ms=0.0 t_end_ms=413600051.0
+12-16 16:12:13.345 I/moeflash-native(19080): sched_pp_graph: n=4 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1945.2 copy_to_cpu_ms=3.8 wait_to_dev_ms=0.7 copy_to_dev_ms=1.2 inputs_ms=55.6 idle_sync_ms=398.9 cpu_compute_ms=2371.4 dev_enqueue_ms=130.3 sync_first_ms=0.0 t_end_ms=413605795.0
+12-16 16:12:19.264 I/moeflash-native(19080): sched_pp_graph: n=5 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=2006.0 copy_to_cpu_ms=2.9 wait_to_dev_ms=0.4 copy_to_dev_ms=0.9 inputs_ms=62.3 idle_sync_ms=395.2 cpu_compute_ms=2468.0 dev_enqueue_ms=128.1 sync_first_ms=0.0 t_end_ms=413611713.9
+12-16 16:12:23.225 I/moeflash-native(19080): sched_pp_graph: n=6 splits=150 to_cpu=32 to_dev=31 mib=4.0 wait_to_cpu_ms=800.6 copy_to_cpu_ms=1.3 wait_to_dev_ms=0.2 copy_to_dev_ms=0.6 inputs_ms=27.2 idle_sync_ms=156.8 cpu_compute_ms=2410.6 dev_enqueue_ms=90.1 sync_first_ms=0.0 t_end_ms=413615675.0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: hits=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: misses=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:12:23.435 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:12:23.435 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:12:23.435 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:12:23.435 I/moeflash-native(19080): metric: io_threads=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: join_wait_ms=14370.7
+12-16 16:12:23.435 I/moeflash-native(19080): metric: io_overlap_ms=-14370.7
+12-16 16:12:23.435 I/moeflash-native(19080): metric: kick_join_gap_ms=2391.3
+12-16 16:12:23.435 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: staged_experts=18724
+12-16 16:12:23.435 I/moeflash-native(19080): metric: n_slots_per_layer=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: lookahead=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: hits_first=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:12:23.435 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:12:23.435 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:12:23.435 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: late_used=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:12:23.436 I/moeflash-native(19080): metric: lookahead_q8_routers=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_fills=174
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_fills_ahead=0
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_experts=18724
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_stage_bytes=62639419392
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_map_ms=106.7
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_fill_wait_ms=14370.7
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_io_bytes=62639419392
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_io_busy_ms=66299.5
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_io_wall_ms=16784.8
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_io_direct_bytes=58959613952
+12-16 16:12:23.436 I/moeflash-native(19080): metric: gpu_io_bounce_bytes=3679805440
+12-16 16:12:23.525 I/moeflash-native(19080): metric: sched_pp_graphs=6
+12-16 16:12:23.525 I/moeflash-native(19080): metric: sched_pp_splits=900
+12-16 16:12:23.525 I/moeflash-native(19080): metric: sched_pp_hops_to_cpu=192
+12-16 16:12:23.525 I/moeflash-native(19080): metric: sched_pp_hops_to_dev=186
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_hop_mib=67.8
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_wait_to_cpu_ms=9862.8
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_copy_to_cpu_ms=15.5
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_wait_to_dev_ms=3.9
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_copy_to_dev_ms=7.0
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_inputs_ms=330.1
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_idle_sync_ms=2135.6
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_cpu_compute_ms=14591.4
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_dev_enqueue_ms=727.2
+12-16 16:12:23.528 I/moeflash-native(19080): metric: sched_pp_sync_first_ms=0.1
+12-16 16:12:24.853 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:12:24.853 I/moeflash-native(19080): metric: prefault_ms=854
+12-16 16:12:25.470 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:12:25.837 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: GPU (gpu), threshold 1221, ubatch 512, GPU zone 40.2 C, MemAvailable 4799476 kB; gpu 2721 tokens in 32341 ms (to-gpu 234, model G 4566, context 434, hand-off 2256, kept 0), cpu 1 tokens in 333 ms, total 40180 ms
+12-16 16:12:25.837 I/moeflash-native(19080): moeflash-core: GPU part: 317 zone readings in 32341 ms (one per 102 ms), zone max 91.5 C
+12-16 16:12:26.538 I/MoeDemo (19770): [svc-app-long-k8] first token
+12-16 16:12:30.148 I/MoeEngine(19080): job 6 prompt: gpu, ubatch 512, 2721 of 2722 rows on the GPU, heat stop no (GPU zone 40.2 C at start, max 91.5 C)
+12-16 16:12:30.150 I/MoeEngine(19080): job 6 done: model=gemma-4-26B_q4_0-it reason=end prompt=2722/2722 tok 67.75 t/s, decode=30 tok (2 thought) 6.71 t/s, hit=0.821, rss=7749388 kB (anon 6097300, file 1625588, peak 8510948), memavail=4715856 kB, batt=37.0 C
+12-16 16:12:30.153 I/MoeDemo (19770): [svc-app-long-k8] done reason=end gen=30 decode_tps=6.71 prompt_tps=67.75 prompt_tokens=2722/2722 wait_ms=0 run_ms=44512 hit=0.821 rss_kb=7749388 model=gemma-4-26B_q4_0-it load_ms=0 thought_tokens=2 text=OpenCL beats 6 CPU threads by about 5x at prompt processing 
+12-16 16:12:30.154 I/MoeDemo (19770): [svc-app-long-k8] answer_b64=T3BlbkNMIGJlYXRzIDYgQ1BVIHRocmVhZHMgYnkgYWJvdXQgNXggYXQgcHJvbXB0IHByb2Nlc3NpbmcgYW5kIGlzIGFib3V0IDIwJSBmYXN0ZXIgYXQgZGVjb2RlLg==
+12-16 16:13:03.199 I/MoeEngine(19080): job 7 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it)
+12-16 16:13:03.199 I/MoeEngine(19080): job 7 start (waited 1 ms, load 0 ms, model gemma-4-26B_q4_0-it)
+12-16 16:13:03.203 I/MoeDemo (19770): [svc-app-b2b1] job 7 queued, position 0
+12-16 16:13:03.203 I/MoeDemo (19770): [svc-app-b2b1] job 7 started
+12-16 16:13:03.240 I/moeflash-native(19080): metric: hits=6009
+12-16 16:13:03.240 I/moeflash-native(19080): metric: misses=1431
+12-16 16:13:03.240 I/moeflash-native(19080): metric: hit_rate=0.8077
+12-16 16:13:03.240 I/moeflash-native(19080): metric: hit_rate_decode=0.8077
+12-16 16:13:03.240 I/moeflash-native(19080): metric: bytes_read=7948689408
+12-16 16:13:03.240 I/moeflash-native(19080): metric: read_ms_sum=4018.8
+12-16 16:13:03.240 I/moeflash-native(19080): metric: read_ms_p50=2.334
+12-16 16:13:03.240 I/moeflash-native(19080): metric: read_ms_p99=9.782
+12-16 16:13:03.240 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:13:03.240 I/moeflash-native(19080): metric: io_busy_ms=9481.1
+12-16 16:13:03.240 I/moeflash-native(19080): metric: io_wall_ms=2011.6
+12-16 16:13:03.240 I/moeflash-native(19080): metric: join_wait_ms=1537.0
+12-16 16:13:03.240 I/moeflash-native(19080): metric: io_overlap_ms=474.6
+12-16 16:13:03.240 I/moeflash-native(19080): metric: kick_join_gap_ms=318.8
+12-16 16:13:03.240 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:13:03.240 I/moeflash-native(19080): metric: staged_experts=0
+12-16 16:13:03.240 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:13:03.240 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:13:03.240 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:13:03.240 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_kick_n=930
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_kick_ms=40.6
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_join_hit_n=267
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_join_hit_ms=7.3
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_join_miss_n=663
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_join_miss_ms=1529.7
+12-16 16:13:03.241 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:13:03.241 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:13:03.241 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:13:03.241 I/moeflash-native(19080): metric: hf_joins=930
+12-16 16:13:03.241 I/moeflash-native(19080): metric: hf_waits=1389
+12-16 16:13:03.241 I/moeflash-native(19080): metric: hf_sleeps=1312
+12-16 16:13:03.241 I/moeflash-native(19080): metric: hf_wait_ms=1537.0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_hf_waits=1389
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_hf_wait_ms=1537.0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_hf_waits_per_token=44.806
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=49.582
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=50.891
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=47.761
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=40.000
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=285.370
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=1.821
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=4.806
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=10.076
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=9.578
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=1.968
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_misses_per_token=46.161
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=46.161
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:13:03.241 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=4.677
+12-16 16:13:03.241 I/moeflash-native(19080): metric: read_bounce_bytes=7948615680
+12-16 16:13:03.241 I/moeflash-native(19080): metric: read_direct_bytes=73728
+12-16 16:13:03.241 I/moeflash-native(19080): metric: read_bounce_copy_ms=810.7
+12-16 16:13:03.241 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: spec_reads=945
+12-16 16:13:03.241 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: gate_up_fill_n=1431
+12-16 16:13:03.241 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=2.112
+12-16 16:13:03.241 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=4.392
+12-16 16:13:03.241 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: late_used=0
+12-16 16:13:03.241 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:13:03.241 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:13:03.241 I/moeflash-native(19080): metric: spec_used=643
+12-16 16:13:03.448 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:13:03.448 I/moeflash-native(19080): metric: head_screen_build_ms=561
+12-16 16:13:03.448 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:13:03.448 I/moeflash-native(19080): metric: head_rows=31
+12-16 16:13:03.985 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:13:03.985 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:13:04.003 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: OpenCL device: QUALCOMM Adreno(TM) 825
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: OpenCL driver: OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: vector subgroup broadcast support: true
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: subgroup shuffle support: true
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: device FP16 support: true
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: khr dot product support: true
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: mem base addr align: 128
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: global mem size: 7595 MB
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: max mem alloc size: 1024 MB
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: device max image buffer size (pixels): 134217728
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: device max image2d size: 16384 x 16384
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: device max workgroup size: 1024
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: SVM coarse grain buffer support: true
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: SVM fine grain buffer support: true
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: SVM fine grain system support: false
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: SVM atomics support: true
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: cl_qcom_subgroup_shuffle support: true
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: flattening quantized weights representation as struct of arrays (GGML_OPENCL_SOA_Q)
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: using kernels optimized for Adreno (GGML_OPENCL_USE_ADRENO_KERNELS)
+12-16 16:13:07.980 I/llama   (19080): ggml_opencl: Adreno xmem F16xF32 GEMM enabled (temporary weight prepack)
+12-16 16:13:08.306 I/moeflash-native(19080): metric: gpu_stage_file_checked=1
+12-16 16:13:08.307 I/moeflash-native(19080): metric: gpu_stage_file_check_ms=122.0
+12-16 16:13:08.387 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x6c38390000 + 31719424, 0x6c3a1d0000 + 253755392
+12-16 16:13:08.387 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x6c2fb6f000 + 15859712, 0x6c30a8f000 + 126877696
+12-16 16:13:08.387 I/moeflash-native(19080): metric: gpu_stage_sets=1
+12-16 16:13:08.387 I/moeflash-native(19080): metric: gpu_stage_classes=1
+12-16 16:13:08.387 I/moeflash-native(19080): metric: gpu_stage_ptrs_page_aligned=1
+12-16 16:13:08.387 I/moeflash-native(19080): metric: gpu_stage_min_rows=2
+12-16 16:13:08.387 I/moeflash-native(19080): metric: stage_only=1
+12-16 16:13:08.418 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:13:13.880 I/moeflash-native(19080): sched_pp_graph: n=1 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1503.8 copy_to_cpu_ms=3.4 wait_to_dev_ms=0.4 copy_to_dev_ms=2.0 inputs_ms=62.7 idle_sync_ms=397.6 cpu_compute_ms=2521.6 dev_enqueue_ms=125.0 sync_first_ms=0.0 t_end_ms=413666330.7
+12-16 16:13:19.339 I/moeflash-native(19080): sched_pp_graph: n=2 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1687.2 copy_to_cpu_ms=2.1 wait_to_dev_ms=0.4 copy_to_dev_ms=1.7 inputs_ms=56.0 idle_sync_ms=392.4 cpu_compute_ms=2368.4 dev_enqueue_ms=129.9 sync_first_ms=0.0 t_end_ms=413671788.8
+12-16 16:13:25.044 I/moeflash-native(19080): sched_pp_graph: n=3 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1898.3 copy_to_cpu_ms=3.1 wait_to_dev_ms=0.7 copy_to_dev_ms=1.0 inputs_ms=64.4 idle_sync_ms=404.8 cpu_compute_ms=2377.4 dev_enqueue_ms=133.5 sync_first_ms=0.0 t_end_ms=413677493.6
+12-16 16:13:30.855 I/moeflash-native(19080): sched_pp_graph: n=4 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1959.9 copy_to_cpu_ms=2.8 wait_to_dev_ms=0.4 copy_to_dev_ms=1.3 inputs_ms=63.5 idle_sync_ms=390.1 cpu_compute_ms=2418.4 dev_enqueue_ms=126.4 sync_first_ms=0.0 t_end_ms=413683305.6
+12-16 16:13:36.754 I/moeflash-native(19080): sched_pp_graph: n=5 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=2014.8 copy_to_cpu_ms=3.7 wait_to_dev_ms=0.4 copy_to_dev_ms=1.3 inputs_ms=62.6 idle_sync_ms=382.5 cpu_compute_ms=2466.5 dev_enqueue_ms=122.9 sync_first_ms=0.0 t_end_ms=413689204.5
+12-16 16:13:40.722 I/moeflash-native(19080): sched_pp_graph: n=6 splits=150 to_cpu=32 to_dev=31 mib=4.0 wait_to_cpu_ms=798.5 copy_to_cpu_ms=1.4 wait_to_dev_ms=0.5 copy_to_dev_ms=0.8 inputs_ms=34.2 idle_sync_ms=163.2 cpu_compute_ms=2394.3 dev_enqueue_ms=104.5 sync_first_ms=0.0 t_end_ms=413693168.5
+12-16 16:13:40.902 I/moeflash-native(19080): metric: hits=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: misses=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: io_threads=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: join_wait_ms=14319.8
+12-16 16:13:40.902 I/moeflash-native(19080): metric: io_overlap_ms=-14319.8
+12-16 16:13:40.902 I/moeflash-native(19080): metric: kick_join_gap_ms=2408.5
+12-16 16:13:40.902 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: staged_experts=18724
+12-16 16:13:40.902 I/moeflash-native(19080): metric: n_slots_per_layer=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: lookahead=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: hits_first=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:13:40.902 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:13:40.902 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: late_used=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:13:40.902 I/moeflash-native(19080): metric: lookahead_q8_routers=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:13:40.902 I/moeflash-native(19080): metric: gpu_fills=174
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_fills_ahead=0
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_experts=18724
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_stage_bytes=62639419392
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_map_ms=115.7
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_fill_wait_ms=14319.8
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_io_bytes=62639419392
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_io_busy_ms=66132.3
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_io_wall_ms=16749.5
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_io_direct_bytes=58959613952
+12-16 16:13:40.903 I/moeflash-native(19080): metric: gpu_io_bounce_bytes=3679805440
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_graphs=6
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_splits=900
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_hops_to_cpu=192
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_hops_to_dev=186
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_hop_mib=67.8
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_wait_to_cpu_ms=9862.7
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_copy_to_cpu_ms=16.5
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_wait_to_dev_ms=2.9
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_copy_to_dev_ms=8.0
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_inputs_ms=343.3
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_idle_sync_ms=2130.6
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_cpu_compute_ms=14546.6
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_dev_enqueue_ms=742.2
+12-16 16:13:40.975 I/moeflash-native(19080): metric: sched_pp_sync_first_ms=0.1
+12-16 16:13:42.335 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:13:42.335 I/moeflash-native(19080): metric: prefault_ms=881
+12-16 16:13:42.902 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:13:43.257 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: GPU (gpu), threshold 867, ubatch 512, GPU zone 41.4 C, MemAvailable 4748188 kB; gpu 2721 tokens in 32306 ms (to-gpu 267, model G 4472, context 438, hand-off 2195, kept 0), cpu 1 tokens in 322 ms, total 40018 ms
+12-16 16:13:43.258 I/moeflash-native(19080): moeflash-core: GPU part: 318 zone readings in 32306 ms (one per 102 ms), zone max 91.1 C
+12-16 16:13:43.968 I/MoeDemo (19770): [svc-app-b2b1] first token
+12-16 16:13:47.661 I/MoeEngine(19080): job 7 prompt: gpu, ubatch 512, 2721 of 2722 rows on the GPU, heat stop no (GPU zone 41.4 C at start, max 91.1 C)
+12-16 16:13:47.663 I/MoeEngine(19080): job 7 done: model=gemma-4-26B_q4_0-it reason=end prompt=2722/2722 tok 68.02 t/s, decode=30 tok (2 thought) 6.59 t/s, hit=0.821, rss=7744764 kB (anon 6092720, file 1625544, peak 8510948), memavail=4757512 kB, batt=38.0 C
+12-16 16:13:47.665 I/MoeDemo (19770): [svc-app-b2b1] done reason=end gen=30 decode_tps=6.59 prompt_tps=68.02 prompt_tokens=2722/2722 wait_ms=1 run_ms=44460 hit=0.821 rss_kb=7744764 model=gemma-4-26B_q4_0-it load_ms=0 thought_tokens=2 text=OpenCL beats 6 CPU threads by about 5x at prompt processing 
+12-16 16:13:47.666 I/MoeDemo (19770): [svc-app-b2b1] answer_b64=T3BlbkNMIGJlYXRzIDYgQ1BVIHRocmVhZHMgYnkgYWJvdXQgNXggYXQgcHJvbXB0IHByb2Nlc3NpbmcgYW5kIGlzIGFib3V0IDIwJSBmYXN0ZXIgYXQgZGVjb2RlLg==
+12-16 16:13:49.323 I/MoeEngine(19080): job 8 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it)
+12-16 16:13:49.325 I/MoeDemo (19770): [svc-app-b2b2] job 8 queued, position 0
+12-16 16:13:49.325 I/MoeEngine(19080): job 8 start (waited 1 ms, load 0 ms, model gemma-4-26B_q4_0-it)
+12-16 16:13:49.326 I/MoeDemo (19770): [svc-app-b2b2] job 8 started
+12-16 16:15:27.033 I/moeflash-native(19080): moe-hybrid: chunk 2827 tokens: CPU (hot), threshold 867, ubatch 0, GPU zone 61.1 C, MemAvailable 4793736 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2827 tokens in 97671 ms, total 97672 ms
+12-16 16:15:27.682 I/MoeDemo (19770): [svc-app-b2b2] first token
+12-16 16:15:36.429 I/MoeEngine(19080): job 8 prompt: cpu (hot), threshold 867 tokens, GPU zone 61.1 C
+12-16 16:15:36.432 I/MoeEngine(19080): job 8 done: model=gemma-4-26B_q4_0-it reason=end prompt=2827/2827 tok 28.94 t/s, decode=58 tok (2 thought) 6.21 t/s, hit=0.844, rss=8219676 kB (anon 6567624, file 1625544, peak 8510948), memavail=4257676 kB, batt=41.0 C
+12-16 16:15:36.436 I/MoeDemo (19770): [svc-app-b2b2] done reason=end gen=58 decode_tps=6.21 prompt_tps=28.94 prompt_tokens=2827/2827 wait_ms=1 run_ms=107104 hit=0.844 rss_kb=8219676 model=gemma-4-26B_q4_0-it load_ms=0 thought_tokens=2 text=Kestrel logged 117.8 h in week 3.  Marrow: port rubbing stra
+12-16 16:15:36.437 I/MoeDemo (19770): [svc-app-b2b2] answer_b64=S2VzdHJlbCBsb2dnZWQgMTE3LjggaCBpbiB3ZWVrIDMuCgpNYXJyb3c6IHBvcnQgcnViYmluZyBzdHJha2UgY3JhY2tlZCBhdCBmcmFtZSAxNApUaW5kYWxlOiBib3cgdGhydXN0ZXIgdHVubmVsIGdyYXRpbmcgbG9vc2UKClRoZSByZXBsYWNlbWVudCBvZiB0aGUgc3RhcmJvYXJkIG1haW4gb2YgT3NwcmV5IHdhcyBub3QgcGxhbm5lZC4=
+12-16 16:17:38.911 I/MoeEngine(19080): job 9 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it)
+12-16 16:17:38.912 I/MoeEngine(19080): job 9 start (waited 1 ms, load 0 ms, model gemma-4-26B_q4_0-it)
+12-16 16:17:38.913 I/MoeDemo (19770): [svc-app-b2b3] job 9 queued, position 0
+12-16 16:17:38.914 I/MoeDemo (19770): [svc-app-b2b3] job 9 started
+12-16 16:17:38.943 I/moeflash-native(19080): metric: hits=17767
+12-16 16:17:38.943 I/moeflash-native(19080): metric: misses=3601
+12-16 16:17:38.943 I/moeflash-native(19080): metric: hit_rate=0.8315
+12-16 16:17:38.943 I/moeflash-native(19080): metric: hit_rate_decode=0.8316
+12-16 16:17:38.943 I/moeflash-native(19080): metric: bytes_read=57631343616
+12-16 16:17:38.943 I/moeflash-native(19080): metric: read_ms_sum=9514.8
+12-16 16:17:38.943 I/moeflash-native(19080): metric: read_ms_p50=2.267
+12-16 16:17:38.943 I/moeflash-native(19080): metric: read_ms_p99=8.093
+12-16 16:17:38.943 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:17:38.943 I/moeflash-native(19080): metric: io_busy_ms=70937.4
+12-16 16:17:38.943 I/moeflash-native(19080): metric: io_wall_ms=17164.3
+12-16 16:17:38.943 I/moeflash-native(19080): metric: join_wait_ms=10197.6
+12-16 16:17:38.943 I/moeflash-native(19080): metric: io_overlap_ms=6966.7
+12-16 16:17:38.943 I/moeflash-native(19080): metric: kick_join_gap_ms=6178.2
+12-16 16:17:38.943 I/moeflash-native(19080): metric: staged_ubatches=6
+12-16 16:17:38.943 I/moeflash-native(19080): metric: staged_experts=17279
+12-16 16:17:38.943 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:17:38.943 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_kick_n=2670
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_kick_ms=147.5
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_join_hit_n=799
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_join_hit_ms=13.3
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_join_miss_n=1871
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_join_miss_ms=3525.5
+12-16 16:17:38.943 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:17:38.943 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:17:38.943 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:17:38.943 I/moeflash-native(19080): metric: hf_joins=2671
+12-16 16:17:38.943 I/moeflash-native(19080): metric: hf_waits=3153
+12-16 16:17:38.943 I/moeflash-native(19080): metric: hf_sleeps=2948
+12-16 16:17:38.943 I/moeflash-native(19080): metric: hf_wait_ms=3544.4
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_hf_waits=3151
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_hf_wait_ms=3538.8
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_hf_waits_per_token=35.404
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=39.762
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=41.419
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=38.221
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=31.719
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=228.807
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=1.541
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=3.685
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=8.185
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=3.806
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=1.169
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_misses_per_token=40.416
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=40.416
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:17:38.943 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=3.090
+12-16 16:17:38.943 I/moeflash-native(19080): metric: read_bounce_bytes=57630319616
+12-16 16:17:38.943 I/moeflash-native(19080): metric: read_direct_bytes=1024000
+12-16 16:17:38.943 I/moeflash-native(19080): metric: read_bounce_copy_ms=5892.9
+12-16 16:17:38.943 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: spec_reads=2446
+12-16 16:17:38.943 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: gate_up_fill_n=3601
+12-16 16:17:38.943 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=2.036
+12-16 16:17:38.943 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=4.271
+12-16 16:17:38.943 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: late_used=0
+12-16 16:17:38.943 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:17:38.943 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:17:38.943 I/moeflash-native(19080): metric: spec_used=1589
+12-16 16:17:39.173 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:17:39.173 I/moeflash-native(19080): metric: head_screen_build_ms=512
+12-16 16:17:39.173 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:17:39.173 I/moeflash-native(19080): metric: head_rows=90
+12-16 16:17:39.707 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:17:39.707 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:17:39.727 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: OpenCL device: QUALCOMM Adreno(TM) 825
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: OpenCL driver: OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: vector subgroup broadcast support: true
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: subgroup shuffle support: true
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: device FP16 support: true
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: khr dot product support: true
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: mem base addr align: 128
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: global mem size: 7595 MB
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: max mem alloc size: 1024 MB
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: device max image buffer size (pixels): 134217728
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: device max image2d size: 16384 x 16384
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: device max workgroup size: 1024
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: SVM coarse grain buffer support: true
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: SVM fine grain buffer support: true
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: SVM fine grain system support: false
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: SVM atomics support: true
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: cl_qcom_subgroup_shuffle support: true
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: flattening quantized weights representation as struct of arrays (GGML_OPENCL_SOA_Q)
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: using kernels optimized for Adreno (GGML_OPENCL_USE_ADRENO_KERNELS)
+12-16 16:17:43.606 I/llama   (19080): ggml_opencl: Adreno xmem F16xF32 GEMM enabled (temporary weight prepack)
+12-16 16:17:43.940 I/moeflash-native(19080): metric: gpu_stage_file_checked=1
+12-16 16:17:43.941 I/moeflash-native(19080): metric: gpu_stage_file_check_ms=120.8
+12-16 16:17:44.022 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x6c38390000 + 31719424, 0x6c3a1d0000 + 253755392
+12-16 16:17:44.022 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x6c2fb6f000 + 15859712, 0x6c30a8f000 + 126877696
+12-16 16:17:44.022 I/moeflash-native(19080): metric: gpu_stage_sets=1
+12-16 16:17:44.022 I/moeflash-native(19080): metric: gpu_stage_classes=1
+12-16 16:17:44.022 I/moeflash-native(19080): metric: gpu_stage_ptrs_page_aligned=1
+12-16 16:17:44.022 I/moeflash-native(19080): metric: gpu_stage_min_rows=2
+12-16 16:17:44.022 I/moeflash-native(19080): metric: stage_only=1
+12-16 16:17:44.056 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:17:49.557 I/moeflash-native(19080): sched_pp_graph: n=1 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1499.5 copy_to_cpu_ms=2.8 wait_to_dev_ms=0.5 copy_to_dev_ms=2.0 inputs_ms=63.3 idle_sync_ms=391.9 cpu_compute_ms=2568.2 dev_enqueue_ms=122.0 sync_first_ms=0.0 t_end_ms=413942005.4
+12-16 16:17:55.021 I/moeflash-native(19080): sched_pp_graph: n=2 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1694.6 copy_to_cpu_ms=2.3 wait_to_dev_ms=0.4 copy_to_dev_ms=1.4 inputs_ms=63.0 idle_sync_ms=400.1 cpu_compute_ms=2364.9 dev_enqueue_ms=119.7 sync_first_ms=0.0 t_end_ms=413947470.2
+12-16 16:18:00.961 I/moeflash-native(19080): sched_pp_graph: n=3 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1906.8 copy_to_cpu_ms=3.7 wait_to_dev_ms=1.2 copy_to_dev_ms=0.9 inputs_ms=66.2 idle_sync_ms=390.4 cpu_compute_ms=2625.5 dev_enqueue_ms=123.0 sync_first_ms=0.0 t_end_ms=413953409.6
+12-16 16:18:06.718 I/moeflash-native(19080): sched_pp_graph: n=4 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1953.8 copy_to_cpu_ms=2.5 wait_to_dev_ms=0.6 copy_to_dev_ms=1.0 inputs_ms=66.0 idle_sync_ms=386.1 cpu_compute_ms=2396.6 dev_enqueue_ms=138.9 sync_first_ms=0.0 t_end_ms=413959165.1
+12-16 16:18:12.602 I/moeflash-native(19080): sched_pp_graph: n=5 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=2013.4 copy_to_cpu_ms=3.0 wait_to_dev_ms=0.8 copy_to_dev_ms=1.4 inputs_ms=55.1 idle_sync_ms=393.6 cpu_compute_ms=2461.2 dev_enqueue_ms=122.5 sync_first_ms=0.0 t_end_ms=413965051.5
+12-16 16:18:16.578 I/moeflash-native(19080): sched_pp_graph: n=6 splits=150 to_cpu=32 to_dev=31 mib=4.1 wait_to_cpu_ms=803.6 copy_to_cpu_ms=2.1 wait_to_dev_ms=0.2 copy_to_dev_ms=0.8 inputs_ms=37.7 idle_sync_ms=158.8 cpu_compute_ms=2403.2 dev_enqueue_ms=94.0 sync_first_ms=0.0 t_end_ms=413969025.6
+12-16 16:18:16.795 I/moeflash-native(19080): metric: hits=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: misses=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: io_threads=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: join_wait_ms=14601.3
+12-16 16:18:16.795 I/moeflash-native(19080): metric: io_overlap_ms=-14601.3
+12-16 16:18:16.795 I/moeflash-native(19080): metric: kick_join_gap_ms=2393.5
+12-16 16:18:16.795 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: staged_experts=18709
+12-16 16:18:16.795 I/moeflash-native(19080): metric: n_slots_per_layer=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: lookahead=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: hits_first=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:18:16.795 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: late_used=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:18:16.795 I/moeflash-native(19080): metric: lookahead_q8_routers=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_fills=174
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_fills_ahead=0
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_experts=18709
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_stage_bytes=62589238272
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_map_ms=107.5
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_fill_wait_ms=14601.3
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_io_bytes=62589238272
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_io_busy_ms=67213.2
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_io_wall_ms=17020.9
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_io_direct_bytes=58916880384
+12-16 16:18:16.795 I/moeflash-native(19080): metric: gpu_io_bounce_bytes=3672357888
+12-16 16:18:16.877 I/moeflash-native(19080): metric: sched_pp_graphs=6
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_splits=900
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_hops_to_cpu=192
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_hops_to_dev=186
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_hop_mib=67.8
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_wait_to_cpu_ms=9871.8
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_copy_to_cpu_ms=16.3
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_wait_to_dev_ms=3.7
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_copy_to_dev_ms=7.5
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_inputs_ms=351.3
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_idle_sync_ms=2121.0
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_cpu_compute_ms=14819.7
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_dev_enqueue_ms=720.1
+12-16 16:18:16.878 I/moeflash-native(19080): metric: sched_pp_sync_first_ms=0.1
+12-16 16:18:18.216 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:18:18.216 I/moeflash-native(19080): metric: prefault_ms=862
+12-16 16:18:18.807 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:18:19.161 I/moeflash-native(19080): moe-hybrid: chunk 2724 tokens: GPU (gpu), threshold 867, ubatch 512, GPU zone 40.6 C, MemAvailable 4227080 kB; gpu 2723 tokens in 32525 ms (to-gpu 281, model G 4382, context 450, hand-off 2244, kept 0), cpu 1 tokens in 320 ms, total 40220 ms
+12-16 16:18:19.162 I/moeflash-native(19080): moeflash-core: GPU part: 320 zone readings in 32525 ms (one per 102 ms), zone max 93.1 C
+12-16 16:18:19.871 I/MoeDemo (19770): [svc-app-b2b3] first token
+12-16 16:18:28.100 I/MoeEngine(19080): job 9 prompt: gpu, ubatch 512, 2723 of 2724 rows on the GPU, heat stop no (GPU zone 40.6 C at start, max 93.1 C)
+12-16 16:18:28.103 I/MoeEngine(19080): job 9 done: model=gemma-4-26B_q4_0-it reason=length prompt=2724/2724 tok 67.73 t/s, decode=64 tok (2 thought) 6.95 t/s, hit=0.862, rss=7743404 kB (anon 6091356, file 1625540, peak 8510948), memavail=4669508 kB, batt=37.0 C
+12-16 16:18:28.105 I/MoeDemo (19770): [svc-app-b2b3] done reason=length gen=64 decode_tps=6.95 prompt_tps=67.73 prompt_tokens=2724/2724 wait_ms=1 run_ms=49188 hit=0.862 rss_kb=7743404 model=gemma-4-26B_q4_0-it load_ms=0 thought_tokens=2 text=2.95 tok/s (anyesh `moe-stream` llama.cpp fork on Jetson Ori
+12-16 16:18:28.105 I/MoeDemo (19770): [svc-app-b2b3] answer_b64=Mi45NSB0b2svcyAoYW55ZXNoIGBtb2Utc3RyZWFtYCBsbGFtYS5jcHAgZm9yayBvbiBKZXRzb24gT3JpbiBOYW5vIDggR0IpCn4yMyB0b2svcyAoVHVyYm9GaWVsZGZhcmUgb24gQXBwbGUgU2lsaWNvbiBNMykKMTMuOSB0b2svcyAoSEYgZXhwZXJ0c19vZmY=
+12-16 16:19:12.340 I/MoeEngine(19080): job 10 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it)
+12-16 16:19:12.340 I/MoeEngine(19080): job 10 start (waited 0 ms, load 0 ms, model gemma-4-26B_q4_0-it)
+12-16 16:19:12.341 I/MoeDemo (19770): [svc-app-cancel] job 10 queued, position 0
+12-16 16:19:12.342 I/MoeDemo (19770): [svc-app-cancel] job 10 started
+12-16 16:19:12.389 I/moeflash-native(19080): metric: hits=13135
+12-16 16:19:12.389 I/moeflash-native(19080): metric: misses=2225
+12-16 16:19:12.389 I/moeflash-native(19080): metric: hit_rate=0.8551
+12-16 16:19:12.389 I/moeflash-native(19080): metric: hit_rate_decode=0.8551
+12-16 16:19:12.389 I/moeflash-native(19080): metric: bytes_read=12133794816
+12-16 16:19:12.389 I/moeflash-native(19080): metric: read_ms_sum=6067.7
+12-16 16:19:12.389 I/moeflash-native(19080): metric: read_ms_p50=2.283
+12-16 16:19:12.389 I/moeflash-native(19080): metric: read_ms_p99=8.696
+12-16 16:19:12.389 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:19:12.389 I/moeflash-native(19080): metric: io_busy_ms=15334.3
+12-16 16:19:12.389 I/moeflash-native(19080): metric: io_wall_ms=3466.9
+12-16 16:19:12.389 I/moeflash-native(19080): metric: join_wait_ms=2425.8
+12-16 16:19:12.389 I/moeflash-native(19080): metric: io_overlap_ms=1041.1
+12-16 16:19:12.389 I/moeflash-native(19080): metric: kick_join_gap_ms=702.1
+12-16 16:19:12.389 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: staged_experts=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:19:12.389 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_kick_n=1920
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_kick_ms=87.0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_join_hit_n=737
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_join_hit_ms=14.4
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_join_miss_n=1183
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_join_miss_ms=2411.4
+12-16 16:19:12.389 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:19:12.389 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:19:12.389 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:19:12.389 I/moeflash-native(19080): metric: hf_joins=1920
+12-16 16:19:12.389 I/moeflash-native(19080): metric: hf_waits=2028
+12-16 16:19:12.389 I/moeflash-native(19080): metric: hf_sleeps=1921
+12-16 16:19:12.389 I/moeflash-native(19080): metric: hf_wait_ms=2425.8
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_hf_waits=2028
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_hf_wait_ms=2425.8
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_hf_waits_per_token=31.688
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=37.904
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=39.263
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=36.607
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=28.797
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=220.152
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=1.297
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=2.891
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=7.360
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=4.158
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=1.188
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_misses_per_token=34.766
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=34.766
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:19:12.389 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=2.609
+12-16 16:19:12.389 I/moeflash-native(19080): metric: read_bounce_bytes=12130067456
+12-16 16:19:12.389 I/moeflash-native(19080): metric: read_direct_bytes=3727360
+12-16 16:19:12.389 I/moeflash-native(19080): metric: read_bounce_copy_ms=1265.7
+12-16 16:19:12.389 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: spec_reads=1402
+12-16 16:19:12.389 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: gate_up_fill_n=2225
+12-16 16:19:12.389 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=2.116
+12-16 16:19:12.389 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=4.619
+12-16 16:19:12.389 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: late_used=0
+12-16 16:19:12.389 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:19:12.389 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:19:12.389 I/moeflash-native(19080): metric: spec_used=809
+12-16 16:19:12.598 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:19:12.599 I/moeflash-native(19080): metric: head_screen_build_ms=539
+12-16 16:19:12.600 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:19:12.600 I/moeflash-native(19080): metric: head_rows=64
+12-16 16:19:13.142 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:19:13.142 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:19:13.163 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: OpenCL device: QUALCOMM Adreno(TM) 825
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: OpenCL driver: OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: vector subgroup broadcast support: true
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: subgroup shuffle support: true
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: device FP16 support: true
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: khr dot product support: true
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: mem base addr align: 128
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: global mem size: 7595 MB
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: max mem alloc size: 1024 MB
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: device max image buffer size (pixels): 134217728
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: device max image2d size: 16384 x 16384
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: device max workgroup size: 1024
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: SVM coarse grain buffer support: true
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: SVM fine grain buffer support: true
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: SVM fine grain system support: false
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: SVM atomics support: true
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: cl_qcom_subgroup_shuffle support: true
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: flattening quantized weights representation as struct of arrays (GGML_OPENCL_SOA_Q)
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: using kernels optimized for Adreno (GGML_OPENCL_USE_ADRENO_KERNELS)
+12-16 16:19:17.103 I/llama   (19080): ggml_opencl: Adreno xmem F16xF32 GEMM enabled (temporary weight prepack)
+12-16 16:19:17.436 I/moeflash-native(19080): metric: gpu_stage_file_checked=1
+12-16 16:19:17.439 I/moeflash-native(19080): metric: gpu_stage_file_check_ms=121.7
+12-16 16:19:17.520 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x6c37187000 + 31719424, 0x6c38fc7000 + 253755392
+12-16 16:19:17.520 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x6c2e966000 + 15859712, 0x6c2f886000 + 126877696
+12-16 16:19:17.520 I/moeflash-native(19080): metric: gpu_stage_sets=1
+12-16 16:19:17.520 I/moeflash-native(19080): metric: gpu_stage_classes=1
+12-16 16:19:17.520 I/moeflash-native(19080): metric: gpu_stage_ptrs_page_aligned=1
+12-16 16:19:17.520 I/moeflash-native(19080): metric: gpu_stage_min_rows=2
+12-16 16:19:17.520 I/moeflash-native(19080): metric: stage_only=1
+12-16 16:19:17.552 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:19:23.017 I/moeflash-native(19080): sched_pp_graph: n=1 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1504.3 copy_to_cpu_ms=2.8 wait_to_dev_ms=0.6 copy_to_dev_ms=2.5 inputs_ms=63.1 idle_sync_ms=397.0 cpu_compute_ms=2550.9 dev_enqueue_ms=116.1 sync_first_ms=0.0 t_end_ms=414035465.7
+12-16 16:19:27.338 I/MoeDemo (19770): [svc-app-cancel] cancelling from the client
+12-16 16:19:27.342 I/MoeEngine(19080): job 10 cancel requested
+12-16 16:19:27.346 I/MoeDemo (19770): [svc-app-cancel] collection cancelled after 0 pieces
+12-16 16:19:27.400 E/llama   (19080): graph_compute: ggml_backend_sched_graph_compute_async failed with error 1
+12-16 16:19:27.400 E/llama   (19080): process_ubatch: failed to compute graph, compute status: 1
+12-16 16:19:27.400 W/llama   (19080): decode: removing memory module entries for seq_id = 0, pos = [512, +inf)
+12-16 16:19:27.404 I/moeflash-native(19080): moe-hybrid: GPU part stopped (cancel) inside GPU ubatch 2 (graph stopped) after 512 of 2721 GPU rows: kept, the other 2209 not read (-7)
+12-16 16:19:27.513 I/moeflash-native(19080): metric: hits=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: misses=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: io_threads=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: join_wait_ms=4383.3
+12-16 16:19:27.513 I/moeflash-native(19080): metric: io_overlap_ms=-4383.3
+12-16 16:19:27.513 I/moeflash-native(19080): metric: kick_join_gap_ms=779.4
+12-16 16:19:27.513 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: staged_experts=5858
+12-16 16:19:27.513 I/moeflash-native(19080): metric: n_slots_per_layer=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: lookahead=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: hits_first=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:19:27.513 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: late_used=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:19:27.513 I/moeflash-native(19080): metric: lookahead_q8_routers=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_fills=53
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_fills_ahead=0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_experts=5858
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_stage_bytes=19597400064
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_map_ms=34.3
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_fill_wait_ms=4383.3
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_io_bytes=19597400064
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_io_busy_ms=20823.9
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_io_wall_ms=5272.0
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_io_direct_bytes=18517053440
+12-16 16:19:27.513 I/moeflash-native(19080): metric: gpu_io_bounce_bytes=1080346624
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_graphs=1
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_splits=150
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_hops_to_cpu=32
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_hops_to_dev=31
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_hop_mib=12.8
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_wait_to_cpu_ms=1504.3
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_copy_to_cpu_ms=2.8
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_wait_to_dev_ms=0.6
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_copy_to_dev_ms=2.5
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_inputs_ms=63.1
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_idle_sync_ms=397.0
+12-16 16:19:27.557 I/moeflash-native(19080): metric: sched_pp_cpu_compute_ms=2550.9
+12-16 16:19:27.558 I/moeflash-native(19080): metric: sched_pp_dev_enqueue_ms=116.1
+12-16 16:19:27.558 I/moeflash-native(19080): metric: sched_pp_sync_first_ms=0.0
+12-16 16:19:28.909 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:19:28.909 I/moeflash-native(19080): metric: prefault_ms=884
+12-16 16:19:29.469 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:19:29.483 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: stopped (cancel) after 512 tokens (512 on the GPU): the decode context holds them, the other 2210 are not read (-7)
+12-16 16:19:29.483 I/moeflash-native(19080): moeflash-core: GPU part: 96 zone readings in 9853 ms (one per 103 ms), zone max 88.4 C
+12-16 16:19:29.490 I/MoeEngine(19080): job 10 prompt: gpu, ubatch 512, 512 of 512 rows on the GPU, heat stop no (GPU zone 42.6 C at start, max 88.4 C)
+12-16 16:19:29.492 I/MoeEngine(19080): job 10 done: model=gemma-4-26B_q4_0-it reason=cancelled prompt=512/2722 tok 29.95 t/s, decode=0 tok (0 thought) 0.00 t/s, hit=-1.000, rss=7711272 kB (anon 6059228, file 1625540, peak 8510948), memavail=4669120 kB, batt=39.0 C
+12-16 16:28:49.608 I/MoeEngine(19080): job 11 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it)
+12-16 16:28:49.609 I/MoeEngine(19080): job 11 start (waited 2 ms, load 0 ms, model gemma-4-26B_q4_0-it)
+12-16 16:28:49.622 I/MoeDemo (19770): [svc-app-cancel] job 11 queued, position 0
+12-16 16:28:49.622 I/MoeDemo (19770): [svc-app-cancel] job 11 started
+12-16 16:28:49.642 I/moeflash-native(19080): metric: hits=0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: misses=0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:28:49.642 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:28:49.642 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:28:49.642 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:28:49.642 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:28:49.642 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: join_wait_ms=0.0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: io_overlap_ms=0.0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: kick_join_gap_ms=0.0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: staged_experts=0
+12-16 16:28:49.642 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:28:49.642 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:28:49.643 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:28:49.643 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:28:49.643 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: read_bounce_bytes=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: read_direct_bytes=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: read_bounce_copy_ms=0.0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: gate_up_fill_n=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: late_used=0
+12-16 16:28:49.643 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:28:49.643 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:28:49.643 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:28:49.825 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:28:49.825 I/moeflash-native(19080): metric: head_screen_build_ms=506
+12-16 16:28:49.825 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:28:49.825 I/moeflash-native(19080): metric: head_rows=0
+12-16 16:28:50.277 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:28:50.277 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:28:50.295 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: OpenCL device: QUALCOMM Adreno(TM) 825
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: OpenCL driver: OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: vector subgroup broadcast support: true
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: subgroup shuffle support: true
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: device FP16 support: true
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: khr dot product support: true
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: mem base addr align: 128
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: global mem size: 7595 MB
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: max mem alloc size: 1024 MB
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: device max image buffer size (pixels): 134217728
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: device max image2d size: 16384 x 16384
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: device max workgroup size: 1024
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: SVM coarse grain buffer support: true
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: SVM fine grain buffer support: true
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: SVM fine grain system support: false
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: SVM atomics support: true
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: cl_qcom_subgroup_shuffle support: true
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: flattening quantized weights representation as struct of arrays (GGML_OPENCL_SOA_Q)
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: using kernels optimized for Adreno (GGML_OPENCL_USE_ADRENO_KERNELS)
+12-16 16:28:54.185 I/llama   (19080): ggml_opencl: Adreno xmem F16xF32 GEMM enabled (temporary weight prepack)
+12-16 16:28:54.470 I/moeflash-native(19080): metric: gpu_stage_file_checked=1
+12-16 16:28:54.470 I/moeflash-native(19080): metric: gpu_stage_file_check_ms=101.0
+12-16 16:28:54.545 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x6c36187000 + 31719424, 0x6c37fc7000 + 253755392
+12-16 16:28:54.545 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x6c2d966000 + 15859712, 0x6c2e886000 + 126877696
+12-16 16:28:54.545 I/moeflash-native(19080): metric: gpu_stage_sets=1
+12-16 16:28:54.545 I/moeflash-native(19080): metric: gpu_stage_classes=1
+12-16 16:28:54.545 I/moeflash-native(19080): metric: gpu_stage_ptrs_page_aligned=1
+12-16 16:28:54.545 I/moeflash-native(19080): metric: gpu_stage_min_rows=2
+12-16 16:28:54.545 I/moeflash-native(19080): metric: stage_only=1
+12-16 16:28:54.572 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:29:00.033 I/moeflash-native(19080): sched_pp_graph: n=1 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1498.3 copy_to_cpu_ms=2.5 wait_to_dev_ms=0.6 copy_to_dev_ms=2.0 inputs_ms=64.0 idle_sync_ms=391.1 cpu_compute_ms=2547.2 dev_enqueue_ms=117.4 sync_first_ms=0.0 t_end_ms=414612483.7
+12-16 16:29:04.615 I/MoeDemo (19770): [svc-app-cancel] cancelling from the client
+12-16 16:29:04.618 I/MoeEngine(19080): job 11 cancel requested
+12-16 16:29:04.620 I/MoeDemo (19770): [svc-app-cancel] collection cancelled after 0 pieces
+12-16 16:29:04.667 E/llama   (19080): graph_compute: ggml_backend_sched_graph_compute_async failed with error 1
+12-16 16:29:04.667 E/llama   (19080): process_ubatch: failed to compute graph, compute status: 1
+12-16 16:29:04.667 W/llama   (19080): decode: removing memory module entries for seq_id = 0, pos = [512, +inf)
+12-16 16:29:04.668 I/moeflash-native(19080): moe-hybrid: GPU part stopped (cancel) inside GPU ubatch 2 (graph stopped) after 512 of 2721 GPU rows: kept, the other 2209 not read (-7)
+12-16 16:29:04.746 I/moeflash-native(19080): metric: hits=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: misses=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: io_threads=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: join_wait_ms=4537.4
+12-16 16:29:04.746 I/moeflash-native(19080): metric: io_overlap_ms=-4537.4
+12-16 16:29:04.746 I/moeflash-native(19080): metric: kick_join_gap_ms=805.9
+12-16 16:29:04.746 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: staged_experts=5960
+12-16 16:29:04.746 I/moeflash-native(19080): metric: n_slots_per_layer=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: lookahead=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: hits_first=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:29:04.746 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: late_used=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:29:04.746 I/moeflash-native(19080): metric: lookahead_q8_routers=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_fills=54
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_fills_ahead=0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_experts=5960
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_stage_bytes=19938631680
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_map_ms=31.0
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_fill_wait_ms=4537.4
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_io_bytes=19938631680
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_io_busy_ms=21125.2
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_io_wall_ms=5346.7
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_io_direct_bytes=18833833984
+12-16 16:29:04.746 I/moeflash-native(19080): metric: gpu_io_bounce_bytes=1104797696
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_graphs=1
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_splits=150
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_hops_to_cpu=32
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_hops_to_dev=31
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_hop_mib=12.8
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_wait_to_cpu_ms=1498.3
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_copy_to_cpu_ms=2.5
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_wait_to_dev_ms=0.6
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_copy_to_dev_ms=2.0
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_inputs_ms=64.0
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_idle_sync_ms=391.1
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_cpu_compute_ms=2547.2
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_dev_enqueue_ms=117.4
+12-16 16:29:04.801 I/moeflash-native(19080): metric: sched_pp_sync_first_ms=0.0
+12-16 16:29:05.958 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:29:05.958 I/moeflash-native(19080): metric: prefault_ms=757
+12-16 16:29:06.465 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:29:06.478 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: stopped (cancel) after 512 tokens (512 on the GPU): the decode context holds them, the other 2210 are not read (-7)
+12-16 16:29:06.479 I/MoeEngine(19080): job 11 prompt: gpu, ubatch 512, 512 of 512 rows on the GPU, heat stop no (GPU zone 34.7 C at start, max 82.1 C)
+12-16 16:29:06.479 I/moeflash-native(19080): moeflash-core: GPU part: 98 zone readings in 10096 ms (one per 103 ms), zone max 82.1 C
+12-16 16:29:06.480 I/MoeEngine(19080): job 11 done: model=gemma-4-26B_q4_0-it reason=cancelled prompt=512/2722 tok 30.41 t/s, decode=0 tok (0 thought) 0.00 t/s, hit=-1.000, rss=7750588 kB (anon 6098728, file 1625352, peak 8510948), memavail=4668772 kB, batt=32.0 C
+12-16 16:29:38.467 I/MoeEngine(19080): job 12 queued at position 0 (uid 10310, model gemma-4-26B_q4_0-it)
+12-16 16:29:38.467 I/MoeEngine(19080): job 12 start (waited 0 ms, load 0 ms, model gemma-4-26B_q4_0-it)
+12-16 16:29:38.468 I/MoeDemo (19770): [svc-app-after-cancel] job 12 queued, position 0
+12-16 16:29:38.468 I/MoeDemo (19770): [svc-app-after-cancel] job 12 started
+12-16 16:29:38.497 I/moeflash-native(19080): metric: hits=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: misses=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:29:38.497 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: join_wait_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: io_overlap_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: kick_join_gap_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: staged_experts=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:29:38.497 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:29:38.497 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:29:38.497 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:29:38.497 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: read_bounce_bytes=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: read_direct_bytes=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: read_bounce_copy_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: gate_up_fill_n=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: late_used=0
+12-16 16:29:38.497 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:29:38.497 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:29:38.497 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:29:38.677 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:29:38.678 I/moeflash-native(19080): metric: head_screen_build_ms=461
+12-16 16:29:38.678 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:29:38.678 I/moeflash-native(19080): metric: head_rows=0
+12-16 16:29:39.133 W/llama   (19080): load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:29:39.133 W/llama   (19080): load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+12-16 16:29:39.154 W/llama   (19080): load: '</s>' is a normal token here, removing it from EOG list
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: OpenCL device: QUALCOMM Adreno(TM) 825
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: OpenCL driver: OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: vector subgroup broadcast support: true
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: subgroup shuffle support: true
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: device FP16 support: true
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: khr dot product support: true
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: mem base addr align: 128
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: global mem size: 7595 MB
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: max mem alloc size: 1024 MB
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: device max image buffer size (pixels): 134217728
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: device max image2d size: 16384 x 16384
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: device max workgroup size: 1024
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: SVM coarse grain buffer support: true
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: SVM fine grain buffer support: true
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: SVM fine grain system support: false
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: SVM atomics support: true
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: cl_qcom_subgroup_shuffle support: true
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: flattening quantized weights representation as struct of arrays (GGML_OPENCL_SOA_Q)
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: using kernels optimized for Adreno (GGML_OPENCL_USE_ADRENO_KERNELS)
+12-16 16:29:43.052 I/llama   (19080): ggml_opencl: Adreno xmem F16xF32 GEMM enabled (temporary weight prepack)
+12-16 16:29:43.334 I/moeflash-native(19080): metric: gpu_stage_file_checked=1
+12-16 16:29:43.334 I/moeflash-native(19080): metric: gpu_stage_file_check_ms=97.7
+12-16 16:29:43.408 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x6c34d81000 + 31719424, 0x6c36bc1000 + 253755392
+12-16 16:29:43.408 I/moeflash-native(19080): moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x6c2c560000 + 15859712, 0x6c2d480000 + 126877696
+12-16 16:29:43.408 I/moeflash-native(19080): metric: gpu_stage_sets=1
+12-16 16:29:43.408 I/moeflash-native(19080): metric: gpu_stage_classes=1
+12-16 16:29:43.408 I/moeflash-native(19080): metric: gpu_stage_ptrs_page_aligned=1
+12-16 16:29:43.408 I/moeflash-native(19080): metric: gpu_stage_min_rows=2
+12-16 16:29:43.408 I/moeflash-native(19080): metric: stage_only=1
+12-16 16:29:43.436 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:29:48.812 I/moeflash-native(19080): sched_pp_graph: n=1 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1497.8 copy_to_cpu_ms=2.2 wait_to_dev_ms=0.5 copy_to_dev_ms=1.9 inputs_ms=55.2 idle_sync_ms=388.6 cpu_compute_ms=2472.1 dev_enqueue_ms=117.6 sync_first_ms=0.0 t_end_ms=414661261.3
+12-16 16:29:54.246 I/moeflash-native(19080): sched_pp_graph: n=2 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1682.6 copy_to_cpu_ms=2.5 wait_to_dev_ms=0.4 copy_to_dev_ms=1.2 inputs_ms=65.4 idle_sync_ms=393.6 cpu_compute_ms=2359.2 dev_enqueue_ms=127.6 sync_first_ms=0.0 t_end_ms=414666693.3
+12-16 16:29:59.889 I/moeflash-native(19080): sched_pp_graph: n=3 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1890.9 copy_to_cpu_ms=2.3 wait_to_dev_ms=0.4 copy_to_dev_ms=1.5 inputs_ms=55.9 idle_sync_ms=397.0 cpu_compute_ms=2370.9 dev_enqueue_ms=119.3 sync_first_ms=0.0 t_end_ms=414672338.8
+12-16 16:30:05.634 I/moeflash-native(19080): sched_pp_graph: n=4 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1950.4 copy_to_cpu_ms=2.6 wait_to_dev_ms=0.7 copy_to_dev_ms=1.2 inputs_ms=55.2 idle_sync_ms=392.1 cpu_compute_ms=2363.9 dev_enqueue_ms=123.3 sync_first_ms=0.0 t_end_ms=414678081.6
+12-16 16:30:11.511 I/moeflash-native(19080): sched_pp_graph: n=5 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=2000.0 copy_to_cpu_ms=2.6 wait_to_dev_ms=0.8 copy_to_dev_ms=0.9 inputs_ms=58.0 idle_sync_ms=399.4 cpu_compute_ms=2452.0 dev_enqueue_ms=130.9 sync_first_ms=0.0 t_end_ms=414683959.0
+12-16 16:30:15.458 I/moeflash-native(19080): sched_pp_graph: n=6 splits=150 to_cpu=32 to_dev=31 mib=4.0 wait_to_cpu_ms=794.7 copy_to_cpu_ms=1.2 wait_to_dev_ms=0.3 copy_to_dev_ms=0.6 inputs_ms=36.9 idle_sync_ms=155.6 cpu_compute_ms=2398.9 dev_enqueue_ms=99.4 sync_first_ms=0.0 t_end_ms=414687908.4
+12-16 16:30:15.619 I/moeflash-native(19080): metric: hits=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: misses=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: hit_rate=0.0000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: hit_rate_decode=0.0000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: bytes_read=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: read_ms_sum=0.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: read_ms_p50=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: read_ms_p99=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: io_threads=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: io_busy_ms=0.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: io_wall_ms=0.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: join_wait_ms=14204.6
+12-16 16:30:15.619 I/moeflash-native(19080): metric: io_overlap_ms=-14204.6
+12-16 16:30:15.619 I/moeflash-native(19080): metric: kick_join_gap_ms=2379.9
+12-16 16:30:15.619 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: staged_experts=18724
+12-16 16:30:15.619 I/moeflash-native(19080): metric: n_slots_per_layer=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: lookahead=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_kick_n=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_kick_ms=0.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_join_hit_n=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_join_hit_ms=0.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_join_miss_n=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_join_miss_ms=0.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: hits_first=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:30:15.619 I/moeflash-native(19080): metric: hf_joins=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: hf_waits=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: hf_sleeps=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: hf_wait_ms=0.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_hf_waits=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_hf_wait_ms=0.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_hf_waits_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_misses_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: spec_reads=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: late_used=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:30:15.619 I/moeflash-native(19080): metric: lookahead_q8_routers=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: spec_used=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_fills=174
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_fills_ahead=0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_experts=18724
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_stage_bytes=62639419392
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_map_ms=95.2
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_fill_wait_ms=14204.6
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_io_bytes=62639419392
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_io_busy_ms=65593.4
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_io_wall_ms=16607.0
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_io_direct_bytes=58959613952
+12-16 16:30:15.619 I/moeflash-native(19080): metric: gpu_io_bounce_bytes=3679805440
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_graphs=6
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_splits=900
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_hops_to_cpu=192
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_hops_to_dev=186
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_hop_mib=67.8
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_wait_to_cpu_ms=9816.3
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_copy_to_cpu_ms=13.4
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_wait_to_dev_ms=3.1
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_copy_to_dev_ms=7.3
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_inputs_ms=326.6
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_idle_sync_ms=2126.3
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_cpu_compute_ms=14417.0
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_dev_enqueue_ms=718.0
+12-16 16:30:15.702 I/moeflash-native(19080): metric: sched_pp_sync_first_ms=0.1
+12-16 16:30:16.845 I/moeflash-native(19080): metric: prefault_mib=4020
+12-16 16:30:16.845 I/moeflash-native(19080): metric: prefault_ms=742
+12-16 16:30:17.348 I/moeflash-native(19080): cmn          init: llama threadpool init, n_threads = 6
+12-16 16:30:17.724 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: GPU (gpu), threshold 867, ubatch 512, GPU zone 36.3 C, MemAvailable 4716740 kB; gpu 2721 tokens in 32025 ms (to-gpu 224, model G 4331, context 384, hand-off 1904, kept 0), cpu 1 tokens in 345 ms, total 39229 ms
+12-16 16:30:17.725 I/moeflash-native(19080): moeflash-core: GPU part: 315 zone readings in 32025 ms (one per 102 ms), zone max 87.2 C
+12-16 16:30:18.442 I/MoeDemo (19770): [svc-app-after-cancel] first token
+12-16 16:30:22.116 I/MoeEngine(19080): job 12 prompt: gpu, ubatch 512, 2721 of 2722 rows on the GPU, heat stop no (GPU zone 36.3 C at start, max 87.2 C)
+12-16 16:30:22.119 I/MoeEngine(19080): job 12 done: model=gemma-4-26B_q4_0-it reason=end prompt=2722/2722 tok 69.39 t/s, decode=30 tok (2 thought) 6.58 t/s, hit=0.821, rss=7745904 kB (anon 6094208, file 1625196, peak 8510948), memavail=4659864 kB, batt=32.0 C
+12-16 16:30:22.120 I/MoeDemo (19770): [svc-app-after-cancel] done reason=end gen=30 decode_tps=6.58 prompt_tps=69.39 prompt_tokens=2722/2722 wait_ms=0 run_ms=43649 hit=0.821 rss_kb=7745904 model=gemma-4-26B_q4_0-it load_ms=0 thought_tokens=2 text=OpenCL beats 6 CPU threads by about 5x at prompt processing 
+12-16 16:30:22.120 I/MoeDemo (19770): [svc-app-after-cancel] answer_b64=T3BlbkNMIGJlYXRzIDYgQ1BVIHRocmVhZHMgYnkgYWJvdXQgNXggYXQgcHJvbXB0IHByb2Nlc3NpbmcgYW5kIGlzIGFib3V0IDIwJSBmYXN0ZXIgYXQgZGVjb2RlLg==
+12-16 16:31:06.947 I/moeflash-native(19080): metric: hits=6009
+12-16 16:31:06.947 I/moeflash-native(19080): metric: misses=1431
+12-16 16:31:06.947 I/moeflash-native(19080): metric: hit_rate=0.8077
+12-16 16:31:06.947 I/moeflash-native(19080): metric: hit_rate_decode=0.8077
+12-16 16:31:06.947 I/moeflash-native(19080): metric: bytes_read=7948689408
+12-16 16:31:06.947 I/moeflash-native(19080): metric: read_ms_sum=4044.0
+12-16 16:31:06.947 I/moeflash-native(19080): metric: read_ms_p50=2.325
+12-16 16:31:06.947 I/moeflash-native(19080): metric: read_ms_p99=10.361
+12-16 16:31:06.947 I/moeflash-native(19080): metric: io_threads=4
+12-16 16:31:06.947 I/moeflash-native(19080): metric: io_busy_ms=9703.5
+12-16 16:31:06.947 I/moeflash-native(19080): metric: io_wall_ms=2045.8
+12-16 16:31:06.947 I/moeflash-native(19080): metric: join_wait_ms=1556.1
+12-16 16:31:06.947 I/moeflash-native(19080): metric: io_overlap_ms=489.7
+12-16 16:31:06.947 I/moeflash-native(19080): metric: kick_join_gap_ms=338.0
+12-16 16:31:06.947 I/moeflash-native(19080): metric: staged_ubatches=0
+12-16 16:31:06.947 I/moeflash-native(19080): metric: staged_experts=0
+12-16 16:31:06.947 I/moeflash-native(19080): metric: n_slots_per_layer=42
+12-16 16:31:06.947 I/moeflash-native(19080): metric: pool_repacked=0
+12-16 16:31:06.947 I/moeflash-native(19080): metric: file_prepacked=0
+12-16 16:31:06.947 I/moeflash-native(19080): metric: repack_ms=0.0
+12-16 16:31:06.947 I/moeflash-native(19080): metric: lookahead=4
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_kick_n=930
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_kick_ms=45.4
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_join_hit_n=267
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_join_hit_ms=4.4
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_join_miss_n=663
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_join_miss_ms=1551.7
+12-16 16:31:06.947 I/moeflash-native(19080): metric: hits_first=1
+12-16 16:31:06.947 I/moeflash-native(19080): metric: hf_spin_us=100
+12-16 16:31:06.947 I/moeflash-native(19080): metric: gate_spin_us=-1
+12-16 16:31:06.947 I/moeflash-native(19080): metric: hf_joins=930
+12-16 16:31:06.947 I/moeflash-native(19080): metric: hf_waits=1361
+12-16 16:31:06.947 I/moeflash-native(19080): metric: hf_sleeps=1288
+12-16 16:31:06.947 I/moeflash-native(19080): metric: hf_wait_ms=1556.1
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_hf_waits=1361
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_hf_wait_ms=1556.1
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_hf_waits_per_token=43.903
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_hf_wait_ms_per_token=50.197
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_blocked_ms_per_token=51.661
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_wait_t0_ms_per_token=48.706
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_wait_t0_per_token=39.871
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_spin_t0_thread_ms_per_token=294.778
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_wait_t1_ms_per_token=1.491
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_wait_t1_per_token=4.032
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_spin_t1_thread_ms_per_token=7.774
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_wait_spec_ms_per_token=9.805
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_gate_wait_spec_per_token=2.258
+12-16 16:31:06.947 I/moeflash-native(19080): metric: decode_misses_per_token=46.161
+12-16 16:31:06.948 I/moeflash-native(19080): metric: decode_miss_never_predicted_per_token=46.161
+12-16 16:31:06.949 I/moeflash-native(19080): metric: decode_miss_predicted_not_issued_per_token=0.000
+12-16 16:31:06.949 I/moeflash-native(19080): metric: decode_miss_issued_then_evicted_per_token=0.000
+12-16 16:31:06.954 I/moeflash-native(19080): metric: decode_hit_early_read_running_per_token=5.226
+12-16 16:31:06.954 I/moeflash-native(19080): metric: read_bounce_bytes=7948615680
+12-16 16:31:06.954 I/moeflash-native(19080): metric: read_direct_bytes=73728
+12-16 16:31:06.954 I/moeflash-native(19080): metric: read_bounce_copy_ms=758.4
+12-16 16:31:06.954 I/moeflash-native(19080): metric: loadgen=0:0.0
+12-16 16:31:06.954 I/moeflash-native(19080): metric: loadgen_jobs=0
+12-16 16:31:06.954 I/moeflash-native(19080): metric: loadgen_thread_ms=0.0
+12-16 16:31:06.954 I/moeflash-native(19080): metric: spec_reads=945
+12-16 16:31:06.954 I/moeflash-native(19080): metric: spec_gated=0
+12-16 16:31:06.954 I/moeflash-native(19080): metric: lookahead_late=0
+12-16 16:31:06.954 I/moeflash-native(19080): metric: gate_first=0
+12-16 16:31:06.954 I/moeflash-native(19080): metric: gate_chunk_kib=0
+12-16 16:31:06.954 I/moeflash-native(19080): metric: gate_up_fill_n=1431
+12-16 16:31:06.954 I/moeflash-native(19080): metric: gate_up_fill_ms_p50=2.133
+12-16 16:31:06.954 I/moeflash-native(19080): metric: gate_up_fill_ms_p90=4.640
+12-16 16:31:06.954 I/moeflash-native(19080): metric: late_reads=0
+12-16 16:31:06.954 I/moeflash-native(19080): metric: late_used=0
+12-16 16:31:06.954 I/moeflash-native(19080): metric: lookahead_min_p=0.000
+12-16 16:31:06.954 I/moeflash-native(19080): metric: lookahead_q8_routers=30
+12-16 16:31:06.954 I/moeflash-native(19080): metric: spec_used=643
+12-16 16:31:07.138 I/moeflash-native(19080): metric: head_screen_cand=1024
+12-16 16:31:07.138 I/moeflash-native(19080): metric: head_screen_build_ms=459
+12-16 16:31:07.138 I/moeflash-native(19080): metric: head_screen_mib=396
+12-16 16:31:07.138 I/moeflash-native(19080): metric: head_rows=31
+12-16 16:31:07.411 I/MoeEngine(19080): model unloaded (requested) in 466 ms, rss=322064 kB memavail=10508924 kB
+12-16 16:34:40.771 I/MoeEngine(19080): settings: GPU prompt reading Auto, k=8, model path '', expert file '' (apply at the next load)
+bench/service-gpu-test.sh: line 25: 56042 Terminated: 15          adb -s "$S" "$@"

@@ -1,0 +1,8 @@
+<|channel>thought
+<channel|>1. **Total number of packs:** 15 packs
+2. **Packs given to friends:** Anne kept 2 packs, so $15 - 2 = 13$ packs were given away.
+3. **Total pieces given away:** Each pack has 60 pieces, so $13 \times 60 = 780$ pieces.
+4. **Pieces per friend:** The 780 pieces were divided equally among 10 friends.
+   $780 \div 10 = 78$
+
+Answer: 78

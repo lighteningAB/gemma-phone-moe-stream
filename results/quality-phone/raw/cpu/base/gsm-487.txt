@@ -1,0 +1,14 @@
+<|channel>thought
+<channel|>1. **Calculate oats per meal for all horses:**
+   4 horses × 5 pounds = 20 pounds per meal.
+
+2. **Calculate oats per day for all horses:**
+   20 pounds × 2 meals per day = 40 pounds per day.
+
+3. **Calculate total oats needed for five days:**
+   40 pounds × 5 days = 200 pounds.
+
+4. **Calculate the number of bags needed:**
+   200 pounds ÷ 50 pounds per bag = 4 bags.
+
+Answer: 4

@@ -20,6 +20,12 @@
         android:label="moe-flash engine"
         android:theme="@android:style/Theme.DeviceDefault.Light">
 
+        <!-- the vendor OpenCL library for the GPU prompt path (API 31+: an app may load a public vendor library only
+             when it declares it). Not required: without it the engine runs on the CPU. -->
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -1,0 +1,12 @@
+<|channel>thought
+<channel|>To find the total amount of money given to the cashier, we first calculate the total cost of the tickets:
+
+1.  **Cost of an adult ticket:** $12
+2.  **Cost of a child ticket:** $10
+3.  **Total cost of tickets:** $12 + $10 = $22
+
+The mother received $8 in change, which means the amount she gave the cashier was the total cost of the tickets plus the change received:
+
+4.  **Total money given:** $22 (cost) + $8 (change) = $30
+
+Answer: 30

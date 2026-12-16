@@ -1,0 +1,21 @@
+<|channel>thought
+<channel|>1. **Calculate the total cost:**
+   The salesman bought 48 sneakers for $576.
+
+2. **Calculate the revenue from the flash sale:**
+   He sold 17 sneakers for $20 each:
+   $17 \times 20 = \$340$
+
+3. **Calculate the revenue from the department store:**
+   The remaining sneakers are $48 - 17 = 31$.
+   He sold these 31 sneakers for $25 each:
+   $31 \times 25 = \$775$
+
+4. **Calculate the total revenue:**
+   Total Revenue = $\$340 + \$775 = \$1,115$
+
+5. **Calculate the profit:**
+   Profit = Total Revenue - Total Cost
+   Profit = $\$1,115 - \$576 = \$539$
+
+Answer: 539

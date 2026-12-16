@@ -1,0 +1,288 @@
+ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+ggml_opencl: Adreno class in use: A8X
+ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+0.00.535.953 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.536.052 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.547.428 W load: '</s>' is a normal token here, removing it from EOG list
+hybrid: GPU prompt path available
+0.01.370.735 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.370.817 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.381.539 W load: '</s>' is a normal token here, removing it from EOG list
+metric: gpu_stage_file_checked=1
+metric: gpu_stage_file_check_ms=132.0
+moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x6ad349d000 + 31719424, 0x6ad52dd000 + 253755392
+moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x6acac7c000 + 15859712, 0x6acbb9c000 + 126877696
+metric: gpu_stage_sets=1
+metric: gpu_stage_classes=1
+metric: gpu_stage_ptrs_page_aligned=1
+metric: gpu_stage_min_rows=2
+metric: stage_only=1
+0.06.279.075 I cmn          init: llama threadpool init, n_threads = 6
+sched_pp_graph: n=1 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1435.6 copy_to_cpu_ms=2.5 wait_to_dev_ms=0.8 copy_to_dev_ms=2.0 inputs_ms=48.2 idle_sync_ms=388.7 cpu_compute_ms=2401.1 dev_enqueue_ms=4263.9 sync_first_ms=0.0 t_end_ms=403999550.1
+sched_pp_graph: n=2 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1613.9 copy_to_cpu_ms=3.3 wait_to_dev_ms=0.4 copy_to_dev_ms=1.0 inputs_ms=39.2 idle_sync_ms=385.7 cpu_compute_ms=2178.6 dev_enqueue_ms=125.2 sync_first_ms=0.0 t_end_ms=404004484.7
+sched_pp_graph: n=3 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1821.5 copy_to_cpu_ms=3.0 wait_to_dev_ms=0.4 copy_to_dev_ms=1.5 inputs_ms=46.8 idle_sync_ms=386.9 cpu_compute_ms=2225.2 dev_enqueue_ms=125.8 sync_first_ms=0.0 t_end_ms=404009700.6
+sched_pp_graph: n=4 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1871.7 copy_to_cpu_ms=3.4 wait_to_dev_ms=0.4 copy_to_dev_ms=1.5 inputs_ms=37.4 idle_sync_ms=383.6 cpu_compute_ms=2191.8 dev_enqueue_ms=143.1 sync_first_ms=0.0 t_end_ms=404014922.4
+sched_pp_graph: n=5 splits=150 to_cpu=32 to_dev=31 mib=12.8 wait_to_cpu_ms=1924.3 copy_to_cpu_ms=3.0 wait_to_dev_ms=0.4 copy_to_dev_ms=0.9 inputs_ms=46.6 idle_sync_ms=386.0 cpu_compute_ms=2291.5 dev_enqueue_ms=139.8 sync_first_ms=0.0 t_end_ms=404020362.4
+sched_pp_graph: n=6 splits=150 to_cpu=32 to_dev=31 mib=6.9 wait_to_cpu_ms=1267.5 copy_to_cpu_ms=1.5 wait_to_dev_ms=0.4 copy_to_dev_ms=0.9 inputs_ms=39.7 idle_sync_ms=236.0 cpu_compute_ms=2442.4 dev_enqueue_ms=116.0 sync_first_ms=0.0 t_end_ms=404024987.1
+metric: hits=0
+metric: misses=0
+metric: hit_rate=0.0000
+metric: hit_rate_decode=0.0000
+metric: bytes_read=0
+metric: read_ms_sum=0.0
+metric: read_ms_p50=0.000
+metric: read_ms_p99=0.000
+metric: io_threads=0
+metric: io_busy_ms=0.0
+metric: io_wall_ms=0.0
+metric: join_wait_ms=13538.7
+metric: io_overlap_ms=-13538.7
+metric: kick_join_gap_ms=2387.0
+metric: staged_ubatches=0
+metric: staged_experts=17816
+metric: n_slots_per_layer=0
+metric: pool_repacked=0
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=0
+metric: decode_kick_n=0
+metric: decode_kick_ms=0.0
+metric: decode_join_hit_n=0
+metric: decode_join_hit_ms=0.0
+metric: decode_join_miss_n=0
+metric: decode_join_miss_ms=0.0
+metric: hits_first=0
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=0
+metric: hf_waits=0
+metric: hf_sleeps=0
+metric: hf_wait_ms=0.0
+metric: decode_hf_waits=0
+metric: decode_hf_wait_ms=0.0
+metric: decode_hf_waits_per_token=0.000
+metric: decode_hf_wait_ms_per_token=0.000
+metric: decode_blocked_ms_per_token=0.000
+metric: decode_gate_wait_t0_ms_per_token=0.000
+metric: decode_gate_wait_t0_per_token=0.000
+metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=0.000
+metric: decode_gate_wait_t1_per_token=0.000
+metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=0.000
+metric: decode_gate_wait_spec_per_token=0.000
+metric: decode_misses_per_token=0.000
+metric: decode_miss_never_predicted_per_token=0.000
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=0.000
+metric: spec_reads=0
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=0
+metric: spec_used=0
+metric: gpu_fills=174
+metric: gpu_fills_ahead=0
+metric: gpu_experts=17816
+metric: gpu_stage_bytes=59601788928
+metric: gpu_map_ms=99.9
+metric: gpu_fill_wait_ms=13538.7
+metric: gpu_io_bytes=59601788928
+metric: gpu_io_busy_ms=63022.9
+metric: gpu_io_wall_ms=15949.3
+metric: gpu_io_direct_bytes=55715799040
+metric: gpu_io_bounce_bytes=3885989888
+metric: sched_pp_graphs=6
+metric: sched_pp_splits=900
+metric: sched_pp_hops_to_cpu=192
+metric: sched_pp_hops_to_dev=186
+metric: sched_pp_hop_mib=70.6
+metric: sched_pp_wait_to_cpu_ms=9934.5
+metric: sched_pp_copy_to_cpu_ms=16.8
+metric: sched_pp_wait_to_dev_ms=2.7
+metric: sched_pp_copy_to_dev_ms=7.8
+metric: sched_pp_inputs_ms=257.9
+metric: sched_pp_idle_sync_ms=2166.8
+metric: sched_pp_cpu_compute_ms=13730.5
+metric: sched_pp_dev_enqueue_ms=4913.7
+metric: sched_pp_sync_first_ms=0.1
+metric: prefault_mib=4020
+metric: prefault_ms=886
+0.43.066.245 I cmn          init: llama threadpool init, n_threads = 6
+moe-hybrid: chunk 2837 tokens: GPU (gpu), threshold 1036, ubatch 512, GPU zone 42.6 C, MemAvailable 10385540 kB; gpu 2836 tokens in 34652 ms (to-gpu 0, model G 4692, context 631, hand-off 2153, kept 0), cpu 1 tokens in 292 ms, total 42438 ms
+moe_topk: tok=0 rank=0 id=236799 logit=28.368704 piece='B'
+moe_topk: tok=0 rank=1 id=236796 logit=25.842373 piece='D'
+moe_topk: tok=0 rank=2 id=236776 logit=23.555813 piece='A'
+moe_topk: tok=0 rank=3 id=236780 logit=23.439146 piece='C'
+moe_topk: tok=0 rank=4 id=236788 logit=20.080105 piece='E'
+moe_tok: i=0 id=236799
+
+hybrid: chunk 0: prompt eval time =   34944.83 ms /  2837 tokens (   12.32 ms per token,    81.19 tokens per second)
+hybrid: chunk 0:        eval time =       0.00 ms /     0 runs   (    0.00 ms per token,     0.00 tokens per second)
+metric: hyb_c0_route=gpu
+metric: hyb_c0_why=gpu
+metric: hyb_mode=gpu
+metric: hyb_c0_n_prompt=2837
+metric: hyb_n_prompt=2837
+metric: hyb_c0_n_first=2836
+metric: hyb_n_first=2836
+metric: hyb_c0_n_cpu_prompt_tokens=1
+metric: hyb_n_cpu_prompt_tokens=1
+metric: hyb_c0_fell_back=0
+metric: hyb_fell_back=0
+metric: hyb_c0_heat_stop=0
+metric: hyb_heat_stop=0
+metric: hyb_c0_heat_pred=0
+metric: hyb_heat_pred=0
+metric: hyb_c0_heat_mid=0
+metric: hyb_heat_mid=0
+metric: hyb_c0_heat_max_c=92.3
+metric: hyb_heat_max_c=92.3
+metric: hyb_c0_heat_samples=341
+metric: hyb_heat_samples=341
+metric: hyb_c0_threshold=1036
+metric: hyb_threshold=1036
+metric: hyb_c0_first_ubatch=512
+metric: hyb_first_ubatch=512
+metric: hyb_c0_gpu_temp_c=42.6
+metric: hyb_gpu_temp_c=42.6
+metric: hyb_c0_memavail_decision_kb=10385540
+metric: hyb_memavail_decision_kb=10385540
+metric: hyb_c0_to_gpu_ms=0.0
+metric: hyb_to_gpu_ms=0.0
+metric: hyb_c0_gpu_load_ms=4692.3
+metric: hyb_gpu_load_ms=4692.3
+metric: hyb_c0_gpu_ctx_ms=630.8
+metric: hyb_gpu_ctx_ms=630.8
+metric: hyb_c0_prompt_first_ms=34652.4
+metric: hyb_prompt_first_ms=34652.4
+metric: hyb_c0_prompt_first_tps=81.84
+metric: hyb_prompt_first_tps=81.84
+metric: hyb_c0_handoff_ms=2152.7
+metric: hyb_handoff_ms=2152.7
+metric: hyb_c0_cpu_ready_ms=1692.8
+metric: hyb_cpu_ready_ms=1692.8
+metric: hyb_c0_tail_ms=292.4
+metric: hyb_tail_ms=292.4
+metric: hyb_c0_state_mib=255.4
+metric: hyb_state_mib=255.4
+metric: hyb_c0_gpu_model_kept=0
+metric: hyb_gpu_model_kept=0
+metric: hyb_c0_prompt_tps=81.19
+metric: hyb_prompt_tps=81.19
+metric: hyb_c0_prompt_incl_handoff_tps=66.85
+metric: hyb_prompt_incl_handoff_tps=66.85
+metric: hyb_c0_ingest_ms=42437.8
+metric: hyb_ingest_ms=42437.8
+metric: hyb_c0_first_token_ms=42440.1
+metric: hyb_first_token_ms=42440.1
+metric: hyb_c0_decode_tps=0.00
+metric: hyb_decode_tps=0.00
+metric: hyb_c0_n_gen=1
+metric: hyb_n_gen=1
+metric: hyb_c0_memavail_min_prompt_kb=4111728
+metric: hyb_memavail_min_prompt_kb=4111728
+metric: hyb_c0_memavail_min_decode_kb=4737432
+metric: hyb_memavail_min_decode_kb=4737432
+hybrid:        load time =     948.56 ms
+hybrid:       total time =   43438.18 ms
+metric: hyb_clock0_ms=403984018
+metric: hyb_load_ms=948.6
+metric: hyb_gpu_available=1
+metric: hyb_n_chunks=1
+metric: hyb_n_gpu_chunks=1
+metric: hyb_n_fallbacks=0
+metric: hyb_n_gpu_loads=1
+metric: hyb_n_reeval=0
+metric: hyb_ttft_ms=43438.0
+metric: hyb_total_ms=43438.2
+metric: hyb_peak_rss_mib=8088
+metric: hyb_memavail_start_kb=11403464
+metric: hyb_memavail_min_kb=4111728
+metric: ttft_ms=43438.0
+metric: hits=99
+metric: misses=81
+metric: hit_rate=0.5500
+metric: hit_rate_decode=0.5500
+metric: bytes_read=659045376
+metric: read_ms_sum=285.7
+metric: read_ms_p50=2.764
+metric: read_ms_p99=16.372
+metric: io_threads=4
+metric: io_busy_ms=933.4
+metric: io_wall_ms=129.7
+metric: join_wait_ms=190.5
+metric: io_overlap_ms=-60.8
+metric: kick_join_gap_ms=13.0
+metric: staged_ubatches=0
+metric: staged_experts=0
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=30
+metric: decode_kick_ms=0.9
+metric: decode_join_hit_n=0
+metric: decode_join_hit_ms=0.0
+metric: decode_join_miss_n=30
+metric: decode_join_miss_ms=190.5
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=30
+metric: hf_waits=53
+metric: hf_sleeps=50
+metric: hf_wait_ms=190.5
+metric: decode_hf_waits=53
+metric: decode_hf_wait_ms=190.5
+metric: decode_hf_waits_per_token=53.000
+metric: decode_hf_wait_ms_per_token=190.508
+metric: decode_blocked_ms_per_token=191.454
+metric: decode_gate_wait_t0_ms_per_token=188.667
+metric: decode_gate_wait_t0_per_token=45.000
+metric: decode_gate_spin_t0_thread_ms_per_token=1101.253
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=1.841
+metric: decode_gate_wait_t1_per_token=8.000
+metric: decode_gate_spin_t1_thread_ms_per_token=9.467
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=128.163
+metric: decode_gate_wait_spec_per_token=14.000
+metric: decode_misses_per_token=81.000
+metric: decode_miss_never_predicted_per_token=81.000
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=34.000
+metric: read_bounce_bytes=655219712
+metric: read_direct_bytes=3825664
+metric: read_bounce_copy_ms=54.3
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=116
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=81
+metric: gate_up_fill_ms_p50=2.319
+metric: gate_up_fill_ms_p90=6.333
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=99
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=544
+metric: head_screen_mib=396
+metric: head_rows=1

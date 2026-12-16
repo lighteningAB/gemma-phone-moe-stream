@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Mon, 14 Dec 2026 06:13:53 +0000
+Subject: [PATCH 19/19] ggml-backend: scheduler hop timing totals for prompt
+ graphs (sched_pp_*)
+
+GGML_SCHED_FLAG_TIMING summed only decode-like graphs. Prompt graphs (a copy
+above 128 KiB) now go to a second accumulator, printed at free as totals in ms:
+splits, hops, bytes, wait and copy per direction, CPU split compute, device
+enqueue, idle sync, and the synchronize before the first split of a graph.
+Timing only; no change of behaviour.
+
+diff --git a/ggml/src/ggml-backend.cpp b/ggml/src/ggml-backend.cpp
+index 47b8a15..2d045f3 100644
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -1277,7 +1277,7 @@ struct ggml_backend_sched {
+         double n_graphs, n_splits, hops_to_cpu, hops_to_dev, bytes, wait_to_cpu_us, copy_to_cpu_us, wait_to_dev_us,
+                copy_to_dev_us, inputs_us, cpu_compute_us, dev_enqueue_us, idle_sync_us, rt_us, n_rt;
+         size_t max_copy;
+-    } tm_cur, tm_dec;
++    } tm_cur, tm_dec, tm_pp; // tm_pp: summed over prompt graphs (a copy > 128 KiB), printed as sched_pp_* totals
+ };
+ 
+ #define hash_id(tensor) ggml_hash_find_or_insert(&sched->hash_set, tensor)
+@@ -2421,6 +2421,20 @@ static enum ggml_status ggml_backend_sched_compute_splits(ggml_backend_sched_t s
+         d.wait_to_dev_us += c.wait_to_dev_us; d.copy_to_dev_us += c.copy_to_dev_us; d.inputs_us += c.inputs_us;
+         d.cpu_compute_us += c.cpu_compute_us; d.dev_enqueue_us += c.dev_enqueue_us; d.idle_sync_us += c.idle_sync_us;
+         d.rt_us += c.rt_us; d.n_rt += c.n_rt;
++    } else if (timing && sched->n_splits > 1) {
++        const auto & c = sched->tm_cur;
++        auto & d = sched->tm_pp;
++        d.n_graphs += 1; d.n_splits += c.n_splits; d.hops_to_cpu += c.hops_to_cpu; d.hops_to_dev += c.hops_to_dev;
++        d.bytes += c.bytes; d.wait_to_cpu_us += c.wait_to_cpu_us; d.copy_to_cpu_us += c.copy_to_cpu_us;
++        d.wait_to_dev_us += c.wait_to_dev_us; d.copy_to_dev_us += c.copy_to_dev_us; d.inputs_us += c.inputs_us;
++        d.cpu_compute_us += c.cpu_compute_us; d.dev_enqueue_us += c.dev_enqueue_us; d.idle_sync_us += c.idle_sync_us;
++        d.rt_us += c.rt_us; d.n_rt += c.n_rt;
++        // one line per prompt graph, so that a warm-up graph (kernel compiles inside the enqueue) can be told apart
++        fprintf(stderr, "sched_pp_graph: n=%.0f splits=%.0f to_cpu=%.0f to_dev=%.0f mib=%.1f wait_to_cpu_ms=%.1f copy_to_cpu_ms=%.1f "
++                "wait_to_dev_ms=%.1f copy_to_dev_ms=%.1f inputs_ms=%.1f idle_sync_ms=%.1f cpu_compute_ms=%.1f dev_enqueue_ms=%.1f "
++                "sync_first_ms=%.1f t_end_ms=%.1f\n", d.n_graphs, c.n_splits, c.hops_to_cpu, c.hops_to_dev, c.bytes / 1048576,
++                c.wait_to_cpu_us / 1000, c.copy_to_cpu_us / 1000, c.wait_to_dev_us / 1000, c.copy_to_dev_us / 1000, c.inputs_us / 1000,
++                c.idle_sync_us / 1000, c.cpu_compute_us / 1000, c.dev_enqueue_us / 1000, c.rt_us / 1000, ggml_time_us() / 1000.0);
+     }
+ 
+     return GGML_STATUS_SUCCESS;
+@@ -2531,6 +2545,25 @@ void ggml_backend_sched_free(ggml_backend_sched_t sched) {
+         fprintf(stderr, "metric: sched_dev_enqueue_ms=%.3f\n", d.dev_enqueue_us / n / 1000);
+         fprintf(stderr, "metric: sched_sync_rt_us=%.1f\n", d.n_rt > 0 ? d.rt_us / d.n_rt : 0.0);
+     }
++    if ((sched->flags & GGML_SCHED_FLAG_TIMING) && sched->tm_pp.n_graphs > 0) {
++        // prompt graphs: totals over all of them, in ms (counts are totals too). sync_first = the synchronize
++        // before the first split of a graph, which also waits for device work left over from the graph before
++        const auto & d = sched->tm_pp;
++        fprintf(stderr, "metric: sched_pp_graphs=%.0f\n", d.n_graphs);
++        fprintf(stderr, "metric: sched_pp_splits=%.0f\n", d.n_splits);
++        fprintf(stderr, "metric: sched_pp_hops_to_cpu=%.0f\n", d.hops_to_cpu);
++        fprintf(stderr, "metric: sched_pp_hops_to_dev=%.0f\n", d.hops_to_dev);
++        fprintf(stderr, "metric: sched_pp_hop_mib=%.1f\n", d.bytes / 1048576);
++        fprintf(stderr, "metric: sched_pp_wait_to_cpu_ms=%.1f\n", d.wait_to_cpu_us / 1000);
++        fprintf(stderr, "metric: sched_pp_copy_to_cpu_ms=%.1f\n", d.copy_to_cpu_us / 1000);
++        fprintf(stderr, "metric: sched_pp_wait_to_dev_ms=%.1f\n", d.wait_to_dev_us / 1000);
++        fprintf(stderr, "metric: sched_pp_copy_to_dev_ms=%.1f\n", d.copy_to_dev_us / 1000);
++        fprintf(stderr, "metric: sched_pp_inputs_ms=%.1f\n", d.inputs_us / 1000);
++        fprintf(stderr, "metric: sched_pp_idle_sync_ms=%.1f\n", d.idle_sync_us / 1000);
++        fprintf(stderr, "metric: sched_pp_cpu_compute_ms=%.1f\n", d.cpu_compute_us / 1000);
++        fprintf(stderr, "metric: sched_pp_dev_enqueue_ms=%.1f\n", d.dev_enqueue_us / 1000);
++        fprintf(stderr, "metric: sched_pp_sync_first_ms=%.1f\n", d.rt_us / 1000);
++    }
+     for (int b = 0; b < sched->n_backends; b++) {
+         for (int c = 0; c < sched->n_copies; c++) {
+             ggml_backend_event_free(sched->events[b][c]);

@@ -1,0 +1,165 @@
+metric: tool_workarounds=0
+info: routing ids: replayed from a routing trace
+metric: ids_from_trace=1
+metric: n_rows=512
+metric: k=8
+metric: layer=14
+metric: distinct_experts=109
+metric: tiles32=198
+metric: rows_max_expert=313
+metric: memavail_start_mb=5795
+info: blk.14.ffn_gate_up_exps.weight Q4_0 [2816, 1408, 128] 285.47 MB at file offset 7237432320
+info: blk.14.ffn_down_exps.weight Q4_0 [704, 2816, 128] 142.74 MB at file offset 7089896448
+metric: read_ms=272.5
+metric: read_gbps=1.57
+info: blk.14.ffn_down_exps.scale F32 [128] present (applied through ggml_mul_mat_id_ext)
+metric: down_scale_present=1
+metric: gpu_init_ms=460.4
+metric: gpu_dp4a_api=-1
+metric: gpu_dp4a_env=-1
+info: device 'QUALCOMM Adreno(TM) 825', spoof 'none' (0 strings rewritten)
+metric: gpu_spoof=0
+metric: gpu_spoof_hits=0
+info: real device name 'QUALCOMM Adreno(TM) 825'
+info: driver version 'OpenCL 3.0 QUALCOMM build: 0800.73.1 Compiler E031.47.18.50'
+metric: cl_max_mem_alloc_mb=1024
+metric: cl_global_mem_mb=7595
+metric: cl_image_max_buffer_texels=134217728
+metric: ext_cl_khr_integer_dot_product=1
+metric: ext_cl_qcom_dot_product8=1
+metric: ext_cl_qcom_large_buffer=1
+metric: ext_cl_qcom_ext_host_ptr=1
+metric: ext_cl_qcom_ion_host_ptr=0
+metric: ext_cl_qcom_dmabuf_host_ptr=1
+metric: ext_cl_qcom_android_ahardwarebuffer_host_ptr=1
+metric: ext_cl_qcom_android_native_buffer_host_ptr=1
+metric: ext_cl_qcom_kernel_cooperative_matrix=0
+metric: ext_cl_qcom_subgroup_shuffle=1
+metric: ext_cl_khr_subgroups=1
+metric: ext_cl_qcom_extra_vector_types=0
+metric: gpu_weight_buf_mb=428.2
+metric: gpu_upload_first_ms=213.10
+metric: gpu_upload_memavail_mb=4519
+info: gpu_upload_gate_up rep0 = 144.27 ms
+info: gpu_upload_gate_up rep1 = 141.33 ms
+metric: gpu_upload_gate_up_ms=142.80
+metric: gpu_upload_gate_up_ms_min=141.33
+metric: gpu_upload_gate_up_ms_max=144.27
+metric: gpu_upload_gate_up_n=2
+info: gpu_upload_down rep0 = 68.83 ms
+info: gpu_upload_down rep1 = 71.12 ms
+metric: gpu_upload_down_ms=69.97
+metric: gpu_upload_down_ms_min=68.83
+metric: gpu_upload_down_ms_max=71.12
+metric: gpu_upload_down_n=2
+info: gpu_upload rep0 = 213.10 ms
+info: gpu_upload rep1 = 212.45 ms
+metric: gpu_upload_ms=212.78
+metric: gpu_upload_ms_min=212.45
+metric: gpu_upload_ms_max=213.10
+metric: gpu_upload_n=2
+info: gpu_upload_writebuffer rep0 = 81.99 ms
+info: gpu_upload_writebuffer rep1 = 81.58 ms
+metric: gpu_upload_writebuffer_ms=81.79
+metric: gpu_upload_writebuffer_ms_min=81.58
+metric: gpu_upload_writebuffer_ms_max=81.99
+metric: gpu_upload_writebuffer_n=2
+metric: gpu_upload_gbps=2.01
+metric: gpu_roundtrip_gate_up_diff_bytes=0
+metric: gpu_roundtrip_gate_up_ms=184.4
+metric: gpu_roundtrip_down_diff_bytes=0
+metric: gpu_roundtrip_down_ms=102.5
+metric: gpu_fix_cvt=0
+metric: gpu_fix_cvt_calls=0
+metric: gpu_hostptr_mb=0
+metric: gpu_hostptr_buffers=0
+metric: gpu_nodes=24
+metric: gpu_unsupported_ops=0
+metric: gpu_compute_buf_mb=133.2
+metric: gpu_set_inputs_ms=1.20
+metric: gpu_first_ms=137.63
+info: gpu rep0 = 120.00 ms
+info: gpu rep1 = 121.35 ms
+info: gpu rep2 = 119.69 ms
+info: gpu rep3 = 120.46 ms
+info: gpu rep4 = 120.82 ms
+metric: gpu_ms=120.46
+metric: gpu_ms_min=119.69
+metric: gpu_ms_max=121.35
+metric: gpu_n=5
+metric: gpu_memavail_mb=4367
+metric: gpu_step_argsort_ms=1.04
+metric: gpu_step_combine_ms=11.49
+metric: gpu_step_geglu_ms=1.27
+metric: gpu_step_mmid_down_ms=42.05
+metric: gpu_step_mmid_gate_up_ms=78.11
+metric: gpu_step_sum_ms=133.96
+info: kernel kernel_argsort_f32_i32 x1 (last global size 128x512x1)
+info: kernel kernel_geglu x1 (last global size 2097152x1x1)
+info: kernel kernel_gemm_moe_q4_0_f32_ns x2 (last global size 64x44x256)
+info: kernel kernel_moe_combine_f32 x1 (last global size 704x512)
+info: kernel kernel_moe_fill x1 (last global size 256x32x1)
+info: kernel kernel_moe_histogram x1 (last global size 512x8x1)
+info: kernel kernel_moe_reorder_b x2 (last global size 256x8192x1)
+info: kernel kernel_moe_scan x1 (last global size 1)
+info: kernel kernel_moe_scatter_stable x1 (last global size 64x128)
+info: kernel kernel_moe_zero_dst x2 (last global size 8x512x64)
+info: kernel kernel_mul_mat_scale x1 (last global size 384x8x512)
+metric: gpu_kernel_path=1
+metric: gpu_router_sorts=1
+metric: gpu_get_out_ms=1.70
+metric: gpu_get_out_mb=5.77
+metric: gpu_get_down_ms=9.74
+metric: gpu_get_down_mb=46.14
+metric: gpu_ids_mismatch=0
+metric: gpu_memavail_end_mb=4425
+metric: threads=6
+metric: cpu_nodes=24
+metric: cpu_unsupported_ops=0
+metric: cpu_compute_buf_mb=133.2
+metric: cpu_set_inputs_ms=0.84
+metric: cpu_first_ms=275.00
+info: cpu rep0 = 256.89 ms
+info: cpu rep1 = 261.52 ms
+info: cpu rep2 = 264.91 ms
+info: cpu rep3 = 269.02 ms
+info: cpu rep4 = 274.19 ms
+metric: cpu_ms=264.91
+metric: cpu_ms_min=256.89
+metric: cpu_ms_max=274.19
+metric: cpu_n=5
+metric: cpu_memavail_mb=4705
+metric: cpu_step_argsort_ms=0.06
+metric: cpu_step_combine_ms=5.97
+metric: cpu_step_geglu_ms=1.73
+metric: cpu_step_mmid_down_ms=96.04
+metric: cpu_step_mmid_gate_up_ms=173.36
+metric: cpu_step_sum_ms=277.17
+metric: cpu_get_out_ms=0.20
+metric: cpu_get_out_mb=5.77
+metric: cpu_get_down_ms=2.78
+metric: cpu_get_down_mb=46.14
+metric: cpu_ids_mismatch=0
+info: err_gpu_out first values -0.00866466 0.599045 -0.176388 (ref -0.00510315 0.59867 -0.177431)
+metric: err_gpu_out_maxabs=0.0757723
+metric: err_gpu_out_ref_maxabs=9.15898
+metric: err_gpu_out_rel_rms=0.011243
+metric: err_gpu_out_nonfinite=0
+info: err_gpu_gate_up first values 0.770822 -1.04031 1.4813 (ref 0.767894 -1.04715 1.48253)
+metric: err_gpu_gate_up_maxabs=0.0417166
+metric: err_gpu_gate_up_ref_maxabs=9.2015
+metric: err_gpu_gate_up_rel_rms=0.00509785
+metric: err_gpu_gate_up_nonfinite=0
+info: err_gpu_down first values -0.191317 1.20165 -0.54065 (ref -0.1821 1.20138 -0.546787)
+metric: err_gpu_down_maxabs=0.13
+metric: err_gpu_down_ref_maxabs=19.5573
+metric: err_gpu_down_rel_rms=0.0115791
+metric: err_gpu_down_nonfinite=0
+metric: gate_up_pairs=4096
+metric: gate_up_bad_pairs=0
+metric: gate_up_worst_pair_rel=0.006015
+metric: gate_up_experts_used=109
+metric: gate_up_experts_with_bad=0
+metric: gate_up_experts_all_bad=0
+metric: rss_hwm_mb=1057
+metric: memavail_end_mb=4751

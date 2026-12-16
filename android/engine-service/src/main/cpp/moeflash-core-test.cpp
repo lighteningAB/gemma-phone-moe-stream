@@ -1,0 +1,198 @@
+// moeflash-core-test: runs the engine service's native code path (moeflash-core + the lazy OpenCL loader, the code
+// libmoeflash_jni.so wraps) from a shell, so it can be checked on the phone without installing the app.
+// Same calls as EngineHost -> NativeEngine: moeflash_opencl_load() (JNI_OnLoad), moeflash_load() (nativeLoad),
+// moeflash_generate() (nativeGenerate), release_gpu() (nativeReleaseGpu).
+//
+//   moeflash-core-test -m MODEL [--pool MIB] [-k K] [-t N] [-c N_CTX] [--gpu auto|off] [--stage FILE]
+//                      -f PROMPT_FILE [--chat] [-n N] [--jobs J] [--cache] [--release-after]
+//                      [--test-fail STEP] [--test-zone C] [--test-min-tokens N] [--cancel-ms MS] [--test-guard-mem KB]
+//   --cancel-ms MS: job 0 is cancelled MS ms after it starts (as EngineHost.cancelJob: e->cancel from another thread);
+//   later jobs start with the flag cleared. Prints `metric: svc_cancel_to_end_ms`. --test-guard-mem KB: the memory
+//   guard reads KB during every GPU chunk (moe_hybrid_params::test_guard_mem_kb; below 2.5 GB it stops the read).
+//   -f: the file is a raw prompt (special tokens parsed, BOS added), as Request.rawPrompt; --chat: its text is one
+//       user message, as Request.messages. Greedy (temperature 0).
+//   --jobs J: the same request J times on the one engine, as successive service jobs (--cache: cachePrompt). A failed
+//       job prints `job k: error: ...` and the next one runs, as EngineHost does (onError, service stays up).
+//   --release-after: release_gpu() after each job (onTrimMemory).
+//   --trim-newline: drop one trailing newline of the file, as llama.cpp's -f does (same tokens as llama-moe-session
+//       -f FILE; the service itself sends the text as it gets it).
+//   Test hooks (never set by the JNI layer): --test-fail = moe_hybrid_params::test_fail (5: conversation lost, -4),
+//   --test-zone = a fixed GPU zone source (hosts without one, e.g. the Mac with --stage host), --test-min-tokens =
+//   policy.min_tokens.
+// Output: answer text on stdout; on stderr llama-style timing lines, `moe_tok: i= id=` per generated id and
+// `metric: name=value` lines (bench/run.py parser llama-cli; job k > 0 as `metric: j<k>_name=value`).
+
+#include "moeflash-core.h"
+#include "opencl-loader.h"
+
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <thread>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+static double ms_since(std::chrono::steady_clock::time_point t) {
+    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
+}
+
+int main(int argc, char ** argv) {
+    const auto t_main = std::chrono::steady_clock::now();
+    moeflash_load_args la;
+    la.gpu = MOE_HYBRID_GPU_AUTO;
+    std::string prompt_file;
+    bool chat = false, release_after = false, cache = false, trim_nl = false;
+    int  n_predict = 64, jobs = 1, cancel_ms = -1;
+    for (int i = 1; i < argc; i++) {
+        const std::string a = argv[i];
+        const bool has = i + 1 < argc;
+        if      (a == "-m" && has)       { la.path = argv[++i]; }
+        else if (a == "--pool" && has)   { la.pool_mib = atoi(argv[++i]); }
+        else if (a == "-k" && has)       { la.k = atoi(argv[++i]); }
+        else if (a == "-t" && has)       { la.threads = atoi(argv[++i]); }
+        else if (a == "-c" && has)       { la.n_ctx = atoi(argv[++i]); }
+        else if (a == "--gpu" && has)    { const std::string g = argv[++i]; la.gpu = g == "off" ? MOE_HYBRID_GPU_OFF : MOE_HYBRID_GPU_AUTO; }
+        else if (a == "--stage" && has)  { la.stage_path = argv[++i]; }
+        else if (a == "-f" && has)       { prompt_file = argv[++i]; }
+        else if (a == "-n" && has)       { n_predict = atoi(argv[++i]); }
+        else if (a == "--chat")          { chat = true; }
+        else if (a == "--release-after") { release_after = true; }
+        else if (a == "--cache")         { cache = true; }
+        else if (a == "--trim-newline")  { trim_nl = true; }
+        else if (a == "--jobs" && has)   { jobs = atoi(argv[++i]); }
+        else if (a == "--test-fail" && has)       { la.test_fail = atoi(argv[++i]); }
+        else if (a == "--test-zone" && has)       { la.test_zone_c = (float) atof(argv[++i]); }
+        else if (a == "--test-min-tokens" && has) { la.test_min_tokens = atoi(argv[++i]); }
+        else if (a == "--cancel-ms" && has)       { cancel_ms = atoi(argv[++i]); }
+        else if (a == "--test-guard-mem" && has)  { la.test_guard_mem_kb = atoll(argv[++i]); }
+        else { fprintf(stderr, "error: unknown argument %s\n", a.c_str()); return 2; }
+    }
+    if (la.path.empty() || prompt_file.empty()) {
+        fprintf(stderr, "usage: %s -m MODEL -f PROMPT_FILE [--pool MIB] [-k K] [-t N] [-c N_CTX] [--gpu auto|off] [--stage FILE] [--chat] [-n N] [--release-after]\n", argv[0]);
+        return 2;
+    }
+    std::ifstream in(prompt_file, std::ios::binary);
+    if (!in) { fprintf(stderr, "error: cannot read %s\n", prompt_file.c_str()); return 1; }
+    std::stringstream ss;
+    ss << in.rdbuf();
+    std::string text = ss.str();
+    if (trim_nl && !text.empty() && text.back() == '\n') { text.pop_back(); }
+
+    char msg[512];
+    const int cl = moeflash_opencl_load(msg, sizeof(msg));
+    fprintf(stderr, "moeflash-core-test: %s\n", msg);
+
+    std::unique_ptr<moeflash_engine> e;
+    const auto t_load = std::chrono::steady_clock::now();
+    try {
+        e = moeflash_load(la);
+    } catch (const std::exception & ex) {
+        fprintf(stderr, "error: load: %s\n", ex.what());
+        return 1;
+    }
+    const double load_ms = ms_since(t_load);
+    fprintf(stderr, "moeflash-core-test: GPU prompt: %s\n", moeflash_gpu_status(e.get()).c_str());
+
+    moeflash_gen_args ga;
+    if (chat) {
+        ga.messages.emplace_back("user", text);
+    } else {
+        ga.raw        = true;
+        ga.raw_prompt = text;
+    }
+    ga.max_tokens   = n_predict;
+    ga.temperature  = 0;
+    ga.cache_prompt = cache;
+    int n_fail = 0;
+    for (int j = 0; j < jobs; j++) {
+        const std::string pre = j == 0 ? "" : "j" + std::to_string(j) + "_";
+        int    n_id = 0;
+        double first_ms = -1, ttft_ms = -1;
+        const auto t_job = std::chrono::steady_clock::now();
+        moeflash_sink sk;
+        sk.on_token   = [](const std::string & s) { fputs(s.c_str(), stdout); fflush(stdout); return true; };
+        sk.on_thought = [](const std::string &) { return true; };
+        sk.on_id      = [&](llama_token id) {
+            if (n_id == 0) { first_ms = ms_since(t_job); ttft_ms = ms_since(t_main); }
+            fprintf(stderr, "moe_tok: %si=%d id=%d\n", pre.c_str(), n_id++, id);
+        };
+        double o[MOEFLASH_GEN_N];
+        e->cancel.store(false);
+        std::atomic<bool> job_done{false};
+        std::chrono::steady_clock::time_point t_cancel{};
+        std::thread canceller;
+        if (j == 0 && cancel_ms >= 0) {
+            canceller = std::thread([&] {
+                const auto until = t_job + std::chrono::milliseconds(cancel_ms);
+                while (!job_done.load() && std::chrono::steady_clock::now() < until) { std::this_thread::sleep_for(std::chrono::milliseconds(5)); }
+                if (job_done.load()) { return; }
+                t_cancel = std::chrono::steady_clock::now();
+                e->cancel.store(true);
+                fprintf(stderr, "moeflash-core-test: job 0 cancelled at %.1f ms\n", ms_since(t_job));
+            });
+        }
+        auto join_canceller = [&] {
+            job_done.store(true);
+            if (canceller.joinable()) { canceller.join(); }
+            if (t_cancel != std::chrono::steady_clock::time_point{}) {
+                fprintf(stderr, "metric: %ssvc_cancel_to_end_ms=%.1f\n", pre.c_str(), ms_since(t_cancel));
+            }
+        };
+        try {
+            moeflash_generate(e.get(), ga, sk, o);
+            join_canceller();
+        } catch (const std::exception & ex) {
+            join_canceller();
+            fprintf(stderr, "job %d: error: generate: %s (GPU prompt now: %s)\n", j, ex.what(), moeflash_gpu_status(e.get()).c_str());
+            fprintf(stderr, "metric: %ssvc_error=1\n", pre.c_str());
+            n_fail++;
+            continue;
+        }
+        fputc('\n', stdout);
+        if (release_after && e->S) {
+            e->S->release_gpu();
+            fprintf(stderr, "moeflash-core-test: release_gpu() called after job %d\n", j);
+        }
+        double st[7];
+        moeflash_engine_stats(e.get(), st);
+
+        // the same numbers EngineHost puts into GenStats and its "job done" / "prompt:" log lines
+        fprintf(stderr, "prompt eval time = %10.2f ms / %5d tokens (%8.2f ms per token, %8.2f tokens per second)\n",
+                o[2], (int) o[1], o[1] > 0 ? o[2] / o[1] : 0.0, o[2] > 0 ? o[1] * 1000.0 / o[2] : 0.0);
+        fprintf(stderr, "       eval time = %10.2f ms / %5d runs   (%8.2f ms per token, %8.2f tokens per second)\n",
+                o[4], (int) o[3], o[3] > 0 ? o[4] / o[3] : 0.0, o[4] > 0 ? o[3] * 1000.0 / o[4] : 0.0);
+        auto M = [&](const char * name, const char * fmt, double v) {
+            fprintf(stderr, "metric: %s%s=", pre.c_str(), name);
+            fprintf(stderr, fmt, v);
+            fputc('\n', stderr);
+        };
+        fprintf(stderr, "metric: %ssvc_route=%s\n", pre.c_str(), o[10] > 0 ? "gpu" : "cpu");
+        fprintf(stderr, "metric: %ssvc_why=%s\n", pre.c_str(), e->last_why.empty() ? "-" : e->last_why.c_str());
+        M("svc_gpu_rows", "%.0f", o[11]);
+        M("svc_ubatch", "%.0f", o[12]);
+        M("svc_heat_stop", "%.0f", o[13]);
+        M("svc_fell_back", "%.0f", o[14]);
+        M("svc_heat_max_c", "%.1f", o[15]);
+        M("svc_gpu_temp_c", "%.1f", o[16]);
+        M("svc_threshold", "%.0f", o[17]);
+        M("svc_stop_reason", "%.0f", o[6]);
+        M("svc_pool_hit", "%.4f", o[7] + o[8] > 0 ? o[7] / (o[7] + o[8]) : -1.0);
+        M("svc_slots_per_layer", "%.0f", st[5]);
+        M("n_prompt", "%.0f", o[0]);
+        M("svc_n_prompt_eval", "%.0f", o[1]);
+        M("n_gen", "%.0f", o[5]);
+        M("prompt_tps", "%.2f", o[2] > 0 ? o[1] * 1000.0 / o[2] : 0.0);
+        M("decode_tps", "%.2f", o[4] > 0 ? o[3] * 1000.0 / o[4] : 0.0);
+        M("svc_first_token_ms", "%.1f", first_ms);
+        M("ttft_ms", "%.1f", ttft_ms); // from main(), load included (as hyb_ttft_ms)
+        M("svc_job_ms", "%.1f", ms_since(t_job));
+    }
+    fprintf(stderr, "metric: svc_opencl_loaded=%d\n", cl);
+    fprintf(stderr, "metric: svc_load_ms=%.1f\n", load_ms);
+    fprintf(stderr, "metric: svc_jobs_failed=%d\n", n_fail);
+    fprintf(stderr, "metric: svc_total_ms=%.1f\n", ms_since(t_main));
+    e.reset();
+    return n_fail == jobs ? 1 : 0;
+}

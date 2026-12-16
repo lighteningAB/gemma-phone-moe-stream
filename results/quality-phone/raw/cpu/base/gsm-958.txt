@@ -1,0 +1,16 @@
+<|channel>thought
+<channel|>To find the actual number of people in attendance, we need to account for the fact that Courtney's number (48) represents the actual number plus an overstatement of 20%.
+
+1.  **Identify the relationship:** Courtney's reported number (48) is 120% of the actual number (since she overstated it by 20%).
+2.  **Set up the equation:** Let $x$ be the actual number of people.
+    $1.20x = 48$
+3.  **Solve for $x$:**
+    $x = \frac{48}{1.20}$
+    $x = \frac{480}{12}$
+    $x = 40$
+
+**Verification:**
+If the actual number was 40, a 20% overstatement would be $40 \times 0.20 = 8$.
+$40 + 8 = 48$, which matches Courtney's report.
+
+Answer: 40

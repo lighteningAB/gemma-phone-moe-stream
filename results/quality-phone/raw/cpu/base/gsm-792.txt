@@ -1,0 +1,6 @@
+<|channel>thought
+<channel|>1. **Daily earnings in bottle caps:** 10 caps/day
+2. **Daily earnings in dollars:** 10 caps × $0.25 = $2.50 per day
+3. **Monthly earnings (30 days):** $2.50 × 30 days = $75.00
+
+Answer: 75

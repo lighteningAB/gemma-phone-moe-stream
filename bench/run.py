@@ -196,6 +196,8 @@ def cooldown(phone, ctx, cfg):
         skin = phone.temp_c(ctx["zpath"])
         return skin, max(int(x) for x in phone.sh(cpu_cmd).split()) / 1000
     first = cur = read()
+    if cfg.get("enabled", True) is False:  # back-to-back heat series: record the zones, never wait
+        return first[0], cur[0], cur[1], 0.0, "off"
     ok = lambda c: c[0] <= cfg["target_c"] and c[1] <= cfg.get("cpu_target_c", 50)
     if not ok(cur):
         time.sleep(cfg.get("min_wait_s", 5))
@@ -234,7 +236,7 @@ def one_run(phone, cfg, run, rep, warm, outdir, ctx):
     for f in ("stdout.txt", "stderr.txt", "samples.tsv", "meta.txt") + (("tasks.tsv",) if run.get("tasks") else ()):
         phone.adb("pull", f"{dev_out}/{f}", os.path.join(raw, f))
     meta = dict(kv.split("=") for kv in open(os.path.join(raw, "meta.txt")).read().split())
-    out, err = (open(os.path.join(raw, f)).read() for f in ("stdout.txt", "stderr.txt"))
+    out, err = (open(os.path.join(raw, f), errors="replace").read() for f in ("stdout.txt", "stderr.txt"))
     res = parse_run(run["parser"], out, err) if meta["rc"] == "0" else {"extra_metrics": ""}
     an = analyse(load_samples(os.path.join(raw, "samples.tsv")), ctx["cpuinfo_max"])
     en = energy(an, before, after, (res.get("n_prompt") or 0) + (res.get("n_gen") or 0))

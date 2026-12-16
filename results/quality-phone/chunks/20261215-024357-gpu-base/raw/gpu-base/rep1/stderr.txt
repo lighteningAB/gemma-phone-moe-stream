@@ -1,0 +1,256 @@
+ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+ggml_opencl: Adreno class in use: A8X
+ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+hyb_list: mode gpu, 290 prompts, 128 to do
+0.00.434.608 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.434.691 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.446.456 W load: '</s>' is a normal token here, removing it from EOG list
+0.02.117.430 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.02.117.508 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.02.132.459 W load: '</s>' is a normal token here, removing it from EOG list
+moe-flash: gpu stage set 0 moe_gstage0.ffn_gate_up_exps: 0x734a259000 + 31719424, 0x734c099000 + 253755392
+moe-flash: gpu stage set 0 moe_gstage0.ffn_down_exps: 0x7341a38000 + 15859712, 0x7342958000 + 126877696
+metric: gpu_stage_sets=1
+metric: gpu_stage_classes=1
+metric: gpu_stage_ptrs_page_aligned=1
+metric: gpu_stage_min_rows=2
+metric: stage_only=1
+0.06.678.051 I cmn          init: llama threadpool init, n_threads = 6
+sched_pp_graph: n=1 splits=150 to_cpu=32 to_dev=31 mib=1.8 wait_to_cpu_ms=290.4 copy_to_cpu_ms=1.1 wait_to_dev_ms=0.2 copy_to_dev_ms=0.8 inputs_ms=11.7 idle_sync_ms=94.4 cpu_compute_ms=1808.0 dev_enqueue_ms=82.8 sync_first_ms=0.0 t_end_ms=278725059.0
+sched_pp_graph: n=2 splits=150 to_cpu=32 to_dev=31 mib=2.5 wait_to_cpu_ms=364.2 copy_to_cpu_ms=2.0 wait_to_dev_ms=0.2 copy_to_dev_ms=1.1 inputs_ms=13.3 idle_sync_ms=115.9 cpu_compute_ms=2015.6 dev_enqueue_ms=93.9 sync_first_ms=0.0 t_end_ms=278727923.5
+sched_pp_graph: n=3 splits=150 to_cpu=32 to_dev=31 mib=2.7 wait_to_cpu_ms=376.3 copy_to_cpu_ms=1.1 wait_to_dev_ms=0.2 copy_to_dev_ms=0.9 inputs_ms=22.5 idle_sync_ms=117.9 cpu_compute_ms=2166.0 dev_enqueue_ms=88.3 sync_first_ms=0.0 t_end_ms=278731002.1
+sched_pp_graph: n=4 splits=150 to_cpu=32 to_dev=31 mib=2.0 wait_to_cpu_ms=304.8 copy_to_cpu_ms=0.9 wait_to_dev_ms=0.2 copy_to_dev_ms=0.4 inputs_ms=11.7 idle_sync_ms=104.4 cpu_compute_ms=1911.5 dev_enqueue_ms=74.8 sync_first_ms=0.0 t_end_ms=278733636.9
+sched_pp_graph: n=5 splits=150 to_cpu=32 to_dev=31 mib=5.0 wait_to_cpu_ms=590.9 copy_to_cpu_ms=1.6 wait_to_dev_ms=0.3 copy_to_dev_ms=2.4 inputs_ms=19.1 idle_sync_ms=189.3 cpu_compute_ms=1964.1 dev_enqueue_ms=112.3 sync_first_ms=0.0 t_end_ms=278736829.0
+sched_pp_graph: n=6 splits=150 to_cpu=32 to_dev=31 mib=1.5 wait_to_cpu_ms=245.7 copy_to_cpu_ms=0.8 wait_to_dev_ms=0.2 copy_to_dev_ms=0.5 inputs_ms=9.7 idle_sync_ms=90.1 cpu_compute_ms=1749.2 dev_enqueue_ms=65.6 sync_first_ms=0.0 t_end_ms=278739194.2
+sched_pp_graph: n=7 splits=150 to_cpu=32 to_dev=31 mib=2.7 wait_to_cpu_ms=366.4 copy_to_cpu_ms=1.1 wait_to_dev_ms=0.2 copy_to_dev_ms=0.5 inputs_ms=13.5 idle_sync_ms=115.8 cpu_compute_ms=1946.1 dev_enqueue_ms=85.1 sync_first_ms=0.0 t_end_ms=278741957.8
+sched_pp_graph: n=8 splits=150 to_cpu=32 to_dev=31 mib=2.9 wait_to_cpu_ms=394.6 copy_to_cpu_ms=1.0 wait_to_dev_ms=0.2 copy_to_dev_ms=0.5 inputs_ms=14.2 idle_sync_ms=142.3 cpu_compute_ms=2101.0 dev_enqueue_ms=78.2 sync_first_ms=0.0 t_end_ms=278744958.1
+sched_pp_graph: n=9 splits=150 to_cpu=32 to_dev=31 mib=2.9 wait_to_cpu_ms=395.2 copy_to_cpu_ms=1.2 wait_to_dev_ms=0.3 copy_to_dev_ms=0.5 inputs_ms=14.1 idle_sync_ms=131.6 cpu_compute_ms=2149.7 dev_enqueue_ms=87.9 sync_first_ms=0.0 t_end_ms=278748046.9
+sched_pp_graph: n=10 splits=150 to_cpu=32 to_dev=31 mib=2.7 wait_to_cpu_ms=369.1 copy_to_cpu_ms=1.0 wait_to_dev_ms=0.2 copy_to_dev_ms=0.4 inputs_ms=13.3 idle_sync_ms=107.9 cpu_compute_ms=1960.8 dev_enqueue_ms=73.8 sync_first_ms=0.0 t_end_ms=278750802.8
+sched_pp_graph: n=11 splits=150 to_cpu=32 to_dev=31 mib=2.2 wait_to_cpu_ms=337.4 copy_to_cpu_ms=0.9 wait_to_dev_ms=0.2 copy_to_dev_ms=0.5 inputs_ms=12.4 idle_sync_ms=116.9 cpu_compute_ms=2006.1 dev_enqueue_ms=76.5 sync_first_ms=0.0 t_end_ms=278753580.8
+sched_pp_graph: n=12 splits=150 to_cpu=32 to_dev=31 mib=1.8 wait_to_cpu_ms=297.8 copy_to_cpu_ms=1.2 wait_to_dev_ms=0.2 copy_to_dev_ms=0.4 inputs_ms=11.5 idle_sync_ms=96.2 cpu_compute_ms=1818.9 dev_enqueue_ms=67.0 sync_first_ms=0.0 t_end_ms=278756063.8
+sched_pp_graph: n=13 splits=150 to_cpu=32 to_dev=31 mib=2.7 wait_to_cpu_ms=365.8 copy_to_cpu_ms=1.0 wait_to_dev_ms=0.2 copy_to_dev_ms=0.5 inputs_ms=13.5 idle_sync_ms=116.3 cpu_compute_ms=1807.0 dev_enqueue_ms=71.5 sync_first_ms=0.0 t_end_ms=278758654.5
+sched_pp_graph: n=14 splits=150 to_cpu=32 to_dev=31 mib=2.3 wait_to_cpu_ms=338.1 copy_to_cpu_ms=0.9 wait_to_dev_ms=0.2 copy_to_dev_ms=0.5 inputs_ms=23.1 idle_sync_ms=112.6 cpu_compute_ms=2005.5 dev_enqueue_ms=78.6 sync_first_ms=0.0 t_end_ms=278761453.6
+sched_pp_graph: n=15 splits=150 to_cpu=32 to_dev=31 mib=2.7 wait_to_cpu_ms=369.2 copy_to_cpu_ms=1.3 wait_to_dev_ms=0.2 copy_to_dev_ms=1.2 inputs_ms=13.6 idle_sync_ms=115.6 cpu_compute_ms=1881.7 dev_enqueue_ms=84.7 sync_first_ms=0.0 t_end_ms=278764154.3
+sched_pp_graph: n=16 splits=150 to_cpu=32 to_dev=31 mib=7.2 wait_to_cpu_ms=881.1 copy_to_cpu_ms=2.1 wait_to_dev_ms=0.5 copy_to_dev_ms=2.1 inputs_ms=41.7 idle_sync_ms=246.6 cpu_compute_ms=2443.3 dev_enqueue_ms=136.1 sync_first_ms=0.0 t_end_ms=278768471.3
+sched_pp_graph: n=17 splits=150 to_cpu=32 to_dev=31 mib=3.4 wait_to_cpu_ms=453.0 copy_to_cpu_ms=1.6 wait_to_dev_ms=0.2 copy_to_dev_ms=0.5 inputs_ms=15.3 idle_sync_ms=149.4 cpu_compute_ms=2122.8 dev_enqueue_ms=88.9 sync_first_ms=0.0 t_end_ms=278771639.1
+sched_pp_graph: n=18 splits=150 to_cpu=32 to_dev=31 mib=3.3 wait_to_cpu_ms=441.3 copy_to_cpu_ms=1.1 wait_to_dev_ms=0.2 copy_to_dev_ms=0.8 inputs_ms=16.0 idle_sync_ms=130.9 cpu_compute_ms=2116.5 dev_enqueue_ms=91.6 sync_first_ms=0.0 t_end_ms=278774744.4
+sched_pp_graph: n=19 splits=150 to_cpu=32 to_dev=31 mib=2.8 wait_to_cpu_ms=395.0 copy_to_cpu_ms=1.3 wait_to_dev_ms=0.3 copy_to_dev_ms=0.4 inputs_ms=14.0 idle_sync_ms=131.6 cpu_compute_ms=2002.9 dev_enqueue_ms=79.8 sync_first_ms=0.0 t_end_ms=278777631.9
+sched_pp_graph: n=20 splits=150 to_cpu=32 to_dev=31 mib=2.0 wait_to_cpu_ms=305.3 copy_to_cpu_ms=0.9 wait_to_dev_ms=0.2 copy_to_dev_ms=0.4 inputs_ms=11.7 idle_sync_ms=100.4 cpu_compute_ms=1843.8 dev_enqueue_ms=74.0 sync_first_ms=0.0 t_end_ms=278780178.3
+sched_pp_graph: n=21 splits=150 to_cpu=32 to_dev=31 mib=2.0 wait_to_cpu_ms=302.6 copy_to_cpu_ms=0.9 wait_to_dev_ms=0.2 copy_to_dev_ms=0.4 inputs_ms=11.9 idle_sync_ms=102.9 cpu_compute_ms=1853.4 dev_enqueue_ms=71.5 sync_first_ms=0.0 t_end_ms=278782721.8
+sched_pp_graph: n=22 splits=150 to_cpu=32 to_dev=31 mib=1.7 wait_to_cpu_ms=282.7 copy_to_cpu_ms=0.9 wait_to_dev_ms=0.2 copy_to_dev_ms=0.4 inputs_ms=11.2 idle_sync_ms=93.5 cpu_compute_ms=1744.9 dev_enqueue_ms=78.6 sync_first_ms=0.0 t_end_ms=278785123.9
+metric: hits=0
+metric: misses=0
+metric: hit_rate=0.0000
+metric: hit_rate_decode=0.0000
+metric: bytes_read=0
+metric: read_ms_sum=0.0
+metric: read_ms_p50=0.000
+metric: read_ms_p99=0.000
+metric: io_threads=0
+metric: io_busy_ms=0.0
+metric: io_wall_ms=0.0
+metric: join_wait_ms=43109.4
+metric: io_overlap_ms=-43109.4
+metric: kick_join_gap_ms=3406.9
+metric: staged_ubatches=0
+metric: staged_experts=51584
+metric: n_slots_per_layer=0
+metric: pool_repacked=0
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=0
+metric: decode_kick_n=0
+metric: decode_kick_ms=0.0
+metric: decode_join_hit_n=0
+metric: decode_join_hit_ms=0.0
+metric: decode_join_miss_n=0
+metric: decode_join_miss_ms=0.0
+metric: hits_first=0
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=0
+metric: hf_waits=0
+metric: hf_sleeps=0
+metric: hf_wait_ms=0.0
+metric: decode_hf_waits=0
+metric: decode_hf_wait_ms=0.0
+metric: decode_hf_waits_per_token=0.000
+metric: decode_hf_wait_ms_per_token=0.000
+metric: decode_blocked_ms_per_token=0.000
+metric: decode_gate_wait_t0_ms_per_token=0.000
+metric: decode_gate_wait_t0_per_token=0.000
+metric: decode_gate_spin_t0_thread_ms_per_token=0.000
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=0.000
+metric: decode_gate_wait_t1_per_token=0.000
+metric: decode_gate_spin_t1_thread_ms_per_token=0.000
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=0.000
+metric: decode_gate_wait_spec_per_token=0.000
+metric: decode_misses_per_token=0.000
+metric: decode_miss_never_predicted_per_token=0.000
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=0.000
+metric: spec_reads=0
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=0
+metric: spec_used=0
+metric: gpu_fills=667
+metric: gpu_fills_ahead=0
+metric: gpu_experts=51584
+metric: gpu_stage_bytes=172569526272
+metric: gpu_map_ms=334.0
+metric: gpu_fill_wait_ms=43109.4
+metric: gpu_io_bytes=172569526272
+metric: gpu_io_busy_ms=183957.3
+metric: gpu_io_wall_ms=46597.2
+metric: gpu_io_direct_bytes=159056490496
+metric: gpu_io_bounce_bytes=13513035776
+metric: sched_graphs=1
+metric: sched_splits=150.0
+metric: sched_hops_to_cpu=32.0
+metric: sched_hops_to_dev=31.0
+metric: sched_hop_kib=51.7
+metric: sched_wait_to_cpu_ms=76.728
+metric: sched_copy_to_cpu_ms=0.235
+metric: sched_wait_to_dev_ms=0.110
+metric: sched_copy_to_dev_ms=0.219
+metric: sched_inputs_ms=3.545
+metric: sched_idle_sync_ms=49.304
+metric: sched_cpu_compute_ms=298.867
+metric: sched_dev_enqueue_ms=4213.440
+metric: sched_sync_rt_us=2.0
+metric: sched_pp_graphs=22
+metric: sched_pp_splits=3300
+metric: sched_pp_hops_to_cpu=704
+metric: sched_pp_hops_to_dev=682
+metric: sched_pp_hop_mib=60.8
+metric: sched_pp_wait_to_cpu_ms=8466.9
+metric: sched_pp_copy_to_cpu_ms=26.0
+metric: sched_pp_wait_to_dev_ms=5.0
+metric: sched_pp_copy_to_dev_ms=16.2
+metric: sched_pp_inputs_ms=339.0
+metric: sched_pp_idle_sync_ms=2722.4
+metric: sched_pp_cpu_compute_ms=43419.0
+metric: sched_pp_dev_enqueue_ms=1841.5
+metric: sched_pp_sync_first_ms=0.4
+metric: prefault_mib=4020
+metric: prefault_ms=889
+1.15.930.532 I cmn          init: llama threadpool init, n_threads = 6
+hyb_list: arc-Mercury_7075023 n_prompt=73 n_gen=1 eog=0 item_ms=2722 memavail_min_kb=4140040 zones=39000,54000,52800,56000,57600,55600,54800
+hyb_list: gsm-148 n_prompt=101 n_gen=153 eog=1 item_ms=17416 memavail_min_kb=4168064 zones=41000,68600,65500,72600,75700,72600,70200
+hyb_list: paused 135 s for a zone over its limit
+hyb_list: HumanEval_155 n_prompt=110 n_gen=157 eog=1 item_ms=17846 memavail_min_kb=4162228 zones=39000,62300,59900,66700,70200,66700,64700
+hyb_list: gsm-1095 n_prompt=80 n_gen=192 eog=1 item_ms=22654 memavail_min_kb=4190052 zones=39000,70200,67400,74200,77700,74200,72600
+hyb_list: mmlu-11501 n_prompt=202 n_gen=1 eog=0 item_ms=3304 memavail_min_kb=4276180 zones=39000,73000,70600,73800,77300,73800,71800
+hyb_list: arc-Mercury_SC_400402 n_prompt=60 n_gen=1 eog=0 item_ms=2405 memavail_min_kb=4314040 zones=39000,69800,67100,74200,77700,74200,72200
+hyb_list: mmlu-10278 n_prompt=108 n_gen=1 eog=0 item_ms=2829 memavail_min_kb=4327892 zones=39000,69800,67100,74200,77300,74200,71800
+hyb_list: arc-Mercury_407327 n_prompt=117 n_gen=1 eog=0 item_ms=3052 memavail_min_kb=4343768 zones=39000,69800,67400,73800,77300,73800,72200
+hyb_list: gsm-229 n_prompt=118 n_gen=208 eog=1 item_ms=23961 memavail_min_kb=4367736 zones=41000,73000,70600,76900,80100,76900,74900
+hyb_list: paused 230 s for a zone over its limit
+hyb_list: mmlu-7795 n_prompt=108 n_gen=1 eog=0 item_ms=2880 memavail_min_kb=4296692 zones=39000,68200,66700,69000,68600,60700,59900
+hyb_list: gsm-160 n_prompt=90 n_gen=79 eog=1 item_ms=9021 memavail_min_kb=4317512 zones=39000,67400,65500,67400,67400,61900,59200
+hyb_list: arc-Mercury_7217298 n_prompt=74 n_gen=1 eog=0 item_ms=2551 memavail_min_kb=4325308 zones=39000,63100,61100,63100,65500,61900,59600
+hyb_list: mmlu-6550 n_prompt=108 n_gen=1 eog=0 item_ms=2646 memavail_min_kb=4341192 zones=39000,67800,65900,68200,67800,61900,59600
+hyb_list: mmlu-40 n_prompt=93 n_gen=1 eog=0 item_ms=2848 memavail_min_kb=4357060 zones=39000,66700,63900,65100,65500,61900,59600
+hyb_list: mmlu-7785 n_prompt=111 n_gen=1 eog=0 item_ms=2749 memavail_min_kb=4378744 zones=39000,67800,65100,67400,66300,61900,60700
+hyb_list: HumanEval_126 n_prompt=292 n_gen=508 eog=1 item_ms=60522 memavail_min_kb=4402684 zones=41000,82400,80100,81300,80100,77300,74900
+hyb_list: paused 225 s for a zone over its limit
+hyb_list: gsm-157 n_prompt=139 n_gen=366 eog=1 item_ms=39867 memavail_min_kb=4496364 zones=39000,74600,72600,74600,77300,74200,72200
+hyb_list: mmlu-5591 n_prompt=134 n_gen=1 eog=0 item_ms=3180 memavail_min_kb=4522056 zones=41000,70600,68600,74200,77300,74600,72200
+hyb_list: paused 145 s for a zone over its limit
+hyb_list: arc-MEA_2013_5_15 n_prompt=115 n_gen=1 eog=0 item_ms=2985 memavail_min_kb=4436480 zones=39000,69400,67400,69400,69800,63500,62700
+hyb_list: arc-Mercury_401241 n_prompt=80 n_gen=1 eog=0 item_ms=2592 memavail_min_kb=4452360 zones=39000,69400,67400,69400,69000,61900,60700
+hyb_list: arc-Mercury_SC_401147 n_prompt=81 n_gen=1 eog=0 item_ms=2589 memavail_min_kb=4475268 zones=39000,67100,65100,67100,66700,61100,59900
+hyb_list: arc-Mercury_7085295 n_prompt=69 n_gen=1 eog=0 item_ms=2446 memavail_min_kb=4490956 zones=39000,67400,66300,67800,67800,61100,59900
+metric: hits=263017
+metric: misses=39023
+metric: hit_rate=0.8708
+metric: hit_rate_decode=0.8708
+metric: bytes_read=255940439040
+metric: read_ms_sum=84967.3
+metric: read_ms_p50=1.857
+metric: read_ms_p99=5.783
+metric: io_threads=4
+metric: io_busy_ms=304476.1
+metric: io_wall_ms=59253.1
+metric: join_wait_ms=43087.2
+metric: io_overlap_ms=16165.8
+metric: kick_join_gap_ms=18621.6
+metric: staged_ubatches=0
+metric: staged_experts=0
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=50340
+metric: decode_kick_ms=1707.3
+metric: decode_join_hit_n=24816
+metric: decode_join_hit_ms=1650.0
+metric: decode_join_miss_n=25524
+metric: decode_join_miss_ms=41437.2
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=50340
+metric: hf_waits=48028
+metric: hf_sleeps=39821
+metric: hf_wait_ms=43087.2
+metric: decode_hf_waits=48028
+metric: decode_hf_wait_ms=43087.2
+metric: decode_hf_waits_per_token=28.622
+metric: decode_hf_wait_ms_per_token=25.678
+metric: decode_blocked_ms_per_token=26.695
+metric: decode_gate_wait_t0_ms_per_token=24.049
+metric: decode_gate_wait_t0_per_token=20.303
+metric: decode_gate_spin_t0_thread_ms_per_token=140.048
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=1.629
+metric: decode_gate_wait_t1_per_token=8.319
+metric: decode_gate_spin_t1_thread_ms_per_token=8.900
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=3.992
+metric: decode_gate_wait_spec_per_token=2.160
+metric: decode_misses_per_token=23.256
+metric: decode_miss_never_predicted_per_token=23.256
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=5.052
+metric: read_bounce_bytes=254399106048
+metric: read_direct_bytes=1541332992
+metric: read_bounce_copy_ms=26662.5
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=37482
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=39023
+metric: gate_up_fill_ms_p50=1.693
+metric: gate_up_fill_ms_p90=3.149
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=21830
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=533
+metric: head_screen_mib=396
+metric: head_rows=1678
+hyb_list: stop=budget
+metric: hyb_list_ran=22
+metric: hyb_list_cycles=1
+metric: hyb_list_paused_ms=735283
+metric: hyb_list_total_ms=983017

@@ -3,6 +3,7 @@
 # Env: NDK_VERSION (default 27.1.12297006), ANDROID_SDK (default ~/Library/Android/sdk), JOBS
 #      ARM_ARCH: -march value for the ggml CPU backend, e.g. armv8.6-a+dotprod+i8mm+fp16. Without it the
 #                NDK default (armv8-a) is used and the binary contains no dotprod / i8mm kernels.
+#      TARGETS:  build targets, space separated (default: the tools, llama-moe-hybrid, llama-moe-session, moe-gpupack)
 #      SUFFIX:   appended to the build dir name (build/android-<variant><SUFFIX>), to keep builds side by side
 set -euo pipefail
 VARIANT="${1:?usage: $0 cpu|opencl}"
@@ -41,7 +42,9 @@ case "$VARIANT" in
 esac
 
 [ -z "${ARM_ARCH:-}" ] || EXTRA+=(-DGGML_CPU_ARM_ARCH="$ARM_ARCH")
+# CMAKE_EXTRA: more cmake -D options, space separated, e.g. CMAKE_EXTRA="-DGGML_OPENCL_PROFILING=ON"
+[ -z "${CMAKE_EXTRA:-}" ] || EXTRA+=(${CMAKE_EXTRA})
 BUILD="$ROOT/build/android-$VARIANT${SUFFIX:-}"
 cmake -S "$LLAMA" -B "$BUILD" "${COMMON[@]}" ${EXTRA[@]+"${EXTRA[@]}"}
-cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target llama-cli llama-bench llama-server llama-completion moe-repack fa-bench
-ls -la "$BUILD/bin/llama-cli" "$BUILD/bin/llama-bench" "$BUILD/bin/llama-server" "$BUILD/bin/llama-completion"
+cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target ${TARGETS:-llama-cli llama-bench llama-server llama-completion moe-repack fa-bench llama-moe-hybrid llama-moe-session moe-gpupack}
+ls -la "$BUILD/bin/"

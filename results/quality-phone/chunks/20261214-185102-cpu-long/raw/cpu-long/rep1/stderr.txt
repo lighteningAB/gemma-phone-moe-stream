@@ -1,0 +1,100 @@
+ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+ggml_opencl: Adreno class in use: A8X
+ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+hyb_list: mode off, 40 prompts, 37 to do
+0.00.421.970 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.422.055 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.432.061 W load: '</s>' is a normal token here, removing it from EOG list
+metric: prefault_mib=4020
+metric: prefault_ms=904
+0.02.604.433 I cmn          init: llama threadpool init, n_threads = 6
+hyb_list: L-gsm-1080 n_prompt=2757 n_gen=277 eog=1 item_ms=110045 memavail_min_kb=4689080 zones=42000,74200,71400,77700,80900,77700,76100
+hyb_list: paused 80 s for a zone over its limit
+hyb_list: L-gsm-902 n_prompt=2769 n_gen=149 eog=1 item_ms=88457 memavail_min_kb=4688284 zones=44000,73800,71400,77700,80500,77300,75700
+hyb_list: paused 275 s for a zone over its limit
+hyb_list: L-mmlu-2467 n_prompt=2809 n_gen=1 eog=0 item_ms=68466 memavail_min_kb=4767256 zones=41000,67100,65100,70600,73400,71000,69000
+hyb_list: paused 190 s for a zone over its limit
+metric: hits=66732
+metric: misses=9606
+metric: hit_rate=0.8742
+metric: hit_rate_decode=0.8743
+metric: bytes_read=200660917248
+metric: read_ms_sum=20672.3
+metric: read_ms_p50=1.880
+metric: read_ms_p99=5.183
+metric: io_threads=4
+metric: io_busy_ms=238041.8
+metric: io_wall_ms=55786.1
+metric: join_wait_ms=36112.2
+metric: io_overlap_ms=19674.0
+metric: kick_join_gap_ms=19555.2
+metric: staged_ubatches=18
+metric: staged_experts=53320
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=12720
+metric: decode_kick_ms=473.1
+metric: decode_join_hit_n=6488
+metric: decode_join_hit_ms=93.7
+metric: decode_join_miss_n=6232
+metric: decode_join_miss_ms=9218.3
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=12723
+metric: hf_waits=11117
+metric: hf_sleeps=9270
+metric: hf_wait_ms=9328.0
+metric: decode_hf_waits=11112
+metric: decode_hf_wait_ms=9311.9
+metric: decode_hf_waits_per_token=26.208
+metric: decode_hf_wait_ms_per_token=21.962
+metric: decode_blocked_ms_per_token=23.078
+metric: decode_gate_wait_t0_ms_per_token=20.466
+metric: decode_gate_wait_t0_per_token=18.670
+metric: decode_gate_spin_t0_thread_ms_per_token=117.854
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=1.496
+metric: decode_gate_wait_t1_per_token=7.538
+metric: decode_gate_spin_t1_thread_ms_per_token=7.894
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=1.168
+metric: decode_gate_wait_spec_per_token=0.651
+metric: decode_misses_per_token=22.632
+metric: decode_miss_never_predicted_per_token=22.632
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=1.644
+metric: read_bounce_bytes=200021822464
+metric: read_direct_bytes=639094784
+metric: read_bounce_copy_ms=18823.0
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=9137
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=9606
+metric: gate_up_fill_ms_p50=1.735
+metric: gate_up_fill_ms_p90=3.069
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=5021
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=506
+metric: head_screen_mib=396
+metric: head_rows=427
+hyb_list: stop=budget
+metric: hyb_list_ran=3
+metric: hyb_list_cycles=1
+metric: hyb_list_paused_ms=545224
+metric: hyb_list_total_ms=815223

@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Mon, 14 Dec 2026 03:10:35 +0000
+Subject: [PATCH 18/18] ggml-opencl: backend option for the int8 dot-product
+ Q4_0 MoE GEMM
+
+The dp4a GEMM for batched Q4_0 MUL_MAT_ID was the default only on X2E
+and otherwise needed GGML_OPENCL_Q4_0_MOE_DP4A=1 in the environment.
+ggml_backend_opencl_set_moe_q4_0_dp4a(backend, 1 | 0 | -1) selects it
+from code. Order: environment variable, this option, device default.
+
+On the Adreno 825 (one 26B layer, N=512, k=8) the dp4a kernel takes
+38 ms against 120 ms for the fp16 kernel. The device default is not
+changed: the kernel was only run on synthetic activations so far.
+
+diff --git a/ggml/include/ggml-opencl.h b/ggml/include/ggml-opencl.h
+index a7d9b3a..14d13e1 100644
+--- a/ggml/include/ggml-opencl.h
++++ b/ggml/include/ggml-opencl.h
+@@ -62,6 +62,11 @@ struct ggml_opencl_moe_q4_0_regions {
+ GGML_BACKEND_API bool ggml_backend_opencl_moe_q4_0_map(ggml_backend_t backend, struct ggml_tensor * tensor, struct ggml_opencl_moe_q4_0_regions * regions);
+ GGML_BACKEND_API bool ggml_backend_opencl_moe_q4_0_unmap(ggml_backend_t backend, struct ggml_tensor * tensor, struct ggml_opencl_moe_q4_0_regions * regions);
+ 
++// Batched Q4_0 MoE GEMM (prompt batches): 1 = int8 dot-product kernel (activations quantised to 8 bits
++// per 32-value block, needs cl_khr_integer_dot_product), 0 = fp16 kernel, -1 = the device default.
++// The environment variable GGML_OPENCL_Q4_0_MOE_DP4A, when set, takes precedence over this call.
++GGML_BACKEND_API void ggml_backend_opencl_set_moe_q4_0_dp4a(ggml_backend_t backend, int mode);
++
+ #ifdef  __cplusplus
+ }
+ #endif
+diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
+index 56768ee..3a87ee2 100644
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -817,6 +817,9 @@ struct ggml_backend_opencl_context {
+ 
+     // prealloc buffers for MoE router table preprocess
+     bool toggle_reorder = false;
++    // batched Q4_0 MoE GEMM: 1 = dp4a kernel, 0 = fp16 kernel, -1 = device default
++    // (ggml_backend_opencl_set_moe_q4_0_dp4a; GGML_OPENCL_Q4_0_MOE_DP4A overrides it)
++    int q4_0_moe_dp4a = -1;
+     ggml_cl_buffer prealloc_post_router;
+     ggml_cl_buffer prealloc_emap;
+     ggml_cl_buffer prealloc_hist;
+@@ -19362,6 +19365,13 @@ bool ggml_backend_opencl_moe_q4_0_map(ggml_backend_t backend, struct ggml_tensor
+ #endif // GGML_OPENCL_USE_ADRENO_KERNELS
+ }
+ 
++void ggml_backend_opencl_set_moe_q4_0_dp4a(ggml_backend_t backend, int mode) {
++    if (!ggml_backend_is_opencl(backend)) {
++        return;
++    }
++    ((ggml_backend_opencl_context *) backend->context)->q4_0_moe_dp4a = mode < 0 ? -1 : (mode != 0);
++}
++
+ bool ggml_backend_opencl_moe_q4_0_unmap(ggml_backend_t backend, struct ggml_tensor * tensor, struct ggml_opencl_moe_q4_0_regions * regions) {
+     GGML_ASSERT(regions != nullptr);
+ #ifdef GGML_OPENCL_USE_ADRENO_KERNELS
+@@ -37338,6 +37348,8 @@ static void ggml_cl_mul_mat_id(ggml_backend_t backend, const ggml_tensor * src0,
+ 
+                     bool use_moe_dp4a = q4_0_moe_dp4a_env
+                         ? (atoi(q4_0_moe_dp4a_env) != 0)
++                        : backend_ctx->q4_0_moe_dp4a >= 0
++                        ? (backend_ctx->q4_0_moe_dp4a != 0)
+                         : (backend_ctx->adreno_gen == ADRENO_GPU_GEN::X2E
+                            && (dp4a_bin_available || !bin_available
+                                || (int)(ne20 * ne21) < moe_bin_min));

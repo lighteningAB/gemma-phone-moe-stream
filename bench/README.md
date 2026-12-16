@@ -23,7 +23,7 @@ phone (CPU freq cur/max for the 4 cpufreq policies, VmHWM/RssAnon/RssFile of the
 `cmd battery get -f current_now`). The files are pulled afterwards, so there is no adb traffic during the run.
 `llama-bench` is run with `-r 1` so each row is a separate process (its own internal warm-up pass is kept).
 
-Config fields: `model`, `repeats`, `warmup`, `sample_interval_s`, `current`, `cooldown{zone,target_c,cpu_target_c,timeout_s,poll_s,min_wait_s}`,
+Config fields: `model`, `repeats`, `warmup`, `sample_interval_s`, `current`, `cooldown{zone,target_c,cpu_target_c,timeout_s,poll_s,min_wait_s,enabled}` (`enabled: false`: read the zones, never wait; `cooldown_reached=off`),
 `min_battery_pct` (default 20: on battery below it the harness stops before the next repeat, as low-battery voltage
 sag lowers the numbers and can shut the phone down), `runs[{id,variant,binary,args,parser,threads?,prompts?,env?,tasks?}]`. `env` is a dict of environment variables for the binary
 (e.g. `GGML_OP_PROFILE`); `tasks: true` also writes `tasks.tsv` (per sample and thread: uptime, tid, utime, stime, last core;
