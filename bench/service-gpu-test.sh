@@ -9,7 +9,8 @@
 #   bench/service-gpu-test.sh short     prose-turn raw, 64 tokens (expect: CPU, short)
 #   bench/service-gpu-test.sh trim      am send-trim-memory (expect: onTrimMemory ... GPU model released)
 #   bench/service-gpu-test.sh off       GPU prompt Off, unload, load, long again (expect: CPU, gpu-off)
-#   bench/service-gpu-test.sh defaults  service defaults (k 8, plain GGUF): long with GPU Auto, then with GPU Off
+#   bench/service-gpu-test.sh defaults  service defaults (k 8, plain GGUF): long with GPU Auto
+#   bench/service-gpu-test.sh defaults-off  the same with GPU Off (CPU reference)
 #   bench/service-gpu-test.sh b2b       3 long prompts back to back (route per prompt: gpu / cpu hot)
 #   bench/service-gpu-test.sh cancel    long prompt cancelled ~10 s into the GPU read, then the same prompt again
 #   bench/service-gpu-test.sh restore   settings back to the defaults (GPU Auto, k 8, auto paths), unload
@@ -17,7 +18,8 @@
 # Env: SERIAL or ANDROID_SERIAL (required). OUT (default build/service-gpu-test). The phone rules of the project
 # apply: battery <= 38.0 C before each model step, MemAvailable >= 4,000,000 kB (model loaded), one job at a time, no 26B process on
 # the Mac, stop the series once the GPU zone passed 105 C twice (zone trace in $OUT/zt-<step>.tsv). No temperature
-# override exists in the service. Never enter a PIN.
+# override exists in the service. Never enter a PIN. COOL_GPU_C=N: before a model step also wait until the GPU zone is
+# <= N C (the policy sends a prompt to the CPU above 51 C; a step that must test the GPU route needs a cool start).
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 S="${SERIAL:-${ANDROID_SERIAL:?set SERIAL or ANDROID_SERIAL}}"
@@ -45,7 +47,14 @@ gates() {   # battery <= 38.0 C, memory, no other job, no Mac 26B, hot counter
   pgrep -f 'gemma-4-26B|gemma-4-26b' > /dev/null && { echo "a 26B process runs on the Mac: not started"; exit 3; }
   A shell pidof llama-completion llama-cli llama-bench llama-moe-hybrid llama-moe-session moe-gpupack moeflash-core-test | grep -q . \
     && { echo "another job runs on the phone: not started"; exit 3; }
-  echo "gates ok: battery $T, MemAvailable $MEM kB"
+  if [ -n "${COOL_GPU_C:-}" ]; then   # optional: wait until every GPU zone is <= COOL_GPU_C (a cool start for the GPU route)
+    while :; do
+      G=$(A shell 'm=0; for z in /sys/class/thermal/thermal_zone*; do read t < $z/type; case $t in gpu*) read v < $z/temp; [ $v -gt $m ] && m=$v;; esac; done; echo $m')
+      [ "$((G / 1000))" -le "$COOL_GPU_C" ] && break
+      echo "GPU zone $((G / 1000)) C > $COOL_GPU_C C, waiting"; sleep 30
+    done
+  fi
+  echo "gates ok: battery $T, MemAvailable $MEM kB${COOL_GPU_C:+, GPU zone <= $COOL_GPU_C C}"
 }
 
 zone_trace() {   # $1 = step; every 0.1 s until killed: "uptime G <gpu zones> C <cpu zones> F <policy scaling_max_freq> M <MemAvailable kB>"
@@ -78,10 +87,11 @@ chat() {   # $1 = tag, $2 = prompt file, $3 = max tokens, $4.. = more am extras;
   local tag=$1 f=$2 n=$3; shift 3
   gates
   local zp; zp=$(zone_trace "$tag")
+  local n0; n0=$(grep -acE "\[$tag\] (done|error)" "$OUT/logcat.txt")   # a tag may be used again: wait for a new end line
   A shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < "$f" | tr -d '\n')" \
     --ez raw true --ei max_tokens "$n" --ef temperature 0 --es tag "$tag" --ez reset true "$@" > /dev/null
   for _ in $(seq 1 600); do
-    grep -aq "\[$tag\] \(done\|error\)" "$OUT/logcat.txt" && break
+    [ "$(grep -acE "\[$tag\] (done|error)" "$OUT/logcat.txt")" -gt "$n0" ] && break
     sleep 1
   done
   sleep 1
@@ -132,16 +142,18 @@ case "${1:-}" in
   defaults)   # the service defaults (GPU Auto, k 8, the plain GGUF found by the app) with the GPU path, then GPU Off
     A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 8 --es model_path "''" --es stage_path "''" > /dev/null
     reload
-    chat svc-app-long-k8 bench/prompts/long-research-q.txt 64
-    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt off > /dev/null
+    chat svc-app-long-k8 bench/prompts/long-research-q.txt 64;;
+  defaults-off)   # the same with GPU prompt Off (CPU reference at the defaults), then Auto again
+    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt off --ei k 8 --es model_path "''" --es stage_path "''" > /dev/null
     reload
     chat svc-app-long-k8-off bench/prompts/long-research-q.txt 64
     A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto > /dev/null;;
   b2b)   # 3 long prompts in a row, as demo-chat sends them (cache on; each differs from the one before it), no cool-down
          # beyond the gates (battery <= 38.0 C)
-    chat svc-app-b2b1 bench/prompts/long-research-q.txt 64
-    chat svc-app-b2b2 bench/prompts/sk3-ferry-q.txt 64
-    chat svc-app-b2b3 bench/prompts/long-research-q2.txt 64;;
+         # (the first one starts with the GPU zone <= COOL_GPU_C, default 42 C; the next two do not wait for it)
+    COOL_GPU_C=${COOL_GPU_C:-42} chat svc-app-b2b1 bench/prompts/long-research-q.txt 64
+    COOL_GPU_C= chat svc-app-b2b2 bench/prompts/sk3-ferry-q.txt 64
+    COOL_GPU_C= chat svc-app-b2b3 bench/prompts/long-research-q2.txt 64;;
   cancel)   # cancel from the client CANCEL_MS after submitting (default 15 s: model G ~4-5 s + ~10 s of the GPU read),
             # then the same prompt again (must work and give the uncancelled answer)
     chat svc-app-cancel bench/prompts/long-research-q.txt 64 --ei cancel_after_ms "${CANCEL_MS:-15000}"
@@ -165,5 +177,5 @@ case "${1:-}" in
     chk "off: CPU route (gpu-off)"                "moe-hybrid: chunk [0-9]+ tokens: CPU \(gpu-off\)"
     echo "negatives (any hit needs a look):"
     grep -anE "GPU zone unknown|GPU prompt path failed|not available|heat|FATAL|AndroidRuntime|memory guard|code -4|code -5" "$L" | head -20;;
-  *) sed -n 2,25p "$0"; exit 1;;
+  *) sed -n 2,28p "$0"; exit 1;;
 esac
