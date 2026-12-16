@@ -328,6 +328,22 @@ hs hs-first    hs-ref8one "${U8[@]}" --hybrid-ub 16 --hybrid-first-ub 8 --hybrid
 hs_is hs-first5 "gpu gpu gpu" 0 3
 grep -q '^metric: hyb_c0_n_first=38$' "$OUT/hs-first5.err" || { echo "hs-first5: expected 38 GPU rows in chunk 0" >&2; fail=1; }
 echo "hs-first5      $(sed -n -E 's/^metric: hyb_(c[0-9]_n_first|n_fallbacks)=/\1=/p' "$OUT/hs-first5.err" | tr '\n' ' ')"
+# cancel / memory guard (ingest() -7, rows kept). hs-cancel: set_cancel(true) at call 2000 (inside GPU ubatch 3, as
+# hs-heatmid) in each chunk: 16 rows kept, --hybrid-test-resume ingests the rest (GPU again), so the split equals
+# hs-ref8's. hs-memguard: the guard reads 100,000 kB from chunk 1: stop before GPU ubatch 1 (0 rows), conversation of
+# chunk 0 kept (n_past 135), resume reads chunk 1 again. hs-cancelcpu: GPU off, cancel at the routing reading: 0 rows,
+# resume. Without --hybrid-test-resume the tool exits 1 and reports n_past (rows kept).
+hs hs-cancel    hs-ref8    "${U8[@]}" --hybrid-heat-sample-ms -1 --hybrid-test-cancel-call 2000 --hybrid-test-resume
+hs hs-memguard  hs-ref8    "${U8[@]}" --hybrid-test-guard-mem 100000 --hybrid-test-guard-chunk 1 --hybrid-test-resume
+hs hs-cancelcpu hs-ref8one --hybrid-gpu off -ub 8 -b 8 --hybrid-test-zone 30 --hybrid-test-cancel-call 1 --hybrid-test-resume
+[ "$(grep -c '^moe-hybrid: GPU part stopped (cancel) inside GPU ubatch 3 (graph stopped) after 16 of' "$OUT/hs-cancel.err")" = 3 ] \
+  && [ "$(grep -c '^metric: hyb_c[0-9]_stopped_kept=16$' "$OUT/hs-cancel.err")" = 3 ] || { echo "hs-cancel: expected a cancel inside GPU ubatch 3 with 16 rows kept x3" >&2; fail=1; }
+grep -q '^moe-hybrid: GPU part stopped (memory, MemAvailable 100000 kB) before GPU ubatch 1 after 0 of 53' "$OUT/hs-memguard.err" \
+  && grep -q '^moe-session: chunk 1 stopped (memory) after 0 of 54 tokens; n_past 135$' "$OUT/hs-memguard.err" \
+  && ! grep -q '^metric: hyb_c[02]_stopped' "$OUT/hs-memguard.err" || { echo "hs-memguard: expected a memory stop in chunk 1 only, conversation kept" >&2; fail=1; }
+[ "$(grep -c '^metric: hyb_c[0-9]_stopped=cancel$' "$OUT/hs-cancelcpu.err")" = 3 ] || { echo "hs-cancelcpu: expected a cancel in each chunk" >&2; fail=1; }
+refused hs-cancel0  'stopped (code -7, cancel); n_past 16$' "$HS" "${COMMON[@]}" --moe-flash-mib 64 "${U8[@]}" --hybrid-heat-sample-ms -1 --hybrid-test-cancel-call 2000
+refused hs-memguard0 'stopped (code -7, memory); n_past 135$' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-then "$T2" "${U8[@]}" --hybrid-test-guard-mem 100000 --hybrid-test-guard-chunk 1
 # default stop rule: 2 readings >= the limit within 1 s (boundary readings here, a few ms to ~40 ms apart, so
 # --hybrid-heat-gap-ms 0: the 50 ms gap between counted readings is tested in test-hybrid-policy). hs-heatk2: 96 C from
 # call 3 -> calls 3 and 4 -> stop after 24 rows x3. hs-heatk2spk: one 96 C reading (30,96,30): no stop, same split.

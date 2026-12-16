@@ -44,6 +44,7 @@
 
 #include "llama.h"
 
+#include <atomic>
 #include <memory>
 #include <string>
 
@@ -92,10 +93,14 @@ struct moe_hybrid_params {
     // is then only a key). gpu: the stage-only context. For thread pools and the like, which must outlive the context.
     void (*ctx_hook)(llama_context * ctx, bool created, bool gpu, void * user_data) = nullptr;
     void *               ctx_hook_user_data = nullptr;
+    // the caller's cancel flag (e.g. the service's job flag), read like set_cancel(true); nullptr = none. Must
+    // outlive the session.
+    const std::atomic<bool> * cancel_flag = nullptr;
     // test hooks (scripts/test-engine.sh): fail the GPU path at a step, pretend a MemAvailable value
     int                  test_fail = 0;            // 1 = model G load, 2 = GPU context, 3 = second GPU ubatch (first if only one), 4 = state out of the GPU context,
                                                    // 5 = state into the decode context after the GPU read (the conversation is lost: -4)
     long long            test_mem_avail_kb = -2;   // >= -1: used in place of /proc/meminfo
+    long long            test_guard_mem_kb = -2;   // >= -1: the memory guard's reading during a GPU chunk (routing: test_mem_avail_kb)
     bool                 verbose = true;           // one `moe-hybrid:` line per ingest on stderr
 };
 
@@ -106,6 +111,7 @@ struct moe_hybrid_stats {
     bool   heat_stop   = false;       // the GPU part stopped early (zone >= policy.temp_gpu_stop_c, predicted, unreadable); n_gpu rows done
     bool   heat_pred   = false;       // of it: by the predictive rule (last reading + largest rise in one ubatch)
     bool   heat_mid    = false;       // of it: inside a ubatch (graph stopped by the abort callback; its rows go to the CPU)
+    const char * stopped = "";        // "cancel" / "memory": ingest() returned -7 (see there)
     float  heat_max_c  = -1000;       // max zone reading during the GPU chunk (incl. the routing reading)
     int    heat_samples = 0;          // zone readings during the GPU chunk (thread + boundaries)
     const char * why   = "";          // policy reason, or "gpu-off", "gpu-failed"
@@ -149,6 +155,13 @@ public:
     //      is off for this session. The caller must not sample; it starts over: ingest() the whole conversation
     //      again (ctx() is empty, or nullptr if no decode context can be made; then give up).
     // -5 = no decode context could be made (memory): nothing was read; the caller may retry later or give up.
+    // -7 = stopped (stats().stopped): "cancel" (set_cancel(true) or params.cancel_flag; checked at the start, before
+    //      each GPU ubatch, inside a GPU ubatch at its next CPU graph node, and between the decode context's batches)
+    //      or "memory" (policy.mem_guard_ms; during the GPU part only). The rows read before the stop are kept, as
+    //      with a heat stop: the decode context holds the conversation plus tokens [0, n_past() - n_past before the
+    //      call); the rest is not read and no logits are there. The caller must not sample; it may ingest() the rest
+    //      later (after set_cancel(false)) or clear(). A stop inside a GPU ubatch drops that ubatch's rows (as the
+    //      heat stop does). The GPU route still pays its hand-off (decode context, ~2 s on the phone) before -7.
     // else llama_process()'s code from the decode context (the conversation is then as far as it got).
     int ingest(const llama_token * tokens, int n, bool logits_last = true, float gpu_temp_c = -1000);
     int n_past();                      // next position of sequence 0
@@ -168,8 +181,12 @@ public:
     // closes the GPU route for this session ("off" switch at run time); release_gpu() is called
     void disable_gpu(const char * why);
 
+    // cancel request for the running or the next ingest() (-7); stays set until set_cancel(false). Any thread.
+    void set_cancel(bool on);
+
     const moe_hybrid_stats & stats() const;
     void test_set_fail(int step);      // test hook: moe_hybrid_params::test_fail from now on
+    void test_set_guard_mem(long long kb); // test hook: moe_hybrid_params::test_guard_mem_kb from now on
 
 private:
     moe_hybrid_session();

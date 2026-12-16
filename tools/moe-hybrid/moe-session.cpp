@@ -51,6 +51,13 @@
 //                               usual, plus `moe_force: i= sampled= forced=` (ids of a reference run, to compare logits).
 //                               An item that is not an integer, or an id outside the model's vocabulary: error, exit 2
 //   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
+//   --hybrid-test-cancel-call N test: the test zone source calls set_cancel(true) at its N-th call in each chunk (needs
+//                               --hybrid-test-zone or -seq; with --hybrid-heat-sample-ms -1 the call numbers are fixed)
+//   --hybrid-test-guard-mem KB  test: MemAvailable the memory guard reads during GPU chunks, from chunk
+//                               --hybrid-test-guard-chunk K on (default 0)
+//   --hybrid-test-resume        after a stop (ingest() -7): set_cancel(false), guard reading back to normal, and
+//                               ingest() the chunk's unread tokens once more (rows kept by the stop are not read
+//                               again). Without it a stop ends the tool with exit 1
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
 // the first n generated tokens and every sampled id (same lines as llama-completion with patch 0021).
 //
@@ -176,7 +183,9 @@ int main(int argc, char ** argv) {
     int   hyb_ub = 0, hyb_ngl = 99, hyb_sets = 1, min_tokens = 0, keep_g = -1, fail = 0, fail_chunk = 0;
     long long test_mem = -2;
     long  rel_us = -1;
-    int   hot_call = 0;
+    int   hot_call = 0, cancel_call = 0, guard_chunk = 0;
+    long long guard_mem = -2;
+    bool  resume = false;
     float test_zone = -1000, test_hot_c = 101.0f, heat_stop = -1000;
     int   heat_sample_ms = -1000, first_ub = -1, pause_ms = 0, heat_k = 0, heat_win = 0, heat_gap = -1;
     std::vector<float> zone_seq;
@@ -227,6 +236,10 @@ int main(int argc, char ** argv) {
             std::string v;
             while (std::getline(ss, v, ',')) { zone_seq.push_back((float) atof(v.c_str())); }
         }
+        else if (a == "--hybrid-test-cancel-call" && has) { cancel_call = atoi(argv[++i]); }
+        else if (a == "--hybrid-test-guard-mem" && has)   { guard_mem = atoll(argv[++i]); }
+        else if (a == "--hybrid-test-guard-chunk" && has) { guard_chunk = atoi(argv[++i]); }
+        else if (a == "--hybrid-test-resume")       { resume = true; }
         else if (a == "--hybrid-preload")           { preload = true; }
         else if (a == "--hybrid-heat-predict")      { heat_predict = true; }
         else if (a == "--hybrid-same-split")        { same_split = true; }
@@ -307,14 +320,20 @@ int main(int argc, char ** argv) {
     hp.cpu_same_split    = same_split;
     hp.test_fail         = fail_chunk == 0 ? fail : 0;
     hp.test_mem_avail_kb = test_mem;
+    hp.test_guard_mem_kb = guard_chunk == 0 ? guard_mem : -2;
     struct hot_src {
         int after = 0; // 0: never hot
         float base = 30.0f, hot = 101.0f;
         std::atomic<int> calls{0};
         std::vector<float> seq;
+        int cancel_at = 0;                            // test: set_cancel(true) at this call
+        std::atomic<moe_hybrid_session *> S{nullptr};
         static float fn(void * u) {
             hot_src * h = (hot_src *) u;
             const int c = ++h->calls;
+            if (h->cancel_at > 0 && c == h->cancel_at && h->S.load()) {
+                h->S.load()->set_cancel(true);
+            }
             if (!h->seq.empty()) {
                 return h->seq[std::min((size_t) c, h->seq.size()) - 1];
             }
@@ -324,6 +343,7 @@ int main(int argc, char ** argv) {
     hot.after = hot_call;
     hot.hot   = test_hot_c;
     hot.seq   = zone_seq;
+    hot.cancel_at = cancel_call;
     if (test_zone > -500) {
         hot.base = test_zone;
     }
@@ -342,6 +362,7 @@ int main(int argc, char ** argv) {
         return 1;
     }
     const double load_ms = ms_since(t);
+    hot.S = S.get();
     // test: release_gpu() from another thread (as Android's onTrimMemory would) while the chunks run
     struct releaser {
         std::atomic<bool> stop{false};
@@ -426,9 +447,25 @@ int main(int argc, char ** argv) {
             fprintf(stderr, "moe-session: pause %d ms before chunk %zu\n", pause_ms, ci);
             std::this_thread::sleep_for(std::chrono::milliseconds(pause_ms));
         }
+        if (guard_chunk > 0 && (int) ci == guard_chunk) {
+            S->test_set_guard_mem(guard_mem);
+        }
         hot.calls = 0;
         const int64_t t_chunk = ggml_time_us();
-        const int rc = S->ingest(tok.data(), n, true, temp);
+        const int past0 = S->n_past();
+        int rc = S->ingest(tok.data(), n, true, temp);
+        if (rc == -7) {
+            const int kept = S->n_past() - past0;
+            fprintf(stderr, "moe-session: chunk %zu stopped (%s) after %d of %d tokens; n_past %d\n", ci, S->stats().stopped, kept, n, S->n_past());
+            fprintf(stderr, "metric: hyb_c%zu_stopped=%s\nmetric: hyb_c%zu_stopped_kept=%d\n", ci, S->stats().stopped, ci, kept);
+            if (!resume) {
+                fprintf(stderr, "error: chunk %zu: stopped (code -7, %s); n_past %d\n", ci, S->stats().stopped, S->n_past());
+                return 1;
+            }
+            S->set_cancel(false);
+            S->test_set_guard_mem(-2);
+            rc = S->ingest(tok.data() + kept, n - kept, true, temp); // the unread rest; its stats are the chunk's metrics
+        }
         if (rc == -4) {
             llama_context * c = S->ctx();
             fprintf(stderr, "error: chunk %zu: conversation lost (code -4); decode context %s, n_past %d\n", ci, c ? "present" : "none", S->n_past());

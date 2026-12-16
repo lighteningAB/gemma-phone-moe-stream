@@ -135,6 +135,37 @@ struct moe_hybrid_session::impl {
         bool                    unreadable = false;
         moe_hybrid_heat_count   hot;    // the stop rule (k readings >= limit within the window, gap between them)
         std::atomic<bool>       stop{false};
+        // cancel / memory guard: 1 = cancel, 2 = memory (ingest() returns -7). guard() runs on the session thread at
+        // ubatch boundaries and in abort_cb (inside llama_process on that thread), never at the same time.
+        std::atomic<int>        halt{0};
+        long long               halt_mem_kb = -1;
+        double                  mem_next_ms = 0;
+        bool guard() {
+            if (halt.load(std::memory_order_relaxed)) {
+                return true;
+            }
+            if (I.cancelled()) {
+                halt = 1;
+                return true;
+            }
+            const int ms = I.P.policy.mem_guard_ms;
+            if (ms <= 0) {
+                return false;
+            }
+            const double t = now_ms();
+            if (t < mem_next_ms) {
+                return false;
+            }
+            mem_next_ms = t + ms;
+            const long long m = I.guard_mem();
+            if (m >= 0 && m < I.P.policy.mem_floor_kb + I.P.policy.mem_margin_kb) {
+                halt_mem_kb = m;
+                halt = 2;
+                return true;
+            }
+            return false;
+        }
+        const char * halt_str() const { return halt.load() == 2 ? "memory" : "cancel"; }
         heat_watch(impl & i, float start) : I(i), limit(i.P.policy.temp_gpu_stop_c), last(start), max_ub(start), max_chunk(start) {
             const int ms = I.P.policy.heat_sample_ms;
             if (ms > 0) {
@@ -163,7 +194,7 @@ struct moe_hybrid_session::impl {
             if (h->I.P.policy.heat_sample_ms < 0) {
                 h->sample();
             }
-            return h->stop.load(std::memory_order_relaxed);
+            return h->stop.load(std::memory_order_relaxed) || h->guard();
         }
         void sample() {
             const float z = I.read_watch(); // gpu_temp_fn: called from this thread too (see moe-hybrid.h)
@@ -211,6 +242,10 @@ struct moe_hybrid_session::impl {
     }
 
     long long mem_avail() const { return P.test_mem_avail_kb >= -1 ? P.test_mem_avail_kb : moe_hybrid_mem_avail_kb(); }
+    std::atomic<bool> cancel_req{false};
+    bool cancelled() const { return cancel_req.load() || (P.cancel_flag && P.cancel_flag->load()); }
+    std::atomic<long long> guard_mem_test{-2};
+    long long guard_mem() const { const long long t = guard_mem_test.load(); return t >= -1 ? t : moe_hybrid_mem_avail_kb(); }
 
     static bool progress_cb(float, void * ud) { return !((impl *) ud)->g_cancel.load(); }
 
@@ -290,12 +325,18 @@ struct moe_hybrid_session::impl {
 
     // tokens [from, to) of tok at positions pos0 + i, in batches of the context's n_batch; logits for the last
     // one when `last`. fail_batch >= 0: the test hook's batch index that reports an error.
-    static int read(llama_context * ctx, const llama_token * tok, int from, int to, int pos0, bool last, int fail_batch = -1) {
+    // stop_of: checked before every batch but the first (cancel): -7 with the batches before it kept.
+    static int read(llama_context * ctx, const llama_token * tok, int from, int to, int pos0, bool last, int fail_batch = -1,
+                    const impl * stop_of = nullptr) {
         const int nb = std::max(1, (int) llama_n_batch(ctx));
         llama_batch_ext * b = llama_batch_ext_init(ctx);
         int rc = 0, ib = 0;
         for (int off = from; off < to && rc == 0; off += nb, ++ib) {
             const int end = std::min(to, off + nb);
+            if (stop_of && off > from && stop_of->cancelled()) {
+                rc = -7;
+                break;
+            }
             llama_batch_ext_clear(b);
             for (int i = off; i < end && rc == 0; ++i) {
                 const int32_t   idx = llama_batch_ext_add_token(b, 0, tok[i]);
@@ -445,6 +486,13 @@ struct moe_hybrid_session::impl {
                         break;
                     }
                 }
+                if (hw.guard()) { // cancel or memory guard, before this ubatch
+                    st.stopped = hw.halt_str();
+                    log("GPU part stopped (%s%s) before GPU ubatch %d after %d of %d GPU rows: kept, the other %d not read (-7)",
+                        st.stopped, hw.halt.load() == 2 ? (", MemAvailable " + std::to_string(hw.halt_mem_kb) + " kB").c_str() : "",
+                        ib + 1, done, n_g, n_g - done);
+                    break;
+                }
                 // the first ubatch of the chunk is smaller (policy.ubatch_first); no piece may leave a 1-row tail
                 const int first = P.policy.ubatch_first;
                 int end = std::min(n_g, done + (ib == 0 && first > 0 && first < ubatch ? first : ubatch));
@@ -454,9 +502,15 @@ struct moe_hybrid_session::impl {
                 rc = read(ctx_g, tok, done, end, pos0, false, P.test_fail == 3 && ib == (n_g > ubatch ? 1 : 0) ? 0 : -1);
                 if (rc == 0) {
                     done = end;
-                } else if (rc == 2 && hw.stop) {
+                } else if (rc == 2 && (hw.stop || hw.halt.load())) {
                     // stopped inside the ubatch: llama_decode removed the ubatch's KV cells (positions >= pos0 + done)
                     rc = 0;
+                    if (hw.halt.load()) {
+                        st.stopped = hw.halt_str();
+                        log("GPU part stopped (%s%s) inside GPU ubatch %d (graph stopped) after %d of %d GPU rows: kept, the other %d not read (-7)",
+                            st.stopped, hw.halt.load() == 2 ? (", MemAvailable " + std::to_string(hw.halt_mem_kb) + " kB").c_str() : "",
+                            ib + 1, done, n_g, n_g - done);
+                    } else {
                     st.heat_stop = st.heat_mid = true;
                     {
                         std::lock_guard<std::mutex> l(hw.mu);
@@ -469,6 +523,7 @@ struct moe_hybrid_session::impl {
                         }
                         heat_rise_c = std::max(heat_rise_c, hw.max_ub - ub_start);
                     }
+                    }
                     llama_synchronize(ctx_g);
                     if ((int) llama_memory_seq_pos_max(llama_get_memory(ctx_g), 0) + 1 != pos0 + done) {
                         rc = -6; // the aborted ubatch left cells behind: not used (fallback below)
@@ -477,7 +532,7 @@ struct moe_hybrid_session::impl {
                 }
             }
             llama_set_abort_callback(ctx_g, nullptr, nullptr);
-            if (rc == 0 && !st.heat_stop) {
+            if (rc == 0 && !st.heat_stop && !*st.stopped) {
                 boundary(); // the last ubatch's rise
             }
             if (rc == 0) {
@@ -550,6 +605,7 @@ std::unique_ptr<moe_hybrid_session> moe_hybrid_session::create(const moe_hybrid_
     std::unique_ptr<moe_hybrid_session> s(new moe_hybrid_session());
     impl & I = *s->p;
     I.P = params;
+    I.guard_mem_test = params.test_guard_mem_kb;
     // strings the parameters point at are copied; other pointers (kv_overrides, callbacks) must outlive the session
     if (params.cparams.moe_flash_policy) {
         I.policy_str = params.cparams.moe_flash_policy;
@@ -714,6 +770,10 @@ const moe_hybrid_stats & moe_hybrid_session::stats() const {
 
 void moe_hybrid_session::test_set_fail(int step) { p->P.test_fail = step; }
 
+void moe_hybrid_session::test_set_guard_mem(long long kb) { p->guard_mem_test = kb; }
+
+void moe_hybrid_session::set_cancel(bool on) { p->cancel_req = on; }
+
 int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last, float gpu_temp_c) {
     impl & I = *p;
     impl::busy_scope busy(I);
@@ -725,9 +785,15 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
     st.n_tokens = n; st.n_gpu = 0; st.ubatch = 0; st.threshold = 0; st.state_bytes = 0;
     st.to_gpu_ms = st.gpu_load_ms = st.gpu_ctx_ms = st.gpu_read_ms = st.handoff_ms = st.cpu_ctx_ms = st.cpu_read_ms = 0;
     st.why = "gpu-off";
+    st.stopped = "";
     st.n_ingest++;
     if (n <= 0) {
         return 0;
+    }
+    if (I.cancelled()) {
+        st.stopped = "cancel";
+        I.log("chunk %d tokens: cancelled before it started: nothing read (-7)", n);
+        return -7;
     }
 
     const long long mem = I.mem_avail();
@@ -807,6 +873,15 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
     }
     double t = now_ms();
     const int pos0 = I.n_past() - n_g;
+    if (!*st.stopped && I.cancelled()) {
+        st.stopped = "cancel"; // set after the GPU part or during a fallback: the decode context does not start
+    }
+    if (*st.stopped) {
+        st.total_ms = now_ms() - t0;
+        I.log("chunk %d tokens: stopped (%s) after %d tokens (%d on the GPU): the decode context holds them, the other %d are not read (-7)",
+              n, st.stopped, n_g, n_g, n - n_g);
+        return -7;
+    }
     int rc = 0;
     st.n_cpu_logits_alone = 0;
     if (!st.gpu && I.P.cpu_same_split && logits_last && n >= 3) {
@@ -816,17 +891,21 @@ int moe_hybrid_session::ingest(const llama_token * tok, int n, bool logits_last,
         if (m % ub == 1) {
             m--;
         }
-        rc = impl::read(I.ctx_c, tok, 0, m, pos0, false);
+        rc = impl::read(I.ctx_c, tok, 0, m, pos0, false, -1, &I);
         if (rc == 0) {
-            rc = impl::read(I.ctx_c, tok, m, n, pos0, true);
+            rc = I.cancelled() ? -7 : impl::read(I.ctx_c, tok, m, n, pos0, true);
         }
         st.n_cpu_logits_alone = 1;
     } else {
-        rc = impl::read(I.ctx_c, tok, n_g, n, pos0, logits_last);
+        rc = impl::read(I.ctx_c, tok, n_g, n, pos0, logits_last, -1, &I);
         st.n_cpu_logits_alone = st.gpu && n - n_g == 1 ? 1 : 0;
     }
     st.cpu_read_ms = now_ms() - t;
     st.total_ms    = now_ms() - t0;
+    if (rc == -7) {
+        st.stopped = "cancel";
+        I.log("chunk %d tokens: cancelled between the decode context's batches: %d of %d tokens read (-7)", n, I.n_past() - pos0, n);
+    }
     if (I.P.verbose) {
         I.log("chunk %d tokens: %s (%s), threshold %d, ubatch %d, GPU zone %.1f C, MemAvailable %lld kB; gpu %d tokens in %.0f ms "
               "(to-gpu %.0f, model G %.0f, context %.0f, hand-off %.0f, kept %d), cpu %d tokens in %.0f ms, total %.0f ms",

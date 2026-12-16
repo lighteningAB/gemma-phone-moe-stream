@@ -95,6 +95,11 @@ struct moe_hybrid_policy {
     // a reading >= the limit counts towards k only when it comes this long after the last one counted: a ubatch
     // boundary reading and a sampler reading a few ms apart see one spike, not two. At most this default (clamped).
     int   heat_stop_gap_ms    = 50;
+    // while a GPU chunk runs: MemAvailable read at most every mem_guard_ms (abort callback of the GPU context and
+    // ubatch boundaries); below mem_floor_kb + mem_margin_kb (2.5 GB) the GPU part stops and ingest() returns -7
+    // (moe-hybrid.h). 0 = off. Unknown MemAvailable (macOS) = no stop. Phone, gate 8 CLI default long runs: minimum
+    // over the whole prompt (GPU read + hand-off) 3.9-4.2 GB, n = 9.
+    int   mem_guard_ms        = 500;
     // predictive stop (off by default): before each ubatch the GPU part also stops when  last reading + largest rise
     // within one ubatch seen in this session >= temp_gpu_stop_c  (rise = max during the ubatch - reading at its
     // start). Off: on the phone the zone is a fast junction sensor (idle 44 C, 64 C 0.1 s into GPU work, 63-94 C
