@@ -1,0 +1,1573 @@
+ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+ggml_opencl: Adreno class in use: A8X
+ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+moe-hybrid: GPU prompt path not available (no expert file in the GPU layout); prompts stay on the CPU
+0.00.462.635 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.462.715 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.473.176 W load: '</s>' is a normal token here, removing it from EOG list
+hybrid: GPU prompt path not available (no expert file in the GPU layout)
+metric: prefault_mib=4020
+metric: prefault_ms=866
+0.03.157.677 I cmn          init: llama threadpool init, n_threads = 6
+moe-hybrid: chunk 129 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 43.4 C, MemAvailable 9632348 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 129 tokens in 5144 ms, total 6970 ms
+
+hybrid: chunk 0: prompt eval time =    5143.58 ms /   129 tokens (   39.87 ms per token,    25.08 tokens per second)
+hybrid: chunk 0:        eval time =   27886.14 ms /   292 runs   (   95.50 ms per token,    10.47 tokens per second)
+metric: hyb_c0_route=cpu
+metric: hyb_c0_why=gpu-off
+metric: hyb_mode=off
+metric: hyb_c0_n_prompt=129
+metric: hyb_n_prompt=129
+metric: hyb_c0_n_first=0
+metric: hyb_n_first=0
+metric: hyb_c0_n_cpu_prompt_tokens=129
+metric: hyb_n_cpu_prompt_tokens=129
+metric: hyb_c0_fell_back=0
+metric: hyb_fell_back=0
+metric: hyb_c0_heat_stop=0
+metric: hyb_heat_stop=0
+metric: hyb_c0_heat_pred=0
+metric: hyb_heat_pred=0
+metric: hyb_c0_heat_mid=0
+metric: hyb_heat_mid=0
+metric: hyb_c0_heat_max_c=-1000.0
+metric: hyb_heat_max_c=-1000.0
+metric: hyb_c0_heat_samples=0
+metric: hyb_heat_samples=0
+metric: hyb_c0_threshold=0
+metric: hyb_threshold=0
+metric: hyb_c0_first_ubatch=0
+metric: hyb_first_ubatch=0
+metric: hyb_c0_gpu_temp_c=43.4
+metric: hyb_gpu_temp_c=43.4
+metric: hyb_c0_memavail_decision_kb=9632348
+metric: hyb_memavail_decision_kb=9632348
+metric: hyb_c0_to_gpu_ms=0.0
+metric: hyb_to_gpu_ms=0.0
+metric: hyb_c0_gpu_load_ms=0.0
+metric: hyb_gpu_load_ms=0.0
+metric: hyb_c0_gpu_ctx_ms=0.0
+metric: hyb_gpu_ctx_ms=0.0
+metric: hyb_c0_prompt_first_ms=0.0
+metric: hyb_prompt_first_ms=0.0
+metric: hyb_c0_prompt_first_tps=0.00
+metric: hyb_prompt_first_tps=0.00
+metric: hyb_c0_handoff_ms=0.0
+metric: hyb_handoff_ms=0.0
+metric: hyb_c0_cpu_ready_ms=1825.9
+metric: hyb_cpu_ready_ms=1825.9
+metric: hyb_c0_tail_ms=5143.6
+metric: hyb_tail_ms=5143.6
+metric: hyb_c0_state_mib=0.0
+metric: hyb_state_mib=0.0
+metric: hyb_c0_gpu_model_kept=0
+metric: hyb_gpu_model_kept=0
+metric: hyb_c0_prompt_tps=25.08
+metric: hyb_prompt_tps=25.08
+metric: hyb_c0_prompt_incl_handoff_tps=18.51
+metric: hyb_prompt_incl_handoff_tps=18.51
+metric: hyb_c0_ingest_ms=6970.3
+metric: hyb_ingest_ms=6970.3
+metric: hyb_c0_first_token_ms=6971.6
+metric: hyb_first_token_ms=6971.6
+metric: hyb_c0_decode_tps=10.47
+metric: hyb_decode_tps=10.47
+metric: hyb_c0_decode_first8_ms=1299.8
+metric: hyb_decode_first8_ms=1299.8
+metric: hyb_c0_decode_rest_tps=10.68
+metric: hyb_decode_rest_tps=10.68
+metric: hyb_c0_n_gen=293
+metric: hyb_n_gen=293
+metric: hyb_c0_memavail_min_prompt_kb=4184300
+metric: hyb_memavail_min_prompt_kb=4184300
+metric: hyb_c0_memavail_min_decode_kb=4161504
+metric: hyb_memavail_min_decode_kb=4161504
+hyb_tok_ms: chunk=0 i=1 ms=283.6 at=433662374
+hyb_tok_ms: chunk=0 i=2 ms=247.2 at=433662621
+hyb_tok_ms: chunk=0 i=3 ms=140.7 at=433662762
+hyb_tok_ms: chunk=0 i=4 ms=100.9 at=433662863
+hyb_tok_ms: chunk=0 i=5 ms=147.8 at=433663011
+hyb_tok_ms: chunk=0 i=6 ms=150.8 at=433663162
+hyb_tok_ms: chunk=0 i=7 ms=108.5 at=433663270
+hyb_tok_ms: chunk=0 i=8 ms=120.3 at=433663390
+hyb_tok_ms: chunk=0 i=9 ms=95.2 at=433663486
+hyb_tok_ms: chunk=0 i=10 ms=97.6 at=433663583
+hyb_tok_ms: chunk=0 i=11 ms=104.1 at=433663687
+hyb_tok_ms: chunk=0 i=12 ms=96.3 at=433663784
+hyb_tok_ms: chunk=0 i=13 ms=94.8 at=433663878
+hyb_tok_ms: chunk=0 i=14 ms=87.3 at=433663966
+hyb_tok_ms: chunk=0 i=15 ms=84.4 at=433664050
+hyb_tok_ms: chunk=0 i=16 ms=89.4 at=433664139
+hyb_tok_ms: chunk=0 i=17 ms=84.6 at=433664224
+hyb_tok_ms: chunk=0 i=18 ms=86.6 at=433664311
+hyb_tok_ms: chunk=0 i=19 ms=101.9 at=433664413
+hyb_tok_ms: chunk=0 i=20 ms=78.2 at=433664491
+hyb_tok_ms: chunk=0 i=21 ms=80.2 at=433664571
+hyb_tok_ms: chunk=0 i=22 ms=108.2 at=433664679
+hyb_tok_ms: chunk=0 i=23 ms=82.9 at=433664762
+hyb_tok_ms: chunk=0 i=24 ms=102.4 at=433664864
+hyb_tok_ms: chunk=0 i=25 ms=92.3 at=433664957
+hyb_tok_ms: chunk=0 i=26 ms=86.8 at=433665044
+hyb_tok_ms: chunk=0 i=27 ms=78.1 at=433665122
+hyb_tok_ms: chunk=0 i=28 ms=76.1 at=433665198
+hyb_tok_ms: chunk=0 i=29 ms=86.6 at=433665284
+hyb_tok_ms: chunk=0 i=30 ms=98.8 at=433665383
+hyb_tok_ms: chunk=0 i=31 ms=94.7 at=433665478
+hyb_tok_ms: chunk=0 i=32 ms=102.2 at=433665580
+hyb_tok_ms: chunk=0 i=33 ms=93.8 at=433665674
+hyb_tok_ms: chunk=0 i=34 ms=93.4 at=433665767
+hyb_tok_ms: chunk=0 i=35 ms=93.1 at=433665861
+hyb_tok_ms: chunk=0 i=36 ms=76.9 at=433665937
+hyb_tok_ms: chunk=0 i=37 ms=105.7 at=433666043
+hyb_tok_ms: chunk=0 i=38 ms=96.7 at=433666140
+hyb_tok_ms: chunk=0 i=39 ms=90.9 at=433666231
+hyb_tok_ms: chunk=0 i=40 ms=101.0 at=433666332
+hyb_tok_ms: chunk=0 i=41 ms=96.3 at=433666428
+hyb_tok_ms: chunk=0 i=42 ms=84.0 at=433666512
+hyb_tok_ms: chunk=0 i=43 ms=78.6 at=433666591
+hyb_tok_ms: chunk=0 i=44 ms=79.8 at=433666671
+hyb_tok_ms: chunk=0 i=45 ms=77.8 at=433666749
+hyb_tok_ms: chunk=0 i=46 ms=78.2 at=433666827
+hyb_tok_ms: chunk=0 i=47 ms=90.9 at=433666918
+hyb_tok_ms: chunk=0 i=48 ms=83.2 at=433667001
+hyb_tok_ms: chunk=0 i=49 ms=85.0 at=433667086
+hyb_tok_ms: chunk=0 i=50 ms=89.4 at=433667175
+hyb_tok_ms: chunk=0 i=51 ms=82.2 at=433667257
+hyb_tok_ms: chunk=0 i=52 ms=77.6 at=433667335
+hyb_tok_ms: chunk=0 i=53 ms=81.9 at=433667417
+hyb_tok_ms: chunk=0 i=54 ms=78.8 at=433667496
+hyb_tok_ms: chunk=0 i=55 ms=88.2 at=433667584
+hyb_tok_ms: chunk=0 i=56 ms=91.4 at=433667675
+hyb_tok_ms: chunk=0 i=57 ms=77.8 at=433667753
+hyb_tok_ms: chunk=0 i=58 ms=90.6 at=433667844
+hyb_tok_ms: chunk=0 i=59 ms=83.0 at=433667927
+hyb_tok_ms: chunk=0 i=60 ms=78.5 at=433668005
+hyb_tok_ms: chunk=0 i=61 ms=78.3 at=433668084
+hyb_tok_ms: chunk=0 i=62 ms=77.8 at=433668161
+hyb_tok_ms: chunk=0 i=63 ms=78.3 at=433668240
+hyb_tok_ms: chunk=0 i=64 ms=88.1 at=433668328
+hyb_tok_ms: chunk=0 i=65 ms=84.1 at=433668412
+hyb_tok_ms: chunk=0 i=66 ms=79.8 at=433668492
+hyb_tok_ms: chunk=0 i=67 ms=77.7 at=433668569
+hyb_tok_ms: chunk=0 i=68 ms=76.2 at=433668646
+hyb_tok_ms: chunk=0 i=69 ms=85.4 at=433668731
+hyb_tok_ms: chunk=0 i=70 ms=79.6 at=433668811
+hyb_tok_ms: chunk=0 i=71 ms=98.9 at=433668909
+hyb_tok_ms: chunk=0 i=72 ms=84.9 at=433668994
+hyb_tok_ms: chunk=0 i=73 ms=81.7 at=433669076
+hyb_tok_ms: chunk=0 i=74 ms=100.6 at=433669177
+hyb_tok_ms: chunk=0 i=75 ms=109.3 at=433669286
+hyb_tok_ms: chunk=0 i=76 ms=95.2 at=433669381
+hyb_tok_ms: chunk=0 i=77 ms=101.2 at=433669482
+hyb_tok_ms: chunk=0 i=78 ms=98.7 at=433669581
+hyb_tok_ms: chunk=0 i=79 ms=87.4 at=433669668
+hyb_tok_ms: chunk=0 i=80 ms=106.4 at=433669775
+hyb_tok_ms: chunk=0 i=81 ms=85.9 at=433669861
+hyb_tok_ms: chunk=0 i=82 ms=87.0 at=433669948
+hyb_tok_ms: chunk=0 i=83 ms=98.8 at=433670046
+hyb_tok_ms: chunk=0 i=84 ms=94.1 at=433670140
+hyb_tok_ms: chunk=0 i=85 ms=98.6 at=433670239
+hyb_tok_ms: chunk=0 i=86 ms=88.8 at=433670328
+hyb_tok_ms: chunk=0 i=87 ms=86.1 at=433670414
+hyb_tok_ms: chunk=0 i=88 ms=96.5 at=433670510
+hyb_tok_ms: chunk=0 i=89 ms=86.0 at=433670596
+hyb_tok_ms: chunk=0 i=90 ms=91.4 at=433670688
+hyb_tok_ms: chunk=0 i=91 ms=88.6 at=433670776
+hyb_tok_ms: chunk=0 i=92 ms=84.2 at=433670861
+hyb_tok_ms: chunk=0 i=93 ms=106.6 at=433670967
+hyb_tok_ms: chunk=0 i=94 ms=96.5 at=433671064
+hyb_tok_ms: chunk=0 i=95 ms=87.3 at=433671151
+hyb_tok_ms: chunk=0 i=96 ms=100.7 at=433671252
+hyb_tok_ms: chunk=0 i=97 ms=89.1 at=433671341
+hyb_tok_ms: chunk=0 i=98 ms=88.5 at=433671429
+hyb_tok_ms: chunk=0 i=99 ms=94.2 at=433671523
+hyb_tok_ms: chunk=0 i=100 ms=84.6 at=433671608
+hyb_tok_ms: chunk=0 i=101 ms=82.7 at=433671691
+hyb_tok_ms: chunk=0 i=102 ms=86.9 at=433671778
+hyb_tok_ms: chunk=0 i=103 ms=83.0 at=433671861
+hyb_tok_ms: chunk=0 i=104 ms=84.1 at=433671945
+hyb_tok_ms: chunk=0 i=105 ms=95.8 at=433672041
+hyb_tok_ms: chunk=0 i=106 ms=79.7 at=433672120
+hyb_tok_ms: chunk=0 i=107 ms=79.3 at=433672200
+hyb_tok_ms: chunk=0 i=108 ms=78.6 at=433672278
+hyb_tok_ms: chunk=0 i=109 ms=92.8 at=433672371
+hyb_tok_ms: chunk=0 i=110 ms=84.9 at=433672456
+hyb_tok_ms: chunk=0 i=111 ms=93.3 at=433672549
+hyb_tok_ms: chunk=0 i=112 ms=85.5 at=433672635
+hyb_tok_ms: chunk=0 i=113 ms=79.5 at=433672714
+hyb_tok_ms: chunk=0 i=114 ms=90.0 at=433672804
+hyb_tok_ms: chunk=0 i=115 ms=77.9 at=433672882
+hyb_tok_ms: chunk=0 i=116 ms=94.1 at=433672976
+hyb_tok_ms: chunk=0 i=117 ms=86.2 at=433673062
+hyb_tok_ms: chunk=0 i=118 ms=82.9 at=433673145
+hyb_tok_ms: chunk=0 i=119 ms=87.8 at=433673233
+hyb_tok_ms: chunk=0 i=120 ms=91.5 at=433673325
+hyb_tok_ms: chunk=0 i=121 ms=82.2 at=433673407
+hyb_tok_ms: chunk=0 i=122 ms=85.6 at=433673492
+hyb_tok_ms: chunk=0 i=123 ms=84.9 at=433673577
+hyb_tok_ms: chunk=0 i=124 ms=82.4 at=433673660
+hyb_tok_ms: chunk=0 i=125 ms=82.8 at=433673743
+hyb_tok_ms: chunk=0 i=126 ms=99.9 at=433673842
+hyb_tok_ms: chunk=0 i=127 ms=124.3 at=433673967
+hyb_tok_ms: chunk=0 i=128 ms=118.7 at=433674085
+hyb_tok_ms: chunk=0 i=129 ms=96.4 at=433674182
+hyb_tok_ms: chunk=0 i=130 ms=86.0 at=433674268
+hyb_tok_ms: chunk=0 i=131 ms=89.8 at=433674358
+hyb_tok_ms: chunk=0 i=132 ms=92.7 at=433674450
+hyb_tok_ms: chunk=0 i=133 ms=90.8 at=433674541
+hyb_tok_ms: chunk=0 i=134 ms=87.7 at=433674629
+hyb_tok_ms: chunk=0 i=135 ms=88.5 at=433674717
+hyb_tok_ms: chunk=0 i=136 ms=87.2 at=433674804
+hyb_tok_ms: chunk=0 i=137 ms=86.1 at=433674890
+hyb_tok_ms: chunk=0 i=138 ms=99.3 at=433674990
+hyb_tok_ms: chunk=0 i=139 ms=90.4 at=433675080
+hyb_tok_ms: chunk=0 i=140 ms=102.3 at=433675183
+hyb_tok_ms: chunk=0 i=141 ms=105.6 at=433675288
+hyb_tok_ms: chunk=0 i=142 ms=93.4 at=433675381
+hyb_tok_ms: chunk=0 i=143 ms=97.0 at=433675478
+hyb_tok_ms: chunk=0 i=144 ms=106.4 at=433675585
+hyb_tok_ms: chunk=0 i=145 ms=120.2 at=433675705
+hyb_tok_ms: chunk=0 i=146 ms=93.0 at=433675798
+hyb_tok_ms: chunk=0 i=147 ms=93.2 at=433675891
+hyb_tok_ms: chunk=0 i=148 ms=91.9 at=433675983
+hyb_tok_ms: chunk=0 i=149 ms=90.9 at=433676074
+hyb_tok_ms: chunk=0 i=150 ms=89.2 at=433676163
+hyb_tok_ms: chunk=0 i=151 ms=87.7 at=433676251
+hyb_tok_ms: chunk=0 i=152 ms=100.8 at=433676352
+hyb_tok_ms: chunk=0 i=153 ms=99.3 at=433676451
+hyb_tok_ms: chunk=0 i=154 ms=97.3 at=433676548
+hyb_tok_ms: chunk=0 i=155 ms=103.5 at=433676652
+hyb_tok_ms: chunk=0 i=156 ms=92.1 at=433676744
+hyb_tok_ms: chunk=0 i=157 ms=90.6 at=433676835
+hyb_tok_ms: chunk=0 i=158 ms=95.5 at=433676930
+hyb_tok_ms: chunk=0 i=159 ms=94.3 at=433677024
+hyb_tok_ms: chunk=0 i=160 ms=90.3 at=433677115
+hyb_tok_ms: chunk=0 i=161 ms=91.5 at=433677206
+hyb_tok_ms: chunk=0 i=162 ms=93.3 at=433677300
+hyb_tok_ms: chunk=0 i=163 ms=94.7 at=433677394
+hyb_tok_ms: chunk=0 i=164 ms=89.4 at=433677484
+hyb_tok_ms: chunk=0 i=165 ms=97.9 at=433677582
+hyb_tok_ms: chunk=0 i=166 ms=89.1 at=433677671
+hyb_tok_ms: chunk=0 i=167 ms=92.1 at=433677763
+hyb_tok_ms: chunk=0 i=168 ms=89.3 at=433677852
+hyb_tok_ms: chunk=0 i=169 ms=89.4 at=433677941
+hyb_tok_ms: chunk=0 i=170 ms=92.9 at=433678034
+hyb_tok_ms: chunk=0 i=171 ms=114.2 at=433678149
+hyb_tok_ms: chunk=0 i=172 ms=91.7 at=433678240
+hyb_tok_ms: chunk=0 i=173 ms=96.0 at=433678336
+hyb_tok_ms: chunk=0 i=174 ms=89.3 at=433678426
+hyb_tok_ms: chunk=0 i=175 ms=98.1 at=433678524
+hyb_tok_ms: chunk=0 i=176 ms=111.3 at=433678635
+hyb_tok_ms: chunk=0 i=177 ms=131.8 at=433678767
+hyb_tok_ms: chunk=0 i=178 ms=100.7 at=433678867
+hyb_tok_ms: chunk=0 i=179 ms=94.6 at=433678962
+hyb_tok_ms: chunk=0 i=180 ms=104.0 at=433679066
+hyb_tok_ms: chunk=0 i=181 ms=91.3 at=433679157
+hyb_tok_ms: chunk=0 i=182 ms=123.0 at=433679280
+hyb_tok_ms: chunk=0 i=183 ms=97.0 at=433679377
+hyb_tok_ms: chunk=0 i=184 ms=106.2 at=433679483
+hyb_tok_ms: chunk=0 i=185 ms=97.8 at=433679581
+hyb_tok_ms: chunk=0 i=186 ms=103.0 at=433679684
+hyb_tok_ms: chunk=0 i=187 ms=107.5 at=433679792
+hyb_tok_ms: chunk=0 i=188 ms=100.0 at=433679892
+hyb_tok_ms: chunk=0 i=189 ms=94.2 at=433679986
+hyb_tok_ms: chunk=0 i=190 ms=100.2 at=433680086
+hyb_tok_ms: chunk=0 i=191 ms=98.5 at=433680185
+hyb_tok_ms: chunk=0 i=192 ms=112.1 at=433680297
+hyb_tok_ms: chunk=0 i=193 ms=98.9 at=433680396
+hyb_tok_ms: chunk=0 i=194 ms=94.6 at=433680490
+hyb_tok_ms: chunk=0 i=195 ms=95.1 at=433680585
+hyb_tok_ms: chunk=0 i=196 ms=99.3 at=433680685
+hyb_tok_ms: chunk=0 i=197 ms=100.0 at=433680785
+hyb_tok_ms: chunk=0 i=198 ms=93.9 at=433680879
+hyb_tok_ms: chunk=0 i=199 ms=106.8 at=433680985
+hyb_tok_ms: chunk=0 i=200 ms=108.8 at=433681094
+hyb_tok_ms: chunk=0 i=201 ms=100.7 at=433681195
+hyb_tok_ms: chunk=0 i=202 ms=96.3 at=433681291
+hyb_tok_ms: chunk=0 i=203 ms=98.0 at=433681389
+hyb_tok_ms: chunk=0 i=204 ms=92.4 at=433681482
+hyb_tok_ms: chunk=0 i=205 ms=91.5 at=433681573
+hyb_tok_ms: chunk=0 i=206 ms=96.8 at=433681670
+hyb_tok_ms: chunk=0 i=207 ms=87.5 at=433681757
+hyb_tok_ms: chunk=0 i=208 ms=93.3 at=433681851
+hyb_tok_ms: chunk=0 i=209 ms=92.2 at=433681943
+hyb_tok_ms: chunk=0 i=210 ms=100.6 at=433682043
+hyb_tok_ms: chunk=0 i=211 ms=96.7 at=433682140
+hyb_tok_ms: chunk=0 i=212 ms=91.8 at=433682232
+hyb_tok_ms: chunk=0 i=213 ms=87.2 at=433682319
+hyb_tok_ms: chunk=0 i=214 ms=104.8 at=433682424
+hyb_tok_ms: chunk=0 i=215 ms=95.6 at=433682520
+hyb_tok_ms: chunk=0 i=216 ms=89.3 at=433682609
+hyb_tok_ms: chunk=0 i=217 ms=107.7 at=433682717
+hyb_tok_ms: chunk=0 i=218 ms=89.9 at=433682807
+hyb_tok_ms: chunk=0 i=219 ms=99.1 at=433682906
+hyb_tok_ms: chunk=0 i=220 ms=102.8 at=433683008
+hyb_tok_ms: chunk=0 i=221 ms=95.5 at=433683104
+hyb_tok_ms: chunk=0 i=222 ms=93.3 at=433683197
+hyb_tok_ms: chunk=0 i=223 ms=91.5 at=433683289
+hyb_tok_ms: chunk=0 i=224 ms=88.5 at=433683377
+hyb_tok_ms: chunk=0 i=225 ms=98.6 at=433683476
+hyb_tok_ms: chunk=0 i=226 ms=102.2 at=433683578
+hyb_tok_ms: chunk=0 i=227 ms=92.8 at=433683671
+hyb_tok_ms: chunk=0 i=228 ms=87.1 at=433683758
+hyb_tok_ms: chunk=0 i=229 ms=94.9 at=433683853
+hyb_tok_ms: chunk=0 i=230 ms=99.5 at=433683952
+hyb_tok_ms: chunk=0 i=231 ms=97.4 at=433684050
+hyb_tok_ms: chunk=0 i=232 ms=91.6 at=433684141
+hyb_tok_ms: chunk=0 i=233 ms=93.8 at=433684235
+hyb_tok_ms: chunk=0 i=234 ms=90.4 at=433684325
+hyb_tok_ms: chunk=0 i=235 ms=100.7 at=433684426
+hyb_tok_ms: chunk=0 i=236 ms=88.3 at=433684514
+hyb_tok_ms: chunk=0 i=237 ms=88.2 at=433684603
+hyb_tok_ms: chunk=0 i=238 ms=89.9 at=433684693
+hyb_tok_ms: chunk=0 i=239 ms=102.8 at=433684795
+hyb_tok_ms: chunk=0 i=240 ms=90.5 at=433684886
+hyb_tok_ms: chunk=0 i=241 ms=92.6 at=433684978
+hyb_tok_ms: chunk=0 i=242 ms=97.9 at=433685076
+hyb_tok_ms: chunk=0 i=243 ms=94.3 at=433685171
+hyb_tok_ms: chunk=0 i=244 ms=98.8 at=433685269
+hyb_tok_ms: chunk=0 i=245 ms=90.2 at=433685360
+hyb_tok_ms: chunk=0 i=246 ms=90.4 at=433685450
+hyb_tok_ms: chunk=0 i=247 ms=88.2 at=433685538
+hyb_tok_ms: chunk=0 i=248 ms=98.2 at=433685636
+hyb_tok_ms: chunk=0 i=249 ms=96.6 at=433685733
+hyb_tok_ms: chunk=0 i=250 ms=92.3 at=433685825
+hyb_tok_ms: chunk=0 i=251 ms=109.4 at=433685935
+hyb_tok_ms: chunk=0 i=252 ms=129.6 at=433686064
+hyb_tok_ms: chunk=0 i=253 ms=98.6 at=433686163
+hyb_tok_ms: chunk=0 i=254 ms=99.4 at=433686262
+hyb_tok_ms: chunk=0 i=255 ms=94.1 at=433686356
+hyb_tok_ms: chunk=0 i=256 ms=100.9 at=433686457
+hyb_tok_ms: chunk=0 i=257 ms=97.3 at=433686555
+hyb_tok_ms: chunk=0 i=258 ms=95.8 at=433686650
+hyb_tok_ms: chunk=0 i=259 ms=93.8 at=433686744
+hyb_tok_ms: chunk=0 i=260 ms=88.8 at=433686833
+hyb_tok_ms: chunk=0 i=261 ms=88.4 at=433686921
+hyb_tok_ms: chunk=0 i=262 ms=95.7 at=433687017
+hyb_tok_ms: chunk=0 i=263 ms=94.1 at=433687111
+hyb_tok_ms: chunk=0 i=264 ms=86.8 at=433687198
+hyb_tok_ms: chunk=0 i=265 ms=87.5 at=433687285
+hyb_tok_ms: chunk=0 i=266 ms=93.0 at=433687378
+hyb_tok_ms: chunk=0 i=267 ms=86.5 at=433687465
+hyb_tok_ms: chunk=0 i=268 ms=99.3 at=433687564
+hyb_tok_ms: chunk=0 i=269 ms=100.3 at=433687664
+hyb_tok_ms: chunk=0 i=270 ms=100.3 at=433687765
+hyb_tok_ms: chunk=0 i=271 ms=94.1 at=433687859
+hyb_tok_ms: chunk=0 i=272 ms=94.2 at=433687953
+hyb_tok_ms: chunk=0 i=273 ms=95.4 at=433688048
+hyb_tok_ms: chunk=0 i=274 ms=96.6 at=433688145
+hyb_tok_ms: chunk=0 i=275 ms=94.9 at=433688240
+hyb_tok_ms: chunk=0 i=276 ms=100.8 at=433688341
+hyb_tok_ms: chunk=0 i=277 ms=105.9 at=433688447
+hyb_tok_ms: chunk=0 i=278 ms=95.4 at=433688542
+hyb_tok_ms: chunk=0 i=279 ms=106.8 at=433688649
+hyb_tok_ms: chunk=0 i=280 ms=103.8 at=433688753
+hyb_tok_ms: chunk=0 i=281 ms=114.4 at=433688867
+hyb_tok_ms: chunk=0 i=282 ms=108.4 at=433688975
+hyb_tok_ms: chunk=0 i=283 ms=99.1 at=433689074
+hyb_tok_ms: chunk=0 i=284 ms=95.2 at=433689170
+hyb_tok_ms: chunk=0 i=285 ms=95.0 at=433689265
+hyb_tok_ms: chunk=0 i=286 ms=101.2 at=433689366
+hyb_tok_ms: chunk=0 i=287 ms=98.3 at=433689464
+hyb_tok_ms: chunk=0 i=288 ms=100.2 at=433689564
+hyb_tok_ms: chunk=0 i=289 ms=96.3 at=433689661
+hyb_tok_ms: chunk=0 i=290 ms=98.6 at=433689759
+hyb_tok_ms: chunk=0 i=291 ms=100.4 at=433689860
+hyb_tok_ms: chunk=0 i=292 ms=117.1 at=433689977
+moe-hybrid: chunk 59 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 74.9 C, MemAvailable 4161504 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 59 tokens in 2873 ms, total 2874 ms
+
+hybrid: chunk 1: prompt eval time =    2872.53 ms /    59 tokens (   48.69 ms per token,    20.54 tokens per second)
+hybrid: chunk 1:        eval time =   32243.15 ms /   299 runs   (  107.84 ms per token,     9.27 tokens per second)
+metric: hyb_c1_route=cpu
+metric: hyb_c1_why=gpu-off
+metric: hyb_c1_n_prompt=59
+metric: hyb_c1_n_first=0
+metric: hyb_c1_n_cpu_prompt_tokens=59
+metric: hyb_c1_fell_back=0
+metric: hyb_c1_heat_stop=0
+metric: hyb_c1_heat_pred=0
+metric: hyb_c1_heat_mid=0
+metric: hyb_c1_heat_max_c=-1000.0
+metric: hyb_c1_heat_samples=0
+metric: hyb_c1_threshold=0
+metric: hyb_c1_first_ubatch=0
+metric: hyb_c1_gpu_temp_c=74.9
+metric: hyb_c1_memavail_decision_kb=4161504
+metric: hyb_c1_to_gpu_ms=0.0
+metric: hyb_c1_gpu_load_ms=0.0
+metric: hyb_c1_gpu_ctx_ms=0.0
+metric: hyb_c1_prompt_first_ms=0.0
+metric: hyb_c1_prompt_first_tps=0.00
+metric: hyb_c1_handoff_ms=0.0
+metric: hyb_c1_cpu_ready_ms=0.0
+metric: hyb_c1_tail_ms=2872.5
+metric: hyb_c1_state_mib=0.0
+metric: hyb_c1_gpu_model_kept=0
+metric: hyb_c1_prompt_tps=20.54
+metric: hyb_c1_prompt_incl_handoff_tps=20.53
+metric: hyb_c1_ingest_ms=2873.8
+metric: hyb_c1_first_token_ms=2874.5
+metric: hyb_c1_decode_tps=9.27
+metric: hyb_c1_decode_first8_ms=969.3
+metric: hyb_c1_decode_rest_tps=9.30
+metric: hyb_c1_n_gen=300
+metric: hyb_c1_memavail_min_prompt_kb=4154528
+metric: hyb_c1_memavail_min_decode_kb=4154024
+hyb_tok_ms: chunk=1 i=1 ms=126.2 at=433692979
+hyb_tok_ms: chunk=1 i=2 ms=214.9 at=433693194
+hyb_tok_ms: chunk=1 i=3 ms=126.8 at=433693320
+hyb_tok_ms: chunk=1 i=4 ms=112.2 at=433693433
+hyb_tok_ms: chunk=1 i=5 ms=91.8 at=433693524
+hyb_tok_ms: chunk=1 i=6 ms=102.8 at=433693627
+hyb_tok_ms: chunk=1 i=7 ms=94.7 at=433693722
+hyb_tok_ms: chunk=1 i=8 ms=99.9 at=433693822
+hyb_tok_ms: chunk=1 i=9 ms=101.0 at=433693923
+hyb_tok_ms: chunk=1 i=10 ms=94.0 at=433694017
+hyb_tok_ms: chunk=1 i=11 ms=98.2 at=433694115
+hyb_tok_ms: chunk=1 i=12 ms=129.6 at=433694244
+hyb_tok_ms: chunk=1 i=13 ms=95.5 at=433694340
+hyb_tok_ms: chunk=1 i=14 ms=97.9 at=433694438
+hyb_tok_ms: chunk=1 i=15 ms=90.1 at=433694528
+hyb_tok_ms: chunk=1 i=16 ms=99.7 at=433694628
+hyb_tok_ms: chunk=1 i=17 ms=103.9 at=433694732
+hyb_tok_ms: chunk=1 i=18 ms=92.9 at=433694824
+hyb_tok_ms: chunk=1 i=19 ms=92.5 at=433694917
+hyb_tok_ms: chunk=1 i=20 ms=95.9 at=433695013
+hyb_tok_ms: chunk=1 i=21 ms=103.2 at=433695116
+hyb_tok_ms: chunk=1 i=22 ms=93.7 at=433695210
+hyb_tok_ms: chunk=1 i=23 ms=92.9 at=433695303
+hyb_tok_ms: chunk=1 i=24 ms=93.5 at=433695396
+hyb_tok_ms: chunk=1 i=25 ms=94.6 at=433695491
+hyb_tok_ms: chunk=1 i=26 ms=90.3 at=433695581
+hyb_tok_ms: chunk=1 i=27 ms=92.5 at=433695673
+hyb_tok_ms: chunk=1 i=28 ms=92.7 at=433695766
+hyb_tok_ms: chunk=1 i=29 ms=96.4 at=433695863
+hyb_tok_ms: chunk=1 i=30 ms=98.9 at=433695961
+hyb_tok_ms: chunk=1 i=31 ms=95.4 at=433696057
+hyb_tok_ms: chunk=1 i=32 ms=103.5 at=433696160
+hyb_tok_ms: chunk=1 i=33 ms=107.1 at=433696267
+hyb_tok_ms: chunk=1 i=34 ms=104.2 at=433696372
+hyb_tok_ms: chunk=1 i=35 ms=129.8 at=433696501
+hyb_tok_ms: chunk=1 i=36 ms=105.8 at=433696607
+hyb_tok_ms: chunk=1 i=37 ms=107.7 at=433696715
+hyb_tok_ms: chunk=1 i=38 ms=102.1 at=433696817
+hyb_tok_ms: chunk=1 i=39 ms=110.7 at=433696928
+hyb_tok_ms: chunk=1 i=40 ms=110.9 at=433697039
+hyb_tok_ms: chunk=1 i=41 ms=106.5 at=433697145
+hyb_tok_ms: chunk=1 i=42 ms=97.9 at=433697243
+hyb_tok_ms: chunk=1 i=43 ms=96.6 at=433697340
+hyb_tok_ms: chunk=1 i=44 ms=96.5 at=433697436
+hyb_tok_ms: chunk=1 i=45 ms=105.3 at=433697541
+hyb_tok_ms: chunk=1 i=46 ms=102.7 at=433697644
+hyb_tok_ms: chunk=1 i=47 ms=99.0 at=433697743
+hyb_tok_ms: chunk=1 i=48 ms=96.6 at=433697840
+hyb_tok_ms: chunk=1 i=49 ms=102.2 at=433697942
+hyb_tok_ms: chunk=1 i=50 ms=121.3 at=433698063
+hyb_tok_ms: chunk=1 i=51 ms=104.5 at=433698168
+hyb_tok_ms: chunk=1 i=52 ms=106.8 at=433698274
+hyb_tok_ms: chunk=1 i=53 ms=102.1 at=433698376
+hyb_tok_ms: chunk=1 i=54 ms=92.2 at=433698469
+hyb_tok_ms: chunk=1 i=55 ms=100.3 at=433698569
+hyb_tok_ms: chunk=1 i=56 ms=102.6 at=433698672
+hyb_tok_ms: chunk=1 i=57 ms=106.1 at=433698778
+hyb_tok_ms: chunk=1 i=58 ms=122.9 at=433698901
+hyb_tok_ms: chunk=1 i=59 ms=97.9 at=433698998
+hyb_tok_ms: chunk=1 i=60 ms=104.1 at=433699103
+hyb_tok_ms: chunk=1 i=61 ms=104.0 at=433699207
+hyb_tok_ms: chunk=1 i=62 ms=103.3 at=433699310
+hyb_tok_ms: chunk=1 i=63 ms=100.9 at=433699411
+hyb_tok_ms: chunk=1 i=64 ms=109.6 at=433699520
+hyb_tok_ms: chunk=1 i=65 ms=106.6 at=433699627
+hyb_tok_ms: chunk=1 i=66 ms=110.9 at=433699738
+hyb_tok_ms: chunk=1 i=67 ms=129.0 at=433699867
+hyb_tok_ms: chunk=1 i=68 ms=109.6 at=433699976
+hyb_tok_ms: chunk=1 i=69 ms=102.8 at=433700079
+hyb_tok_ms: chunk=1 i=70 ms=113.2 at=433700192
+hyb_tok_ms: chunk=1 i=71 ms=101.6 at=433700294
+hyb_tok_ms: chunk=1 i=72 ms=103.0 at=433700397
+hyb_tok_ms: chunk=1 i=73 ms=106.8 at=433700504
+hyb_tok_ms: chunk=1 i=74 ms=108.8 at=433700613
+hyb_tok_ms: chunk=1 i=75 ms=102.4 at=433700715
+hyb_tok_ms: chunk=1 i=76 ms=99.6 at=433700815
+hyb_tok_ms: chunk=1 i=77 ms=98.5 at=433700913
+hyb_tok_ms: chunk=1 i=78 ms=106.1 at=433701019
+hyb_tok_ms: chunk=1 i=79 ms=100.5 at=433701120
+hyb_tok_ms: chunk=1 i=80 ms=105.0 at=433701225
+hyb_tok_ms: chunk=1 i=81 ms=101.1 at=433701326
+hyb_tok_ms: chunk=1 i=82 ms=103.8 at=433701430
+hyb_tok_ms: chunk=1 i=83 ms=106.5 at=433701536
+hyb_tok_ms: chunk=1 i=84 ms=99.0 at=433701635
+hyb_tok_ms: chunk=1 i=85 ms=111.4 at=433701747
+hyb_tok_ms: chunk=1 i=86 ms=97.5 at=433701844
+hyb_tok_ms: chunk=1 i=87 ms=99.9 at=433701944
+hyb_tok_ms: chunk=1 i=88 ms=122.3 at=433702066
+hyb_tok_ms: chunk=1 i=89 ms=102.1 at=433702168
+hyb_tok_ms: chunk=1 i=90 ms=123.3 at=433702292
+hyb_tok_ms: chunk=1 i=91 ms=103.1 at=433702395
+hyb_tok_ms: chunk=1 i=92 ms=100.8 at=433702495
+hyb_tok_ms: chunk=1 i=93 ms=100.7 at=433702596
+hyb_tok_ms: chunk=1 i=94 ms=102.7 at=433702699
+hyb_tok_ms: chunk=1 i=95 ms=108.4 at=433702807
+hyb_tok_ms: chunk=1 i=96 ms=104.7 at=433702912
+hyb_tok_ms: chunk=1 i=97 ms=105.3 at=433703017
+hyb_tok_ms: chunk=1 i=98 ms=108.1 at=433703125
+hyb_tok_ms: chunk=1 i=99 ms=104.7 at=433703230
+hyb_tok_ms: chunk=1 i=100 ms=115.3 at=433703345
+hyb_tok_ms: chunk=1 i=101 ms=133.3 at=433703479
+hyb_tok_ms: chunk=1 i=102 ms=123.3 at=433703602
+hyb_tok_ms: chunk=1 i=103 ms=106.7 at=433703708
+hyb_tok_ms: chunk=1 i=104 ms=102.3 at=433703811
+hyb_tok_ms: chunk=1 i=105 ms=102.1 at=433703913
+hyb_tok_ms: chunk=1 i=106 ms=100.6 at=433704014
+hyb_tok_ms: chunk=1 i=107 ms=104.5 at=433704118
+hyb_tok_ms: chunk=1 i=108 ms=106.5 at=433704225
+hyb_tok_ms: chunk=1 i=109 ms=102.0 at=433704327
+hyb_tok_ms: chunk=1 i=110 ms=98.8 at=433704425
+hyb_tok_ms: chunk=1 i=111 ms=143.5 at=433704569
+hyb_tok_ms: chunk=1 i=112 ms=109.8 at=433704679
+hyb_tok_ms: chunk=1 i=113 ms=102.0 at=433704781
+hyb_tok_ms: chunk=1 i=114 ms=109.3 at=433704890
+hyb_tok_ms: chunk=1 i=115 ms=109.3 at=433704999
+hyb_tok_ms: chunk=1 i=116 ms=108.2 at=433705107
+hyb_tok_ms: chunk=1 i=117 ms=108.4 at=433705216
+hyb_tok_ms: chunk=1 i=118 ms=106.2 at=433705322
+hyb_tok_ms: chunk=1 i=119 ms=96.5 at=433705418
+hyb_tok_ms: chunk=1 i=120 ms=112.1 at=433705530
+hyb_tok_ms: chunk=1 i=121 ms=102.9 at=433705633
+hyb_tok_ms: chunk=1 i=122 ms=106.4 at=433705740
+hyb_tok_ms: chunk=1 i=123 ms=110.4 at=433705850
+hyb_tok_ms: chunk=1 i=124 ms=110.9 at=433705961
+hyb_tok_ms: chunk=1 i=125 ms=103.2 at=433706064
+hyb_tok_ms: chunk=1 i=126 ms=104.6 at=433706169
+hyb_tok_ms: chunk=1 i=127 ms=105.0 at=433706274
+hyb_tok_ms: chunk=1 i=128 ms=100.4 at=433706374
+hyb_tok_ms: chunk=1 i=129 ms=99.0 at=433706473
+hyb_tok_ms: chunk=1 i=130 ms=102.3 at=433706576
+hyb_tok_ms: chunk=1 i=131 ms=106.4 at=433706682
+hyb_tok_ms: chunk=1 i=132 ms=104.8 at=433706787
+hyb_tok_ms: chunk=1 i=133 ms=100.2 at=433706887
+hyb_tok_ms: chunk=1 i=134 ms=123.8 at=433707011
+hyb_tok_ms: chunk=1 i=135 ms=102.3 at=433707113
+hyb_tok_ms: chunk=1 i=136 ms=113.2 at=433707226
+hyb_tok_ms: chunk=1 i=137 ms=105.9 at=433707332
+hyb_tok_ms: chunk=1 i=138 ms=136.6 at=433707469
+hyb_tok_ms: chunk=1 i=139 ms=117.0 at=433707586
+hyb_tok_ms: chunk=1 i=140 ms=109.3 at=433707695
+hyb_tok_ms: chunk=1 i=141 ms=116.6 at=433707812
+hyb_tok_ms: chunk=1 i=142 ms=167.5 at=433707979
+hyb_tok_ms: chunk=1 i=143 ms=109.7 at=433708089
+hyb_tok_ms: chunk=1 i=144 ms=114.8 at=433708204
+hyb_tok_ms: chunk=1 i=145 ms=103.9 at=433708308
+hyb_tok_ms: chunk=1 i=146 ms=104.5 at=433708412
+hyb_tok_ms: chunk=1 i=147 ms=107.0 at=433708519
+hyb_tok_ms: chunk=1 i=148 ms=106.8 at=433708626
+hyb_tok_ms: chunk=1 i=149 ms=106.6 at=433708733
+hyb_tok_ms: chunk=1 i=150 ms=106.3 at=433708839
+hyb_tok_ms: chunk=1 i=151 ms=104.8 at=433708944
+hyb_tok_ms: chunk=1 i=152 ms=97.3 at=433709041
+hyb_tok_ms: chunk=1 i=153 ms=110.5 at=433709151
+hyb_tok_ms: chunk=1 i=154 ms=110.3 at=433709262
+hyb_tok_ms: chunk=1 i=155 ms=102.4 at=433709364
+hyb_tok_ms: chunk=1 i=156 ms=97.7 at=433709462
+hyb_tok_ms: chunk=1 i=157 ms=105.3 at=433709567
+hyb_tok_ms: chunk=1 i=158 ms=104.3 at=433709671
+hyb_tok_ms: chunk=1 i=159 ms=104.2 at=433709776
+hyb_tok_ms: chunk=1 i=160 ms=102.0 at=433709878
+hyb_tok_ms: chunk=1 i=161 ms=113.2 at=433709991
+hyb_tok_ms: chunk=1 i=162 ms=117.5 at=433710108
+hyb_tok_ms: chunk=1 i=163 ms=128.3 at=433710237
+hyb_tok_ms: chunk=1 i=164 ms=121.5 at=433710358
+hyb_tok_ms: chunk=1 i=165 ms=126.2 at=433710484
+hyb_tok_ms: chunk=1 i=166 ms=100.3 at=433710585
+hyb_tok_ms: chunk=1 i=167 ms=108.4 at=433710693
+hyb_tok_ms: chunk=1 i=168 ms=99.6 at=433710793
+hyb_tok_ms: chunk=1 i=169 ms=102.0 at=433710895
+hyb_tok_ms: chunk=1 i=170 ms=103.1 at=433710998
+hyb_tok_ms: chunk=1 i=171 ms=103.6 at=433711101
+hyb_tok_ms: chunk=1 i=172 ms=115.6 at=433711217
+hyb_tok_ms: chunk=1 i=173 ms=115.2 at=433711332
+hyb_tok_ms: chunk=1 i=174 ms=113.9 at=433711446
+hyb_tok_ms: chunk=1 i=175 ms=103.4 at=433711549
+hyb_tok_ms: chunk=1 i=176 ms=100.7 at=433711650
+hyb_tok_ms: chunk=1 i=177 ms=102.8 at=433711753
+hyb_tok_ms: chunk=1 i=178 ms=101.3 at=433711854
+hyb_tok_ms: chunk=1 i=179 ms=105.1 at=433711959
+hyb_tok_ms: chunk=1 i=180 ms=129.6 at=433712089
+hyb_tok_ms: chunk=1 i=181 ms=115.9 at=433712205
+hyb_tok_ms: chunk=1 i=182 ms=100.9 at=433712306
+hyb_tok_ms: chunk=1 i=183 ms=123.5 at=433712429
+hyb_tok_ms: chunk=1 i=184 ms=112.8 at=433712542
+hyb_tok_ms: chunk=1 i=185 ms=111.3 at=433712653
+hyb_tok_ms: chunk=1 i=186 ms=107.1 at=433712760
+hyb_tok_ms: chunk=1 i=187 ms=103.9 at=433712864
+hyb_tok_ms: chunk=1 i=188 ms=108.8 at=433712973
+hyb_tok_ms: chunk=1 i=189 ms=103.7 at=433713077
+hyb_tok_ms: chunk=1 i=190 ms=100.8 at=433713178
+hyb_tok_ms: chunk=1 i=191 ms=107.9 at=433713285
+hyb_tok_ms: chunk=1 i=192 ms=108.1 at=433713394
+hyb_tok_ms: chunk=1 i=193 ms=104.0 at=433713498
+hyb_tok_ms: chunk=1 i=194 ms=105.4 at=433713603
+hyb_tok_ms: chunk=1 i=195 ms=102.3 at=433713705
+hyb_tok_ms: chunk=1 i=196 ms=107.2 at=433713813
+hyb_tok_ms: chunk=1 i=197 ms=104.9 at=433713917
+hyb_tok_ms: chunk=1 i=198 ms=103.4 at=433714021
+hyb_tok_ms: chunk=1 i=199 ms=100.0 at=433714121
+hyb_tok_ms: chunk=1 i=200 ms=112.9 at=433714234
+hyb_tok_ms: chunk=1 i=201 ms=108.9 at=433714343
+hyb_tok_ms: chunk=1 i=202 ms=103.4 at=433714446
+hyb_tok_ms: chunk=1 i=203 ms=99.2 at=433714545
+hyb_tok_ms: chunk=1 i=204 ms=97.0 at=433714642
+hyb_tok_ms: chunk=1 i=205 ms=109.6 at=433714752
+hyb_tok_ms: chunk=1 i=206 ms=101.1 at=433714853
+hyb_tok_ms: chunk=1 i=207 ms=108.2 at=433714961
+hyb_tok_ms: chunk=1 i=208 ms=104.0 at=433715065
+hyb_tok_ms: chunk=1 i=209 ms=115.1 at=433715180
+hyb_tok_ms: chunk=1 i=210 ms=108.2 at=433715288
+hyb_tok_ms: chunk=1 i=211 ms=103.7 at=433715392
+hyb_tok_ms: chunk=1 i=212 ms=108.6 at=433715501
+hyb_tok_ms: chunk=1 i=213 ms=108.3 at=433715609
+hyb_tok_ms: chunk=1 i=214 ms=105.6 at=433715715
+hyb_tok_ms: chunk=1 i=215 ms=103.4 at=433715818
+hyb_tok_ms: chunk=1 i=216 ms=100.0 at=433715918
+hyb_tok_ms: chunk=1 i=217 ms=105.6 at=433716024
+hyb_tok_ms: chunk=1 i=218 ms=106.9 at=433716130
+hyb_tok_ms: chunk=1 i=219 ms=112.1 at=433716243
+hyb_tok_ms: chunk=1 i=220 ms=121.4 at=433716364
+hyb_tok_ms: chunk=1 i=221 ms=109.3 at=433716473
+hyb_tok_ms: chunk=1 i=222 ms=111.3 at=433716585
+hyb_tok_ms: chunk=1 i=223 ms=115.8 at=433716700
+hyb_tok_ms: chunk=1 i=224 ms=117.3 at=433716818
+hyb_tok_ms: chunk=1 i=225 ms=124.7 at=433716942
+hyb_tok_ms: chunk=1 i=226 ms=124.1 at=433717066
+hyb_tok_ms: chunk=1 i=227 ms=114.0 at=433717180
+hyb_tok_ms: chunk=1 i=228 ms=118.6 at=433717299
+hyb_tok_ms: chunk=1 i=229 ms=117.7 at=433717417
+hyb_tok_ms: chunk=1 i=230 ms=123.3 at=433717540
+hyb_tok_ms: chunk=1 i=231 ms=111.1 at=433717651
+hyb_tok_ms: chunk=1 i=232 ms=101.8 at=433717753
+hyb_tok_ms: chunk=1 i=233 ms=110.5 at=433717863
+hyb_tok_ms: chunk=1 i=234 ms=107.8 at=433717971
+hyb_tok_ms: chunk=1 i=235 ms=109.6 at=433718081
+hyb_tok_ms: chunk=1 i=236 ms=102.0 at=433718183
+hyb_tok_ms: chunk=1 i=237 ms=102.2 at=433718285
+hyb_tok_ms: chunk=1 i=238 ms=112.4 at=433718397
+hyb_tok_ms: chunk=1 i=239 ms=96.3 at=433718494
+hyb_tok_ms: chunk=1 i=240 ms=104.6 at=433718598
+hyb_tok_ms: chunk=1 i=241 ms=108.5 at=433718707
+hyb_tok_ms: chunk=1 i=242 ms=106.4 at=433718813
+hyb_tok_ms: chunk=1 i=243 ms=107.3 at=433718920
+hyb_tok_ms: chunk=1 i=244 ms=101.0 at=433719021
+hyb_tok_ms: chunk=1 i=245 ms=103.2 at=433719125
+hyb_tok_ms: chunk=1 i=246 ms=101.3 at=433719226
+hyb_tok_ms: chunk=1 i=247 ms=111.5 at=433719337
+hyb_tok_ms: chunk=1 i=248 ms=101.5 at=433719439
+hyb_tok_ms: chunk=1 i=249 ms=115.8 at=433719555
+hyb_tok_ms: chunk=1 i=250 ms=101.7 at=433719656
+hyb_tok_ms: chunk=1 i=251 ms=106.5 at=433719763
+hyb_tok_ms: chunk=1 i=252 ms=107.7 at=433719870
+hyb_tok_ms: chunk=1 i=253 ms=107.5 at=433719978
+hyb_tok_ms: chunk=1 i=254 ms=100.0 at=433720078
+hyb_tok_ms: chunk=1 i=255 ms=107.5 at=433720185
+hyb_tok_ms: chunk=1 i=256 ms=107.4 at=433720293
+hyb_tok_ms: chunk=1 i=257 ms=107.4 at=433720400
+hyb_tok_ms: chunk=1 i=258 ms=130.3 at=433720531
+hyb_tok_ms: chunk=1 i=259 ms=112.4 at=433720643
+hyb_tok_ms: chunk=1 i=260 ms=106.8 at=433720750
+hyb_tok_ms: chunk=1 i=261 ms=109.7 at=433720859
+hyb_tok_ms: chunk=1 i=262 ms=110.1 at=433720969
+hyb_tok_ms: chunk=1 i=263 ms=103.2 at=433721073
+hyb_tok_ms: chunk=1 i=264 ms=104.9 at=433721178
+hyb_tok_ms: chunk=1 i=265 ms=115.6 at=433721293
+hyb_tok_ms: chunk=1 i=266 ms=126.2 at=433721419
+hyb_tok_ms: chunk=1 i=267 ms=109.3 at=433721529
+hyb_tok_ms: chunk=1 i=268 ms=110.7 at=433721639
+hyb_tok_ms: chunk=1 i=269 ms=105.9 at=433721745
+hyb_tok_ms: chunk=1 i=270 ms=108.3 at=433721854
+hyb_tok_ms: chunk=1 i=271 ms=119.6 at=433721973
+hyb_tok_ms: chunk=1 i=272 ms=131.4 at=433722105
+hyb_tok_ms: chunk=1 i=273 ms=110.6 at=433722215
+hyb_tok_ms: chunk=1 i=274 ms=111.8 at=433722327
+hyb_tok_ms: chunk=1 i=275 ms=101.9 at=433722429
+hyb_tok_ms: chunk=1 i=276 ms=104.8 at=433722534
+hyb_tok_ms: chunk=1 i=277 ms=106.4 at=433722640
+hyb_tok_ms: chunk=1 i=278 ms=101.2 at=433722741
+hyb_tok_ms: chunk=1 i=279 ms=102.8 at=433722844
+hyb_tok_ms: chunk=1 i=280 ms=112.1 at=433722956
+hyb_tok_ms: chunk=1 i=281 ms=105.6 at=433723062
+hyb_tok_ms: chunk=1 i=282 ms=109.1 at=433723171
+hyb_tok_ms: chunk=1 i=283 ms=106.1 at=433723277
+hyb_tok_ms: chunk=1 i=284 ms=108.2 at=433723385
+hyb_tok_ms: chunk=1 i=285 ms=116.6 at=433723502
+hyb_tok_ms: chunk=1 i=286 ms=122.6 at=433723624
+hyb_tok_ms: chunk=1 i=287 ms=115.9 at=433723740
+hyb_tok_ms: chunk=1 i=288 ms=106.6 at=433723847
+hyb_tok_ms: chunk=1 i=289 ms=112.2 at=433723959
+hyb_tok_ms: chunk=1 i=290 ms=108.4 at=433724068
+hyb_tok_ms: chunk=1 i=291 ms=110.4 at=433724178
+hyb_tok_ms: chunk=1 i=292 ms=110.9 at=433724289
+hyb_tok_ms: chunk=1 i=293 ms=107.5 at=433724396
+hyb_tok_ms: chunk=1 i=294 ms=127.9 at=433724524
+hyb_tok_ms: chunk=1 i=295 ms=106.5 at=433724631
+hyb_tok_ms: chunk=1 i=296 ms=110.0 at=433724741
+hyb_tok_ms: chunk=1 i=297 ms=111.4 at=433724852
+hyb_tok_ms: chunk=1 i=298 ms=113.5 at=433724966
+hyb_tok_ms: chunk=1 i=299 ms=129.9 at=433725096
+moe-hybrid: chunk 34 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 78.1 C, MemAvailable 4167588 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 34 tokens in 2225 ms, total 2227 ms
+
+hybrid: chunk 2: prompt eval time =    2225.49 ms /    34 tokens (   65.46 ms per token,    15.28 tokens per second)
+hybrid: chunk 2:        eval time =   47281.79 ms /   391 runs   (  120.93 ms per token,     8.27 tokens per second)
+metric: hyb_c2_route=cpu
+metric: hyb_c2_why=gpu-off
+metric: hyb_c2_n_prompt=34
+metric: hyb_c2_n_first=0
+metric: hyb_c2_n_cpu_prompt_tokens=34
+metric: hyb_c2_fell_back=0
+metric: hyb_c2_heat_stop=0
+metric: hyb_c2_heat_pred=0
+metric: hyb_c2_heat_mid=0
+metric: hyb_c2_heat_max_c=-1000.0
+metric: hyb_c2_heat_samples=0
+metric: hyb_c2_threshold=0
+metric: hyb_c2_first_ubatch=0
+metric: hyb_c2_gpu_temp_c=78.1
+metric: hyb_c2_memavail_decision_kb=4167588
+metric: hyb_c2_to_gpu_ms=0.0
+metric: hyb_c2_gpu_load_ms=0.0
+metric: hyb_c2_gpu_ctx_ms=0.0
+metric: hyb_c2_prompt_first_ms=0.0
+metric: hyb_c2_prompt_first_tps=0.00
+metric: hyb_c2_handoff_ms=0.0
+metric: hyb_c2_cpu_ready_ms=0.0
+metric: hyb_c2_tail_ms=2225.5
+metric: hyb_c2_state_mib=0.0
+metric: hyb_c2_gpu_model_kept=0
+metric: hyb_c2_prompt_tps=15.28
+metric: hyb_c2_prompt_incl_handoff_tps=15.27
+metric: hyb_c2_ingest_ms=2226.7
+metric: hyb_c2_first_token_ms=2227.5
+metric: hyb_c2_decode_tps=8.27
+metric: hyb_c2_decode_first8_ms=1114.3
+metric: hyb_c2_decode_rest_tps=8.30
+metric: hyb_c2_n_gen=392
+metric: hyb_c2_memavail_min_prompt_kb=4160880
+metric: hyb_c2_memavail_min_decode_kb=4102896
+hyb_tok_ms: chunk=2 i=1 ms=155.2 at=433727479
+hyb_tok_ms: chunk=2 i=2 ms=222.2 at=433727702
+hyb_tok_ms: chunk=2 i=3 ms=137.6 at=433727839
+hyb_tok_ms: chunk=2 i=4 ms=125.8 at=433727965
+hyb_tok_ms: chunk=2 i=5 ms=113.3 at=433728078
+hyb_tok_ms: chunk=2 i=6 ms=118.1 at=433728196
+hyb_tok_ms: chunk=2 i=7 ms=129.6 at=433728326
+hyb_tok_ms: chunk=2 i=8 ms=112.5 at=433728438
+hyb_tok_ms: chunk=2 i=9 ms=118.1 at=433728557
+hyb_tok_ms: chunk=2 i=10 ms=112.2 at=433728669
+hyb_tok_ms: chunk=2 i=11 ms=109.7 at=433728779
+hyb_tok_ms: chunk=2 i=12 ms=108.9 at=433728887
+hyb_tok_ms: chunk=2 i=13 ms=116.4 at=433729004
+hyb_tok_ms: chunk=2 i=14 ms=115.8 at=433729120
+hyb_tok_ms: chunk=2 i=15 ms=114.3 at=433729234
+hyb_tok_ms: chunk=2 i=16 ms=123.3 at=433729357
+hyb_tok_ms: chunk=2 i=17 ms=112.0 at=433729469
+hyb_tok_ms: chunk=2 i=18 ms=111.7 at=433729581
+hyb_tok_ms: chunk=2 i=19 ms=113.8 at=433729695
+hyb_tok_ms: chunk=2 i=20 ms=116.0 at=433729811
+hyb_tok_ms: chunk=2 i=21 ms=121.4 at=433729932
+hyb_tok_ms: chunk=2 i=22 ms=122.6 at=433730055
+hyb_tok_ms: chunk=2 i=23 ms=149.4 at=433730204
+hyb_tok_ms: chunk=2 i=24 ms=107.4 at=433730312
+hyb_tok_ms: chunk=2 i=25 ms=107.8 at=433730419
+hyb_tok_ms: chunk=2 i=26 ms=106.3 at=433730526
+hyb_tok_ms: chunk=2 i=27 ms=106.8 at=433730632
+hyb_tok_ms: chunk=2 i=28 ms=107.6 at=433730740
+hyb_tok_ms: chunk=2 i=29 ms=117.1 at=433730857
+hyb_tok_ms: chunk=2 i=30 ms=109.0 at=433730966
+hyb_tok_ms: chunk=2 i=31 ms=114.1 at=433731080
+hyb_tok_ms: chunk=2 i=32 ms=106.2 at=433731187
+hyb_tok_ms: chunk=2 i=33 ms=115.3 at=433731302
+hyb_tok_ms: chunk=2 i=34 ms=110.9 at=433731413
+hyb_tok_ms: chunk=2 i=35 ms=108.5 at=433731521
+hyb_tok_ms: chunk=2 i=36 ms=108.6 at=433731630
+hyb_tok_ms: chunk=2 i=37 ms=110.9 at=433731741
+hyb_tok_ms: chunk=2 i=38 ms=111.7 at=433731853
+hyb_tok_ms: chunk=2 i=39 ms=120.6 at=433731973
+hyb_tok_ms: chunk=2 i=40 ms=114.2 at=433732087
+hyb_tok_ms: chunk=2 i=41 ms=127.2 at=433732215
+hyb_tok_ms: chunk=2 i=42 ms=127.9 at=433732342
+hyb_tok_ms: chunk=2 i=43 ms=117.5 at=433732460
+hyb_tok_ms: chunk=2 i=44 ms=111.7 at=433732572
+hyb_tok_ms: chunk=2 i=45 ms=111.4 at=433732683
+hyb_tok_ms: chunk=2 i=46 ms=126.2 at=433732809
+hyb_tok_ms: chunk=2 i=47 ms=115.7 at=433732925
+hyb_tok_ms: chunk=2 i=48 ms=116.9 at=433733042
+hyb_tok_ms: chunk=2 i=49 ms=117.0 at=433733159
+hyb_tok_ms: chunk=2 i=50 ms=136.7 at=433733295
+hyb_tok_ms: chunk=2 i=51 ms=113.7 at=433733409
+hyb_tok_ms: chunk=2 i=52 ms=107.9 at=433733517
+hyb_tok_ms: chunk=2 i=53 ms=107.3 at=433733624
+hyb_tok_ms: chunk=2 i=54 ms=109.8 at=433733734
+hyb_tok_ms: chunk=2 i=55 ms=110.0 at=433733844
+hyb_tok_ms: chunk=2 i=56 ms=127.7 at=433733972
+hyb_tok_ms: chunk=2 i=57 ms=106.5 at=433734078
+hyb_tok_ms: chunk=2 i=58 ms=108.5 at=433734187
+hyb_tok_ms: chunk=2 i=59 ms=113.5 at=433734300
+hyb_tok_ms: chunk=2 i=60 ms=112.4 at=433734413
+hyb_tok_ms: chunk=2 i=61 ms=111.4 at=433734524
+hyb_tok_ms: chunk=2 i=62 ms=116.1 at=433734640
+hyb_tok_ms: chunk=2 i=63 ms=117.9 at=433734758
+hyb_tok_ms: chunk=2 i=64 ms=114.0 at=433734872
+hyb_tok_ms: chunk=2 i=65 ms=116.5 at=433734989
+hyb_tok_ms: chunk=2 i=66 ms=111.0 at=433735100
+hyb_tok_ms: chunk=2 i=67 ms=122.6 at=433735222
+hyb_tok_ms: chunk=2 i=68 ms=139.0 at=433735361
+hyb_tok_ms: chunk=2 i=69 ms=121.3 at=433735482
+hyb_tok_ms: chunk=2 i=70 ms=110.9 at=433735593
+hyb_tok_ms: chunk=2 i=71 ms=132.9 at=433735726
+hyb_tok_ms: chunk=2 i=72 ms=110.7 at=433735837
+hyb_tok_ms: chunk=2 i=73 ms=106.0 at=433735943
+hyb_tok_ms: chunk=2 i=74 ms=111.2 at=433736054
+hyb_tok_ms: chunk=2 i=75 ms=115.5 at=433736170
+hyb_tok_ms: chunk=2 i=76 ms=123.3 at=433736293
+hyb_tok_ms: chunk=2 i=77 ms=130.5 at=433736423
+hyb_tok_ms: chunk=2 i=78 ms=110.7 at=433736534
+hyb_tok_ms: chunk=2 i=79 ms=112.2 at=433736646
+hyb_tok_ms: chunk=2 i=80 ms=112.1 at=433736759
+hyb_tok_ms: chunk=2 i=81 ms=110.0 at=433736869
+hyb_tok_ms: chunk=2 i=82 ms=114.7 at=433736983
+hyb_tok_ms: chunk=2 i=83 ms=107.1 at=433737090
+hyb_tok_ms: chunk=2 i=84 ms=105.5 at=433737196
+hyb_tok_ms: chunk=2 i=85 ms=138.4 at=433737334
+hyb_tok_ms: chunk=2 i=86 ms=120.2 at=433737454
+hyb_tok_ms: chunk=2 i=87 ms=113.1 at=433737568
+hyb_tok_ms: chunk=2 i=88 ms=113.0 at=433737681
+hyb_tok_ms: chunk=2 i=89 ms=112.6 at=433737793
+hyb_tok_ms: chunk=2 i=90 ms=114.9 at=433737908
+hyb_tok_ms: chunk=2 i=91 ms=119.5 at=433738028
+hyb_tok_ms: chunk=2 i=92 ms=111.3 at=433738139
+hyb_tok_ms: chunk=2 i=93 ms=112.0 at=433738251
+hyb_tok_ms: chunk=2 i=94 ms=112.8 at=433738364
+hyb_tok_ms: chunk=2 i=95 ms=112.8 at=433738477
+hyb_tok_ms: chunk=2 i=96 ms=115.3 at=433738592
+hyb_tok_ms: chunk=2 i=97 ms=115.8 at=433738708
+hyb_tok_ms: chunk=2 i=98 ms=109.1 at=433738817
+hyb_tok_ms: chunk=2 i=99 ms=113.9 at=433738931
+hyb_tok_ms: chunk=2 i=100 ms=112.6 at=433739043
+hyb_tok_ms: chunk=2 i=101 ms=113.6 at=433739157
+hyb_tok_ms: chunk=2 i=102 ms=106.5 at=433739263
+hyb_tok_ms: chunk=2 i=103 ms=114.4 at=433739378
+hyb_tok_ms: chunk=2 i=104 ms=114.4 at=433739492
+hyb_tok_ms: chunk=2 i=105 ms=107.3 at=433739600
+hyb_tok_ms: chunk=2 i=106 ms=120.9 at=433739720
+hyb_tok_ms: chunk=2 i=107 ms=120.0 at=433739841
+hyb_tok_ms: chunk=2 i=108 ms=111.8 at=433739952
+hyb_tok_ms: chunk=2 i=109 ms=107.1 at=433740059
+hyb_tok_ms: chunk=2 i=110 ms=111.0 at=433740170
+hyb_tok_ms: chunk=2 i=111 ms=116.0 at=433740286
+hyb_tok_ms: chunk=2 i=112 ms=119.6 at=433740406
+hyb_tok_ms: chunk=2 i=113 ms=111.1 at=433740517
+hyb_tok_ms: chunk=2 i=114 ms=107.2 at=433740624
+hyb_tok_ms: chunk=2 i=115 ms=134.4 at=433740759
+hyb_tok_ms: chunk=2 i=116 ms=115.0 at=433740874
+hyb_tok_ms: chunk=2 i=117 ms=108.3 at=433740982
+hyb_tok_ms: chunk=2 i=118 ms=118.1 at=433741100
+hyb_tok_ms: chunk=2 i=119 ms=112.6 at=433741213
+hyb_tok_ms: chunk=2 i=120 ms=111.8 at=433741324
+hyb_tok_ms: chunk=2 i=121 ms=113.1 at=433741437
+hyb_tok_ms: chunk=2 i=122 ms=132.0 at=433741569
+hyb_tok_ms: chunk=2 i=123 ms=122.6 at=433741692
+hyb_tok_ms: chunk=2 i=124 ms=128.7 at=433741821
+hyb_tok_ms: chunk=2 i=125 ms=125.7 at=433741946
+hyb_tok_ms: chunk=2 i=126 ms=116.1 at=433742063
+hyb_tok_ms: chunk=2 i=127 ms=116.8 at=433742179
+hyb_tok_ms: chunk=2 i=128 ms=113.3 at=433742293
+hyb_tok_ms: chunk=2 i=129 ms=119.1 at=433742412
+hyb_tok_ms: chunk=2 i=130 ms=123.7 at=433742535
+hyb_tok_ms: chunk=2 i=131 ms=114.0 at=433742650
+hyb_tok_ms: chunk=2 i=132 ms=114.3 at=433742764
+hyb_tok_ms: chunk=2 i=133 ms=116.6 at=433742880
+hyb_tok_ms: chunk=2 i=134 ms=122.0 at=433743002
+hyb_tok_ms: chunk=2 i=135 ms=188.7 at=433743191
+hyb_tok_ms: chunk=2 i=136 ms=113.1 at=433743304
+hyb_tok_ms: chunk=2 i=137 ms=119.5 at=433743424
+hyb_tok_ms: chunk=2 i=138 ms=115.5 at=433743539
+hyb_tok_ms: chunk=2 i=139 ms=118.8 at=433743658
+hyb_tok_ms: chunk=2 i=140 ms=132.1 at=433743790
+hyb_tok_ms: chunk=2 i=141 ms=114.3 at=433743905
+hyb_tok_ms: chunk=2 i=142 ms=113.8 at=433744018
+hyb_tok_ms: chunk=2 i=143 ms=114.3 at=433744133
+hyb_tok_ms: chunk=2 i=144 ms=115.6 at=433744248
+hyb_tok_ms: chunk=2 i=145 ms=129.6 at=433744378
+hyb_tok_ms: chunk=2 i=146 ms=112.5 at=433744490
+hyb_tok_ms: chunk=2 i=147 ms=110.7 at=433744601
+hyb_tok_ms: chunk=2 i=148 ms=114.7 at=433744716
+hyb_tok_ms: chunk=2 i=149 ms=123.4 at=433744839
+hyb_tok_ms: chunk=2 i=150 ms=129.9 at=433744969
+hyb_tok_ms: chunk=2 i=151 ms=120.6 at=433745090
+hyb_tok_ms: chunk=2 i=152 ms=125.5 at=433745215
+hyb_tok_ms: chunk=2 i=153 ms=112.2 at=433745328
+hyb_tok_ms: chunk=2 i=154 ms=126.3 at=433745454
+hyb_tok_ms: chunk=2 i=155 ms=117.2 at=433745571
+hyb_tok_ms: chunk=2 i=156 ms=118.9 at=433745690
+hyb_tok_ms: chunk=2 i=157 ms=113.9 at=433745804
+hyb_tok_ms: chunk=2 i=158 ms=110.9 at=433745915
+hyb_tok_ms: chunk=2 i=159 ms=113.8 at=433746028
+hyb_tok_ms: chunk=2 i=160 ms=114.0 at=433746143
+hyb_tok_ms: chunk=2 i=161 ms=130.0 at=433746273
+hyb_tok_ms: chunk=2 i=162 ms=117.5 at=433746390
+hyb_tok_ms: chunk=2 i=163 ms=113.2 at=433746503
+hyb_tok_ms: chunk=2 i=164 ms=118.7 at=433746622
+hyb_tok_ms: chunk=2 i=165 ms=115.9 at=433746738
+hyb_tok_ms: chunk=2 i=166 ms=115.0 at=433746853
+hyb_tok_ms: chunk=2 i=167 ms=116.7 at=433746969
+hyb_tok_ms: chunk=2 i=168 ms=113.1 at=433747083
+hyb_tok_ms: chunk=2 i=169 ms=130.5 at=433747213
+hyb_tok_ms: chunk=2 i=170 ms=114.1 at=433747327
+hyb_tok_ms: chunk=2 i=171 ms=118.2 at=433747445
+hyb_tok_ms: chunk=2 i=172 ms=139.2 at=433747585
+hyb_tok_ms: chunk=2 i=173 ms=118.8 at=433747703
+hyb_tok_ms: chunk=2 i=174 ms=112.3 at=433747816
+hyb_tok_ms: chunk=2 i=175 ms=114.4 at=433747930
+hyb_tok_ms: chunk=2 i=176 ms=111.4 at=433748041
+hyb_tok_ms: chunk=2 i=177 ms=121.3 at=433748163
+hyb_tok_ms: chunk=2 i=178 ms=116.5 at=433748279
+hyb_tok_ms: chunk=2 i=179 ms=124.5 at=433748404
+hyb_tok_ms: chunk=2 i=180 ms=117.6 at=433748521
+hyb_tok_ms: chunk=2 i=181 ms=113.8 at=433748635
+hyb_tok_ms: chunk=2 i=182 ms=109.6 at=433748745
+hyb_tok_ms: chunk=2 i=183 ms=122.9 at=433748867
+hyb_tok_ms: chunk=2 i=184 ms=117.2 at=433748985
+hyb_tok_ms: chunk=2 i=185 ms=109.6 at=433749094
+hyb_tok_ms: chunk=2 i=186 ms=117.1 at=433749211
+hyb_tok_ms: chunk=2 i=187 ms=113.3 at=433749325
+hyb_tok_ms: chunk=2 i=188 ms=121.4 at=433749446
+hyb_tok_ms: chunk=2 i=189 ms=108.2 at=433749554
+hyb_tok_ms: chunk=2 i=190 ms=107.0 at=433749661
+hyb_tok_ms: chunk=2 i=191 ms=112.4 at=433749774
+hyb_tok_ms: chunk=2 i=192 ms=111.2 at=433749885
+hyb_tok_ms: chunk=2 i=193 ms=109.8 at=433749995
+hyb_tok_ms: chunk=2 i=194 ms=116.8 at=433750111
+hyb_tok_ms: chunk=2 i=195 ms=114.4 at=433750226
+hyb_tok_ms: chunk=2 i=196 ms=114.0 at=433750340
+hyb_tok_ms: chunk=2 i=197 ms=122.6 at=433750462
+hyb_tok_ms: chunk=2 i=198 ms=110.5 at=433750573
+hyb_tok_ms: chunk=2 i=199 ms=122.4 at=433750695
+hyb_tok_ms: chunk=2 i=200 ms=113.1 at=433750808
+hyb_tok_ms: chunk=2 i=201 ms=107.0 at=433750915
+hyb_tok_ms: chunk=2 i=202 ms=123.0 at=433751038
+hyb_tok_ms: chunk=2 i=203 ms=132.5 at=433751171
+hyb_tok_ms: chunk=2 i=204 ms=131.5 at=433751302
+hyb_tok_ms: chunk=2 i=205 ms=122.2 at=433751425
+hyb_tok_ms: chunk=2 i=206 ms=115.3 at=433751540
+hyb_tok_ms: chunk=2 i=207 ms=111.3 at=433751651
+hyb_tok_ms: chunk=2 i=208 ms=109.7 at=433751761
+hyb_tok_ms: chunk=2 i=209 ms=116.1 at=433751877
+hyb_tok_ms: chunk=2 i=210 ms=114.5 at=433751991
+hyb_tok_ms: chunk=2 i=211 ms=115.7 at=433752107
+hyb_tok_ms: chunk=2 i=212 ms=121.4 at=433752229
+hyb_tok_ms: chunk=2 i=213 ms=124.1 at=433752353
+hyb_tok_ms: chunk=2 i=214 ms=140.6 at=433752493
+hyb_tok_ms: chunk=2 i=215 ms=126.6 at=433752620
+hyb_tok_ms: chunk=2 i=216 ms=118.7 at=433752739
+hyb_tok_ms: chunk=2 i=217 ms=116.8 at=433752855
+hyb_tok_ms: chunk=2 i=218 ms=116.3 at=433752972
+hyb_tok_ms: chunk=2 i=219 ms=116.2 at=433753088
+hyb_tok_ms: chunk=2 i=220 ms=122.5 at=433753210
+hyb_tok_ms: chunk=2 i=221 ms=123.0 at=433753333
+hyb_tok_ms: chunk=2 i=222 ms=134.8 at=433753468
+hyb_tok_ms: chunk=2 i=223 ms=132.7 at=433753601
+hyb_tok_ms: chunk=2 i=224 ms=118.4 at=433753719
+hyb_tok_ms: chunk=2 i=225 ms=123.9 at=433753843
+hyb_tok_ms: chunk=2 i=226 ms=121.5 at=433753965
+hyb_tok_ms: chunk=2 i=227 ms=117.4 at=433754082
+hyb_tok_ms: chunk=2 i=228 ms=113.8 at=433754196
+hyb_tok_ms: chunk=2 i=229 ms=112.5 at=433754308
+hyb_tok_ms: chunk=2 i=230 ms=120.1 at=433754428
+hyb_tok_ms: chunk=2 i=231 ms=119.2 at=433754548
+hyb_tok_ms: chunk=2 i=232 ms=144.2 at=433754692
+hyb_tok_ms: chunk=2 i=233 ms=115.1 at=433754807
+hyb_tok_ms: chunk=2 i=234 ms=116.7 at=433754924
+hyb_tok_ms: chunk=2 i=235 ms=116.5 at=433755040
+hyb_tok_ms: chunk=2 i=236 ms=114.0 at=433755154
+hyb_tok_ms: chunk=2 i=237 ms=116.0 at=433755270
+hyb_tok_ms: chunk=2 i=238 ms=112.5 at=433755383
+hyb_tok_ms: chunk=2 i=239 ms=113.5 at=433755496
+hyb_tok_ms: chunk=2 i=240 ms=115.9 at=433755612
+hyb_tok_ms: chunk=2 i=241 ms=124.4 at=433755736
+hyb_tok_ms: chunk=2 i=242 ms=121.9 at=433755858
+hyb_tok_ms: chunk=2 i=243 ms=116.5 at=433755975
+hyb_tok_ms: chunk=2 i=244 ms=123.6 at=433756098
+hyb_tok_ms: chunk=2 i=245 ms=118.7 at=433756217
+hyb_tok_ms: chunk=2 i=246 ms=117.3 at=433756334
+hyb_tok_ms: chunk=2 i=247 ms=122.6 at=433756457
+hyb_tok_ms: chunk=2 i=248 ms=114.2 at=433756571
+hyb_tok_ms: chunk=2 i=249 ms=117.1 at=433756688
+hyb_tok_ms: chunk=2 i=250 ms=113.9 at=433756802
+hyb_tok_ms: chunk=2 i=251 ms=123.5 at=433756926
+hyb_tok_ms: chunk=2 i=252 ms=121.9 at=433757048
+hyb_tok_ms: chunk=2 i=253 ms=118.2 at=433757166
+hyb_tok_ms: chunk=2 i=254 ms=139.3 at=433757305
+hyb_tok_ms: chunk=2 i=255 ms=144.9 at=433757450
+hyb_tok_ms: chunk=2 i=256 ms=143.6 at=433757594
+hyb_tok_ms: chunk=2 i=257 ms=121.2 at=433757715
+hyb_tok_ms: chunk=2 i=258 ms=122.5 at=433757837
+hyb_tok_ms: chunk=2 i=259 ms=119.2 at=433757957
+hyb_tok_ms: chunk=2 i=260 ms=147.2 at=433758104
+hyb_tok_ms: chunk=2 i=261 ms=141.5 at=433758245
+hyb_tok_ms: chunk=2 i=262 ms=122.1 at=433758367
+hyb_tok_ms: chunk=2 i=263 ms=122.2 at=433758490
+hyb_tok_ms: chunk=2 i=264 ms=117.5 at=433758607
+hyb_tok_ms: chunk=2 i=265 ms=116.5 at=433758724
+hyb_tok_ms: chunk=2 i=266 ms=122.6 at=433758846
+hyb_tok_ms: chunk=2 i=267 ms=121.2 at=433758967
+hyb_tok_ms: chunk=2 i=268 ms=128.0 at=433759095
+hyb_tok_ms: chunk=2 i=269 ms=122.6 at=433759218
+hyb_tok_ms: chunk=2 i=270 ms=132.6 at=433759351
+hyb_tok_ms: chunk=2 i=271 ms=143.2 at=433759494
+hyb_tok_ms: chunk=2 i=272 ms=123.3 at=433759617
+hyb_tok_ms: chunk=2 i=273 ms=135.5 at=433759753
+hyb_tok_ms: chunk=2 i=274 ms=133.3 at=433759886
+hyb_tok_ms: chunk=2 i=275 ms=133.9 at=433760020
+hyb_tok_ms: chunk=2 i=276 ms=131.6 at=433760151
+hyb_tok_ms: chunk=2 i=277 ms=120.7 at=433760272
+hyb_tok_ms: chunk=2 i=278 ms=119.5 at=433760391
+hyb_tok_ms: chunk=2 i=279 ms=124.0 at=433760515
+hyb_tok_ms: chunk=2 i=280 ms=118.0 at=433760633
+hyb_tok_ms: chunk=2 i=281 ms=116.1 at=433760750
+hyb_tok_ms: chunk=2 i=282 ms=124.6 at=433760874
+hyb_tok_ms: chunk=2 i=283 ms=117.8 at=433760992
+hyb_tok_ms: chunk=2 i=284 ms=118.4 at=433761110
+hyb_tok_ms: chunk=2 i=285 ms=118.7 at=433761229
+hyb_tok_ms: chunk=2 i=286 ms=123.9 at=433761353
+hyb_tok_ms: chunk=2 i=287 ms=185.3 at=433761538
+hyb_tok_ms: chunk=2 i=288 ms=158.0 at=433761696
+hyb_tok_ms: chunk=2 i=289 ms=142.6 at=433761839
+hyb_tok_ms: chunk=2 i=290 ms=126.1 at=433761965
+hyb_tok_ms: chunk=2 i=291 ms=122.1 at=433762087
+hyb_tok_ms: chunk=2 i=292 ms=115.3 at=433762202
+hyb_tok_ms: chunk=2 i=293 ms=147.9 at=433762350
+hyb_tok_ms: chunk=2 i=294 ms=123.4 at=433762474
+hyb_tok_ms: chunk=2 i=295 ms=121.6 at=433762595
+hyb_tok_ms: chunk=2 i=296 ms=118.6 at=433762714
+hyb_tok_ms: chunk=2 i=297 ms=120.6 at=433762835
+hyb_tok_ms: chunk=2 i=298 ms=120.5 at=433762955
+hyb_tok_ms: chunk=2 i=299 ms=114.4 at=433763070
+hyb_tok_ms: chunk=2 i=300 ms=119.9 at=433763189
+hyb_tok_ms: chunk=2 i=301 ms=118.8 at=433763308
+hyb_tok_ms: chunk=2 i=302 ms=130.5 at=433763439
+hyb_tok_ms: chunk=2 i=303 ms=135.8 at=433763575
+hyb_tok_ms: chunk=2 i=304 ms=131.2 at=433763706
+hyb_tok_ms: chunk=2 i=305 ms=130.5 at=433763836
+hyb_tok_ms: chunk=2 i=306 ms=122.9 at=433763959
+hyb_tok_ms: chunk=2 i=307 ms=125.8 at=433764085
+hyb_tok_ms: chunk=2 i=308 ms=122.7 at=433764208
+hyb_tok_ms: chunk=2 i=309 ms=124.9 at=433764333
+hyb_tok_ms: chunk=2 i=310 ms=125.4 at=433764458
+hyb_tok_ms: chunk=2 i=311 ms=131.6 at=433764590
+hyb_tok_ms: chunk=2 i=312 ms=123.7 at=433764713
+hyb_tok_ms: chunk=2 i=313 ms=121.4 at=433764835
+hyb_tok_ms: chunk=2 i=314 ms=122.7 at=433764957
+hyb_tok_ms: chunk=2 i=315 ms=128.0 at=433765085
+hyb_tok_ms: chunk=2 i=316 ms=125.1 at=433765211
+hyb_tok_ms: chunk=2 i=317 ms=117.1 at=433765328
+hyb_tok_ms: chunk=2 i=318 ms=118.0 at=433765446
+hyb_tok_ms: chunk=2 i=319 ms=120.7 at=433765566
+hyb_tok_ms: chunk=2 i=320 ms=118.3 at=433765685
+hyb_tok_ms: chunk=2 i=321 ms=114.2 at=433765799
+hyb_tok_ms: chunk=2 i=322 ms=110.1 at=433765909
+hyb_tok_ms: chunk=2 i=323 ms=119.9 at=433766029
+hyb_tok_ms: chunk=2 i=324 ms=114.9 at=433766144
+hyb_tok_ms: chunk=2 i=325 ms=121.6 at=433766266
+hyb_tok_ms: chunk=2 i=326 ms=118.1 at=433766384
+hyb_tok_ms: chunk=2 i=327 ms=120.9 at=433766505
+hyb_tok_ms: chunk=2 i=328 ms=120.9 at=433766625
+hyb_tok_ms: chunk=2 i=329 ms=120.7 at=433766746
+hyb_tok_ms: chunk=2 i=330 ms=125.7 at=433766872
+hyb_tok_ms: chunk=2 i=331 ms=127.1 at=433766999
+hyb_tok_ms: chunk=2 i=332 ms=133.8 at=433767133
+hyb_tok_ms: chunk=2 i=333 ms=120.3 at=433767253
+hyb_tok_ms: chunk=2 i=334 ms=116.1 at=433767369
+hyb_tok_ms: chunk=2 i=335 ms=124.0 at=433767493
+hyb_tok_ms: chunk=2 i=336 ms=129.7 at=433767623
+hyb_tok_ms: chunk=2 i=337 ms=118.5 at=433767741
+hyb_tok_ms: chunk=2 i=338 ms=117.6 at=433767859
+hyb_tok_ms: chunk=2 i=339 ms=123.7 at=433767983
+hyb_tok_ms: chunk=2 i=340 ms=134.0 at=433768117
+hyb_tok_ms: chunk=2 i=341 ms=164.2 at=433768281
+hyb_tok_ms: chunk=2 i=342 ms=119.7 at=433768400
+hyb_tok_ms: chunk=2 i=343 ms=129.2 at=433768530
+hyb_tok_ms: chunk=2 i=344 ms=118.8 at=433768648
+hyb_tok_ms: chunk=2 i=345 ms=121.9 at=433768770
+hyb_tok_ms: chunk=2 i=346 ms=122.9 at=433768893
+hyb_tok_ms: chunk=2 i=347 ms=117.5 at=433769011
+hyb_tok_ms: chunk=2 i=348 ms=120.8 at=433769132
+hyb_tok_ms: chunk=2 i=349 ms=128.0 at=433769260
+hyb_tok_ms: chunk=2 i=350 ms=119.3 at=433769379
+hyb_tok_ms: chunk=2 i=351 ms=133.1 at=433769512
+hyb_tok_ms: chunk=2 i=352 ms=140.1 at=433769652
+hyb_tok_ms: chunk=2 i=353 ms=135.3 at=433769787
+hyb_tok_ms: chunk=2 i=354 ms=167.3 at=433769955
+hyb_tok_ms: chunk=2 i=355 ms=139.9 at=433770095
+hyb_tok_ms: chunk=2 i=356 ms=132.0 at=433770227
+hyb_tok_ms: chunk=2 i=357 ms=128.6 at=433770355
+hyb_tok_ms: chunk=2 i=358 ms=124.1 at=433770479
+hyb_tok_ms: chunk=2 i=359 ms=124.9 at=433770604
+hyb_tok_ms: chunk=2 i=360 ms=120.5 at=433770725
+hyb_tok_ms: chunk=2 i=361 ms=127.9 at=433770852
+hyb_tok_ms: chunk=2 i=362 ms=123.3 at=433770976
+hyb_tok_ms: chunk=2 i=363 ms=118.6 at=433771094
+hyb_tok_ms: chunk=2 i=364 ms=119.8 at=433771214
+hyb_tok_ms: chunk=2 i=365 ms=119.5 at=433771334
+hyb_tok_ms: chunk=2 i=366 ms=124.8 at=433771458
+hyb_tok_ms: chunk=2 i=367 ms=128.8 at=433771587
+hyb_tok_ms: chunk=2 i=368 ms=120.5 at=433771708
+hyb_tok_ms: chunk=2 i=369 ms=119.3 at=433771827
+hyb_tok_ms: chunk=2 i=370 ms=119.8 at=433771947
+hyb_tok_ms: chunk=2 i=371 ms=116.0 at=433772063
+hyb_tok_ms: chunk=2 i=372 ms=123.7 at=433772186
+hyb_tok_ms: chunk=2 i=373 ms=121.7 at=433772308
+hyb_tok_ms: chunk=2 i=374 ms=124.1 at=433772432
+hyb_tok_ms: chunk=2 i=375 ms=125.7 at=433772558
+hyb_tok_ms: chunk=2 i=376 ms=133.7 at=433772692
+hyb_tok_ms: chunk=2 i=377 ms=120.8 at=433772813
+hyb_tok_ms: chunk=2 i=378 ms=130.1 at=433772943
+hyb_tok_ms: chunk=2 i=379 ms=126.9 at=433773070
+hyb_tok_ms: chunk=2 i=380 ms=159.8 at=433773229
+hyb_tok_ms: chunk=2 i=381 ms=133.6 at=433773363
+hyb_tok_ms: chunk=2 i=382 ms=124.5 at=433773487
+hyb_tok_ms: chunk=2 i=383 ms=119.0 at=433773606
+hyb_tok_ms: chunk=2 i=384 ms=122.3 at=433773729
+hyb_tok_ms: chunk=2 i=385 ms=127.0 at=433773856
+hyb_tok_ms: chunk=2 i=386 ms=120.4 at=433773976
+hyb_tok_ms: chunk=2 i=387 ms=120.3 at=433774096
+hyb_tok_ms: chunk=2 i=388 ms=121.0 at=433774217
+hyb_tok_ms: chunk=2 i=389 ms=125.3 at=433774343
+hyb_tok_ms: chunk=2 i=390 ms=122.4 at=433774465
+hyb_tok_ms: chunk=2 i=391 ms=140.8 at=433774606
+moe-hybrid: chunk 42 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 79.7 C, MemAvailable 4116564 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 42 tokens in 2875 ms, total 2878 ms
+
+hybrid: chunk 3: prompt eval time =    2875.48 ms /    42 tokens (   68.46 ms per token,    14.61 tokens per second)
+hybrid: chunk 3:        eval time =   38254.94 ms /   295 runs   (  129.68 ms per token,     7.71 tokens per second)
+metric: hyb_c3_route=cpu
+metric: hyb_c3_why=gpu-off
+metric: hyb_c3_n_prompt=42
+metric: hyb_c3_n_first=0
+metric: hyb_c3_n_cpu_prompt_tokens=42
+metric: hyb_c3_fell_back=0
+metric: hyb_c3_heat_stop=0
+metric: hyb_c3_heat_pred=0
+metric: hyb_c3_heat_mid=0
+metric: hyb_c3_heat_max_c=-1000.0
+metric: hyb_c3_heat_samples=0
+metric: hyb_c3_threshold=0
+metric: hyb_c3_first_ubatch=0
+metric: hyb_c3_gpu_temp_c=79.7
+metric: hyb_c3_memavail_decision_kb=4116564
+metric: hyb_c3_to_gpu_ms=0.0
+metric: hyb_c3_gpu_load_ms=0.0
+metric: hyb_c3_gpu_ctx_ms=0.0
+metric: hyb_c3_prompt_first_ms=0.0
+metric: hyb_c3_prompt_first_tps=0.00
+metric: hyb_c3_handoff_ms=0.0
+metric: hyb_c3_cpu_ready_ms=0.0
+metric: hyb_c3_tail_ms=2875.5
+metric: hyb_c3_state_mib=0.0
+metric: hyb_c3_gpu_model_kept=0
+metric: hyb_c3_prompt_tps=14.61
+metric: hyb_c3_prompt_incl_handoff_tps=14.59
+metric: hyb_c3_ingest_ms=2878.6
+metric: hyb_c3_first_token_ms=2879.4
+metric: hyb_c3_decode_tps=7.71
+metric: hyb_c3_decode_first8_ms=1068.5
+metric: hyb_c3_decode_rest_tps=7.72
+metric: hyb_c3_n_gen=296
+metric: hyb_c3_memavail_min_prompt_kb=4113076
+metric: hyb_c3_memavail_min_decode_kb=4083336
+hyb_tok_ms: chunk=3 i=1 ms=156.2 at=433777643
+hyb_tok_ms: chunk=3 i=2 ms=132.8 at=433777776
+hyb_tok_ms: chunk=3 i=3 ms=150.9 at=433777927
+hyb_tok_ms: chunk=3 i=4 ms=140.7 at=433778067
+hyb_tok_ms: chunk=3 i=5 ms=122.7 at=433778190
+hyb_tok_ms: chunk=3 i=6 ms=122.2 at=433778312
+hyb_tok_ms: chunk=3 i=7 ms=123.2 at=433778435
+hyb_tok_ms: chunk=3 i=8 ms=119.7 at=433778555
+hyb_tok_ms: chunk=3 i=9 ms=129.2 at=433778684
+hyb_tok_ms: chunk=3 i=10 ms=119.1 at=433778803
+hyb_tok_ms: chunk=3 i=11 ms=129.2 at=433778933
+hyb_tok_ms: chunk=3 i=12 ms=134.4 at=433779067
+hyb_tok_ms: chunk=3 i=13 ms=119.0 at=433779186
+hyb_tok_ms: chunk=3 i=14 ms=127.4 at=433779313
+hyb_tok_ms: chunk=3 i=15 ms=136.1 at=433779450
+hyb_tok_ms: chunk=3 i=16 ms=128.4 at=433779578
+hyb_tok_ms: chunk=3 i=17 ms=128.4 at=433779706
+hyb_tok_ms: chunk=3 i=18 ms=127.4 at=433779834
+hyb_tok_ms: chunk=3 i=19 ms=126.1 at=433779960
+hyb_tok_ms: chunk=3 i=20 ms=119.8 at=433780080
+hyb_tok_ms: chunk=3 i=21 ms=118.5 at=433780198
+hyb_tok_ms: chunk=3 i=22 ms=122.5 at=433780321
+hyb_tok_ms: chunk=3 i=23 ms=118.3 at=433780439
+hyb_tok_ms: chunk=3 i=24 ms=127.0 at=433780566
+hyb_tok_ms: chunk=3 i=25 ms=119.4 at=433780685
+hyb_tok_ms: chunk=3 i=26 ms=126.6 at=433780812
+hyb_tok_ms: chunk=3 i=27 ms=125.5 at=433780937
+hyb_tok_ms: chunk=3 i=28 ms=120.8 at=433781058
+hyb_tok_ms: chunk=3 i=29 ms=122.8 at=433781181
+hyb_tok_ms: chunk=3 i=30 ms=139.4 at=433781320
+hyb_tok_ms: chunk=3 i=31 ms=129.5 at=433781450
+hyb_tok_ms: chunk=3 i=32 ms=120.5 at=433781570
+hyb_tok_ms: chunk=3 i=33 ms=124.2 at=433781695
+hyb_tok_ms: chunk=3 i=34 ms=117.9 at=433781813
+hyb_tok_ms: chunk=3 i=35 ms=126.7 at=433781939
+hyb_tok_ms: chunk=3 i=36 ms=131.0 at=433782070
+hyb_tok_ms: chunk=3 i=37 ms=119.8 at=433782190
+hyb_tok_ms: chunk=3 i=38 ms=149.2 at=433782339
+hyb_tok_ms: chunk=3 i=39 ms=128.1 at=433782467
+hyb_tok_ms: chunk=3 i=40 ms=125.3 at=433782593
+hyb_tok_ms: chunk=3 i=41 ms=124.9 at=433782717
+hyb_tok_ms: chunk=3 i=42 ms=121.4 at=433782839
+hyb_tok_ms: chunk=3 i=43 ms=118.1 at=433782957
+hyb_tok_ms: chunk=3 i=44 ms=139.6 at=433783097
+hyb_tok_ms: chunk=3 i=45 ms=123.0 at=433783220
+hyb_tok_ms: chunk=3 i=46 ms=129.5 at=433783349
+hyb_tok_ms: chunk=3 i=47 ms=119.4 at=433783468
+hyb_tok_ms: chunk=3 i=48 ms=119.7 at=433783588
+hyb_tok_ms: chunk=3 i=49 ms=120.0 at=433783708
+hyb_tok_ms: chunk=3 i=50 ms=120.4 at=433783829
+hyb_tok_ms: chunk=3 i=51 ms=115.5 at=433783944
+hyb_tok_ms: chunk=3 i=52 ms=122.2 at=433784066
+hyb_tok_ms: chunk=3 i=53 ms=117.9 at=433784184
+hyb_tok_ms: chunk=3 i=54 ms=125.6 at=433784310
+hyb_tok_ms: chunk=3 i=55 ms=122.2 at=433784432
+hyb_tok_ms: chunk=3 i=56 ms=136.0 at=433784568
+hyb_tok_ms: chunk=3 i=57 ms=148.9 at=433784717
+hyb_tok_ms: chunk=3 i=58 ms=132.5 at=433784849
+hyb_tok_ms: chunk=3 i=59 ms=130.7 at=433784980
+hyb_tok_ms: chunk=3 i=60 ms=133.4 at=433785114
+hyb_tok_ms: chunk=3 i=61 ms=127.5 at=433785241
+hyb_tok_ms: chunk=3 i=62 ms=127.0 at=433785368
+hyb_tok_ms: chunk=3 i=63 ms=121.8 at=433785490
+hyb_tok_ms: chunk=3 i=64 ms=124.9 at=433785615
+hyb_tok_ms: chunk=3 i=65 ms=127.1 at=433785742
+hyb_tok_ms: chunk=3 i=66 ms=155.7 at=433785898
+hyb_tok_ms: chunk=3 i=67 ms=128.1 at=433786026
+hyb_tok_ms: chunk=3 i=68 ms=128.2 at=433786154
+hyb_tok_ms: chunk=3 i=69 ms=129.4 at=433786283
+hyb_tok_ms: chunk=3 i=70 ms=124.1 at=433786407
+hyb_tok_ms: chunk=3 i=71 ms=124.3 at=433786532
+hyb_tok_ms: chunk=3 i=72 ms=129.9 at=433786662
+hyb_tok_ms: chunk=3 i=73 ms=119.1 at=433786781
+hyb_tok_ms: chunk=3 i=74 ms=121.9 at=433786903
+hyb_tok_ms: chunk=3 i=75 ms=130.3 at=433787033
+hyb_tok_ms: chunk=3 i=76 ms=125.0 at=433787158
+hyb_tok_ms: chunk=3 i=77 ms=126.3 at=433787284
+hyb_tok_ms: chunk=3 i=78 ms=139.7 at=433787424
+hyb_tok_ms: chunk=3 i=79 ms=138.1 at=433787562
+hyb_tok_ms: chunk=3 i=80 ms=127.9 at=433787690
+hyb_tok_ms: chunk=3 i=81 ms=120.0 at=433787810
+hyb_tok_ms: chunk=3 i=82 ms=125.2 at=433787935
+hyb_tok_ms: chunk=3 i=83 ms=120.0 at=433788055
+hyb_tok_ms: chunk=3 i=84 ms=124.4 at=433788180
+hyb_tok_ms: chunk=3 i=85 ms=119.7 at=433788299
+hyb_tok_ms: chunk=3 i=86 ms=124.6 at=433788424
+hyb_tok_ms: chunk=3 i=87 ms=130.9 at=433788555
+hyb_tok_ms: chunk=3 i=88 ms=135.8 at=433788690
+hyb_tok_ms: chunk=3 i=89 ms=127.4 at=433788818
+hyb_tok_ms: chunk=3 i=90 ms=117.8 at=433788936
+hyb_tok_ms: chunk=3 i=91 ms=119.6 at=433789055
+hyb_tok_ms: chunk=3 i=92 ms=125.2 at=433789181
+hyb_tok_ms: chunk=3 i=93 ms=121.6 at=433789302
+hyb_tok_ms: chunk=3 i=94 ms=122.6 at=433789425
+hyb_tok_ms: chunk=3 i=95 ms=115.1 at=433789540
+hyb_tok_ms: chunk=3 i=96 ms=126.1 at=433789666
+hyb_tok_ms: chunk=3 i=97 ms=137.4 at=433789803
+hyb_tok_ms: chunk=3 i=98 ms=141.8 at=433789945
+hyb_tok_ms: chunk=3 i=99 ms=190.9 at=433790136
+hyb_tok_ms: chunk=3 i=100 ms=128.8 at=433790265
+hyb_tok_ms: chunk=3 i=101 ms=127.8 at=433790393
+hyb_tok_ms: chunk=3 i=102 ms=128.0 at=433790521
+hyb_tok_ms: chunk=3 i=103 ms=124.0 at=433790645
+hyb_tok_ms: chunk=3 i=104 ms=125.6 at=433790770
+hyb_tok_ms: chunk=3 i=105 ms=130.6 at=433790901
+hyb_tok_ms: chunk=3 i=106 ms=129.9 at=433791031
+hyb_tok_ms: chunk=3 i=107 ms=127.3 at=433791158
+hyb_tok_ms: chunk=3 i=108 ms=122.5 at=433791280
+hyb_tok_ms: chunk=3 i=109 ms=127.3 at=433791408
+hyb_tok_ms: chunk=3 i=110 ms=139.4 at=433791547
+hyb_tok_ms: chunk=3 i=111 ms=166.8 at=433791714
+hyb_tok_ms: chunk=3 i=112 ms=136.1 at=433791850
+hyb_tok_ms: chunk=3 i=113 ms=122.9 at=433791973
+hyb_tok_ms: chunk=3 i=114 ms=143.3 at=433792116
+hyb_tok_ms: chunk=3 i=115 ms=126.4 at=433792243
+hyb_tok_ms: chunk=3 i=116 ms=126.0 at=433792369
+hyb_tok_ms: chunk=3 i=117 ms=128.2 at=433792497
+hyb_tok_ms: chunk=3 i=118 ms=128.7 at=433792626
+hyb_tok_ms: chunk=3 i=119 ms=133.8 at=433792759
+hyb_tok_ms: chunk=3 i=120 ms=151.2 at=433792910
+hyb_tok_ms: chunk=3 i=121 ms=131.8 at=433793042
+hyb_tok_ms: chunk=3 i=122 ms=137.8 at=433793180
+hyb_tok_ms: chunk=3 i=123 ms=133.6 at=433793314
+hyb_tok_ms: chunk=3 i=124 ms=130.2 at=433793444
+hyb_tok_ms: chunk=3 i=125 ms=127.7 at=433793571
+hyb_tok_ms: chunk=3 i=126 ms=131.8 at=433793703
+hyb_tok_ms: chunk=3 i=127 ms=121.8 at=433793825
+hyb_tok_ms: chunk=3 i=128 ms=133.8 at=433793959
+hyb_tok_ms: chunk=3 i=129 ms=138.2 at=433794097
+hyb_tok_ms: chunk=3 i=130 ms=127.0 at=433794224
+hyb_tok_ms: chunk=3 i=131 ms=120.2 at=433794344
+hyb_tok_ms: chunk=3 i=132 ms=122.4 at=433794467
+hyb_tok_ms: chunk=3 i=133 ms=118.2 at=433794585
+hyb_tok_ms: chunk=3 i=134 ms=134.7 at=433794720
+hyb_tok_ms: chunk=3 i=135 ms=127.3 at=433794847
+hyb_tok_ms: chunk=3 i=136 ms=123.5 at=433794970
+hyb_tok_ms: chunk=3 i=137 ms=137.6 at=433795108
+hyb_tok_ms: chunk=3 i=138 ms=131.0 at=433795239
+hyb_tok_ms: chunk=3 i=139 ms=129.7 at=433795369
+hyb_tok_ms: chunk=3 i=140 ms=131.6 at=433795500
+hyb_tok_ms: chunk=3 i=141 ms=125.4 at=433795626
+hyb_tok_ms: chunk=3 i=142 ms=132.0 at=433795758
+hyb_tok_ms: chunk=3 i=143 ms=122.2 at=433795880
+hyb_tok_ms: chunk=3 i=144 ms=118.5 at=433795998
+hyb_tok_ms: chunk=3 i=145 ms=121.8 at=433796120
+hyb_tok_ms: chunk=3 i=146 ms=127.8 at=433796248
+hyb_tok_ms: chunk=3 i=147 ms=132.0 at=433796380
+hyb_tok_ms: chunk=3 i=148 ms=132.0 at=433796512
+hyb_tok_ms: chunk=3 i=149 ms=128.7 at=433796641
+hyb_tok_ms: chunk=3 i=150 ms=141.9 at=433796782
+hyb_tok_ms: chunk=3 i=151 ms=131.7 at=433796914
+hyb_tok_ms: chunk=3 i=152 ms=118.6 at=433797033
+hyb_tok_ms: chunk=3 i=153 ms=131.7 at=433797164
+hyb_tok_ms: chunk=3 i=154 ms=131.5 at=433797296
+hyb_tok_ms: chunk=3 i=155 ms=127.5 at=433797423
+hyb_tok_ms: chunk=3 i=156 ms=128.3 at=433797552
+hyb_tok_ms: chunk=3 i=157 ms=127.8 at=433797679
+hyb_tok_ms: chunk=3 i=158 ms=128.0 at=433797807
+hyb_tok_ms: chunk=3 i=159 ms=127.9 at=433797935
+hyb_tok_ms: chunk=3 i=160 ms=128.6 at=433798064
+hyb_tok_ms: chunk=3 i=161 ms=123.9 at=433798188
+hyb_tok_ms: chunk=3 i=162 ms=129.6 at=433798317
+hyb_tok_ms: chunk=3 i=163 ms=129.0 at=433798446
+hyb_tok_ms: chunk=3 i=164 ms=150.2 at=433798596
+hyb_tok_ms: chunk=3 i=165 ms=134.5 at=433798731
+hyb_tok_ms: chunk=3 i=166 ms=129.3 at=433798860
+hyb_tok_ms: chunk=3 i=167 ms=125.4 at=433798986
+hyb_tok_ms: chunk=3 i=168 ms=126.6 at=433799112
+hyb_tok_ms: chunk=3 i=169 ms=128.1 at=433799240
+hyb_tok_ms: chunk=3 i=170 ms=126.2 at=433799367
+hyb_tok_ms: chunk=3 i=171 ms=131.1 at=433799498
+hyb_tok_ms: chunk=3 i=172 ms=129.5 at=433799627
+hyb_tok_ms: chunk=3 i=173 ms=132.9 at=433799760
+hyb_tok_ms: chunk=3 i=174 ms=144.5 at=433799905
+hyb_tok_ms: chunk=3 i=175 ms=127.8 at=433800032
+hyb_tok_ms: chunk=3 i=176 ms=121.8 at=433800154
+hyb_tok_ms: chunk=3 i=177 ms=124.2 at=433800278
+hyb_tok_ms: chunk=3 i=178 ms=131.9 at=433800410
+hyb_tok_ms: chunk=3 i=179 ms=130.7 at=433800541
+hyb_tok_ms: chunk=3 i=180 ms=129.1 at=433800670
+hyb_tok_ms: chunk=3 i=181 ms=124.0 at=433800794
+hyb_tok_ms: chunk=3 i=182 ms=131.1 at=433800925
+hyb_tok_ms: chunk=3 i=183 ms=148.9 at=433801074
+hyb_tok_ms: chunk=3 i=184 ms=139.5 at=433801214
+hyb_tok_ms: chunk=3 i=185 ms=137.3 at=433801351
+hyb_tok_ms: chunk=3 i=186 ms=133.8 at=433801485
+hyb_tok_ms: chunk=3 i=187 ms=133.9 at=433801619
+hyb_tok_ms: chunk=3 i=188 ms=153.5 at=433801772
+hyb_tok_ms: chunk=3 i=189 ms=142.8 at=433801915
+hyb_tok_ms: chunk=3 i=190 ms=141.5 at=433802056
+hyb_tok_ms: chunk=3 i=191 ms=133.4 at=433802190
+hyb_tok_ms: chunk=3 i=192 ms=133.0 at=433802323
+hyb_tok_ms: chunk=3 i=193 ms=122.4 at=433802445
+hyb_tok_ms: chunk=3 i=194 ms=126.7 at=433802572
+hyb_tok_ms: chunk=3 i=195 ms=137.2 at=433802709
+hyb_tok_ms: chunk=3 i=196 ms=125.3 at=433802834
+hyb_tok_ms: chunk=3 i=197 ms=126.3 at=433802961
+hyb_tok_ms: chunk=3 i=198 ms=125.3 at=433803086
+hyb_tok_ms: chunk=3 i=199 ms=132.2 at=433803218
+hyb_tok_ms: chunk=3 i=200 ms=123.8 at=433803342
+hyb_tok_ms: chunk=3 i=201 ms=129.1 at=433803471
+hyb_tok_ms: chunk=3 i=202 ms=131.9 at=433803603
+hyb_tok_ms: chunk=3 i=203 ms=131.3 at=433803734
+hyb_tok_ms: chunk=3 i=204 ms=126.6 at=433803861
+hyb_tok_ms: chunk=3 i=205 ms=138.0 at=433803999
+hyb_tok_ms: chunk=3 i=206 ms=120.9 at=433804120
+hyb_tok_ms: chunk=3 i=207 ms=126.0 at=433804246
+hyb_tok_ms: chunk=3 i=208 ms=134.8 at=433804381
+hyb_tok_ms: chunk=3 i=209 ms=125.4 at=433804506
+hyb_tok_ms: chunk=3 i=210 ms=125.6 at=433804632
+hyb_tok_ms: chunk=3 i=211 ms=131.0 at=433804763
+hyb_tok_ms: chunk=3 i=212 ms=120.8 at=433804883
+hyb_tok_ms: chunk=3 i=213 ms=124.4 at=433805008
+hyb_tok_ms: chunk=3 i=214 ms=125.2 at=433805133
+hyb_tok_ms: chunk=3 i=215 ms=129.5 at=433805263
+hyb_tok_ms: chunk=3 i=216 ms=130.9 at=433805393
+hyb_tok_ms: chunk=3 i=217 ms=129.6 at=433805523
+hyb_tok_ms: chunk=3 i=218 ms=119.6 at=433805643
+hyb_tok_ms: chunk=3 i=219 ms=136.0 at=433805779
+hyb_tok_ms: chunk=3 i=220 ms=124.7 at=433805903
+hyb_tok_ms: chunk=3 i=221 ms=126.5 at=433806030
+hyb_tok_ms: chunk=3 i=222 ms=127.1 at=433806157
+hyb_tok_ms: chunk=3 i=223 ms=120.1 at=433806277
+hyb_tok_ms: chunk=3 i=224 ms=125.4 at=433806403
+hyb_tok_ms: chunk=3 i=225 ms=121.9 at=433806524
+hyb_tok_ms: chunk=3 i=226 ms=137.7 at=433806662
+hyb_tok_ms: chunk=3 i=227 ms=122.2 at=433806784
+hyb_tok_ms: chunk=3 i=228 ms=123.2 at=433806907
+hyb_tok_ms: chunk=3 i=229 ms=151.6 at=433807059
+hyb_tok_ms: chunk=3 i=230 ms=124.6 at=433807184
+hyb_tok_ms: chunk=3 i=231 ms=133.4 at=433807317
+hyb_tok_ms: chunk=3 i=232 ms=126.1 at=433807443
+hyb_tok_ms: chunk=3 i=233 ms=124.7 at=433807568
+hyb_tok_ms: chunk=3 i=234 ms=128.4 at=433807696
+hyb_tok_ms: chunk=3 i=235 ms=129.5 at=433807826
+hyb_tok_ms: chunk=3 i=236 ms=126.5 at=433807952
+hyb_tok_ms: chunk=3 i=237 ms=136.3 at=433808089
+hyb_tok_ms: chunk=3 i=238 ms=145.7 at=433808234
+hyb_tok_ms: chunk=3 i=239 ms=132.9 at=433808367
+hyb_tok_ms: chunk=3 i=240 ms=128.1 at=433808495
+hyb_tok_ms: chunk=3 i=241 ms=130.1 at=433808625
+hyb_tok_ms: chunk=3 i=242 ms=128.6 at=433808754
+hyb_tok_ms: chunk=3 i=243 ms=122.0 at=433808876
+hyb_tok_ms: chunk=3 i=244 ms=131.3 at=433809007
+hyb_tok_ms: chunk=3 i=245 ms=122.7 at=433809130
+hyb_tok_ms: chunk=3 i=246 ms=121.8 at=433809252
+hyb_tok_ms: chunk=3 i=247 ms=125.9 at=433809378
+hyb_tok_ms: chunk=3 i=248 ms=124.3 at=433809502
+hyb_tok_ms: chunk=3 i=249 ms=156.2 at=433809658
+hyb_tok_ms: chunk=3 i=250 ms=139.7 at=433809798
+hyb_tok_ms: chunk=3 i=251 ms=132.4 at=433809930
+hyb_tok_ms: chunk=3 i=252 ms=138.0 at=433810068
+hyb_tok_ms: chunk=3 i=253 ms=137.9 at=433810206
+hyb_tok_ms: chunk=3 i=254 ms=133.4 at=433810339
+hyb_tok_ms: chunk=3 i=255 ms=128.4 at=433810468
+hyb_tok_ms: chunk=3 i=256 ms=130.0 at=433810598
+hyb_tok_ms: chunk=3 i=257 ms=147.9 at=433810746
+hyb_tok_ms: chunk=3 i=258 ms=148.4 at=433810894
+hyb_tok_ms: chunk=3 i=259 ms=156.5 at=433811051
+hyb_tok_ms: chunk=3 i=260 ms=134.2 at=433811185
+hyb_tok_ms: chunk=3 i=261 ms=129.3 at=433811314
+hyb_tok_ms: chunk=3 i=262 ms=126.9 at=433811441
+hyb_tok_ms: chunk=3 i=263 ms=126.2 at=433811567
+hyb_tok_ms: chunk=3 i=264 ms=124.5 at=433811692
+hyb_tok_ms: chunk=3 i=265 ms=128.7 at=433811820
+hyb_tok_ms: chunk=3 i=266 ms=138.9 at=433811959
+hyb_tok_ms: chunk=3 i=267 ms=133.1 at=433812092
+hyb_tok_ms: chunk=3 i=268 ms=138.0 at=433812230
+hyb_tok_ms: chunk=3 i=269 ms=125.2 at=433812356
+hyb_tok_ms: chunk=3 i=270 ms=125.3 at=433812481
+hyb_tok_ms: chunk=3 i=271 ms=123.3 at=433812604
+hyb_tok_ms: chunk=3 i=272 ms=127.6 at=433812732
+hyb_tok_ms: chunk=3 i=273 ms=130.6 at=433812862
+hyb_tok_ms: chunk=3 i=274 ms=130.8 at=433812993
+hyb_tok_ms: chunk=3 i=275 ms=124.4 at=433813118
+hyb_tok_ms: chunk=3 i=276 ms=124.0 at=433813242
+hyb_tok_ms: chunk=3 i=277 ms=126.1 at=433813368
+hyb_tok_ms: chunk=3 i=278 ms=125.5 at=433813493
+hyb_tok_ms: chunk=3 i=279 ms=133.4 at=433813627
+hyb_tok_ms: chunk=3 i=280 ms=134.3 at=433813761
+hyb_tok_ms: chunk=3 i=281 ms=126.8 at=433813888
+hyb_tok_ms: chunk=3 i=282 ms=130.8 at=433814019
+hyb_tok_ms: chunk=3 i=283 ms=131.2 at=433814150
+hyb_tok_ms: chunk=3 i=284 ms=127.0 at=433814277
+hyb_tok_ms: chunk=3 i=285 ms=131.8 at=433814409
+hyb_tok_ms: chunk=3 i=286 ms=129.7 at=433814538
+hyb_tok_ms: chunk=3 i=287 ms=131.3 at=433814670
+hyb_tok_ms: chunk=3 i=288 ms=128.1 at=433814798
+hyb_tok_ms: chunk=3 i=289 ms=121.7 at=433814919
+hyb_tok_ms: chunk=3 i=290 ms=133.9 at=433815053
+hyb_tok_ms: chunk=3 i=291 ms=129.7 at=433815183
+hyb_tok_ms: chunk=3 i=292 ms=131.5 at=433815314
+hyb_tok_ms: chunk=3 i=293 ms=142.9 at=433815457
+hyb_tok_ms: chunk=3 i=294 ms=136.8 at=433815594
+hyb_tok_ms: chunk=3 i=295 ms=147.4 at=433815742
+hybrid:        load time =    1328.71 ms
+hybrid:       total time =  161990.31 ms
+metric: hyb_clock0_ms=433653752
+metric: hyb_load_ms=1328.7
+metric: hyb_gpu_available=0
+metric: hyb_n_chunks=4
+metric: hyb_n_gpu_chunks=0
+metric: hyb_n_fallbacks=0
+metric: hyb_n_gpu_loads=0
+metric: hyb_n_reeval=0
+metric: hyb_ttft_ms=8338.2
+metric: hyb_total_ms=161990.3
+metric: hyb_peak_rss_mib=7973
+metric: hyb_memavail_start_kb=10664528
+metric: hyb_memavail_min_kb=4083336
+metric: ttft_ms=8338.2
+metric: hits=291753
+metric: misses=14759
+metric: hit_rate=0.9518
+metric: hit_rate_decode=0.9519
+metric: bytes_read=93470699520
+metric: read_ms_sum=32874.8
+metric: read_ms_p50=1.932
+metric: read_ms_p99=5.998
+metric: io_threads=4
+metric: io_busy_ms=116323.8
+metric: io_wall_ms=28692.4
+metric: join_wait_ms=17696.6
+metric: io_overlap_ms=10995.8
+metric: kick_join_gap_ms=14380.4
+metric: staged_ubatches=4
+metric: staged_experts=7297
+metric: n_slots_per_layer=42
+metric: pool_repacked=0
+metric: file_prepacked=0
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=38310
+metric: decode_kick_ms=873.3
+metric: decode_join_hit_n=28135
+metric: decode_join_hit_ms=108.6
+metric: decode_join_miss_n=10175
+metric: decode_join_miss_ms=13475.9
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=38314
+metric: hf_waits=13501
+metric: hf_sleeps=12814
+metric: hf_wait_ms=13606.9
+metric: decode_hf_waits=13484
+metric: decode_hf_wait_ms=13584.4
+metric: decode_hf_waits_per_token=10.559
+metric: decode_hf_wait_ms_per_token=10.638
+metric: decode_blocked_ms_per_token=11.322
+metric: decode_gate_wait_t0_ms_per_token=10.262
+metric: decode_gate_wait_t0_per_token=9.612
+metric: decode_gate_spin_t0_thread_ms_per_token=60.402
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=0.376
+metric: decode_gate_wait_t1_per_token=0.947
+metric: decode_gate_spin_t1_thread_ms_per_token=1.993
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=0.489
+metric: decode_gate_wait_spec_per_token=0.220
+metric: decode_misses_per_token=11.542
+metric: decode_miss_never_predicted_per_token=11.542
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=0.612
+metric: read_bounce_bytes=92344369152
+metric: read_direct_bytes=1126330368
+metric: read_bounce_copy_ms=9073.2
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=8993
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=14759
+metric: gate_up_fill_ms_p50=1.882
+metric: gate_up_fill_ms_p90=3.406
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=4819
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=646
+metric: head_screen_mib=396
+metric: head_rows=1281
