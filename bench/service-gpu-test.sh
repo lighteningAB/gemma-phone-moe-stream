@@ -15,7 +15,7 @@
 #   bench/service-gpu-test.sh restore   settings back to the defaults (GPU Auto, k 8, auto paths), unload
 #   bench/service-gpu-test.sh report    the expected log lines found / missing in the capture
 # Env: SERIAL or ANDROID_SERIAL (required). OUT (default build/service-gpu-test). The phone rules of the project
-# apply: battery <= 38.0 C before each model step, MemAvailable >= 6,000,000 kB, one job at a time, no 26B process on
+# apply: battery <= 38.0 C before each model step, MemAvailable >= 4,000,000 kB (model loaded), one job at a time, no 26B process on
 # the Mac, stop the series once the GPU zone passed 105 C twice (zone trace in $OUT/zt-<step>.tsv). No temperature
 # override exists in the service. Never enter a PIN.
 set -u
@@ -39,7 +39,9 @@ gates() {   # battery <= 38.0 C, memory, no other job, no Mac 26B, hot counter
     echo "battery $T (/10 C) > 38.0 C, waiting"; sleep 30
   done
   MEM=$(A shell cat /proc/meminfo | awk '/MemAvailable/{print $2}')
-  [ "$MEM" -ge 6000000 ] || { echo "MemAvailable $MEM kB < 6000000: not started"; exit 2; }
+  # the service keeps the 26B loaded between steps (RSS ~7.6 GB, MemAvailable ~4.8 GB after load), so the gate is
+  # 4,000,000 kB (twice the 2,000,000 kB floor; the session's own guard stops a GPU read below 2,500,000 kB)
+  [ "$MEM" -ge "${MIN_MEM_KB:-4000000}" ] || { echo "MemAvailable $MEM kB < ${MIN_MEM_KB:-4000000}: not started"; exit 2; }
   pgrep -f 'gemma-4-26B|gemma-4-26b' > /dev/null && { echo "a 26B process runs on the Mac: not started"; exit 3; }
   A shell pidof llama-completion llama-cli llama-bench llama-moe-hybrid llama-moe-session moe-gpupack moeflash-core-test | grep -q . \
     && { echo "another job runs on the phone: not started"; exit 3; }

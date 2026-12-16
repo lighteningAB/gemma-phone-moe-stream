@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <chrono>
 #include <climits>
+#include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
 
@@ -290,6 +291,10 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
                 out[10] = st.gpu ? 1 : 0;         out[11] = st.n_gpu;      out[12] = st.ubatch;
                 out[13] = st.heat_stop ? 1 : 0;   out[14] = st.fell_back ? 1 : 0;
                 out[15] = st.heat_max_c;          out[16] = st.gpu_temp_c; out[17] = st.threshold == INT_MAX ? -1 : st.threshold;
+                if (st.gpu && st.gpu_read_ms > 0) { // evidence that the heat stop gets its readings in this process
+                    fprintf(stderr, "moeflash-core: GPU part: %d zone readings in %.0f ms (one per %.0f ms), zone max %.1f C\n",
+                            st.heat_samples, st.gpu_read_ms, st.gpu_read_ms / std::max(1, st.heat_samples), st.heat_max_c);
+                }
                 if (rc == -4) {
                     e->cached.clear();
                     throw std::runtime_error("GPU prompt path failed and the conversation could not be restored (code -4); "
