@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Gate 9: the engine service with the GPU prompt path (hybrid session in the JNI layer), on the phone.
-# NOT RUN by the agent that wrote it: installing and starting the apps needs the phone owner's go-ahead.
 # One step per call, in this order:
 #   bench/service-gpu-test.sh check     gates + files on the phone + local APK md5s (read-only; no app touched)
 #   bench/service-gpu-test.sh install   adb install -r engine-service + demo-chat (debug APKs of android/)
@@ -10,6 +9,9 @@
 #   bench/service-gpu-test.sh short     prose-turn raw, 64 tokens (expect: CPU, short)
 #   bench/service-gpu-test.sh trim      am send-trim-memory (expect: onTrimMemory ... GPU model released)
 #   bench/service-gpu-test.sh off       GPU prompt Off, unload, load, long again (expect: CPU, gpu-off)
+#   bench/service-gpu-test.sh defaults  service defaults (k 8, plain GGUF): long with GPU Auto, then with GPU Off
+#   bench/service-gpu-test.sh b2b       3 long prompts back to back (route per prompt: gpu / cpu hot)
+#   bench/service-gpu-test.sh cancel    long prompt cancelled ~10 s into the GPU read, then the same prompt again
 #   bench/service-gpu-test.sh restore   settings back to the defaults (GPU Auto, k 8, auto paths), unload
 #   bench/service-gpu-test.sh report    the expected log lines found / missing in the capture
 # Env: SERIAL or ANDROID_SERIAL (required). OUT (default build/service-gpu-test). The phone rules of the project
@@ -44,32 +46,56 @@ gates() {   # battery <= 38.0 C, memory, no other job, no Mac 26B, hot counter
   echo "gates ok: battery $T, MemAvailable $MEM kB"
 }
 
-zone_trace() {   # $1 = step; GPU zones (type gpu*) every 0.1 s until killed; prints the PID of the adb process
-  A shell 'Z=""; for z in /sys/class/thermal/thermal_zone*; do read t < $z/type; case $t in gpu*) Z="$Z $z/temp";; esac; done
-           while :; do read u _ < /proc/uptime; s=$u; for p in $Z; do read t < $p; s="$s $t"; done; echo "$s"; sleep 0.1; done' \
+zone_trace() {   # $1 = step; every 0.1 s until killed: "uptime G <gpu zones> C <cpu zones> F <policy scaling_max_freq> M <MemAvailable kB>"
+                 # first line "# fmax <policy cpuinfo_max_freq>"; prints the PID of the adb process
+  A shell 'G=""; C=""; for z in /sys/class/thermal/thermal_zone*; do read t < $z/type; case $t in gpu*) G="$G $z/temp";; cpu-*) C="$C $z/temp";; esac; done
+           P=$(ls -d /sys/devices/system/cpu/cpufreq/policy*); s="# fmax"; for p in $P; do read f < $p/cpuinfo_max_freq; s="$s $f"; done; echo "$s"
+           while :; do read u _ < /proc/uptime; s="$u G"; for p in $G; do read t < $p; s="$s $t"; done; s="$s C"
+             for p in $C; do read t < $p; s="$s $t"; done; s="$s F"; for p in $P; do read f < $p/scaling_max_freq; s="$s $f"; done
+             while read k v _; do [ "$k" = MemAvailable: ] && break; done < /proc/meminfo; echo "$s M $v"; sleep 0.1; done' \
     > "$OUT/zt-$1.tsv" 2>/dev/null &
   echo $!
 }
 
-zone_check() {   # $1 = step: max GPU zone of the trace; counts runs over 105 C
-  MX=$(awk '{for(i=2;i<=NF;i++) if($i>m) m=$i} END{printf "%.1f", m/1000}' "$OUT/zt-$1.tsv")
-  echo "$1: GPU zone max $MX C (0.1 s trace)"
-  awk -v m="$MX" 'BEGIN{exit !(m > 105.0)}' && echo $(( $(cat "$HOT" 2>/dev/null || echo 0) + 1 )) > "$HOT"
+zone_check() {   # $1 = step: GPU / CPU zone max, throttled (a policy's scaling_max_freq below cpuinfo_max_freq), MemAvailable
+                 # min of the trace; counts runs whose GPU zone passed 105 C
+  local L
+  L=$(awk '/^# fmax/{for(i=3;i<=NF;i++) fm[i-2]=$i; next}
+           {sec=""; j=0; for(i=2;i<=NF;i++){ if($i=="G"||$i=="C"||$i=="F"||$i=="M"){sec=$i; j=0; continue}
+              j++; if(sec=="G"&&$i>g) g=$i; if(sec=="C"&&$i>c) c=$i; if(sec=="F"&&$i<fm[j]) th=1; if(sec=="M"&&(m==""||$i<m)) m=$i }}
+           END{printf "%.1f %.1f %s %d", g/1000, c/1000, th?"yes":"no", m}' "$OUT/zt-$1.tsv")
+  set -- "$1" $L
+  echo "$1: GPU zone max $2 C, CPU zone max $3 C, throttled=$4, MemAvailable min $5 kB (0.1 s trace)"
+  [ "${5:-0}" -lt 2000000 ] && echo "$1: WARNING MemAvailable went below the 2,000,000 kB floor"
+  awk -v m="$2" 'BEGIN{exit !(m > 105.0)}' && echo $(( $(cat "$HOT" 2>/dev/null || echo 0) + 1 )) > "$HOT"
+  return 0
 }
 
-chat() {   # $1 = tag, $2 = prompt file, $3 = max tokens; waits for the job to end (done or error), at most 10 min
-  local tag=$1 f=$2 n=$3
+chat() {   # $1 = tag, $2 = prompt file, $3 = max tokens, $4.. = more am extras; waits for the job to end (done or
+           # error), at most 10 min
+  local tag=$1 f=$2 n=$3; shift 3
   gates
   local zp; zp=$(zone_trace "$tag")
   A shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < "$f" | tr -d '\n')" \
-    --ez raw true --ei max_tokens "$n" --ef temperature 0 --es tag "$tag" --ez reset true > /dev/null
+    --ez raw true --ei max_tokens "$n" --ef temperature 0 --es tag "$tag" --ez reset true "$@" > /dev/null
   for _ in $(seq 1 600); do
     grep -q "\[$tag\] \(done\|error\)" "$OUT/logcat.txt" && break
     sleep 1
   done
+  sleep 1
   kill "$zp" 2>/dev/null
   zone_check "$tag"
-  grep -E "\[$tag\]|prompt:|moe-hybrid:|job [0-9]+ (done|failed)" "$OUT/logcat.txt" | tail -12
+  grep -E "\[$tag\]|prompt:|moe-hybrid:|job [0-9]+ (done|failed|cancel)" "$OUT/logcat.txt" | grep -v answer_b64 | tail -8
+  A shell pidof $PKG > /dev/null || echo "$tag: WARNING the engine service process is gone"
+}
+
+reload() {   # unload, gates, load; waits for the load line
+  A shell am start -n $PKG/.MainActivity --es action unload > /dev/null; sleep 3
+  gates
+  local n0; n0=$(grep -cE "model loaded|load: " "$OUT/logcat.txt")
+  A shell am start -n $PKG/.MainActivity --es action load > /dev/null
+  for _ in $(seq 1 180); do [ "$(grep -cE "model loaded|load: " "$OUT/logcat.txt")" -gt "$n0" ] && break; sleep 1; done
+  grep -E "GPU prompt reading|model loaded|load: " "$OUT/logcat.txt" | tail -3
 }
 
 case "${1:-}" in
@@ -98,10 +124,25 @@ case "${1:-}" in
     grep -E "onTrimMemory" "$OUT/logcat.txt" | tail -2;;
   off)
     A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt off > /dev/null
-    A shell am start -n $PKG/.MainActivity --es action unload > /dev/null; sleep 3
-    gates
-    A shell am start -n $PKG/.MainActivity --es action load > /dev/null; sleep 10
+    reload
     chat svc-app-long-off bench/prompts/long-research-q.txt 64;;
+  defaults)   # the service defaults (GPU Auto, k 8, the plain GGUF found by the app) with the GPU path, then GPU Off
+    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 8 --es model_path "" --es stage_path "" > /dev/null
+    reload
+    chat svc-app-long-k8 bench/prompts/long-research-q.txt 64
+    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt off > /dev/null
+    reload
+    chat svc-app-long-k8-off bench/prompts/long-research-q.txt 64
+    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto > /dev/null;;
+  b2b)   # 3 long prompts in a row, as demo-chat sends them (cache on; each differs from the one before it), no cool-down
+         # beyond the gates (battery <= 38.0 C)
+    chat svc-app-b2b1 bench/prompts/long-research-q.txt 64
+    chat svc-app-b2b2 bench/prompts/sk3-ferry-q.txt 64
+    chat svc-app-b2b3 bench/prompts/long-research-q2.txt 64;;
+  cancel)   # cancel from the client CANCEL_MS after submitting (default 15 s: model G ~4-5 s + ~10 s of the GPU read),
+            # then the same prompt again (must work and give the uncancelled answer)
+    chat svc-app-cancel bench/prompts/long-research-q.txt 64 --ei cancel_after_ms "${CANCEL_MS:-15000}"
+    chat svc-app-after-cancel bench/prompts/long-research-q.txt 64;;
   restore)
     A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 8 --es model_path "" --es stage_path "" > /dev/null
     A shell am start -n $PKG/.MainActivity --es action unload > /dev/null
@@ -121,5 +162,5 @@ case "${1:-}" in
     chk "off: CPU route (gpu-off)"                "moe-hybrid: chunk [0-9]+ tokens: CPU \(gpu-off\)"
     echo "negatives (any hit needs a look):"
     grep -nE "GPU zone unknown|GPU prompt path failed|not available|heat|FATAL|AndroidRuntime|memory guard|code -4|code -5" "$L" | head -20;;
-  *) sed -n 2,22p "$0"; exit 1;;
+  *) sed -n 2,25p "$0"; exit 1;;
 esac
