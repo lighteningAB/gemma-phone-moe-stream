@@ -116,3 +116,43 @@ const char * moe_hybrid_why_str(moe_hybrid_why w) {
     }
     return "?";
 }
+
+int moe_hybrid_heat_clamp(moe_hybrid_policy & p) {
+    const moe_hybrid_policy d;
+    int r = 0;
+    if (!(p.temp_gpu_stop_c <= d.temp_gpu_stop_c)) { // NaN too
+        p.temp_gpu_stop_c = d.temp_gpu_stop_c;
+        r |= MOE_HYBRID_CLAMP_LIMIT;
+    }
+    if (p.heat_stop_k > d.heat_stop_k) { // more readings = a weaker stop
+        p.heat_stop_k = d.heat_stop_k;
+        r |= MOE_HYBRID_CLAMP_K;
+    }
+    if (p.heat_stop_window_ms < d.heat_stop_window_ms) { // a shorter window = a weaker stop (1 ms: never at 100 ms readings)
+        p.heat_stop_window_ms = d.heat_stop_window_ms;
+        r |= MOE_HYBRID_CLAMP_WINDOW;
+    }
+    if (p.heat_stop_gap_ms > d.heat_stop_gap_ms) { // a longer gap counts fewer readings
+        p.heat_stop_gap_ms = d.heat_stop_gap_ms;
+        r |= MOE_HYBRID_CLAMP_GAP;
+    }
+    return r;
+}
+
+bool moe_hybrid_heat_count::add(const moe_hybrid_policy & p, float z, double t) {
+    if (!(z >= p.temp_gpu_stop_c)) {
+        return false;
+    }
+    if (!hot_ms.empty() && t - hot_ms.back() < p.heat_stop_gap_ms) {
+        return false; // the same spike as the last counted reading
+    }
+    size_t keep = 0;
+    for (double h : hot_ms) {
+        if (t - h <= p.heat_stop_window_ms) {
+            hot_ms[keep++] = h;
+        }
+    }
+    hot_ms.resize(keep);
+    hot_ms.push_back(t);
+    return (int) hot_ms.size() >= (p.heat_stop_k > 1 ? p.heat_stop_k : 1);
+}

@@ -44,6 +44,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <vector>
 
 struct moe_hybrid_policy {
     // speeds and fixed costs (see above)
@@ -86,10 +87,14 @@ struct moe_hybrid_policy {
     // the stop needs heat_stop_k readings >= temp_gpu_stop_c within heat_stop_window_ms (1 = any single reading).
     // Gate 8: the zone saws 20-23 C between 0.13 s readings; one 200 ms reading of 99.0 C stopped a run whose 0.13 s
     // trace never passed 93.1 C. Replay of the gate 6/7 traces (bench/heat-replay.py): 2 readings >= 95 C within 1 s
-    // stops the one trace that passed 97 C (97.8 C) and none of the 14 that stayed <= 94.7 C. At most this default
-    // (create() caps it). With heat_sample_ms 0 (boundary readings, seconds apart on the phone) k = 2 never fires.
+    // stops the one trace that passed 97 C (97.8 C) and none of the 15 that stayed <= 94.7 C. k: at most this default,
+    // window: at least this default (moe_hybrid_heat_clamp(), called by create(): an override may only make the stop
+    // stricter). With heat_sample_ms 0 (boundary readings, seconds apart on the phone) k = 2 rarely fires.
     int   heat_stop_k         = 2;
     int   heat_stop_window_ms = 1000;
+    // a reading >= the limit counts towards k only when it comes this long after the last one counted: a ubatch
+    // boundary reading and a sampler reading a few ms apart see one spike, not two. At most this default (clamped).
+    int   heat_stop_gap_ms    = 50;
     // predictive stop (off by default): before each ubatch the GPU part also stops when  last reading + largest rise
     // within one ubatch seen in this session >= temp_gpu_stop_c  (rise = max during the ubatch - reading at its
     // start). Off: on the phone the zone is a fast junction sensor (idle 44 C, 64 C 0.1 s into GPU work, 63-94 C
@@ -149,3 +154,17 @@ moe_hybrid_decision moe_hybrid_decide(const moe_hybrid_policy & p, const moe_hyb
 // mem_avail_kb: now, model G loaded; cpu_ctx: the CPU context exists already (its memory is in use)
 bool moe_hybrid_keep_gpu_model(const moe_hybrid_policy & p, int64_t mem_avail_kb, bool cpu_ctx);
 const char * moe_hybrid_why_str(moe_hybrid_why w);
+
+// heat stop overrides that would weaken the stop are set back to the default: temp_gpu_stop_c above (or not a
+// number), heat_stop_k above, heat_stop_window_ms below, heat_stop_gap_ms above. Returns the MOE_HYBRID_CLAMP_* bits
+// of what was changed (0 = nothing).
+enum { MOE_HYBRID_CLAMP_LIMIT = 1, MOE_HYBRID_CLAMP_K = 2, MOE_HYBRID_CLAMP_WINDOW = 4, MOE_HYBRID_CLAMP_GAP = 8 };
+int moe_hybrid_heat_clamp(moe_hybrid_policy & p);
+
+// the stop rule on the zone readings of one GPU chunk: heat_stop_k readings >= temp_gpu_stop_c within
+// heat_stop_window_ms, each counted reading at least heat_stop_gap_ms after the one before it
+struct moe_hybrid_heat_count {
+    std::vector<double> hot_ms; // times of the counted readings still inside the window
+    // reading z (C) at time t_ms (monotonic); true when the rule fires with this reading
+    bool add(const moe_hybrid_policy & p, float z, double t_ms);
+};

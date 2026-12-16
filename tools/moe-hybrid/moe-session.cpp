@@ -40,7 +40,9 @@
 //                               -1 = test: one reading per CPU graph node of the GPU context, fixed call numbers)
 //   --hybrid-heat-k N           the heat stop needs N readings >= the limit within --hybrid-heat-window-ms (policy
 //                               default 2, also the maximum; 1 = any single reading)
-//   --hybrid-heat-window-ms N   that window (policy default 1000)
+//   --hybrid-heat-window-ms N   that window (policy default 1000, also the minimum: only a longer window is accepted)
+//   --hybrid-heat-gap-ms N      a reading >= the limit counts only N ms or more after the last one counted (policy
+//                               default 50, also the maximum: one spike seen by a boundary and a sampler reading)
 //   --hybrid-first-ub N         rows of the first GPU ubatch of a chunk when the GPU ubatch is larger (policy default
 //                               512; 0 = off)
 //   --hybrid-heat-predict       also stop by the predictive rule (policy.heat_predict; off by default)
@@ -175,7 +177,7 @@ int main(int argc, char ** argv) {
     long  rel_us = -1;
     int   hot_call = 0;
     float test_zone = -1000, test_hot_c = 101.0f, heat_stop = -1000;
-    int   heat_sample_ms = -1000, first_ub = -1, pause_ms = 0, heat_k = 0, heat_win = 0;
+    int   heat_sample_ms = -1000, first_ub = -1, pause_ms = 0, heat_k = 0, heat_win = 0, heat_gap = -1;
     std::vector<float> zone_seq;
     std::vector<llama_token> force_ids;
     float temp = -1000;
@@ -211,6 +213,7 @@ int main(int argc, char ** argv) {
         }
         else if (a == "--hybrid-heat-k" && has)          { heat_k = atoi(argv[++i]); }
         else if (a == "--hybrid-heat-window-ms" && has)  { heat_win = atoi(argv[++i]); }
+        else if (a == "--hybrid-heat-gap-ms" && has)     { heat_gap = atoi(argv[++i]); }
         else if (a == "--hybrid-pause-ms" && has)        { pause_ms = atoi(argv[++i]); }
         else if (a == "--hybrid-test-zone-seq" && has)   {
             std::stringstream ss(argv[++i]);
@@ -230,6 +233,16 @@ int main(int argc, char ** argv) {
     if (heat_stop > -500 && heat_stop > moe_hybrid_policy().temp_gpu_stop_c) {
         fprintf(stderr, "error: --hybrid-heat-stop %.1f is above the default %.1f C: it may only lower the limit\n",
                 heat_stop, moe_hybrid_policy().temp_gpu_stop_c);
+        return 2;
+    }
+    if (heat_win > 0 && heat_win < moe_hybrid_policy().heat_stop_window_ms) {
+        fprintf(stderr, "error: --hybrid-heat-window-ms %d is below the default %d ms: it may only make the stop stricter\n",
+                heat_win, moe_hybrid_policy().heat_stop_window_ms);
+        return 2;
+    }
+    if (heat_gap > moe_hybrid_policy().heat_stop_gap_ms) {
+        fprintf(stderr, "error: --hybrid-heat-gap-ms %d is above the default %d ms: it may only make the stop stricter\n",
+                heat_gap, moe_hybrid_policy().heat_stop_gap_ms);
         return 2;
     }
 
@@ -273,6 +286,9 @@ int main(int argc, char ** argv) {
     }
     if (heat_win > 0) {
         hp.policy.heat_stop_window_ms = heat_win;
+    }
+    if (heat_gap >= 0) {
+        hp.policy.heat_stop_gap_ms = heat_gap;
     }
     if (first_ub >= 0) {
         hp.policy.ubatch_first = first_ub;

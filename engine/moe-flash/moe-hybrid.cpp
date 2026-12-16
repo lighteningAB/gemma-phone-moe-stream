@@ -118,7 +118,8 @@ struct moe_hybrid_session::impl {
 
     // zone readings during one GPU chunk: a thread every policy.heat_sample_ms (none at 0) plus the session
     // thread at each ubatch boundary. Keeps the max of the current ubatch and of the chunk; stop is set when
-    // policy.heat_stop_k readings within policy.heat_stop_window_ms reach the limit, or the zone cannot be read. abort_cb (the GPU context's abort callback) returns
+    // policy.heat_stop_k readings within policy.heat_stop_window_ms reach the limit (each counted one at least
+    // policy.heat_stop_gap_ms after the one before: moe_hybrid_heat_count), or the zone cannot be read. abort_cb (the GPU context's abort callback) returns
     // stop: the CPU backend asks it after each of its graph nodes, so a ubatch stops at its next CPU node (the
     // OpenCL backend never asks; the stage-only graph has CPU nodes in every MoE layer: the staging op).
     // heat_sample_ms < 0 (test): no thread, a reading at every abort_cb call (fixed call numbers).
@@ -132,7 +133,7 @@ struct moe_hybrid_session::impl {
         float                   last, max_ub, max_chunk;
         int                     n_samples = 0;
         bool                    unreadable = false;
-        std::vector<double>     hot_ms; // times of the readings >= limit within the window
+        moe_hybrid_heat_count   hot;    // the stop rule (k readings >= limit within the window, gap between them)
         std::atomic<bool>       stop{false};
         heat_watch(impl & i, float start) : I(i), limit(i.P.policy.temp_gpu_stop_c), last(start), max_ub(start), max_chunk(start) {
             const int ms = I.P.policy.heat_sample_ms;
@@ -176,13 +177,8 @@ struct moe_hybrid_session::impl {
             last      = z;
             max_ub    = std::max(max_ub, z);
             max_chunk = std::max(max_chunk, z);
-            if (z >= limit) {
-                const double t = now_ms(), w = I.P.policy.heat_stop_window_ms;
-                hot_ms.erase(std::remove_if(hot_ms.begin(), hot_ms.end(), [&](double h) { return t - h > w; }), hot_ms.end());
-                hot_ms.push_back(t);
-                if ((int) hot_ms.size() >= std::max(1, I.P.policy.heat_stop_k)) {
-                    stop = true;
-                }
+            if (hot.add(I.P.policy, z, now_ms())) {
+                stop = true;
             }
         }
     };
@@ -566,13 +562,21 @@ std::unique_ptr<moe_hybrid_session> moe_hybrid_session::create(const moe_hybrid_
     if (params.cparams.moe_flash) {
         I.P.cparams.moe_flash = I.P.model_path.c_str();
     }
-    if (!(I.P.policy.temp_gpu_stop_c <= moe_hybrid_policy().temp_gpu_stop_c)) {
-        I.log("heat stop %.1f C is above the default: %.1f C used", I.P.policy.temp_gpu_stop_c, moe_hybrid_policy().temp_gpu_stop_c);
-        I.P.policy.temp_gpu_stop_c = moe_hybrid_policy().temp_gpu_stop_c;
-    }
-    if (I.P.policy.heat_stop_k > moe_hybrid_policy().heat_stop_k) { // more readings = a weaker stop: also a maximum
-        I.log("heat stop after %d readings is above the default: %d used", I.P.policy.heat_stop_k, moe_hybrid_policy().heat_stop_k);
-        I.P.policy.heat_stop_k = moe_hybrid_policy().heat_stop_k;
+    {   // an override may only make the heat stop stricter
+        const moe_hybrid_policy asked = I.P.policy, d;
+        const int c = moe_hybrid_heat_clamp(I.P.policy);
+        if (c & MOE_HYBRID_CLAMP_LIMIT) {
+            I.log("heat stop %.1f C is above the default: %.1f C used", asked.temp_gpu_stop_c, d.temp_gpu_stop_c);
+        }
+        if (c & MOE_HYBRID_CLAMP_K) {
+            I.log("heat stop after %d readings is above the default: %d used", asked.heat_stop_k, d.heat_stop_k);
+        }
+        if (c & MOE_HYBRID_CLAMP_WINDOW) {
+            I.log("heat stop window %d ms is below the default: %d ms used", asked.heat_stop_window_ms, d.heat_stop_window_ms);
+        }
+        if (c & MOE_HYBRID_CLAMP_GAP) {
+            I.log("heat stop gap %d ms is above the default: %d ms used", asked.heat_stop_gap_ms, d.heat_stop_gap_ms);
+        }
     }
     I.P.cparams.moe_flash_gpu_stage  = ""; // no GPU staging in the decode context, whatever the environment says
     I.P.cparams.moe_flash_stage_only = false;

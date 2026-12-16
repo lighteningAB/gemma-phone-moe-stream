@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <initializer_list>
+#include <utility>
 
 static int fails = 0;
 #define CHECK(cond) do { if (!(cond)) { printf("FAIL line %d: %s\n", __LINE__, #cond); fails++; } } while (0)
@@ -109,6 +110,47 @@ int main() {
     q = p;
     q.gpu_tps_512 = q.gpu_tps_1024 = 30; // a GPU slower than the CPU never wins
     CHECK(moe_hybrid_threshold(q, cold, 512) == INT_MAX);
+
+    // heat stop overrides: only stricter ones stay (limit and k: at most the default, window: at least, gap: at most)
+    q = p;
+    CHECK(moe_hybrid_heat_clamp(q) == 0);
+    q.temp_gpu_stop_c = 90; q.heat_stop_k = 1; q.heat_stop_window_ms = 3000; q.heat_stop_gap_ms = 0;
+    CHECK(moe_hybrid_heat_clamp(q) == 0 && q.temp_gpu_stop_c == 90 && q.heat_stop_k == 1 && q.heat_stop_window_ms == 3000 && q.heat_stop_gap_ms == 0);
+    q.temp_gpu_stop_c = 99; q.heat_stop_k = 3; q.heat_stop_window_ms = 1; q.heat_stop_gap_ms = 200;
+    CHECK(moe_hybrid_heat_clamp(q) == (MOE_HYBRID_CLAMP_LIMIT | MOE_HYBRID_CLAMP_K | MOE_HYBRID_CLAMP_WINDOW | MOE_HYBRID_CLAMP_GAP));
+    CHECK(q.temp_gpu_stop_c == 95 && q.heat_stop_k == 2 && q.heat_stop_window_ms == 1000 && q.heat_stop_gap_ms == 50);
+    q.temp_gpu_stop_c = NAN; q.heat_stop_window_ms = 999;
+    CHECK(moe_hybrid_heat_clamp(q) == (MOE_HYBRID_CLAMP_LIMIT | MOE_HYBRID_CLAMP_WINDOW) && q.temp_gpu_stop_c == 95 && q.heat_stop_window_ms == 1000);
+
+    // the stop rule on synthetic readings (time ms, zone C), defaults: 2 readings >= 95 C within 1 s, >= 50 ms apart
+    auto fires_at = [&](const moe_hybrid_policy & pp, std::initializer_list<std::pair<double, float>> seq) {
+        moe_hybrid_heat_count h;
+        int i = 0;
+        for (const auto & r : seq) {
+            if (h.add(pp, r.second, r.first)) { return i; }
+            i++;
+        }
+        return -1;
+    };
+    // a boundary reading and a sampler reading of one spike 3 ms apart: one reading, no stop
+    CHECK(fires_at(p, { { 0, 80 }, { 100, 96 }, { 103, 97 }, { 200, 80 }, { 300, 82 } }) == -1);
+    // the spike lasts: the sampler's next reading (100 ms later) is the second one
+    CHECK(fires_at(p, { { 0, 80 }, { 100, 96 }, { 103, 97 }, { 200, 96 } }) == 3);
+    // 49 ms apart: no; 50 ms: yes
+    CHECK(fires_at(p, { { 100, 96 }, { 149, 96 } }) == -1);
+    CHECK(fires_at(p, { { 100, 96 }, { 150, 96 } }) == 1);
+    // a reading within the gap does not reset the gap: 100, 140 (same spike), 160 (60 ms after 100: counted)
+    CHECK(fires_at(p, { { 100, 96 }, { 140, 96 }, { 160, 96 } }) == 2);
+    // window: 1,000 ms apart counts, 1,001 does not; a third reading pairs with the one inside its window
+    CHECK(fires_at(p, { { 0, 95 }, { 1000, 95 } }) == 1);
+    CHECK(fires_at(p, { { 0, 95 }, { 1001, 95 } }) == -1);
+    CHECK(fires_at(p, { { 0, 95 }, { 1001, 95 }, { 1500, 94.9f }, { 1900, 96 } }) == 3);
+    // below the limit or NaN never counts; k = 1 stops on one reading, gap 0 counts readings 1 ms apart
+    CHECK(fires_at(p, { { 0, 94.9f }, { 100, NAN }, { 200, 94.9f } }) == -1);
+    q = p; q.heat_stop_k = 1;
+    CHECK(fires_at(q, { { 0, 80 }, { 100, 96 } }) == 1);
+    q = p; q.heat_stop_gap_ms = 0;
+    CHECK(fires_at(q, { { 100, 96 }, { 101, 96 } }) == 1);
 
     printf(fails ? "hybrid policy: %d FAILED\n" : "hybrid policy: PASS%.0d\n", fails);
     return fails ? 1 : 0;
