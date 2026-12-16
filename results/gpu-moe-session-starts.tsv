@@ -209,3 +209,7 @@ i-ub1024: GPU zone passed 105 C twice, series stopped
 17:32:28	g7-chatp-stop88	batt_end=420	memavail_min_kb=?	gpu_zone_max=90.3	throttled=yes	dir=results/gpu-moe-session-g7-20261215-172926	 decode 7.93 t/s prompt 17.15 t/s rss 8000.7 MB dT 4.42 C throttled=yes cooldown 25.3s
 11:18:33	g7-chatp-stop88	batt_start=290	memavail_kb=10639548	engine_app_pid=none
 11:21:30	g7-chatp-stop88	batt_end=340	memavail_min_kb=?	gpu_zone_max=88.0	throttled=yes	dir=results/gpu-moe-session-g7-20261216-111834	 decode 7.4 t/s prompt 12.65 t/s rss 7675.8 MB dT 7.54 C throttled=yes cooldown 0.1s
+11:25:22	g7-long	batt_start=320	memavail_kb=11069872	engine_app_pid=none
+11:26:36	g7-long	batt_end=340	memavail_min_kb=?	gpu_zone_max=93.5	throttled=no	dir=results/gpu-moe-session-g7-20261216-112523	 decode 6.85 t/s prompt 47.4 t/s rss 8067.4 MB dT 2.99 C throttled=no cooldown 0.1s
+11:27:13	g7sk-ub512	batt_start=350	memavail_kb=11360484	engine_app_pid=none
+11:28:04	g7sk-ub512	batt_end=350	memavail_min_kb=?	gpu_zone_max=88.8	throttled=yes	dir=results/gpu-moe-session-g7sk-20261216-112714	 decode 7.37 t/s prompt 80.08 t/s rss 8087.2 MB dT 0.0 C throttled=yes cooldown 0.1s
