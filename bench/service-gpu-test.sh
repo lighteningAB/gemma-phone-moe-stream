@@ -22,7 +22,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 S="${SERIAL:-${ANDROID_SERIAL:?set SERIAL or ANDROID_SERIAL}}"
 OUT="${OUT:-build/service-gpu-test}"; mkdir -p "$OUT"
-A() { adb -s "$S" "$@"; }
+A() { adb -s "$S" "$@"; }   # background jobs call adb directly, so that $! is the adb process
 PKG=dev.moeflash.engine
 M=/data/local/tmp/gemma/models
 MODEL=$M/gemma-4-26B_q4_0-it.prepacked-4x8.gguf
@@ -50,7 +50,7 @@ gates() {   # battery <= 38.0 C, memory, no other job, no Mac 26B, hot counter
 
 zone_trace() {   # $1 = step; every 0.1 s until killed: "uptime G <gpu zones> C <cpu zones> F <policy scaling_max_freq> M <MemAvailable kB>"
                  # first line "# fmax <policy cpuinfo_max_freq>"; prints the PID of the adb process
-  A shell 'G=""; C=""; for z in /sys/class/thermal/thermal_zone*; do read t < $z/type; case $t in gpu*) G="$G $z/temp";; cpu-*) C="$C $z/temp";; esac; done
+  adb -s "$S" shell 'G=""; C=""; for z in /sys/class/thermal/thermal_zone*; do read t < $z/type; case $t in gpu*) G="$G $z/temp";; cpu-*) C="$C $z/temp";; esac; done
            P=$(ls -d /sys/devices/system/cpu/cpufreq/policy*); s="# fmax"; for p in $P; do read f < $p/cpuinfo_max_freq; s="$s $f"; done; echo "$s"
            while :; do read u _ < /proc/uptime; s="$u G"; for p in $G; do read t < $p; s="$s $t"; done; s="$s C"
              for p in $C; do read t < $p; s="$s $t"; done; s="$s F"; for p in $P; do read f < $p/scaling_max_freq; s="$s $f"; done
@@ -81,55 +81,56 @@ chat() {   # $1 = tag, $2 = prompt file, $3 = max tokens, $4.. = more am extras;
   A shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < "$f" | tr -d '\n')" \
     --ez raw true --ei max_tokens "$n" --ef temperature 0 --es tag "$tag" --ez reset true "$@" > /dev/null
   for _ in $(seq 1 600); do
-    grep -q "\[$tag\] \(done\|error\)" "$OUT/logcat.txt" && break
+    grep -aq "\[$tag\] \(done\|error\)" "$OUT/logcat.txt" && break
     sleep 1
   done
   sleep 1
   kill "$zp" 2>/dev/null
   zone_check "$tag"
-  grep -E "\[$tag\]|prompt:|moe-hybrid:|job [0-9]+ (done|failed|cancel)" "$OUT/logcat.txt" | grep -v answer_b64 | tail -8
+  grep -aE "\[$tag\]|prompt:|moe-hybrid:|job [0-9]+ (done|failed|cancel)" "$OUT/logcat.txt" | grep -av answer_b64 | tail -8
   A shell pidof $PKG > /dev/null || echo "$tag: WARNING the engine service process is gone"
 }
 
 reload() {   # unload, gates, load; waits for the load line
   A shell am start -n $PKG/.MainActivity --es action unload > /dev/null; sleep 3
   gates
-  local n0; n0=$(grep -cE "model loaded|load: " "$OUT/logcat.txt")
+  local n0; n0=$(grep -acE "MoeEngine.*(model loaded|fail)" "$OUT/logcat.txt")
   A shell am start -n $PKG/.MainActivity --es action load > /dev/null
-  for _ in $(seq 1 180); do [ "$(grep -cE "model loaded|load: " "$OUT/logcat.txt")" -gt "$n0" ] && break; sleep 1; done
-  grep -E "GPU prompt reading|model loaded|load: " "$OUT/logcat.txt" | tail -3
+  for _ in $(seq 1 180); do [ "$(grep -acE "MoeEngine.*(model loaded|fail)" "$OUT/logcat.txt")" -gt "$n0" ] && break; sleep 1; done
+  grep -aE "GPU prompt reading|model loaded|fail" "$OUT/logcat.txt" | tail -3
 }
 
 case "${1:-}" in
   check)
     echo "local: engine-service $(unzip -p "$APK_E" lib/arm64-v8a/libmoeflash_jni.so | md5 -q) (libmoeflash_jni.so in the APK), demo-chat $(md5 -q "$APK_C")"
     A shell "ls -l $MODEL $STAGE; grep -i opencl /vendor/etc/public.libraries.txt; ls -l /vendor/lib64/libOpenCL.so; dumpsys battery | grep temperature; grep MemAvailable /proc/meminfo; pidof $PKG dev.moeflash.demo.chat || echo 'apps not running'"
-    A shell dumpsys package $PKG | grep -E "versionCode|lastUpdateTime|usesOptionalNativeLibraries|libOpenCL" || echo "$PKG not installed";;
+    A shell dumpsys package $PKG | grep -aE "versionCode|lastUpdateTime|usesOptionalNativeLibraries|libOpenCL" || echo "$PKG not installed";;
   install)
     A install -r "$APK_E" && A install -r "$APK_C"
     A shell dumpsys package $PKG | grep -iE "lastUpdateTime|libOpenCL";;
   setup)
     A shell wm dismiss-keyguard
     A logcat -c
-    A logcat -v time -s 'MoeEngine:*' 'MoeDemo:*' 'moeflash-jni:*' 'moeflash-native:*' 'llama:*' 'AndroidRuntime:E' > "$OUT/logcat.txt" 2>&1 &
+    kill "$(cat "$OUT/logcat.pid" 2>/dev/null)" 2>/dev/null   # a capture of an earlier setup
+    adb -s "$S" logcat -v time -s 'MoeEngine:*' 'MoeDemo:*' 'moeflash-jni:*' 'moeflash-native:*' 'llama:*' 'AndroidRuntime:E' > "$OUT/logcat.txt" 2>&1 &
     echo $! > "$OUT/logcat.pid"
-    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 6 --es model_path "$MODEL" --es stage_path "" > /dev/null
+    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 6 --es model_path "$MODEL" --es stage_path "''" > /dev/null
     sleep 2
     gates
     A shell am start -n $PKG/.MainActivity --es action load > /dev/null
-    for _ in $(seq 1 120); do grep -qE "model loaded|load: " "$OUT/logcat.txt" && break; sleep 1; done
-    grep -E "OpenCL|GPU prompt reading|model loaded|load: |ggml_opencl" "$OUT/logcat.txt" | tail -8;;
+    for _ in $(seq 1 120); do grep -aqE "MoeEngine.*(model loaded|fail)" "$OUT/logcat.txt" && break; sleep 1; done
+    grep -aE "OpenCL|GPU prompt reading|model loaded|fail|ggml_opencl" "$OUT/logcat.txt" | tail -8;;
   long)  chat svc-app-long bench/prompts/long-research-q.txt 64;;
   short) chat svc-app-short bench/prompts/prose-turn.txt 64;;
   trim)
     A shell am send-trim-memory $PKG RUNNING_LOW; sleep 2
-    grep -E "onTrimMemory" "$OUT/logcat.txt" | tail -2;;
+    grep -aE "onTrimMemory" "$OUT/logcat.txt" | tail -2;;
   off)
     A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt off > /dev/null
     reload
     chat svc-app-long-off bench/prompts/long-research-q.txt 64;;
   defaults)   # the service defaults (GPU Auto, k 8, the plain GGUF found by the app) with the GPU path, then GPU Off
-    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 8 --es model_path "" --es stage_path "" > /dev/null
+    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 8 --es model_path "''" --es stage_path "''" > /dev/null
     reload
     chat svc-app-long-k8 bench/prompts/long-research-q.txt 64
     A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt off > /dev/null
@@ -146,12 +147,12 @@ case "${1:-}" in
     chat svc-app-cancel bench/prompts/long-research-q.txt 64 --ei cancel_after_ms "${CANCEL_MS:-15000}"
     chat svc-app-after-cancel bench/prompts/long-research-q.txt 64;;
   restore)
-    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 8 --es model_path "" --es stage_path "" > /dev/null
+    A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 8 --es model_path "''" --es stage_path "''" > /dev/null
     A shell am start -n $PKG/.MainActivity --es action unload > /dev/null
     kill "$(cat "$OUT/logcat.pid" 2>/dev/null)" 2>/dev/null; echo "logcat capture stopped: $OUT/logcat.txt";;
   report)
     L="$OUT/logcat.txt"
-    chk() { if grep -qE "$2" "$L"; then echo "found    $1"; else echo "MISSING  $1"; fi; }
+    chk() { if grep -aqE "$2" "$L"; then echo "found    $1"; else echo "MISSING  $1"; fi; }
     chk "OpenCL loaded at library load"            "moeflash-jni.*OpenCL loaded from libOpenCL.so \(36 functions\)"
     chk "GPU side available after load"           "MoeEngine.*GPU prompt reading: Auto, available"
     chk "Adreno device selected"                  "ggml_opencl: (selected platform|device: ).*"
@@ -163,6 +164,6 @@ case "${1:-}" in
     chk "trim: model G released"                  "onTrimMemory\([0-9]+\): GPU model released"
     chk "off: CPU route (gpu-off)"                "moe-hybrid: chunk [0-9]+ tokens: CPU \(gpu-off\)"
     echo "negatives (any hit needs a look):"
-    grep -nE "GPU zone unknown|GPU prompt path failed|not available|heat|FATAL|AndroidRuntime|memory guard|code -4|code -5" "$L" | head -20;;
+    grep -anE "GPU zone unknown|GPU prompt path failed|not available|heat|FATAL|AndroidRuntime|memory guard|code -4|code -5" "$L" | head -20;;
   *) sed -n 2,25p "$0"; exit 1;;
 esac
