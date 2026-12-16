@@ -137,6 +137,82 @@
     "L=$0; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; s=\"$u\"; for p in /sys/class/thermal/thermal_zone37/temp /sys/class/thermal/thermal_zone38/temp /sys/class/thermal/thermal_zone39/temp /sys/class/thermal/thermal_zone40/temp /sys/class/thermal/thermal_zone41/temp /sys/class/thermal/thermal_zone42/temp; do read t < $p; s=\"$s $t\"; done; n=$(wc -l < /data/local/tmp/gemma/bench/out/current/stderr.txt); echo \"$s $n\" >> \"$L\"; sleep 0.1; done ) 2>/dev/null & exec \"$@\"",
     "/data/local/tmp/gemma/bench/out/zt-svc-long-off.tsv"
    ]
+  },
+  {
+   "id": "svc-long-k8",
+   "variant": "svc-core",
+   "binary": "moeflash-core-test",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "long-research-q"
+   ],
+   "_expect": "service defaults (plain GGUF, k 8), raw prompt with its trailing newline (2722 tokens, as demo-chat sends it): route gpu; ids vs svc-long-k8-off",
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+    "-f",
+    "{prompt}",
+    "--pool",
+    "4096",
+    "-k",
+    "8",
+    "-t",
+    "6",
+    "-c",
+    "4096",
+    "-n",
+    "64",
+    "--gpu",
+    "auto",
+    "--stage",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin"
+   ],
+   "env": {},
+   "wrap": [
+    "sh",
+    "-c",
+    "L=$0; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; s=\"$u\"; for p in /sys/class/thermal/thermal_zone37/temp /sys/class/thermal/thermal_zone38/temp /sys/class/thermal/thermal_zone39/temp /sys/class/thermal/thermal_zone40/temp /sys/class/thermal/thermal_zone41/temp /sys/class/thermal/thermal_zone42/temp; do read t < $p; s=\"$s $t\"; done; n=$(wc -l < /data/local/tmp/gemma/bench/out/current/stderr.txt); echo \"$s $n\" >> \"$L\"; sleep 0.1; done ) 2>/dev/null & exec \"$@\"",
+    "/data/local/tmp/gemma/bench/out/zt-svc-long-k8.tsv"
+   ]
+  },
+  {
+   "id": "svc-long-k8-off",
+   "variant": "svc-core",
+   "binary": "moeflash-core-test",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "long-research-q"
+   ],
+   "_expect": "the same with GPU off: CPU reference ids at the service defaults",
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf",
+    "-f",
+    "{prompt}",
+    "--pool",
+    "4096",
+    "-k",
+    "8",
+    "-t",
+    "6",
+    "-c",
+    "4096",
+    "-n",
+    "64",
+    "--gpu",
+    "off",
+    "--stage",
+    "/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.experts-adreno-trans4ns.bin"
+   ],
+   "env": {},
+   "wrap": [
+    "sh",
+    "-c",
+    "L=$0; ( while [ -d /proc/$$ ]; do read u _ < /proc/uptime; s=\"$u\"; for p in /sys/class/thermal/thermal_zone37/temp /sys/class/thermal/thermal_zone38/temp /sys/class/thermal/thermal_zone39/temp /sys/class/thermal/thermal_zone40/temp /sys/class/thermal/thermal_zone41/temp /sys/class/thermal/thermal_zone42/temp; do read t < $p; s=\"$s $t\"; done; n=$(wc -l < /data/local/tmp/gemma/bench/out/current/stderr.txt); echo \"$s $n\" >> \"$L\"; sleep 0.1; done ) 2>/dev/null & exec \"$@\"",
+    "/data/local/tmp/gemma/bench/out/zt-svc-long-k8-off.tsv"
+   ]
   }
  ]
 }

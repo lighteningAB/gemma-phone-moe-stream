@@ -151,7 +151,7 @@ case "${1:-}" in
     reload
     chat svc-app-long-k8-off bench/prompts/long-research-q.txt 64
     A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto > /dev/null;;
-  b2b)   # 3 long prompts in a row, as demo-chat sends them (cache on; each differs from the one before it), no cool-down
+  b2b)   # 3 long prompts in a row, as demo-chat sends them (raw: no prompt cache; 3 different prompts), no cool-down
          # beyond the gates (battery <= 38.0 C)
          # (the first one starts with the GPU zone <= COOL_GPU_C, default 42 C; the next two do not wait for it)
     COOL_GPU_C=${COOL_GPU_C:-42} chat svc-app-b2b1 bench/prompts/long-research-q.txt 64
@@ -179,6 +179,7 @@ case "${1:-}" in
     chk "trim: model G released"                  "onTrimMemory\([0-9]+\): GPU model released"
     chk "off: CPU route (gpu-off)"                "moe-hybrid: chunk [0-9]+ tokens: CPU \(gpu-off\)"
     echo "negatives (any hit needs a look):"
-    grep -anE "GPU zone unknown|GPU prompt path failed|not available|heat|FATAL|AndroidRuntime|memory guard|code -4|code -5" "$L" | head -20;;
+    grep -anE "GPU zone unknown|GPU prompt path failed|not available|heat stop yes|stopped \(|FATAL|AndroidRuntime|memory guard|code -[0-9]" "$L" \
+      | grep -avE "not available: off|stopped \(cancel\)" | head -20;;
   *) sed -n 2,28p "$0"; exit 1;;
 esac
