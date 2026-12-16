@@ -259,8 +259,9 @@ for n in hs-rel hs-rel-off; do grep -q '^metric: hyb_test_release_calls=[1-9]' "
 # 101 C from its 3rd call in each chunk (1 = routing, 2 = after ubatch 1, 3 = after ubatch 2), so every chunk reads
 # 16 rows on the GPU and the rest on the decode context. Reference: GPU off, -ub 8, one pass (the same ubatches).
 # hs-ub8: the same GPU ubatches without a stop against the CPU in the GPU route's split.
-# --hybrid-heat-sample-ms 0: zone readings only at ubatch boundaries, so the test source's call numbers are fixed
-U8=(--hybrid-stage host --hybrid-min-tokens 2 --hybrid-ub 8 -ub 8 --hybrid-test-zone 30 --hybrid-heat-sample-ms 0)
+# --hybrid-heat-sample-ms 0: zone readings only at ubatch boundaries, so the test source's call numbers are fixed.
+# --hybrid-heat-k 1: these rows test the stop on one reading; the default (2 readings within 1 s) is in hs-heatk2*
+U8=(--hybrid-stage host --hybrid-min-tokens 2 --hybrid-ub 8 -ub 8 --hybrid-test-zone 30 --hybrid-heat-sample-ms 0 --hybrid-heat-k 1)
 hs hs-ref8one  hs-ref8one --hybrid-gpu off -ub 8
 hs hs-ref8     hs-ref8    --hybrid-gpu off -ub 8 --hybrid-same-split
 hs hs-ub8      hs-ref8    "${U8[@]}" --hybrid-same-split
@@ -327,6 +328,23 @@ hs hs-first    hs-ref8one "${U8[@]}" --hybrid-ub 16 --hybrid-first-ub 8 --hybrid
 hs_is hs-first5 "gpu gpu gpu" 0 3
 grep -q '^metric: hyb_c0_n_first=38$' "$OUT/hs-first5.err" || { echo "hs-first5: expected 38 GPU rows in chunk 0" >&2; fail=1; }
 echo "hs-first5      $(sed -n -E 's/^metric: hyb_(c[0-9]_n_first|n_fallbacks)=/\1=/p' "$OUT/hs-first5.err" | tr '\n' ' ')"
+# default stop rule: 2 readings >= the limit within 1 s (boundary readings here, ~40 ms apart). hs-heatk2: 96 C from
+# call 3 -> calls 3 and 4 -> stop after 24 rows x3. hs-heatk2spk: one 96 C reading (30,96,30): no stop, same split.
+# hs-heatk2win: 96 C at calls 2 and 4 with a 1 ms window: no stop; hs-heatk2two: the same with the 1 s window: stop
+# after 24 rows (call 4 = after ubatch 3). hs-heatk3: --hybrid-heat-k 3 is above the default: capped at 2 (log line).
+K2=(--hybrid-stage host --hybrid-min-tokens 2 --hybrid-ub 8 -ub 8 --hybrid-test-zone 30 --hybrid-heat-sample-ms 0)
+hs hs-heatk2    hs-ref8one "${K2[@]}" --hybrid-test-hot-call 3 --hybrid-test-hot-c 96
+hs hs-heatk2spk hs-ref8    "${K2[@]}" --hybrid-test-zone-seq 30,96,30 --hybrid-same-split
+hs hs-heatk2win hs-ref8    "${K2[@]}" --hybrid-test-zone-seq 30,96,30,96 --hybrid-heat-window-ms 1 --hybrid-same-split
+hs hs-heatk2two hs-ref8one "${K2[@]}" --hybrid-test-zone-seq 30,96,30,96
+hs hs-heatk3    hs-ref8one "${K2[@]}" --hybrid-test-hot-call 3 --hybrid-test-hot-c 96 --hybrid-heat-k 3
+for n in hs-heatk2 hs-heatk2two hs-heatk3; do
+  [ "$(grep -c '^moe-hybrid: GPU zone 96.0 C >= 95.0 C after 24 of' "$OUT/$n.err")" = 3 ] || { echo "$n: expected a stop after 24 GPU rows x3" >&2; fail=1; }
+done
+for n in hs-heatk2spk hs-heatk2win; do
+  if grep -q '^metric: hyb_c[0-9]_heat_stop=1$' "$OUT/$n.err"; then echo "$n: heat stop without 2 readings >= the limit within the window" >&2; fail=1; fi
+done
+grep -q '^moe-hybrid: heat stop after 3 readings is above the default: 2 used' "$OUT/hs-heatk3.err" || { echo "hs-heatk3: k not capped" >&2; fail=1; }
 refused hs-heat96 'may only lower' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-heat-stop 96
 # the conversation cannot be put back on the decode context (injected at chunk 1): ingest() -4, ctx() an empty
 # context (n_past 0), the tool stops with an error and no crash

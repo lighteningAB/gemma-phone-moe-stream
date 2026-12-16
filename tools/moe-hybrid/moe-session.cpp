@@ -38,6 +38,9 @@
 //                               repeats); overrides --hybrid-test-zone / -hot-call
 //   --hybrid-heat-sample-ms N   zone readings during a GPU chunk every N ms (policy default 200; 0 = boundaries only;
 //                               -1 = test: one reading per CPU graph node of the GPU context, fixed call numbers)
+//   --hybrid-heat-k N           the heat stop needs N readings >= the limit within --hybrid-heat-window-ms (policy
+//                               default 2, also the maximum; 1 = any single reading)
+//   --hybrid-heat-window-ms N   that window (policy default 1000)
 //   --hybrid-first-ub N         rows of the first GPU ubatch of a chunk when the GPU ubatch is larger (policy default
 //                               512; 0 = off)
 //   --hybrid-heat-predict       also stop by the predictive rule (policy.heat_predict; off by default)
@@ -169,7 +172,7 @@ int main(int argc, char ** argv) {
     long  rel_us = -1;
     int   hot_call = 0;
     float test_zone = -1000, test_hot_c = 101.0f, heat_stop = -1000;
-    int   heat_sample_ms = -1000, first_ub = -1, pause_ms = 0;
+    int   heat_sample_ms = -1000, first_ub = -1, pause_ms = 0, heat_k = 0, heat_win = 0;
     std::vector<float> zone_seq;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false, heat_predict = false;
@@ -196,6 +199,8 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-heat-stop" && has)       { heat_stop = (float) atof(argv[++i]); }
         else if (a == "--hybrid-heat-sample-ms" && has)  { heat_sample_ms = atoi(argv[++i]); }
         else if (a == "--hybrid-first-ub" && has)        { first_ub = atoi(argv[++i]); }
+        else if (a == "--hybrid-heat-k" && has)          { heat_k = atoi(argv[++i]); }
+        else if (a == "--hybrid-heat-window-ms" && has)  { heat_win = atoi(argv[++i]); }
         else if (a == "--hybrid-pause-ms" && has)        { pause_ms = atoi(argv[++i]); }
         else if (a == "--hybrid-test-zone-seq" && has)   {
             std::stringstream ss(argv[++i]);
@@ -253,6 +258,12 @@ int main(int argc, char ** argv) {
         hp.policy.heat_sample_ms = heat_sample_ms;
     }
     hp.policy.heat_predict = heat_predict;
+    if (heat_k > 0) {
+        hp.policy.heat_stop_k = heat_k;
+    }
+    if (heat_win > 0) {
+        hp.policy.heat_stop_window_ms = heat_win;
+    }
     if (first_ub >= 0) {
         hp.policy.ubatch_first = first_ub;
     }

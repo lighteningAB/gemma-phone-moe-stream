@@ -82,6 +82,13 @@ struct moe_hybrid_policy {
     // ubatch (the zone moved 10-20 C between 0.5 s samples inside a 1024-row ubatch on the phone; one reading per
     // ubatch missed every peak over 100 C, gate 5). 0 = readings at ubatch boundaries only (deterministic tests).
     int   heat_sample_ms    = 200;
+    // the stop needs heat_stop_k readings >= temp_gpu_stop_c within heat_stop_window_ms (1 = any single reading).
+    // Gate 8: the zone saws 20-23 C between 0.13 s readings; one 200 ms reading of 99.0 C stopped a run whose 0.13 s
+    // trace never passed 93.1 C. Replay of the gate 6/7 traces (bench/heat-replay.py): 2 readings >= 95 C within 1 s
+    // stops the one trace that passed 97 C (97.8 C) and none of the 14 that stayed <= 94.7 C. At most this default
+    // (create() caps it). With heat_sample_ms 0 (boundary readings, seconds apart on the phone) k = 2 never fires.
+    int   heat_stop_k         = 2;
+    int   heat_stop_window_ms = 1000;
     // predictive stop (off by default): before each ubatch the GPU part also stops when  last reading + largest rise
     // within one ubatch seen in this session >= temp_gpu_stop_c  (rise = max during the ubatch - reading at its
     // start). Off: on the phone the zone is a fast junction sensor (idle 44 C, 64 C 0.1 s into GPU work, 63-94 C
