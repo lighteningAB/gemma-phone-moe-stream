@@ -13,6 +13,7 @@
 #   bench/service-gpu-test.sh defaults-off  the same with GPU Off (CPU reference)
 #   bench/service-gpu-test.sh b2b       3 long prompts back to back (route per prompt: gpu / cpu hot)
 #   bench/service-gpu-test.sh cancel    long prompt cancelled ~10 s into the GPU read, then the same prompt again
+#   bench/service-gpu-test.sh warm      k 8 GPU job, then the same prompt when the GPU zone first reads 44-50 C (1 s poll)
 #   bench/service-gpu-test.sh restore   settings back to the defaults (GPU Auto, k 8, auto paths), unload
 #   bench/service-gpu-test.sh report    the expected log lines found / missing in the capture
 # Env: SERIAL or ANDROID_SERIAL (required). OUT (default build/service-gpu-test). The phone rules of the project
@@ -20,6 +21,7 @@
 # the Mac, stop the series once the GPU zone passed 105 C twice (zone trace in $OUT/zt-<step>.tsv). No temperature
 # override exists in the service. Never enter a PIN. COOL_GPU_C=N: before a model step also wait until the GPU zone is
 # <= N C (the policy sends a prompt to the CPU above 51 C; a step that must test the GPU route needs a cool start).
+# WARM_HI_C / WARM_LO_C (step warm): poll the GPU zone every ~1 s and start when it first reads <= HI, if >= LO.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 S="${SERIAL:-${ANDROID_SERIAL:?set SERIAL or ANDROID_SERIAL}}"
@@ -53,6 +55,18 @@ gates() {   # battery <= 38.0 C, memory, no other job, no Mac 26B, hot counter
       [ "$((G / 1000))" -le "$COOL_GPU_C" ] && break
       echo "GPU zone $((G / 1000)) C > $COOL_GPU_C C, waiting"; sleep 30
     done
+  fi
+  if [ -n "${WARM_HI_C:-}" ]; then   # warm start: poll every ~1 s, go when the GPU zone first reads <= WARM_HI_C;
+                                     # refuse (exit 5) if that first reading is below WARM_LO_C or none came in 180 s
+    G=999999; WT0=$(date +%s)
+    while [ "$((G / 1000))" -gt "$WARM_HI_C" ]; do
+      [ $(( $(date +%s) - WT0 )) -gt 180 ] && { echo "warm poll: zone still $((G / 1000)) C after 180 s: not started"; exit 5; }
+      sleep 1
+      G=$(A shell 'm=0; for z in /sys/class/thermal/thermal_zone*; do read t < $z/type; case $t in gpu*) read v < $z/temp; [ $v -gt $m ] && m=$v;; esac; done; echo $m')
+      echo "warm poll $(date +%T): GPU zone $G" >> "$OUT/warm-poll.log"
+    done
+    [ "$((G / 1000))" -ge "${WARM_LO_C:-44}" ] || { echo "warm poll: first reading <= $WARM_HI_C C was $G (< ${WARM_LO_C:-44} C): not started"; exit 5; }
+    echo "warm poll: start at GPU zone $G (milli-C)"
   fi
   echo "gates ok: battery $T, MemAvailable $MEM kB${COOL_GPU_C:+, GPU zone <= $COOL_GPU_C C}"
 }
@@ -161,6 +175,10 @@ case "${1:-}" in
             # then the same prompt again (must work and give the uncancelled answer)
     chat svc-app-cancel bench/prompts/long-research-q.txt 64 --ei cancel_after_ms "${CANCEL_MS:-15000}"
     chat svc-app-after-cancel bench/prompts/long-research-q.txt 64;;
+  warm)   # heat stop in the app: a k 8 GPU job (cool start, COOL_GPU_C default 42), then the same long prompt as soon as
+          # the GPU zone first reads <= 50 C (>= 44 C; 1 s poll). TRY=N names the tags (svc-app-heat<N>, svc-app-warm<N>)
+    COOL_GPU_C=${COOL_GPU_C:-42} chat "svc-app-heat${TRY:-1}" bench/prompts/long-research-q.txt 64
+    ( COOL_GPU_C= WARM_HI_C=${WARM_HI_C:-50} WARM_LO_C=${WARM_LO_C:-44} chat "svc-app-warm${TRY:-1}" bench/prompts/long-research-q.txt 64 );;
   restore)
     A shell am start -n $PKG/.MainActivity --es action set --es gpu_prompt auto --ei k 8 --es model_path "''" --es stage_path "''" > /dev/null
     A shell am start -n $PKG/.MainActivity --es action unload > /dev/null

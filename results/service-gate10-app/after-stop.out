@@ -1,0 +1,11 @@
+gates ok: battery 380, MemAvailable 4184256 kB, GPU zone <= 45 C
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+svc-app-long: GPU zone max 97.1 C, CPU zone max 107.9 C, throttled=yes, MemAvailable min 4034604 kB (0.1 s trace)
+12-16 16:58:55.548 I/MoeDemo (19770): [svc-app-long] job 18 queued, position 0
+12-16 16:58:55.551 I/MoeDemo (19770): [svc-app-long] job 18 started
+12-16 16:59:24.038 I/moeflash-native(19080): moe-hybrid: GPU zone 99.0 C >= 95.0 C inside GPU ubatch 5 (graph stopped) after 2048 of 2721 GPU rows: the decode context reads the other 673 (226 readings)
+12-16 16:59:53.764 I/moeflash-native(19080): moe-hybrid: chunk 2722 tokens: GPU (gpu), threshold 867, ubatch 512, GPU zone 45.7 C, MemAvailable 4177032 kB; gpu 2048 tokens in 23095 ms (to-gpu 286, model G 4622, context 451, hand-off 2207, kept 0), cpu 674 tokens in 27505 ms, total 58180 ms
+12-16 16:59:54.681 I/MoeDemo (19770): [svc-app-long] first token
+12-16 16:59:58.830 I/MoeEngine(19080): job 18 prompt: gpu, ubatch 512, 2048 of 2722 rows on the GPU, heat stop yes (GPU zone 45.7 C at start, max 99.0 C)
+12-16 16:59:58.832 I/MoeEngine(19080): job 18 done: model=gemma-4-26B_q4_0-it reason=end prompt=2722/2722 tok 46.79 t/s, decode=30 tok (2 thought) 5.96 t/s, hit=0.806, rss=8185880 kB (anon 6542044, file 1617720, peak 8510948), memavail=4187216 kB, batt=39.0 C
+12-16 16:59:58.834 I/MoeDemo (19770): [svc-app-long] done reason=end gen=30 decode_tps=5.96 prompt_tps=46.79 prompt_tokens=2722/2722 wait_ms=2 run_ms=63280 hit=0.806 rss_kb=8185880 model=gemma-4-26B_q4_0-it load_ms=0 thought_tokens=2 text=OpenCL beats 6 CPU threads by about 5x at prompt processing 
