@@ -28,6 +28,22 @@ class Settings(private val ctx: Context) {
         get() = p.getString("modelPath", "") ?: ""
         set(v) = p.edit().putString("modelPath", v.trim()).apply()
 
+    /** "GPU prompt reading": true = Auto (long prompts of a MoE model may be read on the GPU), false = Off (CPU only) */
+    var gpuPrompt: Boolean
+        get() = p.getBoolean("gpuPrompt", true)
+        set(v) = p.edit().putBoolean("gpuPrompt", v).apply()
+    /** GPU-layout expert file (integrity-stamped); empty = [stageFileFor] next to the model */
+    var stagePath: String
+        get() = p.getString("stagePath", "") ?: ""
+        set(v) = p.edit().putString("stagePath", v.trim()).apply()
+
+    /** the expert file for [model]: the configured one, else `<stem>.experts-adreno-trans4ns.bin` in the model's
+     *  directory, stem = the file name without `.gguf` and without a `.prepacked-*` suffix (a plain and a prepacked
+     *  GGUF of one model share the file). Not checked here: the engine checks its integrity block when it opens it. */
+    fun stageFileFor(model: File): File =
+        if (stagePath.isNotEmpty()) File(stagePath)
+        else File(model.parentFile, model.name.removeSuffix(".gguf").replace(Regex("\\.prepacked-[^.]*$"), "") + STAGE_SUFFIX)
+
     /** searched in this order; the first directory that has a given file name wins */
     fun modelDirs(): List<File> = listOfNotNull(
         File(ctx.filesDir, "models"),
@@ -58,5 +74,6 @@ class Settings(private val ctx: Context) {
         const val DEV_MODEL_DIR = "/data/local/tmp/gemma/models"
         val KNOWN_FILES = listOf(MODEL_FILE, "gemma-4-E4B_q4_0-it.gguf", "gemma-4-26B-core-q4_0-gate_up_exps-q3_k-im.gguf")
         const val MAX_POOL_MIB = 4096
+        const val STAGE_SUFFIX = ".experts-adreno-trans4ns.bin"
     }
 }
