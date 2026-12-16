@@ -358,6 +358,11 @@ MOE_LOG_TOPK=400 "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-then "$T2" --h
   --hybrid-force-ids "$OUT/hs-forcex.ids" > "$OUT/hs-forcex.txt" 2> "$OUT/hs-forcex.err" || { echo "hs-forcex: exit $?" >&2; fail=1; }
 [ "$(sed -n 's/^moe_force: i=[0-9]* sampled=[0-9]* forced=//p' "$OUT/hs-forcex.err" | tr '\n' ' ')" = "$(tr '\n' ' ' < "$OUT/hs-forcex.ids")" ] \
   && grep -q "^moe_force: i=0 sampled=$(sed -n 1p "$OUT/hs-ref.ids") forced=$X\$" "$OUT/hs-forcex.err" || { echo "hs-forcex: forced ids not used" >&2; fail=1; }
+# ids the model cannot have: refused before any chunk (a bad id would reach the decode graph)
+printf '1 2 999999999\n' > "$OUT/hs-forcebad.ids"; printf '1 -1\n' > "$OUT/hs-forceneg.ids"; printf '1 x 3\n' > "$OUT/hs-forcenan.ids"
+refused hs-forcebad 'id 999999999 (item 2) is outside the vocabulary' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-force-ids "$OUT/hs-forcebad.ids"
+refused hs-forceneg 'id -1 (item 1) is outside the vocabulary' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-force-ids "$OUT/hs-forceneg.ids"
+refused hs-forcenan 'item 1 of .* is not an integer id' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-force-ids "$OUT/hs-forcenan.ids"
 refused hs-heat96 'may only lower' "$HS" "${COMMON[@]}" --moe-flash-mib 64 --hybrid-heat-stop 96
 # the conversation cannot be put back on the decode context (injected at chunk 1): ingest() -4, ctx() an empty
 # context (n_past 0), the tool stops with an error and no crash

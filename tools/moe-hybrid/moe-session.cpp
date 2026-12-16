@@ -48,7 +48,8 @@
 //   --hybrid-heat-predict       also stop by the predictive rule (policy.heat_predict; off by default)
 //   --hybrid-force-ids FILE     teacher forcing: generated token i (all chunks) is the i-th id of FILE (whitespace
 //                               separated) instead of the sampled one; the top-5 logits and sampled ids are printed as
-//                               usual, plus `moe_force: i= sampled= forced=` (ids of a reference run, to compare logits)
+//                               usual, plus `moe_force: i= sampled= forced=` (ids of a reference run, to compare logits).
+//                               An item that is not an integer, or an id outside the model's vocabulary: error, exit 2
 //   --hybrid-test-release-us N  test: a second thread calls release_gpu() every N us for the whole run
 // Environment: MOE_HYBRID_TOKEN_MS=1 prints the time of every decode step. MOE_LOG_TOPK=n prints the top-5 logits of
 // the first n generated tokens and every sampled id (same lines as llama-completion with patch 0021).
@@ -179,6 +180,7 @@ int main(int argc, char ** argv) {
     float test_zone = -1000, test_hot_c = 101.0f, heat_stop = -1000;
     int   heat_sample_ms = -1000, first_ub = -1, pause_ms = 0, heat_k = 0, heat_win = 0, heat_gap = -1;
     std::vector<float> zone_seq;
+    std::vector<long long>   force_ids_raw; // checked against the vocabulary once the model is loaded
     std::vector<llama_token> force_ids;
     float temp = -1000;
     bool  preload = false, same_split = false, no_sum = false, heat_predict = false;
@@ -207,9 +209,14 @@ int main(int argc, char ** argv) {
         else if (a == "--hybrid-first-ub" && has)        { first_ub = atoi(argv[++i]); }
         else if (a == "--hybrid-force-ids" && has)       {
             std::ifstream in(argv[++i]);
-            long v;
-            while (in >> v) { force_ids.push_back((llama_token) v); }
-            if (force_ids.empty()) { fprintf(stderr, "error: no ids in %s\n", argv[i]); return 2; }
+            if (!in) { fprintf(stderr, "error: --hybrid-force-ids: cannot read %s\n", argv[i]); return 2; }
+            long long v;
+            while (in >> v) { force_ids_raw.push_back(v); }
+            if (!in.eof()) { // stopped at something that is not an integer
+                fprintf(stderr, "error: --hybrid-force-ids: item %zu of %s is not an integer id\n", force_ids_raw.size(), argv[i]);
+                return 2;
+            }
+            if (force_ids_raw.empty()) { fprintf(stderr, "error: no ids in %s\n", argv[i]); return 2; }
         }
         else if (a == "--hybrid-heat-k" && has)          { heat_k = atoi(argv[++i]); }
         else if (a == "--hybrid-heat-window-ms" && has)  { heat_win = atoi(argv[++i]); }
@@ -354,6 +361,15 @@ int main(int argc, char ** argv) {
         });
     }
     const llama_vocab * vocab = llama_model_get_vocab(S->model());
+    for (size_t i = 0; i < force_ids_raw.size(); ++i) {
+        const int n_vocab = llama_vocab_n_tokens(vocab);
+        if (force_ids_raw[i] < 0 || force_ids_raw[i] >= n_vocab) {
+            fprintf(stderr, "error: --hybrid-force-ids: id %lld (item %zu) is outside the vocabulary of %d tokens (0..%d)\n",
+                    force_ids_raw[i], i, n_vocab, n_vocab - 1);
+            return 2;
+        }
+        force_ids.push_back((llama_token) force_ids_raw[i]);
+    }
     std::string gpu_why;
     const bool gpu_avail = S->gpu_available(&gpu_why);
     fprintf(stderr, "hybrid: GPU prompt path %s%s%s\n", gpu_avail ? "available" : "not available (", gpu_avail ? "" : gpu_why.c_str(), gpu_avail ? "" : ")");
