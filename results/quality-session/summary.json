@@ -1,0 +1,110 @@
+{
+ "base": {
+  "all": {
+   "n": 11,
+   "cpu": 10,
+   "session": 10,
+   "both": 10,
+   "cpu_only": 0,
+   "session_only": 0,
+   "mcnemar_p": 1.0,
+   "same_text": 11
+  },
+  "CPU route": {
+   "n": 11,
+   "cpu": 10,
+   "session": 10,
+   "both": 10,
+   "cpu_only": 0,
+   "session_only": 0,
+   "mcnemar_p": 1.0,
+   "same_text": 11
+  },
+  "multiple choice": {
+   "n": 7,
+   "cpu": 6,
+   "session": 6,
+   "both": 6,
+   "cpu_only": 0,
+   "session_only": 0,
+   "mcnemar_p": 1.0,
+   "same_text": 7
+  },
+  "GSM8K": {
+   "n": 3,
+   "cpu": 3,
+   "session": 3,
+   "both": 3,
+   "cpu_only": 0,
+   "session_only": 0,
+   "mcnemar_p": 1.0,
+   "same_text": 3
+  },
+  "HumanEval": {
+   "n": 1,
+   "cpu": 1,
+   "session": 1,
+   "both": 1,
+   "cpu_only": 0,
+   "session_only": 0,
+   "mcnemar_p": 1.0,
+   "same_text": 1
+  },
+  "routes": {
+   "cpu/short/512": 11
+  },
+  "stops": [],
+  "gpu_zone_max": 79.3,
+  "cpu_zone_max": 107.9,
+  "truncated": []
+ },
+ "long": {
+  "all": {
+   "n": 40,
+   "cpu": 30,
+   "session": 31,
+   "both": 30,
+   "cpu_only": 0,
+   "session_only": 1,
+   "mcnemar_p": 1.0,
+   "same_text": 26
+  },
+  "GPU route": {
+   "n": 40,
+   "cpu": 30,
+   "session": 31,
+   "both": 30,
+   "cpu_only": 0,
+   "session_only": 1,
+   "mcnemar_p": 1.0,
+   "same_text": 26
+  },
+  "multiple choice": {
+   "n": 24,
+   "cpu": 16,
+   "session": 16,
+   "both": 16,
+   "cpu_only": 0,
+   "session_only": 0,
+   "mcnemar_p": 1.0,
+   "same_text": 24
+  },
+  "GSM8K": {
+   "n": 16,
+   "cpu": 14,
+   "session": 15,
+   "both": 14,
+   "cpu_only": 0,
+   "session_only": 1,
+   "mcnemar_p": 1.0,
+   "same_text": 2
+  },
+  "routes": {
+   "gpu/gpu/512": 40
+  },
+  "stops": [],
+  "gpu_zone_max": 92.3,
+  "cpu_zone_max": 108.3,
+  "truncated": []
+ }
+}

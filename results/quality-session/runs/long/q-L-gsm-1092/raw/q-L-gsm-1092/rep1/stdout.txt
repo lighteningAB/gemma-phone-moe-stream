@@ -1,0 +1,9 @@
+<|channel>thought
+<channel|>1. Let $x$ be the total weight of the triceratops meat.
+2. The T-Rex eats half, leaving $\frac{1}{2}x$ remaining.
+3. The velociraptors scavenge half of what was left: $\frac{1}{2} \times (\frac{1}{2}x) = \frac{1}{4}x$ is scavenged, leaving $\frac{1}{4}x$ remaining.
+4. The last 270 kg is what remains after the scavengers.
+5. Therefore, $\frac{1}{4}x = 270$.
+6. $x = 270 \times 4 = 1080$.
+
+Answer: 1080

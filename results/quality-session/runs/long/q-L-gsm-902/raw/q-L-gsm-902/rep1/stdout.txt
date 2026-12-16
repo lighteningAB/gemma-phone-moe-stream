@@ -1,0 +1,8 @@
+<|channel>thought
+<channel|>William bought five notebooks and one ballpen.
+
+1.  **Notebooks:** 5 notebooks × $1.50 = $7.50
+2.  **Ballpen:** 1 ballpen × $0.50 = $0.50
+3.  **Total:** $7.50 + $0.50 = $8.00
+
+Answer: 8.00

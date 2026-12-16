@@ -1,0 +1,449 @@
+ggml_opencl: selected platform: 'QUALCOMM Snapdragon(TM)'
+
+ggml_opencl: device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+ggml_opencl: Adreno class in use: A8X
+ggml_opencl: default device: 'QUALCOMM Adreno(TM) 825 (OpenCL 3.0 Adreno(TM) 825)'
+0.00.431.779 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.431.856 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.443.358 W load: '</s>' is a normal token here, removing it from EOG list
+hybrid: GPU prompt path not available (off)
+metric: prefault_mib=4020
+metric: prefault_ms=882
+0.02.488.026 I cmn          init: llama threadpool init, n_threads = 6
+moe-hybrid: chunk 2863 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone 41.8 C, MemAvailable 10303492 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2863 tokens in 76335 ms, total 77966 ms
+moe_topk: tok=0 rank=0 id=100 logit=24.932079 piece='<|channel>'
+moe_topk: tok=0 rank=1 id=236772 logit=12.097170 piece='-'
+moe_topk: tok=0 rank=2 id=140 logit=11.995789 piece='    '
+moe_topk: tok=0 rank=3 id=236751 logit=11.916171 piece='s'
+moe_topk: tok=0 rank=4 id=45518 logit=11.103588 piece='thought'
+moe_tok: i=0 id=100
+moe_tok: i=1 id=45518
+moe_tok: i=2 id=107
+moe_tok: i=3 id=101
+moe_tok: i=4 id=2021
+moe_tok: i=5 id=1586
+moe_tok: i=6 id=506
+moe_tok: i=7 id=13961
+moe_tok: i=8 id=236764
+moe_tok: i=9 id=692
+moe_tok: i=10 id=9279
+moe_tok: i=11 id=506
+moe_tok: i=12 id=2558
+moe_tok: i=13 id=990
+moe_tok: i=14 id=573
+moe_tok: i=15 id=1546
+moe_tok: i=16 id=2434
+moe_tok: i=17 id=236761
+moe_tok: i=18 id=108
+moe_tok: i=19 id=1018
+moe_tok: i=20 id=18373
+moe_tok: i=21 id=236743
+moe_tok: i=22 id=236770
+moe_tok: i=23 id=568
+moe_tok: i=24 id=13086
+moe_tok: i=25 id=236772
+moe_tok: i=26 id=38753
+moe_tok: i=27 id=1473
+moe_tok: i=28 id=1018
+moe_tok: i=29 id=107
+moe_tok: i=30 id=7795
+moe_tok: i=31 id=529
+moe_tok: i=32 id=506
+moe_tok: i=33 id=236743
+moe_tok: i=34 id=236812
+moe_tok: i=35 id=3295
+moe_tok: i=36 id=8784
+moe_tok: i=37 id=236743
+moe_tok: i=38 id=236810
+moe_tok: i=39 id=236810
+moe_tok: i=40 id=9093
+moe_tok: i=41 id=236761
+moe_tok: i=42 id=107
+moe_tok: i=43 id=9640
+moe_tok: i=44 id=990
+moe_tok: i=45 id=578
+moe_tok: i=46 id=609
+moe_tok: i=47 id=236812
+moe_tok: i=48 id=621
+moe_tok: i=49 id=3841
+moe_tok: i=50 id=236743
+moe_tok: i=51 id=236810
+moe_tok: i=52 id=236810
+moe_tok: i=53 id=578
+moe_tok: i=54 id=236743
+moe_tok: i=55 id=236778
+moe_tok: i=56 id=236778
+moe_tok: i=57 id=236771
+moe_tok: i=58 id=236795
+moe_tok: i=59 id=9093
+moe_tok: i=60 id=236761
+moe_tok: i=61 id=108
+moe_tok: i=62 id=1018
+moe_tok: i=63 id=18373
+moe_tok: i=64 id=236743
+moe_tok: i=65 id=236778
+moe_tok: i=66 id=568
+moe_tok: i=67 id=37808
+moe_tok: i=68 id=1388
+moe_tok: i=69 id=236772
+moe_tok: i=70 id=38753
+moe_tok: i=71 id=1473
+moe_tok: i=72 id=1018
+moe_tok: i=73 id=107
+moe_tok: i=74 id=818
+moe_tok: i=75 id=37981
+moe_tok: i=76 id=236789
+moe_tok: i=77 id=2782
+moe_tok: i=78 id=1500
+moe_tok: i=79 id=614
+moe_tok: i=80 id=40442
+moe_tok: i=81 id=27187
+moe_tok: i=82 id=6250
+moe_tok: i=83 id=657
+moe_tok: i=84 id=236743
+moe_tok: i=85 id=236825
+moe_tok: i=86 id=236771
+moe_tok: i=87 id=9093
+moe_tok: i=88 id=236764
+moe_tok: i=89 id=607
+moe_tok: i=90 id=1546
+moe_tok: i=91 id=13323
+moe_tok: i=92 id=32149
+moe_tok: i=93 id=1646
+moe_tok: i=94 id=236743
+moe_tok: i=95 id=236800
+moe_tok: i=96 id=9093
+moe_tok: i=97 id=11442
+moe_tok: i=98 id=568
+moe_tok: i=99 id=59603
+moe_tok: i=100 id=692
+moe_tok: i=101 id=30579
+moe_tok: i=102 id=236743
+moe_tok: i=103 id=236800
+moe_tok: i=104 id=9093
+moe_tok: i=105 id=573
+moe_tok: i=106 id=1546
+moe_tok: i=107 id=2420
+moe_tok: i=108 id=769
+moe_tok: i=109 id=107
+moe_tok: i=110 id=236772
+moe_tok: i=111 id=64128
+moe_tok: i=112 id=236743
+moe_tok: i=113 id=236770
+moe_tok: i=114 id=236787
+moe_tok: i=115 id=236743
+moe_tok: i=116 id=236825
+moe_tok: i=117 id=236771
+moe_tok: i=118 id=9093
+moe_tok: i=119 id=107
+moe_tok: i=120 id=236772
+moe_tok: i=121 id=64128
+moe_tok: i=122 id=236743
+moe_tok: i=123 id=236778
+moe_tok: i=124 id=236787
+moe_tok: i=125 id=609
+moe_tok: i=126 id=236825
+moe_tok: i=127 id=236771
+moe_tok: i=128 id=753
+moe_tok: i=129 id=236743
+moe_tok: i=130 id=236800
+moe_tok: i=131 id=578
+moe_tok: i=132 id=236743
+moe_tok: i=133 id=236810
+moe_tok: i=134 id=236832
+moe_tok: i=135 id=236795
+moe_tok: i=136 id=9093
+moe_tok: i=137 id=107
+moe_tok: i=138 id=236772
+moe_tok: i=139 id=64128
+moe_tok: i=140 id=236743
+moe_tok: i=141 id=236800
+moe_tok: i=142 id=236787
+moe_tok: i=143 id=609
+moe_tok: i=144 id=236810
+moe_tok: i=145 id=236832
+moe_tok: i=146 id=753
+moe_tok: i=147 id=236743
+moe_tok: i=148 id=236800
+moe_tok: i=149 id=578
+moe_tok: i=150 id=236743
+moe_tok: i=151 id=236810
+moe_tok: i=152 id=236812
+moe_tok: i=153 id=236795
+moe_tok: i=154 id=9093
+moe_tok: i=155 id=107
+moe_tok: i=156 id=236772
+moe_tok: i=157 id=64128
+moe_tok: i=158 id=236743
+moe_tok: i=159 id=236812
+moe_tok: i=160 id=236787
+moe_tok: i=161 id=609
+moe_tok: i=162 id=236810
+moe_tok: i=163 id=236812
+moe_tok: i=164 id=753
+moe_tok: i=165 id=236743
+moe_tok: i=166 id=236800
+moe_tok: i=167 id=578
+moe_tok: i=168 id=236743
+moe_tok: i=169 id=236810
+moe_tok: i=170 id=236770
+moe_tok: i=171 id=236795
+moe_tok: i=172 id=9093
+moe_tok: i=173 id=108
+moe_tok: i=174 id=9640
+moe_tok: i=175 id=990
+moe_tok: i=176 id=578
+moe_tok: i=177 id=609
+moe_tok: i=178 id=236825
+moe_tok: i=179 id=236771
+moe_tok: i=180 id=900
+moe_tok: i=181 id=236743
+moe_tok: i=182 id=236810
+moe_tok: i=183 id=236832
+moe_tok: i=184 id=900
+moe_tok: i=185 id=236743
+moe_tok: i=186 id=236810
+moe_tok: i=187 id=236812
+moe_tok: i=188 id=900
+moe_tok: i=189 id=236743
+moe_tok: i=190 id=236810
+moe_tok: i=191 id=236770
+moe_tok: i=192 id=578
+moe_tok: i=193 id=236743
+moe_tok: i=194 id=236778
+moe_tok: i=195 id=236778
+moe_tok: i=196 id=236778
+moe_tok: i=197 id=236795
+moe_tok: i=198 id=9093
+moe_tok: i=199 id=236761
+moe_tok: i=200 id=108
+moe_tok: i=201 id=1018
+moe_tok: i=202 id=53377
+moe_tok: i=203 id=53121
+moe_tok: i=204 id=107
+moe_tok: i=205 id=18373
+moe_tok: i=206 id=236743
+moe_tok: i=207 id=236770
+moe_tok: i=208 id=236789
+moe_tok: i=209 id=236751
+moe_tok: i=210 id=990
+moe_tok: i=211 id=563
+moe_tok: i=212 id=236743
+moe_tok: i=213 id=236778
+moe_tok: i=214 id=236778
+moe_tok: i=215 id=236771
+moe_tok: i=216 id=9093
+moe_tok: i=217 id=236761
+moe_tok: i=218 id=107
+moe_tok: i=219 id=18373
+moe_tok: i=220 id=236743
+moe_tok: i=221 id=236778
+moe_tok: i=222 id=236789
+moe_tok: i=223 id=236751
+moe_tok: i=224 id=990
+moe_tok: i=225 id=563
+moe_tok: i=226 id=236743
+moe_tok: i=227 id=236778
+moe_tok: i=228 id=236778
+moe_tok: i=229 id=236778
+moe_tok: i=230 id=9093
+moe_tok: i=231 id=236761
+moe_tok: i=232 id=107
+moe_tok: i=233 id=18373
+moe_tok: i=234 id=236743
+moe_tok: i=235 id=236770
+moe_tok: i=236 id=563
+moe_tok: i=237 id=506
+moe_tok: i=238 id=11442
+moe_tok: i=239 id=2434
+moe_tok: i=240 id=236761
+moe_tok: i=241 id=107
+moe_tok: i=242 id=818
+moe_tok: i=243 id=4954
+moe_tok: i=244 id=563
+moe_tok: i=245 id=609
+moe_tok: i=246 id=236778
+moe_tok: i=247 id=236778
+moe_tok: i=248 id=236778
+moe_tok: i=249 id=753
+moe_tok: i=250 id=236743
+moe_tok: i=251 id=236778
+moe_tok: i=252 id=236778
+moe_tok: i=253 id=236771
+moe_tok: i=254 id=578
+moe_tok: i=255 id=236743
+moe_tok: i=256 id=236778
+moe_tok: i=257 id=236795
+moe_tok: i=258 id=9093
+moe_tok: i=259 id=236761
+moe_tok: i=260 id=108
+moe_tok: i=261 id=7925
+moe_tok: i=262 id=236787
+moe_tok: i=263 id=236743
+moe_tok: i=264 id=236778
+moe_tok: i=265 id=106
+
+hybrid: chunk 0: prompt eval time =   76334.78 ms /  2863 tokens (   26.66 ms per token,    37.51 tokens per second)
+hybrid: chunk 0:        eval time =   34931.81 ms /   265 runs   (  131.82 ms per token,     7.59 tokens per second)
+metric: hyb_c0_route=cpu
+metric: hyb_c0_why=gpu-off
+metric: hyb_mode=off
+metric: hyb_c0_n_prompt=2863
+metric: hyb_n_prompt=2863
+metric: hyb_c0_n_first=0
+metric: hyb_n_first=0
+metric: hyb_c0_n_cpu_prompt_tokens=2863
+metric: hyb_n_cpu_prompt_tokens=2863
+metric: hyb_c0_fell_back=0
+metric: hyb_fell_back=0
+metric: hyb_c0_heat_stop=0
+metric: hyb_heat_stop=0
+metric: hyb_c0_heat_pred=0
+metric: hyb_heat_pred=0
+metric: hyb_c0_heat_mid=0
+metric: hyb_heat_mid=0
+metric: hyb_c0_heat_max_c=-1000.0
+metric: hyb_heat_max_c=-1000.0
+metric: hyb_c0_heat_samples=0
+metric: hyb_heat_samples=0
+metric: hyb_c0_threshold=0
+metric: hyb_threshold=0
+metric: hyb_c0_first_ubatch=0
+metric: hyb_first_ubatch=0
+metric: hyb_c0_gpu_temp_c=41.8
+metric: hyb_gpu_temp_c=41.8
+metric: hyb_c0_memavail_decision_kb=10303492
+metric: hyb_memavail_decision_kb=10303492
+metric: hyb_c0_to_gpu_ms=0.0
+metric: hyb_to_gpu_ms=0.0
+metric: hyb_c0_gpu_load_ms=0.0
+metric: hyb_gpu_load_ms=0.0
+metric: hyb_c0_gpu_ctx_ms=0.0
+metric: hyb_gpu_ctx_ms=0.0
+metric: hyb_c0_prompt_first_ms=0.0
+metric: hyb_prompt_first_ms=0.0
+metric: hyb_c0_prompt_first_tps=0.00
+metric: hyb_prompt_first_tps=0.00
+metric: hyb_c0_handoff_ms=0.0
+metric: hyb_handoff_ms=0.0
+metric: hyb_c0_cpu_ready_ms=1630.2
+metric: hyb_cpu_ready_ms=1630.2
+metric: hyb_c0_tail_ms=76334.8
+metric: hyb_tail_ms=76334.8
+metric: hyb_c0_state_mib=0.0
+metric: hyb_state_mib=0.0
+metric: hyb_c0_gpu_model_kept=0
+metric: hyb_gpu_model_kept=0
+metric: hyb_c0_prompt_tps=37.51
+metric: hyb_prompt_tps=37.51
+metric: hyb_c0_prompt_incl_handoff_tps=36.72
+metric: hyb_prompt_incl_handoff_tps=36.72
+metric: hyb_c0_ingest_ms=77965.7
+metric: hyb_ingest_ms=77965.7
+metric: hyb_c0_first_token_ms=77967.8
+metric: hyb_first_token_ms=77967.8
+metric: hyb_c0_decode_tps=7.59
+metric: hyb_decode_tps=7.59
+metric: hyb_c0_decode_first8_ms=1497.7
+metric: hyb_decode_first8_ms=1497.7
+metric: hyb_c0_decode_rest_tps=7.69
+metric: hyb_decode_rest_tps=7.69
+metric: hyb_c0_n_gen=266
+metric: hyb_n_gen=266
+metric: hyb_c0_memavail_min_prompt_kb=4841232
+metric: hyb_memavail_min_prompt_kb=4841232
+metric: hyb_c0_memavail_min_decode_kb=4817420
+metric: hyb_memavail_min_decode_kb=4817420
+hybrid:        load time =     849.54 ms
+hybrid:       total time =  113790.01 ms
+metric: hyb_clock0_ms=402421927
+metric: hyb_load_ms=849.5
+metric: hyb_gpu_available=0
+metric: hyb_n_chunks=1
+metric: hyb_n_gpu_chunks=0
+metric: hyb_n_fallbacks=0
+metric: hyb_n_gpu_loads=0
+metric: hyb_n_reeval=0
+metric: hyb_ttft_ms=78857.8
+metric: hyb_total_ms=113790.0
+metric: hyb_peak_rss_mib=7850
+metric: hyb_memavail_start_kb=11329568
+metric: hyb_memavail_min_kb=4817420
+metric: ttft_ms=78857.8
+metric: hits=41912
+metric: misses=5794
+metric: hit_rate=0.8785
+metric: hit_rate_decode=0.8787
+metric: bytes_read=98338268160
+metric: read_ms_sum=12653.4
+metric: read_ms_p50=1.861
+metric: read_ms_p99=6.538
+metric: io_threads=4
+metric: io_busy_ms=120989.9
+metric: io_wall_ms=27622.1
+metric: join_wait_ms=19745.0
+metric: io_overlap_ms=7877.1
+metric: kick_join_gap_ms=7941.0
+metric: staged_ubatches=6
+metric: staged_experts=17846
+metric: n_slots_per_layer=42
+metric: pool_repacked=60
+metric: file_prepacked=1
+metric: repack_ms=0.0
+metric: lookahead=4
+metric: decode_kick_n=7950
+metric: decode_kick_ms=272.4
+metric: decode_join_hit_n=4121
+metric: decode_join_hit_ms=162.3
+metric: decode_join_miss_n=3829
+metric: decode_join_miss_ms=5908.1
+metric: hits_first=1
+metric: hf_spin_us=100
+metric: gate_spin_us=-1
+metric: hf_joins=7951
+metric: hf_waits=7155
+metric: hf_sleeps=5761
+metric: hf_wait_ms=6077.9
+metric: decode_hf_waits=7153
+metric: decode_hf_wait_ms=6070.3
+metric: decode_hf_waits_per_token=26.992
+metric: decode_hf_wait_ms_per_token=22.907
+metric: decode_blocked_ms_per_token=23.935
+metric: decode_gate_wait_t0_ms_per_token=21.200
+metric: decode_gate_wait_t0_per_token=18.517
+metric: decode_gate_spin_t0_thread_ms_per_token=123.195
+metric: decode_gate_sleep_t0_thread_ms_per_token=0.000
+metric: decode_gate_wait_t1_ms_per_token=1.707
+metric: decode_gate_wait_t1_per_token=8.475
+metric: decode_gate_spin_t1_thread_ms_per_token=9.451
+metric: decode_gate_sleep_t1_thread_ms_per_token=0.000
+metric: decode_gate_wait_spec_ms_per_token=2.278
+metric: decode_gate_wait_spec_per_token=0.955
+metric: decode_misses_per_token=21.842
+metric: decode_miss_never_predicted_per_token=21.842
+metric: decode_miss_predicted_not_issued_per_token=0.000
+metric: decode_miss_issued_then_evicted_per_token=0.000
+metric: decode_hit_early_read_running_per_token=2.128
+metric: read_bounce_bytes=98039587840
+metric: read_direct_bytes=298680320
+metric: read_bounce_copy_ms=9124.9
+metric: loadgen=0:0.0
+metric: loadgen_jobs=0
+metric: loadgen_thread_ms=0.0
+metric: spec_reads=5755
+metric: spec_gated=0
+metric: lookahead_late=0
+metric: gate_first=0
+metric: gate_chunk_kib=0
+metric: gate_up_fill_n=5794
+metric: gate_up_fill_ms_p50=1.672
+metric: gate_up_fill_ms_p90=3.114
+metric: late_reads=0
+metric: late_used=0
+metric: lookahead_min_p=0.000
+metric: lookahead_q8_routers=30
+metric: spec_used=3310
+metric: head_screen_cand=1024
+metric: head_screen_build_ms=497
+metric: head_screen_mib=396
+metric: head_rows=266

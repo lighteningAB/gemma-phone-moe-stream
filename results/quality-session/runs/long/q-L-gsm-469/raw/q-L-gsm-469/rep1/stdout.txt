@@ -1,0 +1,8 @@
+<|channel>thought
+<channel|>To find the total number of cupcakes Mary needs to bake, we first calculate the total number of cupcakes her sprinkles can decorate:
+6 jars × 8 cupcakes per jar = 48 cupcakes.
+
+Next, we determine how many pans are needed to accommodate these cupcakes, given that each pan holds 12 cupcakes:
+48 cupcakes ÷ 12 cupcakes per pan = 4 pans.
+
+Answer: 4
