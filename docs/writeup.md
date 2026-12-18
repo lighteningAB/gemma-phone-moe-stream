@@ -150,8 +150,8 @@ heads that share a KV head (patch `0014`, bit-identical) took attention to 37 ms
 
 **Sustained.** On the charger, 25 back-to-back prose runs fall to 0.81-0.83 of the cool speed
 (about 11.9 -> 9.4-10.0 tokens/s); every CPU cluster is clock-capped by then (the X4 core
-3.21 -> 1.92 GHz, the A720 clusters by 25-27%). Charging itself lowers cool speed (about 11.9
-against 14.1 on battery).
+3.21 -> 1.92 GHz, the A720 clusters by 25-27%). These sets also start slower than the short-run
+benchmark (about 11.9 against 14.1, both on the charger); the cause is not isolated.
 
 **Tried and dropped** (each in notebook 06 with its numbers): compute threads helping with reads;
 reading gate before up; a second, later lookahead; a probability gate on early reads; 1-bit,
@@ -272,7 +272,8 @@ cold pool after a staged prompt costs only the first tokens (4.0 tokens/s over t
 
 - The benchmark numbers come from shell binaries over adb. A later Android service app (`docs/android-service.md`) matched shell decode speed in one short cool session (7.75-8.03 tok/s, n=3) with about 1.1 GB higher RSS; hot and memory-contended runs inside an app are not measured.
 - The phone charged over USB with the screen on in the final benchmark, and on a charger in the
-  sustained runs of the later work. There are no energy-per-token numbers.
+  later speed runs and the sustained runs. For the long-context runs (notebook 06, l19c-l21) the harness
+  recorded no power source; see `bench/README.md`. There are no energy-per-token numbers.
 - The later speed work was measured on one prompt (prose; code for the main steps), n = 3, 128 tokens.
 - Stock ran on the CPU build with `-c 2048`, the engine on the OpenCL build with `-ngl 0
   -c 4096`. The stock comparison is not like for like in build or context size.

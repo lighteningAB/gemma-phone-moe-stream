@@ -66,12 +66,13 @@ carry a badge.
 | + soft-cap, pre-repacked experts, two-stage head, prefault, hits first | 13.59 | 11.29 | 6.9 GB |
 | + lookahead prefetch (Q8_0 predictor router) | **14.11** | **11.94** | 6.9 GB |
 
-Conditions: phone CPU, 6 threads, 128 tokens, greedy, each run started from a cool phone (skin 38 C or
-lower). The output text is the same at every engine step.
+Conditions: phone CPU, 6 threads, 128 tokens, greedy, phone on the charger with the screen on, each run
+started from a cool phone (skin 38 C or lower). The output text is the same at every engine step.
 
 - **6 vs 8 experts:** no measurable loss on 290 scored task items (89.7% for both); 4 experts lost 6.2 points.
 - **Bigger pool:** 5 GB with lookahead 4 gives 14.70 prose / 12.85 code (RSS 7.9 GB).
-- **Long context:** 8.46 tok/s at 2,674 tokens.
+- **Long context:** 8.46 tok/s at 2,674 tokens (for these runs the harness recorded no power source; see
+  [bench/README.md](bench/README.md)).
 - **Sustained:** run back to back on the charger, it falls to 0.81-0.83 of the cool speed, because every
   CPU cluster gets clock-capped.
 - **Stock with default settings** hung the phone and needed a reboot.
