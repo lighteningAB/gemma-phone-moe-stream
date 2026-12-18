@@ -50,7 +50,12 @@ Frequency/throttling: `fmax_seen_pN_khz fmed_pN_khz fdrop_pN_pct` for policies 0
 third of the run); `cap_pN_khz` = lowest `scaling_max_freq` seen; `throttled=yes` if any policy's cap was below its `cpuinfo_max_freq` at any sample (the governor lowers the cap under heat and keeps it for a long time, so a run can start already capped).
 Cool-down: `cooldown_zone cooldown_start_c cooldown_end_c cooldown_cpu_max_end_c cooldown_wait_s cooldown_reached`.
 Phone: `batt_{level,voltage_mv,charge_counter_uah}_{start,end} charging power_source screen airplane_mode brightness`
-(read-only; brightness is the 0-255 `screen_brightness` setting). Power: `current_ua_mean energy_status avg_power_w energy_j energy_j_per_token`.
+(read-only; brightness is the 0-255 `screen_brightness` setting). `charging` and `power_source` are read from `dumpsys battery`
+at the start of a run (`status` 2, or an `AC`/`USB`/`Wireless`/`Dock powered` flag): they say whether power reaches the
+phone, not whether a cable is attached. From l19c at 11:08 to l21 (2026-12-07) they read `no` / `battery` while the
+level fell 67% -> 4% and the phone shut down; the owner's account is that the phone was on the charger throughout, and the
+cause of the mismatch is not known. With `AC`, `current_now` was still negative under load in the runs checked (l19c, l22):
+the battery drained net during the run, so `charging = yes` does not mean the battery gained charge. Power: `current_ua_mean energy_status avg_power_w energy_j energy_j_per_token`.
 Other: `sampler_interval_s samples extra_metrics`.
 
 ## Power: what an unrooted adb shell can read (probed 2026-12-02)
