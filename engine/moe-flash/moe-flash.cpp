@@ -211,9 +211,18 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     if (const char * lt = getenv("MOE_FLASH_LOOKAHEAD_LATE")) {
         late = std::max(0, atoi(lt));
     }
-    if (params.concurrent || !params.trace_path.empty() || 2 * (n_used + (uint32_t) lookahead + (uint32_t) late) > n_slot) {
+    // A small pool gets a smaller lookahead instead of none: each token's n_used experts must still find slots
+    // after this token's early reads took theirs (protected until the next token), so m + late <= n_slot - n_used.
+    // Early reads of an earlier token that are still running also hold slots; prefetch() checks that at run time.
+    la_asked   = lookahead;
+    late_asked = late;
+    if (params.concurrent || !params.trace_path.empty()) {
         lookahead = 0;
         late      = 0;
+    } else {
+        const int room = std::max(0, (int) n_slot - (int) n_used);
+        lookahead = std::min(lookahead, room);
+        late      = std::min(late, room - lookahead);
     }
     // MOE_FLASH_LOADGEN=MODE:MB (measurement only, moe_flash_io::load): MB of background work per decoded
     // token, spread over the kicks; MOE_FLASH_LOADGEN_SPIN_US = spin time per CHUNK (2 MiB) for mode D
@@ -767,6 +776,7 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: file_prepacked=%d\n",      n_prepacked > 0 ? 1 : 0);
         fprintf(stderr, "metric: repack_ms=%.1f\n",         st.repack_ms);
         fprintf(stderr, "metric: lookahead=%d\n",           lookahead);
+        fprintf(stderr, "metric: lookahead_asked=%d\n",     la_asked);
         if (st.jf_n > 2) {
             const double n = st.jf_n, den = n * st.jf_xx - st.jf_x * st.jf_x;
             const double slope = den != 0 ? (n * st.jf_xy - st.jf_x * st.jf_y) / den : 0; // ms per MB
@@ -828,6 +838,9 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: spec_reads=%llu\n",        (unsigned long long) st.spec_reads);
         fprintf(stderr, "metric: spec_gated=%llu\n",        (unsigned long long) st.spec_gated);
         fprintf(stderr, "metric: lookahead_late=%d\n",      late);
+        fprintf(stderr, "metric: lookahead_late_asked=%d\n", late_asked);
+        fprintf(stderr, "metric: spec_no_room=%llu\n",      (unsigned long long) st.spec_no_room);
+        fprintf(stderr, "metric: spec_drain_waits=%llu\n",  (unsigned long long) st.spec_drain_waits);
         fprintf(stderr, "metric: gate_first=%d\n",          gate_first ? 1 : 0);
         fprintf(stderr, "metric: gate_chunk_kib=%zu\n",     gate_chunk >> 10);
         if (io) {
@@ -1229,10 +1242,25 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits, int 
         best[e] = (int32_t) e;
     }
     std::partial_sort(best.begin(), best.begin() + m, best.end(), [v](int32_t a, int32_t b) { return v[a] > v[b]; });
+    // slots N can still give up in this token. N's own n_used experts may all miss, so an early read (and the
+    // protection of a predicted resident) may only take a slot while more than n_used stay free: then N's
+    // remap always finds a victim, whatever earlier early reads are still running (tests/test-remap.cpp)
+    int n_free = 0;
+    for (uint32_t s = 0; s < n_slot; ++s) {
+        n_free += N.used_at[s] != ubatch && N.spec_busy[s].load() == 0;
+    }
     for (int i = 0; i < m; ++i) { // first protect the resident ones, so that an early read does not evict them
-        if (N.slot_of[best[i]] >= 0) {
-            N.used_at[N.slot_of[best[i]]] = ubatch;
+        const int32_t s = N.slot_of[best[i]];
+        if (s < 0 || N.used_at[s] == ubatch) {
+            continue;
         }
+        if (N.spec_busy[s].load() == 0) {
+            if (n_free <= (int) n_used) {
+                continue;
+            }
+            n_free--;
+        }
+        N.used_at[s] = ubatch;
     }
     for (int i = 0; i < m && !late; ++i) {
         N.pred_at[best[i]] = ubatch;
@@ -1246,10 +1274,15 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits, int 
             st.spec_gated++;
             continue;
         }
+        if (n_free <= (int) n_used) {
+            st.spec_no_room++;
+            break;
+        }
         const int s = take_slot(N);
         if (s < 0) {
             break;
         }
+        n_free--;
         io->set_spec(&N.spec_busy[s]);
         fill_slot(N, s, e);
         N.policy->on_fill(s, e, ubatch);
@@ -1457,6 +1490,20 @@ void moe_flash_engine::remap(layer & L, const ggml_tensor * ids, ggml_tensor * d
                     }
                 }
                 s = take_slot(L);
+                if (s < 0) {
+                    // early reads of an earlier token still hold the free slots (a batch right after decode,
+                    // where fits() counts every slot): wait until one of them is done
+                    st.spec_drain_waits++;
+                    std::vector<std::atomic<int> *> busy;
+                    for (uint32_t i = 0; i < n_slot; ++i) {
+                        if (L.used_at[i] != ubatch && L.spec_busy[i].load() != 0) {
+                            busy.push_back(&L.spec_busy[i]);
+                        }
+                    }
+                    GGML_ASSERT(!busy.empty());
+                    io->wait_any(busy);
+                    s = take_slot(L);
+                }
                 GGML_ASSERT(s >= 0);
                 fill_slot(L, s, e); // queues the reads; the slot is protected below, so nothing evicts it before the join
                 L.policy->on_fill(s, e, ubatch);
@@ -1510,7 +1557,7 @@ int moe_flash_engine::take_slot(layer & L) {
         evictable[s] = L.used_at[s] != ubatch && L.spec_busy[s].load() == 0;
     }
     if (std::find(evictable.begin(), evictable.end(), 1) == evictable.end()) {
-        return -1; // only for an early read: remap always has a victim (fits() and the lookahead limit)
+        return -1; // early reads stop first (prefetch() keeps n_used free); remap then waits for running early reads
     }
     const int v = L.policy->pick_victim(evictable.data());
     GGML_ASSERT(v >= 0 && (uint32_t) v < n_slot && evictable[v]);

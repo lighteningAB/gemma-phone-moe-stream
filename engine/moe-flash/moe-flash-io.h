@@ -55,6 +55,8 @@ public:
     int64_t wait(const std::vector<std::atomic<int> *> & also = {});
     // also waits for all speculative jobs
     void wait_all();
+    // blocks until one of the counters (speculative targets, see set_spec()) is zero; submits nothing
+    void wait_any(const std::vector<std::atomic<int> *> & busy);
     // runs queued normal jobs on the calling thread until the normal queue is empty (compute threads in a join)
     void help();
 

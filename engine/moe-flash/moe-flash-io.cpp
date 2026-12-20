@@ -153,6 +153,11 @@ void moe_flash_io::wait_all() {
     cv_done.wait(lock, [&] { return pending == 0 && pending_spec == 0; });
 }
 
+void moe_flash_io::wait_any(const std::vector<std::atomic<int> *> & busy) {
+    std::unique_lock<std::mutex> lock(m); // finish() notifies under m when a speculative counter reaches zero
+    cv_done.wait(lock, [&] { return std::any_of(busy.begin(), busy.end(), [](const std::atomic<int> * c) { return c->load() == 0; }); });
+}
+
 int64_t moe_flash_io::wait(const std::vector<std::atomic<int> *> & also) {
     submit();
     std::unique_lock<std::mutex> lock(m);
