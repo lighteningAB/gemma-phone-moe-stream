@@ -1,0 +1,102 @@
+{
+ "name": "qwen36-smoke",
+ "_about": "Does Qwen3.6 35B A3B (qwen35moe) stream on the phone? Small pool first, then 4 GB. No Gemma-only switches (lookahead, head screen).",
+ "model": "/data/local/tmp/gemma/models/Huihui-Qwen3.6-35B-A3B-abliterated-Q4_K_S.gguf",
+ "repeats": 1,
+ "warmup": 0,
+ "sample_interval_s": 0.5,
+ "current": true,
+ "timeout_s": 420,
+ "low_samples": 2,
+ "min_avail_kb": 2000000,
+ "cooldown": {
+  "zone": "shell_max",
+  "target_c": 38,
+  "cpu_target_c": 50,
+  "timeout_s": 300,
+  "poll_s": 10,
+  "min_wait_s": 5
+ },
+ "runs": [
+  {
+   "id": "pool2g",
+   "variant": "opencl-prod",
+   "binary": "llama-completion",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "qwen-prose-turn"
+   ],
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/Huihui-Qwen3.6-35B-A3B-abliterated-Q4_K_S.gguf",
+    "-f",
+    "{prompt}",
+    "-n",
+    "128",
+    "-c",
+    "4096",
+    "-t",
+    "6",
+    "--temp",
+    "0",
+    "--seed",
+    "1",
+    "-no-cnv",
+    "--no-display-prompt",
+    "--moe-flash-mib",
+    "2048",
+    "--moe-flash-policy",
+    "lfu",
+    "--moe-flash-direct",
+    "--moe-flash-io-threads",
+    "4",
+    "-ngl",
+    "0"
+   ],
+   "env": {
+    "MOE_FLASH_HITS_FIRST": "1"
+   }
+  },
+  {
+   "id": "pool4g",
+   "variant": "opencl-prod",
+   "binary": "llama-completion",
+   "parser": "llama-cli",
+   "threads": 6,
+   "prompts": [
+    "qwen-prose-turn"
+   ],
+   "args": [
+    "-m",
+    "/data/local/tmp/gemma/models/Huihui-Qwen3.6-35B-A3B-abliterated-Q4_K_S.gguf",
+    "-f",
+    "{prompt}",
+    "-n",
+    "128",
+    "-c",
+    "4096",
+    "-t",
+    "6",
+    "--temp",
+    "0",
+    "--seed",
+    "1",
+    "-no-cnv",
+    "--no-display-prompt",
+    "--moe-flash-mib",
+    "4096",
+    "--moe-flash-policy",
+    "lfu",
+    "--moe-flash-direct",
+    "--moe-flash-io-threads",
+    "4",
+    "-ngl",
+    "0"
+   ],
+   "env": {
+    "MOE_FLASH_HITS_FIRST": "1"
+   }
+  }
+ ]
+}
