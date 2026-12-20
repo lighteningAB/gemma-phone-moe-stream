@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Sun, 20 Dec 2026 06:49:34 +0000
+Subject: [PATCH] moe-flash: qwen35moe experts are read on demand
+
+Marks the routed experts of Qwen3.5/3.6 MoE lazy, as patch 0002 does for
+Gemma 4. Without it the whole file was loaded: the 19.9 GB Qwen3.6 35B A3B
+reached 12 GB on a 16 GB phone and was killed before the first token.
+
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 4de6e71..260009c 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -4200,7 +4200,7 @@ void llama_model_base::create_tensor_gate_up_exps(llama_layer & layer, int bid,
+         return;
+     }
+ 
+-    layer.ffn_gate_up_exps = create_tensor(tn(LLM_TENSOR_FFN_GATE_UP_EXPS, "weight", bid), {n_embd_, n_ff_ * 2, n_expert_}, TENSOR_NOT_REQUIRED);
++    layer.ffn_gate_up_exps = create_tensor(tn(LLM_TENSOR_FFN_GATE_UP_EXPS, "weight", bid), {n_embd_, n_ff_ * 2, n_expert_}, TENSOR_NOT_REQUIRED | (flags & TENSOR_READ_LAZY));
+     if (layer.ffn_gate_up_exps == nullptr) {
+         layer.ffn_gate_exps = create_tensor(tn(LLM_TENSOR_FFN_GATE_EXPS, "weight", bid), {n_embd_, n_ff_, n_expert_}, flags);
+         layer.ffn_up_exps   = create_tensor(tn(LLM_TENSOR_FFN_UP_EXPS,   "weight", bid), {n_embd_, n_ff_, n_expert_}, flags);
+diff --git a/src/models/qwen35moe.cpp b/src/models/qwen35moe.cpp
+index cf6dd9e..47fa003 100644
+--- a/src/models/qwen35moe.cpp
++++ b/src/models/qwen35moe.cpp
+@@ -93,8 +93,8 @@ void llama_model_qwen35moe::load_arch_tensors(llama_model_loader & ml) {
+ 
+         // Routed experts
+         layer.ffn_gate_inp  = create_tensor(tn(LLM_TENSOR_FFN_GATE_INP,  "weight", il), { n_embd, n_expert }, flags);
+-        layer.ffn_down_exps = create_tensor(tn(LLM_TENSOR_FFN_DOWN_EXPS, "weight", il), { n_ff_exp, n_embd, n_expert }, flags);
+-        create_tensor_gate_up_exps(layer, il, n_embd, n_ff_exp, n_expert, flags);
++        layer.ffn_down_exps = create_tensor(tn(LLM_TENSOR_FFN_DOWN_EXPS, "weight", il), { n_ff_exp, n_embd, n_expert }, flags | TENSOR_READ_LAZY);
++        create_tensor_gate_up_exps(layer, il, n_embd, n_ff_exp, n_expert, flags | TENSOR_READ_LAZY);
+ 
+         // Shared experts
+         layer.ffn_gate_inp_shexp = create_tensor(tn(LLM_TENSOR_FFN_GATE_INP_SHEXP, "weight", il), { n_embd }, flags);

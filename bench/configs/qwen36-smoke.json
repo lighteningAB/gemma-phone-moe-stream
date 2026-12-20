@@ -20,7 +20,7 @@
  "runs": [
   {
    "id": "pool2g",
-   "variant": "opencl-prod",
+   "variant": "cpu-qwen-lazy",
    "binary": "llama-completion",
    "parser": "llama-cli",
    "threads": 6,
@@ -60,7 +60,7 @@
   },
   {
    "id": "pool4g",
-   "variant": "opencl-prod",
+   "variant": "cpu-qwen-lazy",
    "binary": "llama-completion",
    "parser": "llama-cli",
    "threads": 6,

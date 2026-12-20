@@ -24,4 +24,9 @@ run direct-lfu   stock     "${P[@]}" --moe-flash-io-threads 4 --moe-flash-direct
 run ub1          stock-ub1 "${P[@]}" --moe-flash-io-threads 4 --moe-flash-direct -ub 1
 export MOE_FLASH_HITS_FIRST=1
 run hits-first   stock     "${P[@]}" --moe-flash-io-threads 4 --moe-flash-direct --moe-flash-policy lfu
+# The output is the same when the experts are loaded whole, so check that too: every expert tensor must stay on storage.
+"${C[@]}" "${P[@]}" -n 1 -lv 5 > /dev/null 2> "$OUT/lazy.err" || { echo "lazy: exit $?, see $OUT/lazy.err"; fail=1; }
+lazy=$(grep -ac '_exps.weight .*lazy read enabled' "$OUT/lazy.err" || true)
+[ "$lazy" -ge "${EXPERT_TENSORS:-24}" ] && r=ok || { r=FAILS; fail=1; }
+printf '%-12s %-9s %s\n' on-storage "$r" "$lazy of ${EXPERT_TENSORS:-24} expert tensors read on demand"
 exit $fail
