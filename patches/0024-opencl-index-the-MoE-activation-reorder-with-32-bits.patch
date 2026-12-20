@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hongqiang Wang <wangh@qti.qualcomm.com>
 Date: Sat, 12 Dec 2026 11:31:25 -0800
-Subject: [PATCH 24/29] opencl: index the MoE activation reorder with 32 bits
+Subject: [PATCH 24/31] opencl: index the MoE activation reorder with 32 bits
  (#34505)
 
 kernel_moe_reorder_b held the source row in a ushort, so once a batch routes

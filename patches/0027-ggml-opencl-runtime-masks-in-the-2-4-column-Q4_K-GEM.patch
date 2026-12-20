@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: gemma-phone-moe-stream authors <noreply@example.invalid>
 Date: Sun, 20 Dec 2026 15:09:28 +0000
-Subject: [PATCH 27/29] ggml-opencl: runtime masks in the 2-4 column Q4_K GEMM
+Subject: [PATCH 27/31] ggml-opencl: runtime masks in the 2-4 column Q4_K GEMM
 
 With constant shifts in the 6-bit scale unpacking the E031.47.18.50 compiler gives
 wrong results on the Adreno 825 (error 0.7-0.97). The masks passed as kernel

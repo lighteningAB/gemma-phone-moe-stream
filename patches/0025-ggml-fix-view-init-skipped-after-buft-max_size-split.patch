@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: yoshi <61565054+Yoshi4470@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 22:19:06 +0900
-Subject: [PATCH 25/29] ggml : fix view init skipped after buft max_size split
+Subject: [PATCH 25/31] ggml : fix view init skipped after buft max_size split
  (#25584)
 
 * ggml : fix view init skipped after buft max_size split

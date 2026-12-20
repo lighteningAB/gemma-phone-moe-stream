@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: gemma-phone-moe-stream authors <noreply@example.invalid>
 Date: Sun, 20 Dec 2026 15:09:28 +0000
-Subject: [PATCH 26/29] ggml-opencl: MoE weight conversion without pointer
+Subject: [PATCH 26/31] ggml-opencl: MoE weight conversion without pointer
  casts for q4_1, q5_0, q5_1, mxfp4
 
 Patch 0015 runs the Adreno 825 as A8X, which turns on the Adreno MoE kernels for
