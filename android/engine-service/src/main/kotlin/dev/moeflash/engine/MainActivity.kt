@@ -59,8 +59,25 @@ class MainActivity : Activity() {
             root.addView(row)
             return e
         }
+        // memory profile: Auto (by RAM) / 16 / 12 / 8 GB presets / Custom; the pool and k fields show the values in
+        // effect, and editing either one switches to Custom at Save
+        fun profileLabel(): String {
+            val pr = s.preset
+            val name = when (s.profile) { Settings.AUTO -> "Auto, ${pr?.label}"; Settings.CUSTOM -> "Custom"; else -> pr?.label ?: s.profile }
+            return "Memory profile: $name"
+        }
+        val profileButton = Button(this).apply { text = profileLabel() }
+        root.addView(profileButton)
         val pool = field("Pool MiB (256-4096)", s.poolMib.toString())
         val k = field("Experts per token (1-8)", s.expertsPerToken.toString())
+        profileButton.setOnClickListener {
+            val order = listOf(Settings.AUTO) + Settings.PROFILES.map { it.id } + Settings.CUSTOM
+            s.profile = order[(order.indexOf(s.profile) + 1) % order.size]
+            profileButton.text = profileLabel()
+            pool.setText(s.poolMib.toString())
+            k.setText(s.expertsPerToken.toString())
+            output.text = "${profileLabel()}. Applies at the next model load (Unload, then Load)."
+        }
         val threads = field("Threads", s.threads.toString())
         val idle = field("Idle unload, minutes (0 = off)", s.idleUnloadMinutes.toString())
         val path = field("Model path (empty = auto)", s.modelPath, number = false)
@@ -69,8 +86,12 @@ class MainActivity : Activity() {
         fun button(label: String, onClick: () -> Unit) = Button(this).apply { text = label; setOnClickListener { onClick() } }
         val buttons = LinearLayout(this)
         buttons.addView(button("Save") {
-            s.poolMib = pool.text.toString().toIntOrNull() ?: 4096
-            s.expertsPerToken = k.text.toString().toIntOrNull() ?: 8
+            // only an edited value is written: writing one switches the profile to Custom
+            pool.text.toString().toIntOrNull()?.let { if (it != s.poolMib) s.poolMib = it }
+            k.text.toString().toIntOrNull()?.let { if (it != s.expertsPerToken) s.expertsPerToken = it }
+            profileButton.text = profileLabel()
+            pool.setText(s.poolMib.toString())
+            k.setText(s.expertsPerToken.toString())
             s.threads = threads.text.toString().toIntOrNull() ?: 6
             s.idleUnloadMinutes = idle.text.toString().toIntOrNull() ?: 0
             s.modelPath = path.text.toString()
@@ -115,8 +136,10 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleAction(intent) }
 
     /** adb hooks: am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
-     *    --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P]
-     *        (persisted settings, as the Save button; apply at the next load; an empty path = auto)
+     *    --es action set [--es profile auto|16|12|8|custom] [--ei pool_mib N] [--es gpu_prompt auto|off] [--ei k K]
+     *        [--es model_path P] [--es stage_path P]
+     *        (persisted settings, as the Save button; apply at the next load; an empty path = auto; pool_mib or k
+     *        switch the profile to Custom, keeping the other value)
      *  Debuggable builds only, to test the memory guard without starving the phone:
      *    --es action mem_guard --el floor_kb N [--ei samples M]   (0 = back to the constants; not persisted) */
     private fun handleAction(intent: Intent?) {
@@ -130,11 +153,17 @@ class MainActivity : Activity() {
                 Log.i(EngineHost.TAG, "memory guard test override: floor ${EngineHost.debugMemFloorKb} kB, samples ${EngineHost.debugMemSamples} (0 = default)")
             }
             "set" -> with(EngineHost.settings) {
+                intent.getStringExtra("profile")?.let { id ->
+                    if (id == Settings.AUTO || id == Settings.CUSTOM || Settings.PROFILES.any { it.id == id }) profile = id
+                    else Log.w(EngineHost.TAG, "unknown profile '$id' (auto, ${Settings.PROFILES.joinToString(", ") { it.id }}, custom)")
+                }
                 intent.getStringExtra("gpu_prompt")?.let { gpuPrompt = it != "off" }
+                if (intent.hasExtra("pool_mib")) poolMib = intent.getIntExtra("pool_mib", 4096)
                 if (intent.hasExtra("k")) expertsPerToken = intent.getIntExtra("k", 8)
                 intent.getStringExtra("model_path")?.let { modelPath = it }
                 intent.getStringExtra("stage_path")?.let { stagePath = it }
-                Log.i(EngineHost.TAG, "settings: GPU prompt reading ${if (gpuPrompt) "Auto" else "Off"}, k=$expertsPerToken, " +
+                Log.i(EngineHost.TAG, "settings: profile $profile (MemTotal ${Settings.memTotalKb()} kB), pool $poolMib MiB, " +
+                    "GPU prompt reading ${if (gpuPrompt) "Auto" else "Off"}, k=$expertsPerToken, " +
                     "model path '$modelPath', expert file '$stagePath' (apply at the next load)")
             }
             "status" -> Log.i(EngineHost.TAG, "status: ${EngineHost.gpuStatus().replace("\n", "; ")}")

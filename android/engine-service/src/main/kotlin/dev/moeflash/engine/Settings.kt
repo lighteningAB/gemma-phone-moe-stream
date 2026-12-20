@@ -7,12 +7,28 @@ import java.io.File
 class Settings(private val ctx: Context) {
     private val p = ctx.getSharedPreferences("engine", Context.MODE_PRIVATE)
 
+    /** Memory profile: [AUTO] (picked from the phone's RAM), a preset id from [PROFILES], or [CUSTOM] (the pool
+     *  and k the user set). Installs that saved a pool or k before profiles existed stay on Custom. */
+    var profile: String
+        get() = p.getString("profile", null) ?: if (p.contains("poolMib") || p.contains("k")) CUSTOM else AUTO
+        set(v) = p.edit().putString("profile", v).apply()
+    /** the preset in effect, null = Custom */
+    val preset: MemProfile?
+        get() = when (val id = profile) { CUSTOM -> null; AUTO -> autoProfile(memTotalKb()); else -> PROFILES.firstOrNull { it.id == id } }
+
+    /** the profile's pool, or the custom one; setting it switches to Custom */
     var poolMib: Int
-        get() = p.getInt("poolMib", 4096).coerceIn(256, MAX_POOL_MIB)
-        set(v) = p.edit().putInt("poolMib", v.coerceIn(256, MAX_POOL_MIB)).apply()
+        get() = preset?.poolMib ?: p.getInt("poolMib", 4096).coerceIn(256, MAX_POOL_MIB)
+        set(v) { toCustom(); p.edit().putInt("poolMib", v.coerceIn(256, MAX_POOL_MIB)).apply() }
+    /** the profile's experts per token, or the custom one; setting it switches to Custom */
     var expertsPerToken: Int
-        get() = p.getInt("k", 8).coerceIn(1, 8)
-        set(v) = p.edit().putInt("k", v.coerceIn(1, 8)).apply()
+        get() = preset?.k ?: p.getInt("k", 8).coerceIn(1, 8)
+        set(v) { toCustom(); p.edit().putInt("k", v.coerceIn(1, 8)).apply() }
+    /** Custom starts from the values in effect, so changing one keeps the other */
+    private fun toCustom() {
+        val pr = preset ?: return
+        p.edit().putString("profile", CUSTOM).putInt("poolMib", pr.poolMib).putInt("k", pr.k).apply()
+    }
     var threads: Int
         get() = p.getInt("threads", 6).coerceIn(1, 8)
         set(v) = p.edit().putInt("threads", v.coerceIn(1, 8)).apply()
@@ -69,7 +85,30 @@ class Settings(private val ctx: Context) {
         return out.values.toList()
     }
 
+    /** A memory preset. The app process holds about 2.8 GB besides the pool (core weights, chat state, prompt
+     *  staging copy, head screen, buffers: docs/STATE.md), so the pool is what scales with the phone's RAM. */
+    data class MemProfile(val id: String, val label: String, val poolMib: Int, val k: Int)
+
     companion object {
+        const val AUTO = "auto"
+        const val CUSTOM = "custom"
+        /** 16 GB: today's defaults. 12 GB / 8 GB: smaller pools, and 6 experts per token (no measurable quality loss
+         *  on 290 items, docs/notebook/02; 30-35% fewer flash reads per token at a small pool) */
+        val PROFILES = listOf(
+            MemProfile("16", "16 GB phone", 4096, 8),
+            MemProfile("12", "12 GB phone", 2048, 6),
+            MemProfile("8", "8 GB phone", 1024, 6),
+        )
+        /** by MemTotal, which is below the advertised RAM (a 16 GB phone reports about 15 GB, a 12 GB one about 11) */
+        fun autoProfile(memTotalKb: Long): MemProfile = when {
+            memTotalKb <= 0 || memTotalKb >= 13L * 1024 * 1024 -> PROFILES[0] // unknown: as before profiles
+            memTotalKb >= 19L * 1024 * 1024 / 2 -> PROFILES[1]
+            else -> PROFILES[2]
+        }
+        fun memTotalKb(): Long = runCatching {
+            File("/proc/meminfo").useLines { lines -> lines.first { it.startsWith("MemTotal:") }.split(Regex("\\s+"))[1].toLong() }
+        }.getOrDefault(0L)
+
         const val MODEL_FILE = "gemma-4-26B_q4_0-it.gguf"
         const val DEV_MODEL_DIR = "/data/local/tmp/gemma/models"
         val KNOWN_FILES = listOf(MODEL_FILE, "gemma-4-E4B_q4_0-it.gguf", "gemma-4-26B-core-q4_0-gate_up_exps-q3_k-im.gguf")
