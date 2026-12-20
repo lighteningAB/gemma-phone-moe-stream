@@ -1,0 +1,118 @@
+### user
+You help a small harbour office with notes, logs and questions. Answer briefly and show steps when there are numbers.
+
+# Prior art survey — 2026-12-02
+
+Collected by two research agents from web sources. Items marked (unverified)
+were not checked against primary source by us yet.
+
+## Headline
+
+Expert streaming for Gemma 4 26B A4B is not new on desktop-class hardware.
+Nobody we found has done it on an Android phone, or published energy and
+thermal numbers, or published Gemma 4 routing-locality data.
+
+## llama.cpp (base engine)
+
+- `gemma4` arch supported in master (`src/models/gemma4.cpp`).
+- Experts are stacked 3D tensors per layer: `blk.N.ffn_down_exps.weight`
+  and fused `ffn_gate_up_exps` (or split gate/up). Expert `e` is a contiguous
+  slab, so per-expert reads work on a stock GGUF: 2–3 reads per expert.
+- Selection: `llm_graph_context::build_moe_ffn` in `src/llama-graph.cpp`,
+  top-k via `ggml_argsort_top_k`, then `ggml_mul_mat_id`.
+- Trace hook: tensor `ffn_moe_topk-<layer>` readable from a `cb_eval`
+  callback. No existing expert-usage logger.
+- In master: `src/llama-moe-cache.{h,cpp}` — a GPU slot cache for
+
+- Use `llama-bench` for numbers; `llama-cli` in this build is conversational by default (`-st` for single-turn, redirect stdin from /dev/null or it waits for input).
+- OpenCL wins prompt processing by about 5x over 6 CPU threads, but decode is only about 20% faster (memory-bound); 6 threads beat 4 on CPU. 8 threads and the big/little core pinning are untested.
+- `--list-devices` is a fast check that the GPU is visible.
+Using only the document above: by about how many times does OpenCL beat 6 CPU threads at prompt processing, and by about how much is its decode faster? Answer in one short sentence.
+### assistant
+Below is a page from a bakery's training folder. Answer the question at the end.
+
+# Sourdough: the weekday loaf
+
+Formula for 12 loaves, in baker's percentages of the total flour (9,000 g): white bread flour 80%, wholemeal flour 20%, water 74%, salt 2.1%, ripe starter 18%. The starter is kept at equal weights of flour and water and is fed 10 hours before mixing, at a ratio of 1 part old starter to 5 parts flour and 5 parts water, at a room temperature of 24 C. In winter, when the room is at 19 C, the ratio is changed to 1:3:3 so that the starter is ripe at the same hour.
+
+Mixing: flour and water are combined without salt or starter and rested for 40 minutes. Starter is then added and worked in for 4 minutes on slow speed; salt goes in last with 2 minutes on slow and 1 minute on fast. The target dough temperature at the end of the mix is 26 C. The usual correction is the water temperature: each degree the flour is colder than 22 C asks for water about two degrees warmer.
+
+Bulk fermentation takes 4 hours at 26 C, with a fold at 45, 90 and 135 minutes. The dough is ready when it has grown by about 60% and shows bubbles along the edge of the tub; time alone is not a reliable sign. A dough at 23 C needs about 5.5 hours for the same growth.
+
+Dividing and shaping: pieces of 1,030 g, a light pre-shape, 25 minutes of rest, then the final shape into floured baskets. The baskets go into the retarder at 4 C for 12 to 16 hours.
+
+Baking: straight from the retarder, scored with one long cut, into a deck oven at 250 C with 12 seconds of steam. After 20 minutes the vent is opened and the temperature set to 225 C for a further 22 minutes. A baked loaf weighs about 880 g. Loaves that sound dull when tapped on the base go back for 5 minutes.
+
+Common faults: a flat loaf with a tight crumb usually means a short bulk fermentation, not a weak flour. A loaf that spreads on the peel and has large irregular holes under the crust was left too long in bulk or was too warm.
+
+Question: How many grams of water, salt and starter go into the 12-loaf batch, what share of the dough weight is lost between dividing and the baked loaf, and what should a baker change on a morning when the dough leaves the mixer at 23 C?
+### user
+Read the note below and answer the question after it.
+
+# Field note: tides at a small harbour
+
+The harbour dries at low water. A boat that draws 1.4 m can enter or leave only when the tide gauge at the pier head reads at least 1.9 m, because the sill at the entrance sits 0.5 m above chart datum and the harbour master asks for no less than that under the keel in calm weather. In a swell of more than 1 m he asks for 2.4 m on the gauge.
+
+Tides here are semidiurnal: two high waters and two low waters each lunar day, about 12 hours 25 minutes from one high water to the next. So each day the times move later by roughly 50 minutes. The range changes over a cycle of about 14.8 days. At springs, one to two days after new and full moon, high water reaches 4.6 m and low water falls to 0.4 m. At neaps, one to two days after the quarter moons, high water is only 3.3 m and low water 1.7 m.
+
+A common estimate of the height between high and low water is the rule of twelfths. The tide is taken to rise or fall over six equal parts of the interval: one twelfth of the range in the first part, two twelfths in the second, three in the third, three in the fourth, two in the fifth and one in the sixth. The rule is rough. It ignores wind, pressure and the shape of the bay: a pressure 10 hPa below average raises the sea level by about 0.1 m, and a strong onshore wind can add 0.3 m or more.
+
+On the day of the visit it was a spring tide. Low water was at 09:10 with 0.4 m and high water at 15:20 with 4.6 m. The fishing boats left in a group at 11:30. The ferry, which draws 2.1 m, did not move until early afternoon.
+
+Question: Using the rule of twelfths and the figures in the note, estimate the gauge reading at 11:15 on the day of the visit, and say whether the 1.4 m boat could have left at that time in calm weather. Show the steps briefly.
+### assistant
+# Prior art survey — 2026-12-02
+
+Collected by two research agents from web sources. Items marked (unverified)
+were not checked against primary source by us yet.
+
+## Headline
+
+Expert streaming for Gemma 4 26B A4B is not new on desktop-class hardware.
+Nobody we found has done it on an Android phone, or published energy and
+thermal numbers, or published Gemma 4 routing-locality data.
+
+## llama.cpp (base engine)
+
+- `gemma4` arch supported in master (`src/models/gemma4.cpp`).
+- Experts are stacked 3D tensors per layer: `blk.N.ffn_down_exps.weight`
+  and fused `ffn_gate_up_exps` (or split gate/up). Expert `e` is a contiguous
+  slab, so per-expert reads work on a stock GGUF: 2–3 reads per expert.
+- Selection: `llm_graph_context::build_moe_ffn` in `src/llama-graph.cpp`,
+  top-k via `ggml_argsort_top_k`, then `ggml_mul_mat_id`.
+- Trace hook: tensor `ffn_moe_topk-<layer>` readable from a `cb_eval`
+  callback. No existing expert-usage logger.
+- In master: `src/llama-moe-cache.{h,cpp}` — a GPU slot cache for experts
+  held in host RAM (`--moe-cache-mib`, `--moe-cache-cpu-share`, SLRU).
+- Open PRs (not merged): #33248 disk-backed host cache
+  (`--moe-cache-host-mib`, pread, mmap fallback); #33490 O_DIRECT reads with
+  N threads (`--moe-cache-io-threads`).
+- Unknown: whether the cache path works on the OpenCL backend or CPU-only.
+- Nothing in llama.cpp prefetches from a routing prediction.
+
+## Snapdragon 8s Gen 4 (SM8735, Adreno 825)
+
+- Not on the OpenCL verified list (750, 810, 830, 840, X1-85, X2-90 are).
+- OpenCL backend supports `MUL_MAT_ID` and Q4_0 / Q4_K / MXFP4.
+- No public reports of llama.cpp on this chip. Hexagon version unverified.
+- Phone has `/vendor/lib64/libOpenCL.so`.
+
+## Model files
+
+| Repo | File | Size |
+| --- | --- | --- |
+| google/gemma-4-26B-A4B-it-qat-q4_0-gguf | q4_0 (QAT) | 14.4 GB |
+| ggml-org/gemma-4-26B-A4B-it-GGUF | Q4_0 | 14.6 GB |
+| unsloth/gemma-4-26B-A4B-it-GGUF | UD-Q3_K_M / UD-Q4_K_M | 12.7 / 16.9 GB |
+| huihui-ai/Huihui-gemma-4-26B-A4B-it-qat-q4_0-unquantized-abliterated-GGUF | Q4_K | 16.8 GB |
+
+## Other streaming projects
+
+| Project | Platform | Model |
+
+- Use `llama-bench` for numbers; `llama-cli` in this build is conversational by default (`-st` for single-turn, redirect stdin from /dev/null or it waits for input).
+- OpenCL wins prompt processing by about 5x over 6 CPU threads, but decode is only about 20% faster (memory-bound); 6 threads beat 4 on CPU. 8 threads and the big/little core pinning are untested.
+- `--list-devices` is a fast check that the GPU is visible.
+Using only the document above: by about how many times does OpenCL beat 6 CPU threads at prompt processing, and by about how much is its decode faster? Answer in one short sentence.
+### user
+Thanks. Now list the three most important numbers from the tides note, one per line.

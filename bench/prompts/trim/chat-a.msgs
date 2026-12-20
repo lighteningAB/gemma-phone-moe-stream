@@ -1,0 +1,157 @@
+### user
+You help a small harbour office with notes, logs and questions. Answer briefly and show steps when there are numbers.
+
+# Prior art survey — 2026-12-02
+
+Collected by two research agents from web sources. Items marked (unverified)
+were not checked against primary source by us yet.
+
+## Headline
+
+Expert streaming for Gemma 4 26B A4B is not new on desktop-class hardware.
+Nobody we found has done it on an Android phone, or published energy and
+thermal numbers, or published Gemma 4 routing-locality data.
+
+## llama.cpp (base engine)
+
+- `gemma4` arch supported in master (`src/models/gemma4.cpp`).
+- Experts are stacked 3D tensors per layer: `blk.N.ffn_down_exps.weight`
+  and fused `ffn_gate_up_exps` (or split gate/up). Expert `e` is a contiguous
+  slab, so per-expert reads work on a stock GGUF: 2–3 reads per expert.
+- Selection: `llm_graph_context::build_moe_ffn` in `src/llama-graph.cpp`,
+  top-k via `ggml_argsort_top_k`, then `ggml_mul_mat_id`.
+- Trace hook: tensor `ffn_moe_topk-<layer>` readable from a `cb_eval`
+  callback. No existing expert-usage logger.
+- In master: `src/llama-moe-cache.{h,cpp}` — a GPU slot cache for
+
+- Use `llama-bench` for numbers; `llama-cli` in this build is conversational by default (`-st` for single-turn, redirect stdin from /dev/null or it waits for input).
+- OpenCL wins prompt processing by about 5x over 6 CPU threads, but decode is only about 20% faster (memory-bound); 6 threads beat 4 on CPU. 8 threads and the big/little core pinning are untested.
+- `--list-devices` is a fast check that the GPU is visible.
+Using only the document above: by about how many times does OpenCL beat 6 CPU threads at prompt processing, and by about how much is its decode faster? Answer in one short sentence.
+### assistant
+Here is a short design note. Answer the question after it.
+
+# Design note: page size for the order index
+
+The order index is a B+ tree keyed by a 16-byte order id. Leaf entries hold the key and an 8-byte row pointer; inner entries hold the key and a 6-byte child page number. Each page has a 96-byte header. Pages are filled to 70% on average after random inserts, and to about 100% after a bulk load in key order.
+
+With the present 4 KiB pages an inner page holds (4096 - 96) / 22 = 181 entries when full and about 127 at the average fill; a leaf holds 166 entries when full and about 116 at the average fill. The table has 310 million rows. At the average fill that is about 2.7 million leaf pages, 21 thousand inner pages on the level above, 166 on the next, 2 on the next, and a root: a height of five levels. The upper three levels fit in memory at all times (under 1 MiB). The fourth level, 21 thousand pages or 83 MiB, is in the buffer pool on the primary but not on the two small replicas, which have 64 MiB for this index.
+
+A point lookup on a replica therefore costs two page reads from the disk in the common case: one inner page and one leaf. Measured on the replica's disk, a random 4 KiB read takes 95 microseconds and a random 16 KiB read takes 118 microseconds.
+
+Proposal: move the index to 16 KiB pages. An inner page then holds 740 entries when full and about 518 at the average fill; a leaf holds 678 and about 475. The same table needs about 653 thousand leaf pages, 1,261 inner pages above them (19.7 MiB), 3 pages above those, and a root: four levels, of which every inner level fits in the replicas' 64 MiB.
+
+Costs named by the reviewers: larger pages mean more bytes logged per page split, more contention on a hot leaf under concurrent inserts (the last leaf takes 40% of all inserts, since order ids grow with time), and a rebuild of the index that takes about 50 minutes per replica, during which the replica serves no reads.
+
+Question: On a replica, how long does a point lookup spend on disk reads before and after the change, according to the note? Then give the strongest argument against the proposal that the note itself supports, in two sentences.
+### user
+# Estuary ferry fleet: winter maintenance and service log, weeks 1 to 7
+Kept by the fleet engineer's office. Figures are taken from the bridge logs and the fuel dock meter and were not audited. Eight vessels work three routes across the estuary: the North Pier shuttle (11 minutes), the Saltings crossing (24 minutes) and the Outer Bar run (52 minutes, open water, suspended above 28 knots of wind).
+## Summary
+The winter was the windiest of the last six. The Outer Bar run was suspended on 19 days of 49, against 8 days in the previous winter. Fuel use per crossing rose on every route because the masters were told to hold schedule against the ebb; the fuel dock recorded 4.2% more diesel than budget. Two engines were replaced: the starboard main of Osprey in week 3 (crankcase breather failure at 21,340 running hours) and the port main of Corbel in week 5 (planned, at 24,000 hours). Kestrel carried the Saltings crossing alone for nine days while Sandpiper was on the slip. No passenger injuries were recorded. One crew injury (a crushed finger on the Marrow ramp winch, week 4) led to a guard being fitted on all four ramp winches of that type.
+## Notes on the vessels
+- Kestrel: 31 m, twin waterjets, built for the Saltings crossing. Highest utilisation in the fleet. Waterjet impeller clearance is at 1.9 mm, limit 2.5 mm.
+- Marrow: 38 m, vehicle deck for 12 cars, bow and stern ramps. Hull defect found by diver in week 2 and not yet repaired.
+- Osprey: 27 m, the oldest hull (launched 1998). New starboard main in week 3; ran on one engine for two days at reduced speed.
+- Tindale: 38 m, sister of Marrow. Bow thruster tunnel grating reported loose in week 5; thruster locked out since.
+- Brackwater: 22 m, spare boat, North Pier shuttle only. Certificate limits her to 6 nautical miles from the pier.
+- Sandpiper: 31 m, sister of Kestrel. On the slip from day 3 of week 2 to day 4 of week 3 for a shaft-line survey; nothing found.
+- Ilex: 44 m, the only vessel certified for the Outer Bar run in winter besides Corbel. Stern tube seal began to weep in week 6; bilge alarm set to the lower level.
+- Corbel: 44 m, sister of Ilex. Port main replaced in week 5, three days out of service.
+## Weekly figures
+Format: week | vessel | engine hours | fuel in litres | crossings made | crossings cancelled | hull
+W1 | Kestrel | 87.2 h | 1,585 L | 227 made | 5 cancelled | hull: none
+W1 | Marrow | 62.8 h | 1,456 L | 175 made | 5 cancelled | hull: none
+W1 | Osprey | 68.6 h | 1,261 L | 210 made | 5 cancelled | hull: none
+W1 | Tindale | 61.1 h | 1,153 L | 186 made | 3 cancelled | hull: none
+W1 | Brackwater | 36.4 h | 855 L | 80 made | 0 cancelled | hull: none
+W1 | Sandpiper | 92.9 h | 2,119 L | 236 made | 0 cancelled | hull: none
+W1 | Ilex | 75.9 h | 1,495 L | 253 made | 0 cancelled | hull: none
+W1 | Corbel | 81.0 h | 1,620 L | 239 made | 0 cancelled | hull: none
+W2 | Kestrel | 118.2 h | 2,662 L | 302 made | 0 cancelled | hull: none
+W2 | Marrow | 64.7 h | 1,440 L | 167 made | 0 cancelled | hull: open: port rubbing strake cracked at frame 14
+W2 | Osprey | 68.2 h | 1,549 L | 201 made | 0 cancelled | hull: none
+W2 | Tindale | 63.7 h | 1,280 L | 164 made | 1 cancelled | hull: none
+W2 | Brackwater | 40.5 h | 762 L | 87 made | 1 cancelled | hull: none
+W2 | Sandpiper | 21.5 h | 450 L | 58 made | 5 cancelled | hull: none
+W2 | Ilex | 85.1 h | 1,978 L | 286 made | 6 cancelled | hull: none
+W2 | Corbel | 82.2 h | 1,589 L | 191 made | 9 cancelled | hull: none
+W3 | Kestrel | 117.8 h | 2,655 L | 292 made | 0 cancelled | hull: none
+W3 | Marrow | 65.5 h | 1,507 L | 188 made | 5 cancelled | hull: open: port rubbing strake cracked at frame 14
+W3 | Osprey | 50.6 h | 1,087 L | 124 made | 1 cancelled | hull: none
+W3 | Tindale | 71.7 h | 1,681 L | 168 made | 2 cancelled | hull: none
+W3 | Brackwater | 32.6 h | 636 L | 85 made | 0 cancelled | hull: none
+W3 | Sandpiper | 33.0 h | 600 L | 73 made | 5 cancelled | hull: none
+W3 | Ilex | 72.1 h | 1,346 L | 182 made | 5 cancelled | hull: none
+W3 | Corbel | 85.8 h | 1,580 L | 186 made | 3 cancelled | hull: none
+W4 | Kestrel | 101.2 h | 1,939 L | 261 made | 3 cancelled | hull: none
+W4 | Marrow | 70.8 h | 1,490 L | 227 made | 2 cancelled | hull: open: port rubbing strake cracked at frame 14
+W4 | Osprey | 57.5 h | 1,256 L | 172 made | 8 cancelled | hull: none
+W4 | Tindale | 73.8 h | 1,404 L | 228 made | 2 cancelled | hull: none
+W4 | Brackwater | 35.3 h | 619 L | 91 made | 1 cancelled | hull: none
+W4 | Sandpiper | 87.0 h | 2,041 L | 197 made | 3 cancelled | hull: none
+W4 | Ilex | 85.6 h | 1,523 L | 248 made | 6 cancelled | hull: none
+W4 | Corbel | 82.2 h | 1,905 L | 265 made | 11 cancelled | hull: none
+W5 | Kestrel | 90.3 h | 1,826 L | 271 made | 3 cancelled | hull: none
+W5 | Marrow | 74.8 h | 1,534 L | 179 made | 0 cancelled | hull: open: port rubbing strake cracked at frame 14
+W5 | Osprey | 67.9 h | 1,376 L | 205 made | 2 cancelled | hull: none
+W5 | Tindale | 65.9 h | 1,299 L | 183 made | 1 cancelled | hull: open: bow thruster tunnel grating loose
+W5 | Brackwater | 42.4 h | 982 L | 127 made | 3 cancelled | hull: none
+W5 | Sandpiper | 92.9 h | 1,649 L | 275 made | 5 cancelled | hull: none
+W5 | Ilex | 77.6 h | 1,424 L | 201 made | 1 cancelled | hull: none
+W5 | Corbel | 39.4 h | 900 L | 98 made | 3 cancelled | hull: none
+W6 | Kestrel | 91.4 h | 2,025 L | 279 made | 8 cancelled | hull: none
+W6 | Marrow | 62.7 h | 1,274 L | 199 made | 1 cancelled | hull: open: port rubbing strake cracked at frame 14
+W6 | Osprey | 59.7 h | 1,116 L | 188 made | 1 cancelled | hull: none
+W6 | Tindale | 63.8 h | 1,129 L | 170 made | 5 cancelled | hull: open: bow thruster tunnel grating loose
+W6 | Brackwater | 32.6 h | 611 L | 83 made | 5 cancelled | hull: none
+W6 | Sandpiper | 96.3 h | 1,749 L | 229 made | 0 cancelled | hull: none
+W6 | Ilex | 85.9 h | 1,861 L | 279 made | 8 cancelled | hull: open: stern tube seal weeping
+W6 | Corbel | 84.8 h | 1,625 L | 198 made | 6 cancelled | hull: none
+W7 | Kestrel | 88.2 h | 1,625 L | 277 made | 8 cancelled | hull: none
+W7 | Marrow | 62.1 h | 1,086 L | 161 made | 8 cancelled | hull: open: port rubbing strake cracked at frame 14
+W7 | Osprey | 60.1 h | 1,372 L | 145 made | 1 cancelled | hull: none
+W7 | Tindale | 67.3 h | 1,490 L | 161 made | 3 cancelled | hull: open: bow thruster tunnel grating loose
+W7 | Brackwater | 31.6 h | 672 L | 97 made | 8 cancelled | hull: none
+W7 | Sandpiper | 80.7 h | 1,690 L | 189 made | 1 cancelled | hull: none
+W7 | Ilex | 86.3 h | 1,765 L | 215 made | 2 cancelled | hull: open: stern tube seal weeping
+W7 | Corbel | 77.3 h | 1,751 L | 193 made | 2 cancelled | hull: none
+
+## Open actions
+- Slip Marrow before week 10 for the strake repair; the diver's estimate is two days.
+- Order a second set of waterjet impellers; lead time 14 weeks.
+- Decide whether Brackwater's certificate should be extended to cover the Saltings crossing; the surveyor's fee is not in the budget.
+- The wind limit of 28 knots for the Outer Bar run was set for the old boats; nobody has tested whether Ilex and Corbel could run safely at 32.
+Using only the log above: which vessel logged the most engine hours in week 3, and how many? Then name every vessel that has an open hull defect, one per line, with the defect. Then say which engine replacement was not planned.
+### assistant
+Below is a page from a bakery's training folder. Answer the question at the end.
+
+# Sourdough: the weekday loaf
+
+Formula for 12 loaves, in baker's percentages of the total flour (9,000 g): white bread flour 80%, wholemeal flour 20%, water 74%, salt 2.1%, ripe starter 18%. The starter is kept at equal weights of flour and water and is fed 10 hours before mixing, at a ratio of 1 part old starter to 5 parts flour and 5 parts water, at a room temperature of 24 C. In winter, when the room is at 19 C, the ratio is changed to 1:3:3 so that the starter is ripe at the same hour.
+
+Mixing: flour and water are combined without salt or starter and rested for 40 minutes. Starter is then added and worked in for 4 minutes on slow speed; salt goes in last with 2 minutes on slow and 1 minute on fast. The target dough temperature at the end of the mix is 26 C. The usual correction is the water temperature: each degree the flour is colder than 22 C asks for water about two degrees warmer.
+
+Bulk fermentation takes 4 hours at 26 C, with a fold at 45, 90 and 135 minutes. The dough is ready when it has grown by about 60% and shows bubbles along the edge of the tub; time alone is not a reliable sign. A dough at 23 C needs about 5.5 hours for the same growth.
+
+Dividing and shaping: pieces of 1,030 g, a light pre-shape, 25 minutes of rest, then the final shape into floured baskets. The baskets go into the retarder at 4 C for 12 to 16 hours.
+
+Baking: straight from the retarder, scored with one long cut, into a deck oven at 250 C with 12 seconds of steam. After 20 minutes the vent is opened and the temperature set to 225 C for a further 22 minutes. A baked loaf weighs about 880 g. Loaves that sound dull when tapped on the base go back for 5 minutes.
+
+Common faults: a flat loaf with a tight crumb usually means a short bulk fermentation, not a weak flour. A loaf that spreads on the peel and has large irregular holes under the crust was left too long in bulk or was too warm.
+
+Question: How many grams of water, salt and starter go into the 12-loaf batch, what share of the dough weight is lost between dividing and the baked loaf, and what should a baker change on a morning when the dough leaves the mixer at 23 C?
+### user
+Read the note below and answer the question after it.
+
+# Field note: tides at a small harbour
+
+The harbour dries at low water. A boat that draws 1.4 m can enter or leave only when the tide gauge at the pier head reads at least 1.9 m, because the sill at the entrance sits 0.5 m above chart datum and the harbour master asks for no less than that under the keel in calm weather. In a swell of more than 1 m he asks for 2.4 m on the gauge.
+
+Tides here are semidiurnal: two high waters and two low waters each lunar day, about 12 hours 25 minutes from one high water to the next. So each day the times move later by roughly 50 minutes. The range changes over a cycle of about 14.8 days. At springs, one to two days after new and full moon, high water reaches 4.6 m and low water falls to 0.4 m. At neaps, one to two days after the quarter moons, high water is only 3.3 m and low water 1.7 m.
+
+A common estimate of the height between high and low water is the rule of twelfths. The tide is taken to rise or fall over six equal parts of the interval: one twelfth of the range in the first part, two twelfths in the second, three in the third, three in the fourth, two in the fifth and one in the sixth. The rule is rough. It ignores wind, pressure and the shape of the bay: a pressure 10 hPa below average raises the sea level by about 0.1 m, and a strong onshore wind can add 0.3 m or more.
+
+On the day of the visit it was a spring tide. Low water was at 09:10 with 0.4 m and high water at 15:20 with 4.6 m. The fishing boats left in a group at 11:30. The ferry, which draws 2.1 m, did not move until early afternoon.
+
+Question: Using the rule of twelfths and the figures in the note, estimate the gauge reading at 11:15 on the day of the visit, and say whether the 1.4 m boat could have left at that time in calm weather. Show the steps briefly.

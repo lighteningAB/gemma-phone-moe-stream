@@ -29,4 +29,10 @@ parcelable EngineStatus {
     boolean moeFlash;
     /** times the memory guard has stopped a job or unloaded the model since the service started */
     int memoryGuardTrips;
+    /** chat state capacity in tokens of the loaded model (else the setting): a job's prompt plus maxTokens must fit.
+     *  Apps that drop old messages should drop them in big steps (e.g. down to half of this), since with
+     *  Request.cachePrompt the service keeps the rest of the chat in place and reads only new tokens. */
+    int contextTokens;
+    /** the chat state is stored as 8-bit (q8_0) */
+    boolean chatState8bit;
 }

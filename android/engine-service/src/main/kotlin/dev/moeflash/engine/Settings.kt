@@ -16,9 +16,16 @@ class Settings(private val ctx: Context) {
     var threads: Int
         get() = p.getInt("threads", 6).coerceIn(1, 8)
         set(v) = p.edit().putInt("threads", v.coerceIn(1, 8)).apply()
+    /** chat state capacity in tokens. Default 16,384 with the 8-bit chat state (Gemma 4 26B: about 0.33 GB, less than
+     *  4,096 tokens at 16 bits took), 4,096 without. Up to 32,768 (8-bit: about 0.5 GB). */
     var contextTokens: Int
-        get() = p.getInt("nCtx", 4096).coerceIn(512, 8192)
-        set(v) = p.edit().putInt("nCtx", v.coerceIn(512, 8192)).apply()
+        get() = p.getInt("nCtx", if (chatState8bit) 16384 else 4096).coerceIn(512, MAX_CONTEXT_TOKENS)
+        set(v) = p.edit().putInt("nCtx", v.coerceIn(512, MAX_CONTEXT_TOKENS)).apply()
+    /** chat state (KV cache) stored as 8-bit (q8_0) instead of 16-bit: about half the memory per token; next-token
+     *  choices change negligibly (Gemma 4 26B, KL 0.007 vs 16-bit) */
+    var chatState8bit: Boolean
+        get() = p.getBoolean("kvQ8", true)
+        set(v) = p.edit().putBoolean("kvQ8", v).apply()
     /** 0 = never unload */
     var idleUnloadMinutes: Int
         get() = p.getInt("idleUnloadMin", 0).coerceAtLeast(0)
@@ -74,6 +81,7 @@ class Settings(private val ctx: Context) {
         const val DEV_MODEL_DIR = "/data/local/tmp/gemma/models"
         val KNOWN_FILES = listOf(MODEL_FILE, "gemma-4-E4B_q4_0-it.gguf", "gemma-4-26B-core-q4_0-gate_up_exps-q3_k-im.gguf")
         const val MAX_POOL_MIB = 4096
+        const val MAX_CONTEXT_TOKENS = 32768
         const val STAGE_SUFFIX = ".experts-adreno-trans4ns.bin"
     }
 }

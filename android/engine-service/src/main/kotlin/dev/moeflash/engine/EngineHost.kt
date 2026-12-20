@@ -65,6 +65,8 @@ object EngineHost {
     @Volatile private var hitRate = -1.0
     @Volatile private var loadedPool = 0
     @Volatile private var loadedK = 0
+    @Volatile private var loadedCtx = 0
+    @Volatile private var loadedKvQ8 = false
     @Volatile private var loadedThreads = 0
     /** GPU prompt reading of the loaded model (setting, expert file, session's answer) */
     @Volatile private var gpuInfo = ""
@@ -184,6 +186,8 @@ object EngineHost {
         s.poolMib = if (s.loaded) loadedPool else settings.poolMib
         s.expertsPerToken = if (s.loaded) loadedK else settings.expertsPerToken
         s.threads = if (s.loaded) loadedThreads else settings.threads
+        s.contextTokens = if (s.loaded) loadedCtx else settings.contextTokens
+        s.chatState8bit = if (s.loaded) loadedKvQ8 else settings.chatState8bit
         s.batteryTempC = batteryTempC()
         s.thermalStatus = app.getSystemService(PowerManager::class.java).currentThermalStatus
         s.lastError = lastError
@@ -240,7 +244,7 @@ object EngineHost {
             val stageOk = stage != null && stage.isFile && stage.canRead()
             if (stage != null && !stageOk) Log.i(TAG, "GPU prompt reading: no expert file ${stage.path}; prompts stay on the CPU")
             val h = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
-                if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "")
+                if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", s.chatState8bit)
             gpuInfo = when {
                 !m.moeFlash -> "dense model, CPU"
                 !s.gpuPrompt -> "Off"
@@ -253,6 +257,7 @@ object EngineHost {
             modelPath = m.file.path
             loadedFlash = m.moeFlash
             loadedPool = pool; loadedK = s.expertsPerToken; loadedThreads = s.threads
+            loadedCtx = NativeEngine.nativeContextTokens(h); loadedKvQ8 = s.chatState8bit
             lastError = null
             hitRate = -1.0
             synchronized(lock) { handle = h; lastActive = SystemClock.elapsedRealtime() }
@@ -317,6 +322,7 @@ object EngineHost {
                 stopReason = arrayOf("end", "length", "stop", "cancelled")[out[6].toInt()]
                 poolHitRate = if (out[7] + out[8] > 0) out[7] / (out[7] + out[8]) else -1.0
                 thoughtTokens = out[9].toInt()
+                promptTokensCut = out[19].toInt()
                 queueWaitMs = picked - job.submittedAt
                 this.loadMs = loadMs
                 runMs = SystemClock.elapsedRealtime() - started
@@ -330,7 +336,7 @@ object EngineHost {
             }
             if (stats.promptTps > 0) lastPromptTps = stats.promptTps
             NativeEngine.nativeEngineStats(h).let { if (it[2] + it[3] > 0) hitRate = it[2] / (it[2] + it[3]) }
-            Log.i(TAG, "job ${job.id} done: model=${stats.model} reason=${stats.stopReason} prompt=${stats.promptTokensEvaluated}/${stats.promptTokens} tok " +
+            Log.i(TAG, "job ${job.id} done: model=${stats.model} reason=${stats.stopReason} prompt=${stats.promptTokensEvaluated}/${stats.promptTokens} tok (cut ${stats.promptTokensCut} in place) " +
                 "%.2f t/s, decode=${stats.generatedTokens} tok (${stats.thoughtTokens} thought) %.2f t/s, hit=%.3f, rss=${stats.rssKb} kB (anon ${procStatusKb("RssAnon")}, file ${procStatusKb("RssFile")}, peak ${procStatusKb("VmHWM")}), memavail=${memAvailableKb()} kB, batt=%.1f C"
                     .format(stats.promptTps, stats.decodeTps, stats.poolHitRate, batteryTempC()))
             if (failOnMemory(job)) return

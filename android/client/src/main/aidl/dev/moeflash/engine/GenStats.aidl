@@ -23,4 +23,7 @@ parcelable GenStats {
     long loadMs;
     /** ModelInfo.name of the model that ran the job */
     @nullable String model;
+    /** cachePrompt: old tokens the service cut out of its chat state in place, because the new prompt is the previous
+     *  one with that run removed (old messages dropped); the tokens after the run were kept, not read again. 0 = none */
+    int promptTokensCut;
 }

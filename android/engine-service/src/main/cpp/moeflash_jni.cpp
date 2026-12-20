@@ -135,9 +135,10 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *, void *) {
 }
 
 // gpu_mode: -1 auto, 0 off. stage_path: GPU-layout expert file ("" = none: CPU only). MoE models only.
+// kv_q8: chat state (KV cache) as q8_0 with flash attention.
 JNIEXPORT jlong JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeLoad(JNIEnv * env, jobject, jstring jpath, jint pool_mib, jint k,
-                                                 jint threads, jint n_ctx, jint gpu_mode, jstring jstage) {
+                                                 jint threads, jint n_ctx, jint gpu_mode, jstring jstage, jboolean kv_q8) {
     try {
         moeflash_load_args a;
         a.path       = from_jstring(env, jpath);
@@ -147,11 +148,12 @@ Java_dev_moeflash_engine_NativeEngine_nativeLoad(JNIEnv * env, jobject, jstring 
         a.n_ctx      = n_ctx;
         a.gpu        = gpu_mode < 0 ? MOE_HYBRID_GPU_AUTO : MOE_HYBRID_GPU_OFF;
         a.stage_path = from_jstring(env, jstage);
+        a.kv_q8      = kv_q8;
         auto e = moeflash_load(a);
         llama_log_set(log_cb, nullptr); // the argument parser may reset logging
         llama_context * ctx = moeflash_ctx(e.get());
-        LOGI("loaded %s pool=%d MiB k=%d threads=%d n_ctx=%d slots/layer=%u channel tokens=%d/%d; GPU prompt: %s", a.path.c_str(),
-             pool_mib, k, threads, (int) llama_n_ctx(ctx), ctx->get_cparams().moe_flash ? ctx->get_cparams().moe_flash->n_slots() : 0u,
+        LOGI("loaded %s pool=%d MiB k=%d threads=%d n_ctx=%d kv=%s slots/layer=%u channel tokens=%d/%d; GPU prompt: %s", a.path.c_str(),
+             pool_mib, k, threads, (int) llama_n_ctx(ctx), a.kv_q8 ? "q8_0" : "f16", ctx->get_cparams().moe_flash ? ctx->get_cparams().moe_flash->n_slots() : 0u,
              (int) e->tok_channel_open, (int) e->tok_channel_close, moeflash_gpu_status(e.get()).c_str());
         return (jlong) e.release();
     } catch (const std::exception & ex) {
@@ -179,6 +181,12 @@ JNIEXPORT void JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeReleaseGpu(JNIEnv *, jobject, jlong h) {
     auto e = (moeflash_engine *) h;
     if (e && e->S) { e->S->release_gpu(); }
+}
+
+// chat state capacity in tokens (prompt + generated tokens of one job must fit)
+JNIEXPORT jint JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeContextTokens(JNIEnv *, jobject, jlong h) {
+    return moeflash_n_ctx((moeflash_engine *) h);
 }
 
 // "available" / "not available: <why>"
