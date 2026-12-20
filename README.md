@@ -13,7 +13,7 @@ https://github.com/user-attachments/assets/3f0bf529-153b-4f49-8221-7192718cbf59
 | **Decode** | **14.11 tok/s** prose, **11.94 tok/s** code (stock llama.cpp: 4.54 / 3.45) |
 | **Long prompt** | First token after a 2,722-token prompt in **40.9 s** in the app (CPU only: 98-105 s) |
 | **Memory** | 6.9 GB peak RSS (stock: ~11.4 GB) |
-| **Engine** | 22 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
+| **Engine** | 29 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
 
 Full write-up: [docs/writeup.md](docs/writeup.md).
 

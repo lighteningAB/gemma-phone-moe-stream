@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hongqiang Wang <wangh@qti.qualcomm.com>
+Date: Sat, 12 Dec 2026 11:31:25 -0800
+Subject: [PATCH 24/29] opencl: index the MoE activation reorder with 32 bits
+ (#34505)
+
+kernel_moe_reorder_b held the source row in a ushort, so once a batch routes
+more than 65535 token-expert slots every row past that wraps and the GEMM
+reads another token's activations. test-backend-ops MUL_MAT_ID q8_0
+n_mats=16 n_used=16 n=65536 (1M routed rows) fails with ERR 1.87 on the
+X2-90 when it takes this path. The f16 variant already used uint.
+
+(cherry picked from commit b7eeced21d8310ff20ff920138e25fd64bfa070d)
+
+diff --git a/ggml/src/ggml-opencl/kernels/moe_reorder_b.cl b/ggml/src/ggml-opencl/kernels/moe_reorder_b.cl
+index 4bebbc4aa..4ceeaad1d 100644
+--- a/ggml/src/ggml-opencl/kernels/moe_reorder_b.cl
++++ b/ggml/src/ggml-opencl/kernels/moe_reorder_b.cl
+@@ -27,7 +27,7 @@ kernel void kernel_moe_reorder_b(
+         return;
+     }
+ 
+-    ushort activation_idx = router_idx / map_ratio;
++    uint activation_idx = router_idx / map_ratio;
+     dst[post_router_idx * K / 4 + k_4] = src[activation_idx * K / 4 + k_4];
+ }
+ 
