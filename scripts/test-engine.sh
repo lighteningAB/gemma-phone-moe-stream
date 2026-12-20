@@ -39,6 +39,11 @@ MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-r
 # hits first: one-row steps do not wait in the join; again with small chunks, and with thread 0 sleeping at once
 MOE_FLASH_HITS_FIRST=1 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
 MOE_FLASH_HITS_FIRST=1 MOE_FLASH_HITS_FIRST_SPIN_US=0 MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
+# staged steps through a staging ring of 1 and 2 slots (every slot reused within a step; the default 16 ran above)
+# and through the whole-layer staging copy (0)
+for n in 1 2 0; do
+  MOE_FLASH_STAGE_RING=$n MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
+done
 
 [ "${E2E:-1}" = 1 ] || exit 0
 MODEL="${MODEL:-$ROOT/models/granite-3.1-1b-a400m/granite-3.1-1b-a400m-instruct-Q4_0.gguf}"
@@ -84,6 +89,21 @@ run pool-big   stock     --moe-flash-mib 1024
 run pool-ub1   stock-ub1 --moe-flash-mib 64 -ub 1
 run no-overlap stock     --moe-flash-mib 64 --moe-flash-no-overlap
 run concurrent stock     --moe-flash-mib 64 --moe-flash-concurrent
+# staging ring (MOE_FLASH_STAGE_RING; default 16 slots, under Granite's 32 experts, so the rows above use it): prompt
+# ubatches stream their experts through n slots per expert tensor; 0 = the whole-layer staging copy
+ring_on() { # name, slots (0 = must be off)
+  local n r; n="$(sed -n 's/^metric: stage_ring=//p' "$OUT/$1.err")"; r="$(sed -n 's/^metric: ring_reads=//p' "$OUT/$1.err")"
+  if [ "$2" = 0 ] && [ -z "$n" ] && [ "${r:-0}" = 0 ]; then return; fi
+  if [ "$2" != 0 ] && [ "${n:-0}" = "$2" ] && [ "${r:-0}" -gt 0 ]; then return; fi
+  echo "$1: stage_ring=${n:-none} ring_reads=${r:-none}, expected $2 slots" >&2; fail=1
+}
+MOE_FLASH_STAGE_RING=0 run ring-off   stock --moe-flash-mib 64
+MOE_FLASH_STAGE_RING=1 run ring-1     stock --moe-flash-mib 64
+MOE_FLASH_STAGE_RING=3 run ring-3-io1 stock --moe-flash-mib 64 --moe-flash-io-threads 1 --moe-flash-direct --moe-flash-policy lfu
+MOE_FLASH_STAGE_RING=2 MOE_FLASH_HITS_FIRST=1 run ring-2-hf stock --moe-flash-mib 64 --moe-flash-direct
+MOE_FLASH_STAGE_RING=2 MOE_FLASH_JOIN_HELP=1 run ring-2-jh stock --moe-flash-mib 64
+ring_on pool-io4 16; ring_on ring-off 0; ring_on ring-1 1; ring_on ring-3-io1 3; ring_on ring-2-hf 2; ring_on ring-2-jh 2
+ring_on concurrent 0 # concurrent splits: the whole-layer copy
 # hits first: decode (and the row-by-row prompt of -ub 1) starts the expert matmuls without waiting for the reads
 export MOE_FLASH_HITS_FIRST=1
 run hf-pool-io1 stock     --moe-flash-mib 64 --moe-flash-io-threads 1
@@ -195,6 +215,11 @@ hs_why() { # name, chunk, reason
 # the Mac has no GPU zone in sysfs, and an unknown zone keeps every chunk on the CPU: GPU rows read a 30 C test zone
 G=(--hybrid-stage host --hybrid-same-split --hybrid-test-zone 30)
 hs hs-ref      hs-ref --hybrid-gpu off --hybrid-same-split
+# the staging ring after decode (chunks 2 and 3): staged experts already in the pool are read there in place;
+# the whole-layer copy (0) and a 1-slot ring must give the same ids and logits
+MOE_FLASH_STAGE_RING=0 hs hs-ring0 hs-ref --hybrid-gpu off --hybrid-same-split
+MOE_FLASH_STAGE_RING=1 hs hs-ring1 hs-ref --hybrid-gpu off --hybrid-same-split
+grep -q '^metric: ring_pool=[1-9]' "$OUT/hs-ref.err" || { echo "hs-ref: no staged expert was read from the pool in place" >&2; fail=1; }
 # all three chunks on the GPU side: model G reloaded per chunk, kept, loaded on a thread at start
 hs hs-gpu      hs-ref "${G[@]}" --hybrid-gpu on --hybrid-min-tokens 2
 hs hs-keep     hs-ref "${G[@]}" --hybrid-min-tokens 2 --hybrid-keep-g 1
@@ -481,4 +506,7 @@ gcheck gpu-big       stock-gpu     -ngl 99 --moe-flash-mib 1024
 gcheck gpu-pool-off  stock-gpu-off -ngl 99 --moe-flash-mib 64 --no-op-offload
 gcheck gpu-pool-ub1  stock-gpu-ub1 -ngl 99 --moe-flash-mib 64 -ub 1
 gcheck gpu-pool-l12  stock-gpu-l12 -ngl 12 --moe-flash-mib 64
+# staging ring with the core on the GPU: off while Metal may offload the expert matmul (op offload), on without it
+MOE_FLASH_STAGE_RING=1 gcheck gpu-ring1 stock-gpu-off -ngl 99 --moe-flash-mib 64 --no-op-offload
+ring_on gpu-pool 0; ring_on gpu-pool-off 16; ring_on gpu-ring1 1
 [ "$fail" = 0 ] && echo "GPU E2E PASS" || { echo "GPU E2E FAIL" >&2; exit 1; }

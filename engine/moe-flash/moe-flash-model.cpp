@@ -83,6 +83,21 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
         p.io_threads = cp.moe_flash_io_threads > 0 ? cp.moe_flash_io_threads : 4;
         p.overlap    = !cp.moe_flash_no_overlap;
         p.concurrent = cp.moe_flash_concurrent;
+        // op offload: would a device backend take a big prompt batch's expert matmul? The scheduler would then copy
+        // the staging tensors to it (the staging ring leaves their bytes elsewhere). Metal does; OpenCL never offloads.
+        if (cp.op_offload && n_backends > 0) {
+            ggml_init_params ip = { 4 * ggml_tensor_overhead(), nullptr, /*no_alloc =*/ true };
+            ggml_context * pc = ggml_init(ip);
+            ggml_tensor * as  = ggml_new_tensor_3d(pc, GGML_TYPE_Q4_0, 256, 256, hp.n_expert);
+            ggml_tensor * b   = ggml_new_tensor_3d(pc, GGML_TYPE_F32, 256, 1, 4096);
+            ggml_tensor * ids = ggml_new_tensor_2d(pc, GGML_TYPE_I32, hp.n_expert_used_max(), 4096);
+            ggml_tensor * op  = ggml_mul_mat_id(pc, as, b, ids);
+            for (size_t i = 0; i < n_backends; ++i) {
+                ggml_backend_dev_t dev = ggml_backend_get_device(backends[i]);
+                p.offload |= dev && ggml_backend_dev_type(dev) != GGML_BACKEND_DEVICE_TYPE_CPU && ggml_backend_dev_offload_op(dev, op);
+            }
+            ggml_free(pc);
+        }
 
         gguf_init_params gp = { /*no_alloc =*/ true, /*ctx =*/ nullptr };
         gguf_context * g = gguf_init_from_file(p.model_path.c_str(), gp);

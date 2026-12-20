@@ -1,0 +1,97 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Sun, 20 Dec 2026 21:42:54 +0000
+Subject: [PATCH] moe-flash: mul_mat_id gate hooks for streaming the matrices
+ (staging ring)
+
+Two optional fields at the end of ggml_mul_mat_id_gate (zero = the plain gate,
+so existing initializers are unchanged):
+
+  src0(id):             where matrix id is, instead of as->data + id*nb02
+  enter(id, ith, nth):  called by every compute thread when it starts on
+                        matrix id (it is then done with every matrix it took
+                        before), and with id = -1 after the last one
+
+With them the engine streams a prompt ubatch's experts through a few buffer
+slots instead of a copy of the whole layer: matrices are taken in ascending
+order on every thread (ready() returns true), enter() waits for the read of
+a matrix and frees the slot of one every thread has left. Each output row is
+still computed by the same kernel call on the same bytes, so the result is
+unchanged. Plain CPU path only: the tiled kernel and the repacked buffer
+abort if a gate carries these hooks.
+
+diff --git a/ggml/include/ggml.h b/ggml/include/ggml.h
+index db61ac3..160c4e7 100644
+--- a/ggml/include/ggml.h
++++ b/ggml/include/ggml.h
+@@ -1367,10 +1367,19 @@ extern "C" {
+     //   wait:  returns once matrix id may be read; ith is the calling compute thread
+     // Both must publish the writers' stores to the caller (e.g. an atomic load of a counter the writer
+     // decrements after its last byte). The struct must outlive the graph. NULL = no gate (the default).
++    // Optional, for streaming the matrices through a small buffer (moe-flash: prompt experts through a ring):
++    //   src0:  where matrix id is, instead of as->data + id*as->nb[2]; NULL = there. Not for the types the
++    //          tiled kernel or a repacked buffer takes (the op aborts).
++    //   enter: called by every compute thread when it starts on matrix id (it is done with every matrix it
++    //          took before), and with id = -1 when it has finished all of them; nth = threads in the op
++    // With enter set, ready must return true for every matrix: the op then takes the matrices in ascending
++    // order on every thread. Zero-initialized fields keep the plain gate.
+     struct ggml_mul_mat_id_gate {
+         bool (*ready)(void * userdata, int id);
+         void (*wait)(void * userdata, int id, int ith);
+         void * userdata;
++        const void * (*src0)(void * userdata, int id);
++        void (*enter)(void * userdata, int id, int ith, int nth);
+     };
+ 
+     GGML_API void ggml_mul_mat_id_set_gate(struct ggml_tensor * t, const struct ggml_mul_mat_id_gate * gate);
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.c b/ggml/src/ggml-cpu/ggml-cpu.c
+index 428b40a..fdcda61 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.c
++++ b/ggml/src/ggml-cpu/ggml-cpu.c
+@@ -1860,6 +1860,9 @@ static void ggml_compute_forward_mul_mat_id(
+             if (i_a >= gate_order[0]) {
+                 gate->wait(gate->userdata, cur_a, ith); // not ready when the op started
+             }
++            if (gate->enter) {
++                gate->enter(gate->userdata, cur_a, ith, nth);
++            }
+         }
+ 
+         const int64_t cne1 = matrix_row_counts[cur_a];
+@@ -1870,10 +1873,12 @@ static void ggml_compute_forward_mul_mat_id(
+ 
+         // tiled takes over if profitable for this expert (see tiled.h)
+         if (ggml_compute_forward_mul_mat_id_tiled(params, dst, cur_a, cne1, (const int32_t *) &MMID_MATRIX_ROW(cur_a, 0), tiled_scratch)) {
++            GGML_ASSERT(!(gate && gate->src0) && "mul_mat_id gate: src0 is not supported by the tiled kernel");
+             continue;
+         }
+ 
+-        const char * src0_cur = (const char *) src0->data + cur_a * nb02;
++        const char * src0_cur = gate && gate->src0 ? (const char *) gate->src0(gate->userdata, cur_a) :
++                                                     (const char *) src0->data + cur_a * nb02;
+         const void * wdata = (src1->type == vec_dot_type) ? src1->data : params->wdata;
+         const size_t row_size = ggml_row_size(vec_dot_type, ne10);
+ 
+@@ -1927,6 +1932,10 @@ static void ggml_compute_forward_mul_mat_id(
+         }
+     }
+ 
++    if (gate && gate->enter) {
++        gate->enter(gate->userdata, -1, ith, nth);
++    }
++
+     ggml_compute_forward_mul_mat_id_scale(params, dst);
+ }
+ 
+diff --git a/ggml/src/ggml-cpu/repack.cpp b/ggml/src/ggml-cpu/repack.cpp
+index 2ebdff6..85bf803 100644
+--- a/ggml/src/ggml-cpu/repack.cpp
++++ b/ggml/src/ggml-cpu/repack.cpp
+@@ -4914,6 +4914,7 @@ template <typename BLOC_TYPE, int64_t INTER_SIZE, int64_t NB_COLS, ggml_type PAR
+         };
+ 
+         const ggml_mul_mat_id_gate * gate = ggml_mul_mat_id_get_gate(op);
++        GGML_ASSERT((gate == nullptr || (gate->src0 == nullptr && gate->enter == nullptr)) && "mul_mat_id gate: src0 / enter not supported for repacked weights");
+ 
+         if (gate == nullptr) {
+             // compute each matrix multiplication in sequence

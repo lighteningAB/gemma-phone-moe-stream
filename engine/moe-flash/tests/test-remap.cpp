@@ -235,7 +235,15 @@ static int run(const std::string & path, size_t off_a, size_t off_b, const std::
                (unsigned long long) st.hf_joins, (unsigned long long) st.hf_waits, (unsigned long long) st.hf_sleeps, st.hf_wait_ms);
     }
 
-    const bool ok = (st.hf_joins > 0) == hf && fails == 0 && pooled_steps > 0 && staged_steps > 0 && st.misses > 10*N_SLOT && st.hits > 0 && wrong_scale_differs > 0 &&
+    // staging ring (MOE_FLASH_STAGE_RING): the staged steps must have streamed experts through it
+    const char * ring_env = getenv("MOE_FLASH_STAGE_RING");
+    const int    ring_n   = ring_env ? atoi(ring_env) : 16; // the engine's default
+    const bool   ring     = ring_n > 0 && ring_n < E;
+    if (ring) {
+        printf("    staging ring %d: %llu ring reads, %llu from the pool in place, %llu waits\n", ring_n,
+               (unsigned long long) st.ring_reads, (unsigned long long) st.ring_pool, (unsigned long long) st.ring_waits);
+    }
+    const bool ok = (st.ring_reads > 0) == ring && (!ring || st.ring_pool > 0) && (st.hf_joins > 0) == hf && fails == 0 && pooled_steps > 0 && staged_steps > 0 && st.misses > 10*N_SLOT && st.hits > 0 && wrong_scale_differs > 0 &&
                     st.staged_experts > 0 && st.read_ms.size() == st.misses && (policy != "lru" || script_misses == script_expected);
 
     ggml_backend_buffer_free(bw);

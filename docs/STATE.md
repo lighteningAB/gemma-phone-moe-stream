@@ -12,7 +12,7 @@ Working notes for whoever picks this up next (human or agent). Updated
 | Benchmark harness | `bench/` | works; on-device watchdog added |
 | Storage micro-benchmark | `tools/flash-bench/` | run on Mac and phone |
 | Engine design | `docs/design.md` | kept in sync with code |
-| Engine (M1–M6) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging buffer for prompts, direct I/O |
+| Engine (M1–M6) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging ring for prompts (16 slots, 54 MB; was a 428 MB whole-layer copy until 2026-12-20, `MOE_FLASH_STAGE_RING=0`), direct I/O |
 | Routing analysis | `docs/notebook/01-routing-analysis.md`, `tools/trace/` | done for the original model |
 | GPU prompt path (hybrid session) | `engine/moe-flash/moe-hybrid.*`, `moe-hybrid-policy.*`, `tools/moe-hybrid/` (`llama-moe-session`), `tools/moe-gpupack/`, patches `0015`-`0022` | default in the CLI session tool and the service since the `gpu-experts` merge (2026-12-16); last CPU-only build: tag `cpu-only-v1` |
 | Android service | `android/` | GPU prompt path on by default (setting Auto / Off) |
