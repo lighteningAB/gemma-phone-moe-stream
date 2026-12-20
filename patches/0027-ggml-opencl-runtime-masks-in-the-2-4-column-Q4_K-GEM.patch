@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Sun, 20 Dec 2026 15:09:28 +0000
+Subject: [PATCH 27/31] ggml-opencl: runtime masks in the 2-4 column Q4_K GEMM
+
+With constant shifts in the 6-bit scale unpacking the E031.47.18.50 compiler gives
+wrong results on the Adreno 825 (error 0.7-0.97). The masks passed as kernel
+arguments, as in the noshuffle Q4_K kernels, give correct ones.
+
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_coopk_q4_k_q8_1_dp4a.cl b/ggml/src/ggml-opencl/kernels/gemm_coopk_q4_k_q8_1_dp4a.cl
+index 31dce626f..e4da4335a 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_coopk_q4_k_q8_1_dp4a.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_coopk_q4_k_q8_1_dp4a.cl
+@@ -96,8 +96,8 @@ inline void get_scale_min_k4_c(int j, global const uchar * q, int stride,
+         *d = q[j*stride] & mask_d6;
+         *m = q[(j + 4)*stride] & mask_d6;
+     } else {
+-        *d = (q[(j + 4)*stride] & mask_d4) | ((q[(j - 4)*stride] >> 6) << 4);
+-        *m = (q[(j + 4)*stride] >>   4)    | ((q[(j    )*stride] >> 6) << 4);
++        *d = (q[(j + 4)*stride] & mask_d4) | ((q[(j - 4)*stride] & mask_hi2) >> 2);
++        *m = ((q[(j + 4)*stride] >> 4) & mask_d4) | ((q[(j    )*stride] & mask_hi2) >> 2);
+     }
+ }
+ 

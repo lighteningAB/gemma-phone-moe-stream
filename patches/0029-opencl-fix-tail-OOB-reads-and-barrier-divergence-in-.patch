@@ -1,0 +1,1715 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Starchaser1024 <73461444+Starchaser1024@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 14:14:58 +0800
+Subject: [PATCH 29/31] opencl : fix tail OOB reads and barrier divergence in
+ MoE GEMM kernels (#34260)
+
+Clamp source row loads to min(row_idx, ne01 - 1) across all 14 non-coopmat Adreno OpenCL MoE GEMM kernels, keep all 64 work-items alive through epilogue barriers, and guard only write_imagef stores with row_idx < ne01.
+
+(cherry picked from commit 92b390e87419ba7f30c0eba88e1167f1298e31ed)
+
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_mxfp4_f32_ns.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_mxfp4_f32_ns.cl
+index 10c8855c1..8a7f4e825 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_mxfp4_f32_ns.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_mxfp4_f32_ns.cl
+@@ -241,6 +241,8 @@ kernel void kernel_gemm_moe_mxfp4_f32_ns(
+     const uint col = block_id_n * TILESIZE_N;
+ 
+     uint sub_block_id_m = get_local_id(0);
++    const uint row_idx  = row + sub_block_id_m;
++    const uint row_load = min(row_idx, ne01 - 1);
+     uint2 b_global_offset;
+     b_global_offset.x = ((sub_block_id_m & 3) << 2) + (sub_block_id_m >> 2) * ne00;
+     b_global_offset.y = b_global_offset.x + (16 * ne00);
+@@ -251,18 +253,17 @@ kernel void kernel_gemm_moe_mxfp4_f32_ns(
+     // Loop along K axis, 32 elements (one block) for each iteration, divided into 2 sub-blocks
+     for (uint step = 0; step < ne00; step += TILESIZE_K * 2) {
+         // First sub-block
+-        uint q_sub_offset = row + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+-        uint s_sub_offset = row + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
++        uint q_sub_offset = row_load + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        uint s_offset     = row_load + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
+         uint b_sub_offset = col * ne00 + step;
+ 
+         // Load scale for current mxfp4 block
+-        uint s_offset = s_sub_offset + get_global_id(0);
+         float s = e8m0_to_fp32(src0_d[s_offset]);
+ 
+         // Load 16 fp4 (64-bits) in transposed layout
+         uint2 mxfp4x16;
+-        mxfp4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        mxfp4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        mxfp4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        mxfp4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         float8 bx8_f32;
+@@ -289,12 +290,12 @@ kernel void kernel_gemm_moe_mxfp4_f32_ns(
+ 
+         // Repeat for second sub-block
+         uint half_step = step + TILESIZE_K;
+-        q_sub_offset = row + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        q_sub_offset = row_load + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         b_sub_offset = col * ne00 + half_step;
+ 
+         // Load next 16 fp4 (64-bits) in transposed layout
+-        mxfp4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        mxfp4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        mxfp4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        mxfp4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         bx8_f32.lo = read_imagef(src1, (b_sub_offset + b_global_offset.x) / 4);
+@@ -318,10 +319,6 @@ kernel void kernel_gemm_moe_mxfp4_f32_ns(
+         if (!skip_g3) { dotx8_reduce4(reg_a, shared_b, reg_c.hi.hi, 24); }
+     }
+ 
+-    if ((get_global_id(0) + block_id_m * TILESIZE_M) >= ne01) {
+-        return;
+-    }
+-
+     // Load poster router and share in LM
+     __local uint out_idx[TILESIZE_N];
+ 
+@@ -336,41 +333,44 @@ kernel void kernel_gemm_moe_mxfp4_f32_ns(
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+     // Scatter results back to original position in output grid
+-    uint m_offset = row + get_local_id(0);
+-
+-    write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
+-    write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
+-    write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
+-    write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
+-    write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
+-    write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
+-    write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
+-    write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
+-    write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
+-    write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
+-    write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
+-    write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
+-    write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
+-    write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
+-    write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
+-    write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
+-    write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
+-    write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
+-    write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
+-    write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
+-    write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
+-    write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
+-    write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
+-    write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
+-    write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
+-    write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
+-    write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
+-    write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
+-    write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
+-    write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
+-    write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    uint m_offset = row_idx;
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
++        write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
++        write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
++        write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
++        write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
++        write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
++        write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
++        write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
++        write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
++        write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
++        write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
++        write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
++        write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
++        write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
++        write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
++        write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
++        write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
++        write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
++        write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
++        write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
++        write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
++        write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
++        write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
++        write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
++        write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
++        write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
++        write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
++        write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
++        write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
++        write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
++        write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    }
+ 
+     // Store zero padding parts to the index of first output in tile, override correct result in the end
+     barrier(CLK_GLOBAL_MEM_FENCE);
+-    write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    }
+ }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_mxfp4_q8_1_dp4a.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_mxfp4_q8_1_dp4a.cl
+index 97fdc8e18..a71bc9127 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_mxfp4_q8_1_dp4a.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_mxfp4_q8_1_dp4a.cl
+@@ -80,6 +80,7 @@ kernel void kernel_gemm_moe_mxfp4_q8_1_dp4a(
+ 
+     const uint num_blocks = ne00 >> 5;          // blocks-of-32 per token
+     const uint row_idx    = row + lid;
++    const uint row_load   = min(row_idx, ne01 - 1);
+ 
+     const uint ne00_u = ne00 >> 2;   // ne00 in uint (int8x4) units
+ 
+@@ -118,16 +119,16 @@ kernel void kernel_gemm_moe_mxfp4_q8_1_dp4a(
+         const uint sub = step >> 5;        // 32-block index along K
+ 
+         // e8m0 block scale for this WI's row, this 32-block (folded x0.5)
+-        const uint e_offset = row_idx + sub * ne01 + expert_id * num_blocks * ne01;
++        const uint e_offset = row_load + sub * ne01 + expert_id * num_blocks * ne01;
+         const float blk_scale = 0.5f * e8m0_to_fp32(src0_e[e_offset]);
+ 
+         // repack this WI's 32 weight nibbles into 8 dp4a uints
+-        const uint qoff0 = row + ((ne01 * step) >> 3)        + ((expert_id * ne00 * ne01) >> 3);
+-        const uint qoff1 = row + ((ne01 * (step + 16)) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+-        const uint r0 = read_imageui(src0_q, qoff0 + lid).x;
+-        const uint r1 = read_imageui(src0_q, qoff0 + lid + ne01).x;
+-        const uint r2 = read_imageui(src0_q, qoff1 + lid).x;
+-        const uint r3 = read_imageui(src0_q, qoff1 + lid + ne01).x;
++        const uint qoff0 = row_load + ((ne01 * step) >> 3)        + ((expert_id * ne00 * ne01) >> 3);
++        const uint qoff1 = row_load + ((ne01 * (step + 16)) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        const uint r0 = read_imageui(src0_q, qoff0).x;
++        const uint r1 = read_imageui(src0_q, qoff0 + ne01).x;
++        const uint r2 = read_imageui(src0_q, qoff1).x;
++        const uint r3 = read_imageui(src0_q, qoff1 + ne01).x;
+         uint qw[8];
+         qw[0] = mxfp4_pack((ushort)(r0));        qw[1] = mxfp4_pack((ushort)(r0 >> 16));
+         qw[2] = mxfp4_pack((ushort)(r1));        qw[3] = mxfp4_pack((ushort)(r1 >> 16));
+@@ -159,10 +160,6 @@ kernel void kernel_gemm_moe_mxfp4_q8_1_dp4a(
+         barrier(CLK_LOCAL_MEM_FENCE);
+     }
+ 
+-    if (row_idx >= ne01) {
+-        return;
+-    }
+-
+     // scatter results to original output rows (reuse sh_src2 from the top)
+     __local uint out_idx[TILESIZE_N];
+     if (lid < TILESIZE_N) {
+@@ -174,15 +171,19 @@ kernel void kernel_gemm_moe_mxfp4_q8_1_dp4a(
+     }
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+-    const uint m_offset = row + lid;
++    const uint m_offset = row_idx;
+     if (n_real == TILESIZE_N) {
+-        #pragma unroll
+-        for (int t = 1; t < TILESIZE_N; ++t) {
+-            write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++        if (row_idx < ne01) {
++            #pragma unroll
++            for (int t = 1; t < TILESIZE_N; ++t) {
++                write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++            }
+         }
+         barrier(CLK_GLOBAL_MEM_FENCE);
+-        write_imagef(dst, out_idx[0] + m_offset, acc[0]);
+-    } else {
++        if (row_idx < ne01) {
++            write_imagef(dst, out_idx[0] + m_offset, acc[0]);
++        }
++    } else if (row_idx < ne01) {
+         for (int t = 0; t < n_real; ++t) {
+             write_imagef(dst, out_idx[t] + m_offset, acc[t]);
+         }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_0_f32_ns.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_0_f32_ns.cl
+index 58f793236..1372606bd 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_0_f32_ns.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_0_f32_ns.cl
+@@ -193,6 +193,8 @@ kernel void kernel_gemm_moe_q4_0_f32_ns(
+     const uint col = block_id_n * TILESIZE_N;
+ 
+     uint sub_block_id_m = get_local_id(0);
++    const uint row_idx  = row + sub_block_id_m;
++    const uint row_load = min(row_idx, ne01 - 1);
+     uint2 b_global_offset;
+     b_global_offset.x = ((sub_block_id_m & 3) << 2) + (sub_block_id_m >> 2) * ne00;
+     b_global_offset.y = b_global_offset.x + (16 * ne00);
+@@ -203,18 +205,17 @@ kernel void kernel_gemm_moe_q4_0_f32_ns(
+     // Loop along K axis, 32 elements (one block) for each iteration, divided into 2 sub-blocks
+     for (uint step = 0; step < ne00; step += TILESIZE_K * 2) {
+         // First sub-block
+-        uint q_sub_offset = row + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+-        uint s_sub_offset = row + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
++        uint q_sub_offset = row_load + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        uint s_offset     = row_load + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
+         uint b_sub_offset = col * ne00 + step;
+ 
+         // Load scale for current Q4_0 block
+-        uint s_offset = s_sub_offset + get_global_id(0);
+         half s = src0_d[s_offset];
+ 
+         // Load 16 q (64-bits) in transposed layout
+         uint2 q4x16;
+-        q4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         float8 bx8_f32;
+@@ -239,12 +240,12 @@ kernel void kernel_gemm_moe_q4_0_f32_ns(
+ 
+         // Repeat for second sub-block
+         uint half_step = step + TILESIZE_K;
+-        q_sub_offset = row + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        q_sub_offset = row_load + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         b_sub_offset = col * ne00 + half_step;
+ 
+         // Load next 16 q (64-bits) in transposed layout
+-        q4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         bx8_f32.lo = read_imagef(src1, (b_sub_offset + b_global_offset.x) / 4);
+@@ -266,10 +267,6 @@ kernel void kernel_gemm_moe_q4_0_f32_ns(
+         if (!skip_g3) { dotx8_reduce4(reg_a, shared_b, reg_c.hi.hi, 24); }
+     }
+ 
+-    if ((get_global_id(0) + block_id_m * TILESIZE_M) >= ne01) {
+-        return;
+-    }
+-
+     // Load poster router and share in LM
+     __local uint out_idx[TILESIZE_N];
+ 
+@@ -284,41 +281,44 @@ kernel void kernel_gemm_moe_q4_0_f32_ns(
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+     // Scatter results back to original position in output grid
+-    uint m_offset = row + get_local_id(0);
+-
+-    write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
+-    write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
+-    write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
+-    write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
+-    write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
+-    write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
+-    write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
+-    write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
+-    write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
+-    write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
+-    write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
+-    write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
+-    write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
+-    write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
+-    write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
+-    write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
+-    write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
+-    write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
+-    write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
+-    write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
+-    write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
+-    write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
+-    write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
+-    write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
+-    write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
+-    write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
+-    write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
+-    write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
+-    write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
+-    write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
+-    write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    uint m_offset = row_idx;
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
++        write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
++        write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
++        write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
++        write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
++        write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
++        write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
++        write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
++        write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
++        write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
++        write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
++        write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
++        write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
++        write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
++        write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
++        write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
++        write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
++        write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
++        write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
++        write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
++        write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
++        write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
++        write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
++        write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
++        write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
++        write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
++        write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
++        write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
++        write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
++        write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
++        write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    }
+ 
+     // Store zero padding parts to the index of first output in tile, override correct result in the end
+     barrier(CLK_GLOBAL_MEM_FENCE);
+-    write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    }
+ }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_0_q8_1_dp4a.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_0_q8_1_dp4a.cl
+index 502472049..a9f979bfe 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_0_q8_1_dp4a.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_0_q8_1_dp4a.cl
+@@ -61,6 +61,7 @@ kernel void kernel_gemm_moe_q4_0_q8_1_dp4a(
+ 
+     const uint num_blocks = ne00 >> 5;          // blocks-of-32 per token
+     const uint row_idx    = row + lid;
++    const uint row_load   = min(row_idx, ne01 - 1);
+ 
+     const uint ne00_u = ne00 >> 2;   // ne00 in uint (int8x4) units
+ 
+@@ -97,16 +98,16 @@ kernel void kernel_gemm_moe_q4_0_q8_1_dp4a(
+         const uint sub = step >> 5;        // 32-block index along K
+ 
+         // per-32-block scale for this WI's row
+-        const uint d_offset = row_idx + sub * ne01 + expert_id * num_blocks * ne01;
++        const uint d_offset = row_load + sub * ne01 + expert_id * num_blocks * ne01;
+         const float d_val = (float)src0_d[d_offset];
+ 
+         // repack this WI's 32 weight nibbles into 8 dp4a uints
+-        const uint qoff0 = row + ((ne01 * step) >> 3)        + ((expert_id * ne00 * ne01) >> 3);
+-        const uint qoff1 = row + ((ne01 * (step + 16)) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+-        const uint r0 = read_imageui(src0_q, qoff0 + lid).x;
+-        const uint r1 = read_imageui(src0_q, qoff0 + lid + ne01).x;
+-        const uint r2 = read_imageui(src0_q, qoff1 + lid).x;
+-        const uint r3 = read_imageui(src0_q, qoff1 + lid + ne01).x;
++        const uint qoff0 = row_load + ((ne01 * step) >> 3)        + ((expert_id * ne00 * ne01) >> 3);
++        const uint qoff1 = row_load + ((ne01 * (step + 16)) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        const uint r0 = read_imageui(src0_q, qoff0).x;
++        const uint r1 = read_imageui(src0_q, qoff0 + ne01).x;
++        const uint r2 = read_imageui(src0_q, qoff1).x;
++        const uint r3 = read_imageui(src0_q, qoff1 + ne01).x;
+         uint qw[8];
+         qw[0] = EXP4(r0);        qw[1] = EXP4(r0 >> 16);
+         qw[2] = EXP4(r1);        qw[3] = EXP4(r1 >> 16);
+@@ -138,10 +139,6 @@ kernel void kernel_gemm_moe_q4_0_q8_1_dp4a(
+         barrier(CLK_LOCAL_MEM_FENCE);
+     }
+ 
+-    if (row_idx >= ne01) {
+-        return;
+-    }
+-
+     // scatter results to original output rows (reuse sh_src2 from the top)
+     __local uint out_idx[TILESIZE_N];
+     if (lid < TILESIZE_N) {
+@@ -153,15 +150,19 @@ kernel void kernel_gemm_moe_q4_0_q8_1_dp4a(
+     }
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+-    const uint m_offset = row + lid;
++    const uint m_offset = row_idx;
+     if (n_real == TILESIZE_N) {
+-        #pragma unroll
+-        for (int t = 1; t < TILESIZE_N; ++t) {
+-            write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++        if (row_idx < ne01) {
++            #pragma unroll
++            for (int t = 1; t < TILESIZE_N; ++t) {
++                write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++            }
+         }
+         barrier(CLK_GLOBAL_MEM_FENCE);
+-        write_imagef(dst, out_idx[0] + m_offset, acc[0]);
+-    } else {
++        if (row_idx < ne01) {
++            write_imagef(dst, out_idx[0] + m_offset, acc[0]);
++        }
++    } else if (row_idx < ne01) {
+         for (int t = 0; t < n_real; ++t) {
+             write_imagef(dst, out_idx[t] + m_offset, acc[t]);
+         }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_1_f32_ns.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_1_f32_ns.cl
+index 659312446..e9400ea1a 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_1_f32_ns.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_1_f32_ns.cl
+@@ -194,6 +194,8 @@ kernel void kernel_gemm_moe_q4_1_f32_ns(
+     const uint col = block_id_n * TILESIZE_N;
+ 
+     uint sub_block_id_m = get_local_id(0);
++    const uint row_idx  = row + sub_block_id_m;
++    const uint row_load = min(row_idx, ne01 - 1);
+     uint2 b_global_offset;
+     b_global_offset.x = ((sub_block_id_m & 3) << 2) + (sub_block_id_m >> 2) * ne00;
+     b_global_offset.y = b_global_offset.x + (16 * ne00);
+@@ -204,19 +206,18 @@ kernel void kernel_gemm_moe_q4_1_f32_ns(
+     // Loop along K axis, 32 elements (one block) for each iteration, divided into 2 sub-blocks
+     for (uint step = 0; step < ne00; step += TILESIZE_K * 2) {
+         // First sub-block
+-        uint q_sub_offset = row + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+-        uint s_sub_offset = row + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
++        uint q_sub_offset = row_load + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        uint sm_offset    = row_load + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
+         uint b_sub_offset = col * ne00 + step;
+ 
+         // Load scale and m for current Q4_1 block
+-        uint sm_offset = s_sub_offset + get_global_id(0);
+         half s = src0_d[sm_offset];
+         half m = src0_m[sm_offset];
+ 
+         // Load 16 q (64-bits) in transposed layout
+         uint2 q4x16;
+-        q4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         float8 bx8_f32;
+@@ -241,12 +242,12 @@ kernel void kernel_gemm_moe_q4_1_f32_ns(
+ 
+         // Repeat for second sub-block
+         uint half_step = step + TILESIZE_K;
+-        q_sub_offset = row + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        q_sub_offset = row_load + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         b_sub_offset = col * ne00 + half_step;
+ 
+         // Load next 16 q (64-bits) in transposed layout
+-        q4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         bx8_f32.lo = read_imagef(src1, (b_sub_offset + b_global_offset.x) / 4);
+@@ -268,10 +269,6 @@ kernel void kernel_gemm_moe_q4_1_f32_ns(
+         if (!skip_g3) { dotx8_reduce4(reg_a, shared_b, reg_c.hi.hi, 24); }
+     }
+ 
+-    if ((get_global_id(0) + block_id_m * TILESIZE_M) >= ne01) {
+-        return;
+-    }
+-
+     // Load poster router and share in LM
+     __local uint out_idx[TILESIZE_N];
+ 
+@@ -286,41 +283,44 @@ kernel void kernel_gemm_moe_q4_1_f32_ns(
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+     // Scatter results back to original position in output grid
+-    uint m_offset = row + get_local_id(0);
+-
+-    write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
+-    write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
+-    write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
+-    write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
+-    write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
+-    write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
+-    write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
+-    write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
+-    write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
+-    write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
+-    write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
+-    write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
+-    write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
+-    write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
+-    write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
+-    write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
+-    write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
+-    write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
+-    write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
+-    write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
+-    write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
+-    write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
+-    write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
+-    write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
+-    write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
+-    write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
+-    write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
+-    write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
+-    write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
+-    write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
+-    write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    uint m_offset = row_idx;
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
++        write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
++        write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
++        write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
++        write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
++        write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
++        write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
++        write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
++        write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
++        write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
++        write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
++        write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
++        write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
++        write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
++        write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
++        write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
++        write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
++        write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
++        write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
++        write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
++        write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
++        write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
++        write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
++        write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
++        write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
++        write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
++        write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
++        write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
++        write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
++        write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
++        write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    }
+ 
+     // Store zero padding parts to the index of first output in tile, override correct result in the end
+     barrier(CLK_GLOBAL_MEM_FENCE);
+-    write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    }
+ }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_k_f32_ns.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_k_f32_ns.cl
+index f96189692..339c477e3 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_k_f32_ns.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_k_f32_ns.cl
+@@ -217,7 +217,8 @@ kernel void kernel_gemm_moe_q4_k_f32_ns(
+ 
+     uint num_superblocks = ne00 / QK_K;
+     uint scales_per_row = num_superblocks * K_SCALE_SIZE;
+-    uint row_idx = row + get_global_id(0);
++    uint row_idx = row + sub_block_id_m;
++    uint row_load = min(row_idx, ne01 - 1);
+ 
+     // Loop along K axis, 32 elements per iteration (one sub-block), divided into 2 halves of 16
+     for (uint step = 0; step < ne00; step += TILESIZE_K * 2) {
+@@ -226,12 +227,12 @@ kernel void kernel_gemm_moe_q4_k_f32_ns(
+         uint j = sub % 8;
+ 
+         // Load d and dm for super-block
+-        uint d_offset = row + sb * ne01 + expert_id * num_superblocks * ne01 + get_global_id(0);
++        uint d_offset = row_load + sb * ne01 + expert_id * num_superblocks * ne01;
+         half d_val = src0_d[d_offset];
+         half dm_val = src0_dm[d_offset];
+ 
+         // Load sub-block scale and min
+-        global const uchar * sc = src0_s + (expert_id * ne01 + row_idx) * scales_per_row + sb * K_SCALE_SIZE;
++        global const uchar * sc = src0_s + (expert_id * ne01 + row_load) * scales_per_row + sb * K_SCALE_SIZE;
+         uchar sv, mn;
+         get_scale_min_k4(j, sc, &sv, &mn);
+ 
+@@ -239,13 +240,13 @@ kernel void kernel_gemm_moe_q4_k_f32_ns(
+         float minv = (float)dm_val * (float)mn;
+ 
+         // First sub-block (16 elements)
+-        uint q_sub_offset = row + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        uint q_sub_offset = row_load + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         uint b_sub_offset = col * ne00 + step;
+ 
+         // Load 16 q (64-bits) in transposed layout
+         uint2 q4x16;
+-        q4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B
+         float8 bx8_f32;
+@@ -268,11 +269,11 @@ kernel void kernel_gemm_moe_q4_k_f32_ns(
+ 
+         // Second half (next 16 elements, same sub-block scale)
+         uint half_step = step + TILESIZE_K;
+-        q_sub_offset = row + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        q_sub_offset = row_load + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         b_sub_offset = col * ne00 + half_step;
+ 
+-        q4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         bx8_f32.lo = read_imagef(src1, (b_sub_offset + b_global_offset.x) / 4);
+         bx8_f32.hi = read_imagef(src1, (b_sub_offset + b_global_offset.y) / 4);
+@@ -290,10 +291,6 @@ kernel void kernel_gemm_moe_q4_k_f32_ns(
+         if (!skip_g3) { dotx8_reduce4(reg_a, shared_b, reg_c.hi.hi, 24); }
+     }
+ 
+-    if ((get_global_id(0) + block_id_m * TILESIZE_M) >= ne01) {
+-        return;
+-    }
+-
+     // Load post router and share in LM
+     __local uint out_idx[TILESIZE_N];
+ 
+@@ -308,41 +305,44 @@ kernel void kernel_gemm_moe_q4_k_f32_ns(
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+     // Scatter results back to original position in output grid
+-    uint m_offset = row + get_local_id(0);
+-
+-    write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
+-    write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
+-    write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
+-    write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
+-    write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
+-    write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
+-    write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
+-    write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
+-    write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
+-    write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
+-    write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
+-    write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
+-    write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
+-    write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
+-    write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
+-    write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
+-    write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
+-    write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
+-    write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
+-    write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
+-    write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
+-    write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
+-    write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
+-    write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
+-    write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
+-    write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
+-    write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
+-    write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
+-    write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
+-    write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
+-    write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    uint m_offset = row_idx;
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
++        write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
++        write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
++        write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
++        write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
++        write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
++        write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
++        write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
++        write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
++        write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
++        write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
++        write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
++        write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
++        write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
++        write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
++        write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
++        write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
++        write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
++        write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
++        write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
++        write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
++        write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
++        write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
++        write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
++        write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
++        write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
++        write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
++        write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
++        write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
++        write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
++        write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    }
+ 
+     // Store zero padding parts to the index of first output in tile
+     barrier(CLK_GLOBAL_MEM_FENCE);
+-    write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    }
+ }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_k_q8_1_dp4a.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_k_q8_1_dp4a.cl
+index 9d968f32e..e8e3b8cd3 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q4_k_q8_1_dp4a.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q4_k_q8_1_dp4a.cl
+@@ -88,6 +88,7 @@ kernel void kernel_gemm_moe_q4_k_q8_1_dp4a(
+     const uint num_superblocks = ne00 / QK_K;
+     const uint scales_per_row  = num_superblocks * K_SCALE_SIZE;
+     const uint row_idx         = row + lid;
++    const uint row_load        = min(row_idx, ne01 - 1);
+ 
+     const uint ne00_u  = ne00 >> 2;   // ne00 in uint (int8x4) units
+     const uint ne00_b  = ne00 >> 5;   // blocks-of-32 per token
+@@ -127,23 +128,23 @@ kernel void kernel_gemm_moe_q4_k_q8_1_dp4a(
+         const uint j   = sub & 7;          // subblock within superblock
+ 
+         // --- weight scale / min for this WI's row, this subblock ---
+-        const uint d_offset = row + sb * ne01 + expert_id * num_superblocks * ne01 + lid;
++        const uint d_offset = row_load + sb * ne01 + expert_id * num_superblocks * ne01;
+         const float d_val  = (float)src0_d[d_offset];
+         const float dm_val = (float)src0_dm[d_offset];
+ 
+-        global const uchar * sc = src0_s + (expert_id * ne01 + row_idx) * scales_per_row + sb * K_SCALE_SIZE;
++        global const uchar * sc = src0_s + (expert_id * ne01 + row_load) * scales_per_row + sb * K_SCALE_SIZE;
+         uchar sv, mn;
+         get_scale_min_k4(j, sc, &sv, &mn);
+         const float scale = d_val  * (float)sv;
+         const float minv  = dm_val * (float)mn;
+ 
+         // --- repack this WI's 32 weight nibbles into 8 dp4a uints ---
+-        const uint qoff0 = row + ((ne01 * step) >> 3)        + ((expert_id * ne00 * ne01) >> 3);
+-        const uint qoff1 = row + ((ne01 * (step + 16)) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+-        const uint r0 = read_imageui(src0_q, qoff0 + lid).x;
+-        const uint r1 = read_imageui(src0_q, qoff0 + lid + ne01).x;
+-        const uint r2 = read_imageui(src0_q, qoff1 + lid).x;
+-        const uint r3 = read_imageui(src0_q, qoff1 + lid + ne01).x;
++        const uint qoff0 = row_load + ((ne01 * step) >> 3)        + ((expert_id * ne00 * ne01) >> 3);
++        const uint qoff1 = row_load + ((ne01 * (step + 16)) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        const uint r0 = read_imageui(src0_q, qoff0).x;
++        const uint r1 = read_imageui(src0_q, qoff0 + ne01).x;
++        const uint r2 = read_imageui(src0_q, qoff1).x;
++        const uint r3 = read_imageui(src0_q, qoff1 + ne01).x;
+         uint qw[8];
+         qw[0] = EXP4(r0);        qw[1] = EXP4(r0 >> 16);
+         qw[2] = EXP4(r1);        qw[3] = EXP4(r1 >> 16);
+@@ -178,10 +179,6 @@ kernel void kernel_gemm_moe_q4_k_q8_1_dp4a(
+         barrier(CLK_LOCAL_MEM_FENCE);
+     }
+ 
+-    if (row_idx >= ne01) {
+-        return;
+-    }
+-
+     // scatter results to original output rows
+     __local uint out_idx[TILESIZE_N];
+     if (lid < TILESIZE_N) {
+@@ -193,15 +190,19 @@ kernel void kernel_gemm_moe_q4_k_q8_1_dp4a(
+     }
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+-    const uint m_offset = row + lid;
++    const uint m_offset = row_idx;
+     if (n_real == TILESIZE_N) {
+-        #pragma unroll
+-        for (int t = 1; t < TILESIZE_N; ++t) {
+-            write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++        if (row_idx < ne01) {
++            #pragma unroll
++            for (int t = 1; t < TILESIZE_N; ++t) {
++                write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++            }
+         }
+         barrier(CLK_GLOBAL_MEM_FENCE);
+-        write_imagef(dst, out_idx[0] + m_offset, acc[0]);
+-    } else {
++        if (row_idx < ne01) {
++            write_imagef(dst, out_idx[0] + m_offset, acc[0]);
++        }
++    } else if (row_idx < ne01) {
+         for (int t = 0; t < n_real; ++t) {
+             write_imagef(dst, out_idx[t] + m_offset, acc[t]);
+         }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q5_0_f32_ns.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q5_0_f32_ns.cl
+index 4b8dc52c2..8afc43890 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q5_0_f32_ns.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q5_0_f32_ns.cl
+@@ -194,6 +194,8 @@ kernel void kernel_gemm_moe_q5_0_f32_ns(
+     const uint col = block_id_n * TILESIZE_N;
+ 
+     uint sub_block_id_m = get_local_id(0);
++    const uint row_idx  = row + sub_block_id_m;
++    const uint row_load = min(row_idx, ne01 - 1);
+     uint2 b_global_offset;
+     b_global_offset.x = ((sub_block_id_m & 3) << 2) + (sub_block_id_m >> 2) * ne00;
+     b_global_offset.y = b_global_offset.x + (16 * ne00);
+@@ -204,12 +206,11 @@ kernel void kernel_gemm_moe_q5_0_f32_ns(
+     // Loop along K axis, 32 elements (one block) for each iteration, divided into 2 sub-blocks
+     for (uint step = 0; step < ne00; step += TILESIZE_K * 2) {
+         // First sub-block
+-        uint q_sub_offset = row + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+-        uint s_sub_offset = row + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
++        uint q_sub_offset = row_load + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        uint blk_offset   = row_load + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
+         uint b_sub_offset = col * ne00 + step;
+ 
+         // Load scale for current Q5_0 block
+-        uint blk_offset = s_sub_offset + get_global_id(0);
+         half s = src0_d[blk_offset];
+ 
+         // Load 32 qh (5-th bit of each Q5) for the entire block
+@@ -217,8 +218,8 @@ kernel void kernel_gemm_moe_q5_0_f32_ns(
+ 
+         // Load 16 qs (half block) in transposed layout
+         uint2 qsx16;
+-        qsx16.x = read_imageui(src0_qs, q_sub_offset + sub_block_id_m).x;
+-        qsx16.y = read_imageui(src0_qs, q_sub_offset + sub_block_id_m + ne01).x;
++        qsx16.x = read_imageui(src0_qs, q_sub_offset).x;
++        qsx16.y = read_imageui(src0_qs, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         float8 bx8_f32;
+@@ -243,12 +244,12 @@ kernel void kernel_gemm_moe_q5_0_f32_ns(
+ 
+         // Repeat for second sub-block
+         uint half_step = step + TILESIZE_K;
+-        q_sub_offset = row + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        q_sub_offset = row_load + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         b_sub_offset = col * ne00 + half_step;
+ 
+         // Load next 16 qs in transposed layout
+-        qsx16.x = read_imageui(src0_qs, q_sub_offset + sub_block_id_m).x;
+-        qsx16.y = read_imageui(src0_qs, q_sub_offset + sub_block_id_m + ne01).x;
++        qsx16.x = read_imageui(src0_qs, q_sub_offset).x;
++        qsx16.y = read_imageui(src0_qs, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         bx8_f32.lo = read_imagef(src1, (b_sub_offset + b_global_offset.x) / 4);
+@@ -270,10 +271,6 @@ kernel void kernel_gemm_moe_q5_0_f32_ns(
+         if (!skip_g3) { dotx8_reduce4(reg_a, shared_b, reg_c.hi.hi, 24); }
+     }
+ 
+-    if ((get_global_id(0) + block_id_m * TILESIZE_M) >= ne01) {
+-        return;
+-    }
+-
+     // Load poster router and share in LM
+     __local uint out_idx[TILESIZE_N];
+ 
+@@ -288,41 +285,44 @@ kernel void kernel_gemm_moe_q5_0_f32_ns(
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+     // Scatter results back to original position in output grid
+-    uint m_offset = row + get_local_id(0);
+-
+-    write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
+-    write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
+-    write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
+-    write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
+-    write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
+-    write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
+-    write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
+-    write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
+-    write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
+-    write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
+-    write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
+-    write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
+-    write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
+-    write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
+-    write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
+-    write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
+-    write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
+-    write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
+-    write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
+-    write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
+-    write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
+-    write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
+-    write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
+-    write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
+-    write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
+-    write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
+-    write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
+-    write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
+-    write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
+-    write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
+-    write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    uint m_offset = row_idx;
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
++        write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
++        write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
++        write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
++        write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
++        write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
++        write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
++        write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
++        write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
++        write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
++        write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
++        write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
++        write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
++        write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
++        write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
++        write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
++        write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
++        write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
++        write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
++        write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
++        write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
++        write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
++        write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
++        write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
++        write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
++        write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
++        write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
++        write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
++        write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
++        write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
++        write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    }
+ 
+     // Store zero padding parts to the index of first output in tile, override correct result in the end
+     barrier(CLK_GLOBAL_MEM_FENCE);
+-    write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    }
+ }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q5_1_f32_ns.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q5_1_f32_ns.cl
+index ceb977096..6f404e3f2 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q5_1_f32_ns.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q5_1_f32_ns.cl
+@@ -195,6 +195,8 @@ kernel void kernel_gemm_moe_q5_1_f32_ns(
+     const uint col = block_id_n * TILESIZE_N;
+ 
+     uint sub_block_id_m = get_local_id(0);
++    const uint row_idx  = row + sub_block_id_m;
++    const uint row_load = min(row_idx, ne01 - 1);
+     uint2 b_global_offset;
+     b_global_offset.x = ((sub_block_id_m & 3) << 2) + (sub_block_id_m >> 2) * ne00;
+     b_global_offset.y = b_global_offset.x + (16 * ne00);
+@@ -205,12 +207,11 @@ kernel void kernel_gemm_moe_q5_1_f32_ns(
+     // Loop along K axis, 32 elements (one block) for each iteration, divided into 2 sub-blocks
+     for (uint step = 0; step < ne00; step += TILESIZE_K * 2) {
+         // First sub-block
+-        uint q_sub_offset = row + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+-        uint s_sub_offset = row + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
++        uint q_sub_offset = row_load + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        uint blk_offset   = row_load + ((ne01 * step) >> 5) + ((expert_id * ne00 * ne01) >> 5);
+         uint b_sub_offset = col * ne00 + step;
+ 
+         // Load scale and m for current Q5_1 block
+-        uint blk_offset = s_sub_offset + get_global_id(0);
+         half s = src0_d[blk_offset];
+         half m = src0_m[blk_offset];
+ 
+@@ -219,8 +220,8 @@ kernel void kernel_gemm_moe_q5_1_f32_ns(
+ 
+         // Load 16 qs (half block) in transposed layout
+         uint2 qsx16;
+-        qsx16.x = read_imageui(src0_qs, q_sub_offset + sub_block_id_m).x;
+-        qsx16.y = read_imageui(src0_qs, q_sub_offset + sub_block_id_m + ne01).x;
++        qsx16.x = read_imageui(src0_qs, q_sub_offset).x;
++        qsx16.y = read_imageui(src0_qs, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         float8 bx8_f32;
+@@ -245,12 +246,12 @@ kernel void kernel_gemm_moe_q5_1_f32_ns(
+ 
+         // Repeat for second sub-block
+         uint half_step = step + TILESIZE_K;
+-        q_sub_offset = row + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        q_sub_offset = row_load + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         b_sub_offset = col * ne00 + half_step;
+ 
+         // Load next 16 qs in transposed layout
+-        qsx16.x = read_imageui(src0_qs, q_sub_offset + sub_block_id_m).x;
+-        qsx16.y = read_imageui(src0_qs, q_sub_offset + sub_block_id_m + ne01).x;
++        qsx16.x = read_imageui(src0_qs, q_sub_offset).x;
++        qsx16.y = read_imageui(src0_qs, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B, each fiber out of 64 in a sub-group loads 8 elements
+         bx8_f32.lo = read_imagef(src1, (b_sub_offset + b_global_offset.x) / 4);
+@@ -272,10 +273,6 @@ kernel void kernel_gemm_moe_q5_1_f32_ns(
+         if (!skip_g3) { dotx8_reduce4(reg_a, shared_b, reg_c.hi.hi, 24); }
+     }
+ 
+-    if ((get_global_id(0) + block_id_m * TILESIZE_M) >= ne01) {
+-        return;
+-    }
+-
+     // Load poster router and share in LM
+     __local uint out_idx[TILESIZE_N];
+ 
+@@ -290,41 +287,44 @@ kernel void kernel_gemm_moe_q5_1_f32_ns(
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+     // Scatter results back to original position in output grid
+-    uint m_offset = row + get_local_id(0);
+-
+-    write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
+-    write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
+-    write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
+-    write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
+-    write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
+-    write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
+-    write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
+-    write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
+-    write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
+-    write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
+-    write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
+-    write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
+-    write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
+-    write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
+-    write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
+-    write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
+-    write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
+-    write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
+-    write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
+-    write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
+-    write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
+-    write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
+-    write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
+-    write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
+-    write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
+-    write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
+-    write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
+-    write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
+-    write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
+-    write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
+-    write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    uint m_offset = row_idx;
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
++        write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
++        write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
++        write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
++        write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
++        write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
++        write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
++        write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
++        write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
++        write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
++        write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
++        write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
++        write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
++        write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
++        write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
++        write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
++        write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
++        write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
++        write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
++        write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
++        write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
++        write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
++        write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
++        write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
++        write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
++        write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
++        write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
++        write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
++        write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
++        write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
++        write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    }
+ 
+     // Store zero padding parts to the index of first output in tile, override correct result in the end
+     barrier(CLK_GLOBAL_MEM_FENCE);
+-    write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    }
+ }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q5_k_f32_ns.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q5_k_f32_ns.cl
+index 0cbea13f0..059c1535f 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q5_k_f32_ns.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q5_k_f32_ns.cl
+@@ -221,7 +221,8 @@ kernel void kernel_gemm_moe_q5_k_f32_ns(
+ 
+     uint num_superblocks = ne00 / QK_K;
+     uint scales_per_row = num_superblocks * K_SCALE_SIZE;
+-    uint row_idx = row + get_global_id(0);
++    uint row_idx = row + sub_block_id_m;
++    uint row_load = min(row_idx, ne01 - 1);
+ 
+     // Loop along K axis, 32 elements per iteration (one sub-block), divided into 2 halves of 16
+     for (uint step = 0; step < ne00; step += TILESIZE_K * 2) {
+@@ -230,12 +231,12 @@ kernel void kernel_gemm_moe_q5_k_f32_ns(
+         uint j = sub % 8;
+ 
+         // Load d and dm for super-block
+-        uint d_offset = row + sb * ne01 + expert_id * num_superblocks * ne01 + get_global_id(0);
++        uint d_offset = row_load + sb * ne01 + expert_id * num_superblocks * ne01;
+         half d_val = src0_d[d_offset];
+         half dm_val = src0_dm[d_offset];
+ 
+         // Load sub-block scale and min
+-        global const uchar * sc = src0_s + (expert_id * ne01 + row_idx) * scales_per_row + sb * K_SCALE_SIZE;
++        global const uchar * sc = src0_s + (expert_id * ne01 + row_load) * scales_per_row + sb * K_SCALE_SIZE;
+         uchar sv, mn;
+         get_scale_min_k4(j, sc, &sv, &mn);
+ 
+@@ -243,17 +244,17 @@ kernel void kernel_gemm_moe_q5_k_f32_ns(
+         float minv = -(float)dm_val * (float)mn;
+ 
+         // qh is stored at sub-block granularity
+-        uint qh_offset = row + sub * ne01 + expert_id * num_superblocks * 8 * ne01 + get_global_id(0);
++        uint qh_offset = row_load + sub * ne01 + expert_id * num_superblocks * 8 * ne01;
+         uchar4 qhx32 = as_uchar4(src0_qh[qh_offset]);
+ 
+         // First sub-block (16 elements)
+-        uint q_sub_offset = row + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        uint q_sub_offset = row_load + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         uint b_sub_offset = col * ne00 + step;
+ 
+         // Load 16 q (64-bits) in transposed layout
+         uint2 q4x16;
+-        q4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B
+         float8 bx8_f32;
+@@ -276,11 +277,11 @@ kernel void kernel_gemm_moe_q5_k_f32_ns(
+ 
+         // Second half
+         uint half_step = step + TILESIZE_K;
+-        q_sub_offset = row + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        q_sub_offset = row_load + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         b_sub_offset = col * ne00 + half_step;
+ 
+-        q4x16.x = read_imageui(src0_q, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_q, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_q, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_q, q_sub_offset + ne01).x;
+ 
+         bx8_f32.lo = read_imagef(src1, (b_sub_offset + b_global_offset.x) / 4);
+         bx8_f32.hi = read_imagef(src1, (b_sub_offset + b_global_offset.y) / 4);
+@@ -298,10 +299,6 @@ kernel void kernel_gemm_moe_q5_k_f32_ns(
+         if (!skip_g3) { dotx8_reduce4(reg_a, shared_b, reg_c.hi.hi, 24); }
+     }
+ 
+-    if ((get_global_id(0) + block_id_m * TILESIZE_M) >= ne01) {
+-        return;
+-    }
+-
+     // Load post router and share in LM
+     __local uint out_idx[TILESIZE_N];
+ 
+@@ -316,41 +313,44 @@ kernel void kernel_gemm_moe_q5_k_f32_ns(
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+     // Scatter results back to original position in output grid
+-    uint m_offset = row + get_local_id(0);
+-
+-    write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
+-    write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
+-    write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
+-    write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
+-    write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
+-    write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
+-    write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
+-    write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
+-    write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
+-    write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
+-    write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
+-    write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
+-    write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
+-    write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
+-    write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
+-    write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
+-    write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
+-    write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
+-    write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
+-    write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
+-    write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
+-    write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
+-    write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
+-    write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
+-    write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
+-    write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
+-    write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
+-    write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
+-    write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
+-    write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
+-    write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    uint m_offset = row_idx;
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
++        write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
++        write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
++        write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
++        write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
++        write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
++        write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
++        write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
++        write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
++        write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
++        write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
++        write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
++        write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
++        write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
++        write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
++        write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
++        write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
++        write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
++        write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
++        write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
++        write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
++        write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
++        write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
++        write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
++        write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
++        write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
++        write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
++        write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
++        write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
++        write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
++        write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    }
+ 
+     // Store zero padding parts to the index of first output in tile
+     barrier(CLK_GLOBAL_MEM_FENCE);
+-    write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    }
+ }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q6_k_f32_ns.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q6_k_f32_ns.cl
+index f32114fcf..ba8caf95c 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q6_k_f32_ns.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q6_k_f32_ns.cl
+@@ -204,7 +204,8 @@ kernel void kernel_gemm_moe_q6_k_f32_ns(
+ 
+     uint num_superblocks = ne00 / QK_K;
+     uint scales_per_row = num_superblocks * 16;
+-    uint row_idx = row + get_global_id(0);
++    uint row_idx = row + sub_block_id_m;
++    uint row_load = min(row_idx, ne01 - 1);
+ 
+     // Loop along K axis, 32 elements per iteration (one sub-block), divided into 2 halves of 16
+     for (uint step = 0; step < ne00; step += TILESIZE_K * 2) {
+@@ -213,26 +214,26 @@ kernel void kernel_gemm_moe_q6_k_f32_ns(
+         uint j = sub % 8;      // group within super-block
+ 
+         // Load d for super-block
+-        uint d_offset = row + sb * ne01 + expert_id * num_superblocks * ne01 + get_global_id(0);
++        uint d_offset = row_load + sb * ne01 + expert_id * num_superblocks * ne01;
+         half d_val = src0_d[d_offset];
+ 
+         // Load sub-block scales
+-        global const char * sc = src0_s + (expert_id * ne01 + row_idx) * scales_per_row + sb * 16;
++        global const char * sc = src0_s + (expert_id * ne01 + row_load) * scales_per_row + sb * 16;
+         float scale0 = (float)d_val * (float)sc[j * 2];
+         float scale1 = (float)d_val * (float)sc[j * 2 + 1];
+ 
+-        uint qh_base = row + (sub * 2) * ne01 + expert_id * (num_superblocks * 16) * ne01 + get_global_id(0);
++        uint qh_base = row_load + (sub * 2) * ne01 + expert_id * (num_superblocks * 16) * ne01;
+         uint qh_first16 = src0_qh[qh_base];
+         uint qh_second16 = src0_qh[qh_base + ne01];
+ 
+         // First half (16 elements)
+-        uint q_sub_offset = row + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        uint q_sub_offset = row_load + ((ne01 * step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         uint b_sub_offset = col * ne00 + step;
+ 
+         // Load 16 ql nibbles (2 uints) from image
+         uint2 q4x16;
+-        q4x16.x = read_imageui(src0_ql, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_ql, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_ql, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_ql, q_sub_offset + ne01).x;
+ 
+         // Load 16x32 floats from matrix B
+         float8 bx8_f32;
+@@ -255,11 +256,11 @@ kernel void kernel_gemm_moe_q6_k_f32_ns(
+ 
+         // Second half
+         uint half_step = step + TILESIZE_K;
+-        q_sub_offset = row + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        q_sub_offset = row_load + ((ne01 * half_step) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+         b_sub_offset = col * ne00 + half_step;
+ 
+-        q4x16.x = read_imageui(src0_ql, q_sub_offset + sub_block_id_m).x;
+-        q4x16.y = read_imageui(src0_ql, q_sub_offset + sub_block_id_m + ne01).x;
++        q4x16.x = read_imageui(src0_ql, q_sub_offset).x;
++        q4x16.y = read_imageui(src0_ql, q_sub_offset + ne01).x;
+ 
+         bx8_f32.lo = read_imagef(src1, (b_sub_offset + b_global_offset.x) / 4);
+         bx8_f32.hi = read_imagef(src1, (b_sub_offset + b_global_offset.y) / 4);
+@@ -277,10 +278,6 @@ kernel void kernel_gemm_moe_q6_k_f32_ns(
+         if (!skip_g3) { dotx8_reduce4(reg_a, shared_b, reg_c.hi.hi, 24); }
+     }
+ 
+-    if ((get_global_id(0) + block_id_m * TILESIZE_M) >= ne01) {
+-        return;
+-    }
+-
+     // Load post router and share in LM
+     __local uint out_idx[TILESIZE_N];
+ 
+@@ -295,41 +292,44 @@ kernel void kernel_gemm_moe_q6_k_f32_ns(
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+     // Scatter results back to original position in output grid
+-    uint m_offset = row + get_local_id(0);
+-
+-    write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
+-    write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
+-    write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
+-    write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
+-    write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
+-    write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
+-    write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
+-    write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
+-    write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
+-    write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
+-    write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
+-    write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
+-    write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
+-    write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
+-    write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
+-    write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
+-    write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
+-    write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
+-    write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
+-    write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
+-    write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
+-    write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
+-    write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
+-    write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
+-    write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
+-    write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
+-    write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
+-    write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
+-    write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
+-    write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
+-    write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    uint m_offset = row_idx;
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
++        write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
++        write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
++        write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
++        write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
++        write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
++        write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
++        write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
++        write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
++        write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
++        write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
++        write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
++        write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
++        write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
++        write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
++        write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
++        write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
++        write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
++        write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
++        write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
++        write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
++        write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
++        write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
++        write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
++        write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
++        write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
++        write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
++        write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
++        write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
++        write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
++        write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    }
+ 
+     // Store zero padding parts to the index of first output in tile
+     barrier(CLK_GLOBAL_MEM_FENCE);
+-    write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    }
+ }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q6_k_q8_1_dp4a.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q6_k_q8_1_dp4a.cl
+index 4ffe9f8e6..310aeb0b8 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q6_k_q8_1_dp4a.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q6_k_q8_1_dp4a.cl
+@@ -81,6 +81,7 @@ kernel void kernel_gemm_moe_q6_k_q8_1_dp4a(
+     const uint num_superblocks = ne00 / QK_K;
+     const uint scales_per_row  = num_superblocks * 16;
+     const uint row_idx         = row + lid;
++    const uint row_load        = min(row_idx, ne01 - 1);
+ 
+     const uint ne00_u = ne00 >> 2;
+     const uint ne00_b = ne00 >> 5;
+@@ -118,23 +119,23 @@ kernel void kernel_gemm_moe_q6_k_q8_1_dp4a(
+         const uint sb  = sub >> 3;
+         const uint j   = sub & 7;
+ 
+-        const float d_val = (float)src0_d[row + sb * ne01 + expert_id * num_superblocks * ne01 + lid];
+-        global const char * sc = src0_s + (expert_id * ne01 + row_idx) * scales_per_row + sb * 16;
++        const float d_val = (float)src0_d[row_load + sb * ne01 + expert_id * num_superblocks * ne01];
++        global const char * sc = src0_s + (expert_id * ne01 + row_load) * scales_per_row + sb * 16;
+         const float scale0 = d_val * (float)sc[j * 2];
+         const float scale1 = d_val * (float)sc[j * 2 + 1];
+ 
+         // high bits: one uint covers 16 elems; first/second 16 of this 32-block
+-        const uint qh_base = row + (sub * 2) * ne01 + expert_id * (num_superblocks * 16) * ne01 + lid;
++        const uint qh_base = row_load + (sub * 2) * ne01 + expert_id * (num_superblocks * 16) * ne01;
+         const uint qh1 = src0_qh[qh_base];
+         const uint qh2 = src0_qh[qh_base + ne01];
+ 
+         // low nibbles: same image layout as q4_K (8 ushorts over the 32 K)
+-        const uint qoff0 = row + ((ne01 * step) >> 3)        + ((expert_id * ne00 * ne01) >> 3);
+-        const uint qoff1 = row + ((ne01 * (step + 16)) >> 3) + ((expert_id * ne00 * ne01) >> 3);
+-        const uint r0 = read_imageui(src0_ql, qoff0 + lid).x;
+-        const uint r1 = read_imageui(src0_ql, qoff0 + lid + ne01).x;
+-        const uint r2 = read_imageui(src0_ql, qoff1 + lid).x;
+-        const uint r3 = read_imageui(src0_ql, qoff1 + lid + ne01).x;
++        const uint qoff0 = row_load + ((ne01 * step) >> 3)        + ((expert_id * ne00 * ne01) >> 3);
++        const uint qoff1 = row_load + ((ne01 * (step + 16)) >> 3) + ((expert_id * ne00 * ne01) >> 3);
++        const uint r0 = read_imageui(src0_ql, qoff0).x;
++        const uint r1 = read_imageui(src0_ql, qoff0 + ne01).x;
++        const uint r2 = read_imageui(src0_ql, qoff1).x;
++        const uint r3 = read_imageui(src0_ql, qoff1 + ne01).x;
+ 
+         uint qw[8];
+         qw[0] = SIGN6(EXP4(r0)       | EXP2((qh1)       & 0xFFu));
+@@ -170,10 +171,6 @@ kernel void kernel_gemm_moe_q6_k_q8_1_dp4a(
+         barrier(CLK_LOCAL_MEM_FENCE);
+     }
+ 
+-    if (row_idx >= ne01) {
+-        return;
+-    }
+-
+     __local uint out_idx[TILESIZE_N];
+     if (lid < TILESIZE_N) {
+         uint idx = sh_src2[lid];
+@@ -184,15 +181,19 @@ kernel void kernel_gemm_moe_q6_k_q8_1_dp4a(
+     }
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+-    const uint m_offset = row + lid;
++    const uint m_offset = row_idx;
+     if (n_real == TILESIZE_N) {
+-        #pragma unroll
+-        for (int t = 1; t < TILESIZE_N; ++t) {
+-            write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++        if (row_idx < ne01) {
++            #pragma unroll
++            for (int t = 1; t < TILESIZE_N; ++t) {
++                write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++            }
+         }
+         barrier(CLK_GLOBAL_MEM_FENCE);
+-        write_imagef(dst, out_idx[0] + m_offset, acc[0]);
+-    } else {
++        if (row_idx < ne01) {
++            write_imagef(dst, out_idx[0] + m_offset, acc[0]);
++        }
++    } else if (row_idx < ne01) {
+         for (int t = 0; t < n_real; ++t) {
+             write_imagef(dst, out_idx[t] + m_offset, acc[t]);
+         }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q8_0_f32_ns.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q8_0_f32_ns.cl
+index dc0f0ed86..dd3ef53a0 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q8_0_f32_ns.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q8_0_f32_ns.cl
+@@ -112,7 +112,9 @@ kernel void kernel_gemm_moe_q8_0_f32_ns(
+     const uint col = block_id_n * TILESIZE_N;
+ 
+     const uint nb = ne00 >> 5;                 // blocks per row (ne00/32)
+-    const uint w_row = expert_id * ne01 + row + get_local_id(0); // this lane's output row
++    const uint row_idx  = row + get_local_id(0);
++    const uint row_load = min(row_idx, ne01 - 1);
++    const uint w_row = expert_id * ne01 + row_load;              // this lane's output row
+     __global char * w_q = src0_q + (ulong)w_row * ne00;          // char base for the row
+     __global half * w_d = src0_d + (ulong)w_row * nb;            // scale base for the row
+ 
+@@ -166,10 +168,6 @@ kernel void kernel_gemm_moe_q8_0_f32_ns(
+         dotx16_reduce8(reg_a, shared_b, reg_c.hi, 16);
+     }
+ 
+-    if ((get_global_id(0) + block_id_m * TILESIZE_M) >= ne01) {
+-        return;
+-    }
+-
+     __local uint out_idx[TILESIZE_N];
+ 
+     if (get_local_id(0) < TILESIZE_N) {
+@@ -182,40 +180,43 @@ kernel void kernel_gemm_moe_q8_0_f32_ns(
+ 
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+-    uint m_offset = row + get_local_id(0);
+-
+-    write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
+-    write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
+-    write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
+-    write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
+-    write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
+-    write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
+-    write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
+-    write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
+-    write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
+-    write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
+-    write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
+-    write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
+-    write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
+-    write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
+-    write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
+-    write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
+-    write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
+-    write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
+-    write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
+-    write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
+-    write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
+-    write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
+-    write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
+-    write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
+-    write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
+-    write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
+-    write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
+-    write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
+-    write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
+-    write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
+-    write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    uint m_offset = row_idx;
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[1] + m_offset, (reg_c.s1));
++        write_imagef(dst, out_idx[2] + m_offset, (reg_c.s2));
++        write_imagef(dst, out_idx[3] + m_offset, (reg_c.s3));
++        write_imagef(dst, out_idx[4] + m_offset, (reg_c.s4));
++        write_imagef(dst, out_idx[5] + m_offset, (reg_c.s5));
++        write_imagef(dst, out_idx[6] + m_offset, (reg_c.s6));
++        write_imagef(dst, out_idx[7] + m_offset, (reg_c.s7));
++        write_imagef(dst, out_idx[8] + m_offset, (reg_c.s8));
++        write_imagef(dst, out_idx[9] + m_offset, (reg_c.s9));
++        write_imagef(dst, out_idx[10] + m_offset, (reg_c.sa));
++        write_imagef(dst, out_idx[11] + m_offset, (reg_c.sb));
++        write_imagef(dst, out_idx[12] + m_offset, (reg_c.sc));
++        write_imagef(dst, out_idx[13] + m_offset, (reg_c.sd));
++        write_imagef(dst, out_idx[14] + m_offset, (reg_c.se));
++        write_imagef(dst, out_idx[15] + m_offset, (reg_c.sf));
++        write_imagef(dst, out_idx[16] + m_offset, (reg_c.sg));
++        write_imagef(dst, out_idx[17] + m_offset, (reg_c.sh));
++        write_imagef(dst, out_idx[18] + m_offset, (reg_c.si));
++        write_imagef(dst, out_idx[19] + m_offset, (reg_c.sj));
++        write_imagef(dst, out_idx[20] + m_offset, (reg_c.sk));
++        write_imagef(dst, out_idx[21] + m_offset, (reg_c.sl));
++        write_imagef(dst, out_idx[22] + m_offset, (reg_c.sm));
++        write_imagef(dst, out_idx[23] + m_offset, (reg_c.sn));
++        write_imagef(dst, out_idx[24] + m_offset, (reg_c.so));
++        write_imagef(dst, out_idx[25] + m_offset, (reg_c.sp));
++        write_imagef(dst, out_idx[26] + m_offset, (reg_c.sq));
++        write_imagef(dst, out_idx[27] + m_offset, (reg_c.sr));
++        write_imagef(dst, out_idx[28] + m_offset, (reg_c.ss));
++        write_imagef(dst, out_idx[29] + m_offset, (reg_c.st));
++        write_imagef(dst, out_idx[30] + m_offset, (reg_c.su));
++        write_imagef(dst, out_idx[31] + m_offset, (reg_c.sv));
++    }
+ 
+     barrier(CLK_GLOBAL_MEM_FENCE);
+-    write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    if (row_idx < ne01) {
++        write_imagef(dst, out_idx[0] + m_offset, (reg_c.s0));
++    }
+ }
+diff --git a/ggml/src/ggml-opencl/kernels/gemm_moe_q8_1_dp4a.cl b/ggml/src/ggml-opencl/kernels/gemm_moe_q8_1_dp4a.cl
+index 0fdd8d203..97aea10db 100644
+--- a/ggml/src/ggml-opencl/kernels/gemm_moe_q8_1_dp4a.cl
++++ b/ggml/src/ggml-opencl/kernels/gemm_moe_q8_1_dp4a.cl
+@@ -44,10 +44,10 @@ inline uint SIGN6(uint q6p){ uint x=q6p^0x20202020u; uint s=x&0x20202020u; retur
+   #define WEIGHT_PARAMS __read_only image1d_buffer_t src0_q,
+   #define LOAD_QW(step, sub) \
+       uint qw[8]; { \
+-        const uint qoff0 = row + ((ne01*(step))>>3)      + ((expert_id*ne00*ne01)>>3); \
+-        const uint qoff1 = row + ((ne01*((step)+16))>>3) + ((expert_id*ne00*ne01)>>3); \
+-        const uint r0=read_imageui(src0_q,qoff0+lid).x, r1=read_imageui(src0_q,qoff0+lid+ne01).x; \
+-        const uint r2=read_imageui(src0_q,qoff1+lid).x, r3=read_imageui(src0_q,qoff1+lid+ne01).x; \
++        const uint qoff0 = row_load + ((ne01*(step))>>3)      + ((expert_id*ne00*ne01)>>3); \
++        const uint qoff1 = row_load + ((ne01*((step)+16))>>3) + ((expert_id*ne00*ne01)>>3); \
++        const uint r0=read_imageui(src0_q,qoff0).x, r1=read_imageui(src0_q,qoff0+ne01).x; \
++        const uint r2=read_imageui(src0_q,qoff1).x, r3=read_imageui(src0_q,qoff1+ne01).x; \
+         qw[0]=EXP4(r0); qw[1]=EXP4(r0>>16); qw[2]=EXP4(r1); qw[3]=EXP4(r1>>16); \
+         qw[4]=EXP4(r2); qw[5]=EXP4(r2>>16); qw[6]=EXP4(r3); qw[7]=EXP4(r3>>16); }
+ 
+@@ -58,11 +58,11 @@ inline uint SIGN6(uint q6p){ uint x=q6p^0x20202020u; uint s=x&0x20202020u; retur
+   #define WEIGHT_PARAMS __read_only image1d_buffer_t src0_q, __global uint * src0_qh,
+   #define LOAD_QW(step, sub) \
+       uint qw[8]; { \
+-        const uint qoff0 = row + ((ne01*(step))>>3)      + ((expert_id*ne00*ne01)>>3); \
+-        const uint qoff1 = row + ((ne01*((step)+16))>>3) + ((expert_id*ne00*ne01)>>3); \
+-        const uint r0=read_imageui(src0_q,qoff0+lid).x, r1=read_imageui(src0_q,qoff0+lid+ne01).x; \
+-        const uint r2=read_imageui(src0_q,qoff1+lid).x, r3=read_imageui(src0_q,qoff1+lid+ne01).x; \
+-        const uint h = src0_qh[row_idx + (sub)*ne01 + expert_id*(ne00>>5)*ne01]; \
++        const uint qoff0 = row_load + ((ne01*(step))>>3)      + ((expert_id*ne00*ne01)>>3); \
++        const uint qoff1 = row_load + ((ne01*((step)+16))>>3) + ((expert_id*ne00*ne01)>>3); \
++        const uint r0=read_imageui(src0_q,qoff0).x, r1=read_imageui(src0_q,qoff0+ne01).x; \
++        const uint r2=read_imageui(src0_q,qoff1).x, r3=read_imageui(src0_q,qoff1+ne01).x; \
++        const uint h = src0_qh[row_load + (sub)*ne01 + expert_id*(ne00>>5)*ne01]; \
+         qw[0]=EXP4(r0)|EXP1(h);        qw[1]=EXP4(r0>>16)|EXP1(h>>4); \
+         qw[2]=EXP4(r1)|EXP1(h>>8);     qw[3]=EXP4(r1>>16)|EXP1(h>>12); \
+         qw[4]=EXP4(r2)|EXP1(h>>16);    qw[5]=EXP4(r2>>16)|EXP1(h>>20); \
+@@ -72,11 +72,11 @@ inline uint SIGN6(uint q6p){ uint x=q6p^0x20202020u; uint s=x&0x20202020u; retur
+   #define WEIGHT_PARAMS __read_only image1d_buffer_t src0_ql, __global uint * src0_qh,
+   #define LOAD_QW(step, sub) \
+       uint qw[8]; { \
+-        const uint qoff0 = row + ((ne01*(step))>>3)      + ((expert_id*ne00*ne01)>>3); \
+-        const uint qoff1 = row + ((ne01*((step)+16))>>3) + ((expert_id*ne00*ne01)>>3); \
+-        const uint r0=read_imageui(src0_ql,qoff0+lid).x, r1=read_imageui(src0_ql,qoff0+lid+ne01).x; \
+-        const uint r2=read_imageui(src0_ql,qoff1+lid).x, r3=read_imageui(src0_ql,qoff1+lid+ne01).x; \
+-        const uint qhb = row + ((sub)*2)*ne01 + expert_id*((ne00>>5)*2)*ne01 + lid; \
++        const uint qoff0 = row_load + ((ne01*(step))>>3)      + ((expert_id*ne00*ne01)>>3); \
++        const uint qoff1 = row_load + ((ne01*((step)+16))>>3) + ((expert_id*ne00*ne01)>>3); \
++        const uint r0=read_imageui(src0_ql,qoff0).x, r1=read_imageui(src0_ql,qoff0+ne01).x; \
++        const uint r2=read_imageui(src0_ql,qoff1).x, r3=read_imageui(src0_ql,qoff1+ne01).x; \
++        const uint qhb = row_load + ((sub)*2)*ne01 + expert_id*((ne00>>5)*2)*ne01; \
+         const uint qh1=src0_qh[qhb], qh2=src0_qh[qhb+ne01]; \
+         qw[0]=SIGN6(EXP4(r0)|EXP2(qh1&0xFFu));        qw[1]=SIGN6(EXP4(r0>>16)|EXP2((qh1>>8)&0xFFu)); \
+         qw[2]=SIGN6(EXP4(r1)|EXP2((qh1>>16)&0xFFu));  qw[3]=SIGN6(EXP4(r1>>16)|EXP2((qh1>>24)&0xFFu)); \
+@@ -89,7 +89,7 @@ inline uint SIGN6(uint q6p){ uint x=q6p^0x20202020u; uint s=x&0x20202020u; retur
+   #define WEIGHT_PARAMS __global uint * src0_q8,
+   #define LOAD_QW(step, sub) \
+       uint qw[8]; { \
+-        const uint qb = (expert_id*ne01 + row_idx)*(ne00>>2) + (sub)*8; \
++        const uint qb = (expert_id*ne01 + row_load)*(ne00>>2) + (sub)*8; \
+         qw[0]=src0_q8[qb+0]; qw[1]=src0_q8[qb+1]; qw[2]=src0_q8[qb+2]; qw[3]=src0_q8[qb+3]; \
+         qw[4]=src0_q8[qb+4]; qw[5]=src0_q8[qb+5]; qw[6]=src0_q8[qb+6]; qw[7]=src0_q8[qb+7]; }
+ #else
+@@ -143,6 +143,7 @@ kernel void kernel_gemm_moe_q8_1_dp4a(
+     const uint   row = block_id_m * TILESIZE_M;
+     const uint   col = block_id_n * TILESIZE_N;
+     const uint   row_idx = row + lid;
++    const uint   row_load = min(row_idx, ne01 - 1);
+ 
+     // Scale/min are laid out FLAT per-32-block (2 per-16-segment scales + 1 min per
+     // 32-block), so K only needs to be a multiple of 32 — works for the 32-block
+@@ -179,11 +180,11 @@ kernel void kernel_gemm_moe_q8_1_dp4a(
+         const uint sub = step >> 5;        // 32-block index along K
+ 
+         // uniform pre-decoded scale (2 per-16-seg) + min (1) for this row, this 32-block
+-        __global half * scl = src0_scale + (expert_id*ne01 + row_idx)*sc_per_row + sub*2;
++        __global half * scl = src0_scale + (expert_id*ne01 + row_load)*sc_per_row + sub*2;
+         const float sc0 = (float)scl[0];
+         const float sc1 = (float)scl[1];
+         float mn = 0.0f;
+-        if (has_min) mn = (float)src0_min[(expert_id*ne01 + row_idx)*mn_per_row + sub];
++        if (has_min) mn = (float)src0_min[(expert_id*ne01 + row_load)*mn_per_row + sub];
+ 
+         LOAD_QW(step, sub)
+ 
+@@ -211,8 +212,6 @@ kernel void kernel_gemm_moe_q8_1_dp4a(
+         barrier(CLK_LOCAL_MEM_FENCE);
+     }
+ 
+-    if (row_idx >= ne01) return;
+-
+     __local uint out_idx[TILESIZE_N];
+     if (lid < TILESIZE_N) {
+         uint idx = sh_src2[lid];
+@@ -221,13 +220,17 @@ kernel void kernel_gemm_moe_q8_1_dp4a(
+     }
+     barrier(CLK_LOCAL_MEM_FENCE);
+ 
+-    const uint m_offset = row + lid;
++    const uint m_offset = row_idx;
+     if (n_real == TILESIZE_N) {
+-        #pragma unroll
+-        for (int t = 1; t < TILESIZE_N; ++t) write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++        if (row_idx < ne01) {
++            #pragma unroll
++            for (int t = 1; t < TILESIZE_N; ++t) write_imagef(dst, out_idx[t] + m_offset, acc[t]);
++        }
+         barrier(CLK_GLOBAL_MEM_FENCE);
+-        write_imagef(dst, out_idx[0] + m_offset, acc[0]);
+-    } else {
++        if (row_idx < ne01) {
++            write_imagef(dst, out_idx[0] + m_offset, acc[0]);
++        }
++    } else if (row_idx < ne01) {
+         for (int t = 0; t < n_real; ++t) write_imagef(dst, out_idx[t] + m_offset, acc[t]);
+     }
+ }

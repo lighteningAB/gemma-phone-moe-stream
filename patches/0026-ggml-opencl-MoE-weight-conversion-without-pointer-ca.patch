@@ -1,0 +1,271 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Sun, 20 Dec 2026 15:09:28 +0000
+Subject: [PATCH 26/31] ggml-opencl: MoE weight conversion without pointer
+ casts for q4_1, q5_0, q5_1, mxfp4
+
+Patch 0015 runs the Adreno 825 as A8X, which turns on the Adreno MoE kernels for
+every weight type. Patch 0016 removed the pointer casts the E031.47.18.50 compiler
+miscompiles from the Q4_0 conversion only; experts of these types gave wrong
+results on the GPU. They now share the cast-free nibble shuffle, same output layout.
+
+diff --git a/ggml/src/ggml-opencl/kernels/cvt.cl b/ggml/src/ggml-opencl/kernels/cvt.cl
+index 87089da1a..52faa36af 100644
+--- a/ggml/src/ggml-opencl/kernels/cvt.cl
++++ b/ggml/src/ggml-opencl/kernels/cvt.cl
+@@ -297,6 +297,29 @@ kernel void kernel_restore_block_q4_0_noshuffle(
+     }
+ }
+ 
++// Nibble shuffles of the *_trans4_ns kernels (Adreno MoE weights), 32 elements at a time.
++// qs[j] holds element j (low nibble) and element j + 16 (high nibble);
++// the output holds elements 0..31 in order, 4 bits each.
++// No pointer casts here: the E031.47 compiler of the Adreno 825 miscompiles the repack through
++// uchar pointers into private vectors (every converted weight is wrong).
++inline uint4 moe_nibbles_to_natural(uchar16 qs) {
++    uchar8 x0 = qs.s02468ace;
++    uchar8 x1 = qs.s13579bdf;
++    uchar8 lo = (x0 & (uchar8)(0x0F)) | ((x1 & (uchar8)(0x0F)) << (uchar8)(4));
++    uchar8 hi = ((x0 & (uchar8)(0xF0)) >> (uchar8)(4)) | (x1 & (uchar8)(0xF0));
++    return as_uint4((uchar16)(lo, hi));
++}
++
++inline uchar16 moe_nibbles_from_natural(uint4 q_block) {
++    uchar16 nat = as_uchar16(q_block);
++    uchar8 x0 = nat.s01234567;
++    uchar8 x1 = nat.s89abcdef;
++    uchar8 even = (x0 & (uchar8)(0x0F)) | ((x1 & (uchar8)(0x0F)) << (uchar8)(4));
++    uchar8 odd  = ((x0 & (uchar8)(0xF0)) >> (uchar8)(4)) | (x1 & (uchar8)(0xF0));
++    return (uchar16)(even.s0, odd.s0, even.s1, odd.s1, even.s2, odd.s2, even.s3, odd.s3,
++                     even.s4, odd.s4, even.s5, odd.s5, even.s6, odd.s6, even.s7, odd.s7);
++}
++
+ kernel void kernel_convert_block_q4_0_trans4_ns(
+     global struct block_q4_0 * src0,
+     __global uint * dst_q,
+@@ -319,18 +342,7 @@ kernel void kernel_convert_block_q4_0_trans4_ns(
+     global struct block_q4_0 * b = src0 + src_blk_offset;
+     dst_d[dst_blk_offset] = b->d;
+ 
+-    // extract quantization and unshuffle: qs[j] holds element j (low nibble) and element j + 16
+-    // (high nibble); the output holds elements 0..31 in order, 4 bits each.
+-    // No pointer casts here. The quants used to be loaded through a (global ushort8 *) cast of
+-    // the 2-byte aligned qs and repacked through uchar pointers into private vectors; the
+-    // E031.47 compiler of the Adreno 825 miscompiles that (every converted weight is wrong).
+-    uchar16 qs = vload16(0, b->qs);
+-    uchar8 x0 = qs.s02468ace;
+-    uchar8 x1 = qs.s13579bdf;
+-    uchar8 lo = (x0 & (uchar8)(0x0F)) | ((x1 & (uchar8)(0x0F)) << (uchar8)(4));
+-    uchar8 hi = ((x0 & (uchar8)(0xF0)) >> (uchar8)(4)) | (x1 & (uchar8)(0xF0));
+-
+-    uint4 q_block = as_uint4((uchar16)(lo, hi));
++    uint4 q_block = moe_nibbles_to_natural(vload16(0, b->qs));
+ 
+     uint offset = i02 * ne00_blk * ne01 * 4 + i00 * ne01 * 4 + i01;
+     dst_q[offset] = q_block.x;
+@@ -369,15 +381,7 @@ kernel void kernel_restore_block_q4_0_trans4_ns(
+     q_block.z = src_q[src_q_offset + ne01 * 2];
+     q_block.w = src_q[src_q_offset + ne01 * 3];
+ 
+-    // shuffle back, without pointer casts (see kernel_convert_block_q4_0_trans4_ns)
+-    uchar16 nat = as_uchar16(q_block);
+-    uchar8 x0 = nat.s01234567;
+-    uchar8 x1 = nat.s89abcdef;
+-    uchar8 even = (x0 & (uchar8)(0x0F)) | ((x1 & (uchar8)(0x0F)) << (uchar8)(4));
+-    uchar8 odd  = ((x0 & (uchar8)(0xF0)) >> (uchar8)(4)) | (x1 & (uchar8)(0xF0));
+-
+-    vstore16((uchar16)(even.s0, odd.s0, even.s1, odd.s1, even.s2, odd.s2, even.s3, odd.s3,
+-                       even.s4, odd.s4, even.s5, odd.s5, even.s6, odd.s6, even.s7, odd.s7), 0, b->qs);
++    vstore16(moe_nibbles_from_natural(q_block), 0, b->qs);
+ }
+ 
+ //------------------------------------------------------------------------------
+@@ -498,23 +502,7 @@ kernel void kernel_convert_block_q4_1_trans4_ns(
+     dst_d[dst_blk_offset] = b->d;
+     dst_m[dst_blk_offset] = b->m;
+ 
+-    // extract quantization and unshuffle
+-    ushort8 pre_block = ((global ushort8 *)(&(b->qs[0])))[0];
+-
+-    ushort8 post_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
+-
+-    for (int i = 0; i < QK4_1 / 4; ++i) {
+-        uchar x0 = pre_block_ptr[2*i + 0];
+-        uchar x1 = pre_block_ptr[2*i + 1];
+-
+-        post_block_ptr[i + 0        ] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        post_block_ptr[i + QK4_1 / 4] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-
+-    uint4 q_block = as_uint4(post_block);
++    uint4 q_block = moe_nibbles_to_natural(vload16(0, b->qs));
+ 
+     uint offset = i02 * ne00_blk * ne01 * 4 + i00 * ne01 * 4 + i01;
+     dst_q[offset] = q_block.x;
+@@ -555,21 +543,7 @@ kernel void kernel_restore_block_q4_1_trans4_ns(
+     q_block.z = src_q[src_q_offset + ne01 * 2];
+     q_block.w = src_q[src_q_offset + ne01 * 3];
+ 
+-    ushort8 post_block = as_ushort8(q_block);
+-    ushort8 pre_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
+-
+-    for (int i = 0; i < QK4_0 / 4; ++i) {
+-        uchar x0 = post_block_ptr[i + 0];
+-        uchar x1 = post_block_ptr[i + QK4_0 / 4];
+-
+-        pre_block_ptr[2 * i + 0] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        pre_block_ptr[2 * i + 1] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-
+-    ((__global ushort8 *)(&(b->qs[0])))[0] = pre_block;
++    vstore16(moe_nibbles_from_natural(q_block), 0, b->qs);
+ }
+ 
+ //------------------------------------------------------------------------------
+@@ -698,22 +672,7 @@ kernel void kernel_convert_block_q5_0_trans4_ns(
+ 
+     dst_qh[dst_blk_offset] = ((global uint *)(&(b->qh[0])))[0];
+ 
+-    // extract quantization and unshuffle
+-    ushort8 pre_block = ((global ushort8 *)(&(b->qs[0])))[0];
+-    ushort8 post_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
+-
+-    for (int i = 0; i < QK5_0 / 4; ++i) {
+-        uchar x0 = pre_block_ptr[2*i + 0];
+-        uchar x1 = pre_block_ptr[2*i + 1];
+-
+-        post_block_ptr[i + 0        ] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        post_block_ptr[i + QK5_0 / 4] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-
+-    uint4 q_block = as_uint4(post_block);
++    uint4 q_block = moe_nibbles_to_natural(vload16(0, b->qs));
+ 
+     uint offset = i02 * ne00_blk * ne01 * 4 + i00 * ne01 * 4 + i01;
+     dst_qs[offset] = q_block.x;
+@@ -755,21 +714,7 @@ kernel void kernel_restore_block_q5_0_trans4_ns(
+     q_block.z = src_qs[src_q_offset + ne01 * 2];
+     q_block.w = src_qs[src_q_offset + ne01 * 3];
+ 
+-    ushort8 post_block = as_ushort8(q_block);
+-    ushort8 pre_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
+-
+-    for (int i = 0; i < QK5_0 / 4; ++i) {
+-        uchar x0 = post_block_ptr[i + 0];
+-        uchar x1 = post_block_ptr[i + QK5_0 / 4];
+-
+-        pre_block_ptr[2 * i + 0] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        pre_block_ptr[2 * i + 1] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-
+-    ((__global ushort8 *)(&(b->qs[0])))[0] = pre_block;
++    vstore16(moe_nibbles_from_natural(q_block), 0, b->qs);
+ }
+ 
+ //------------------------------------------------------------------------------
+@@ -912,22 +857,7 @@ kernel void kernel_convert_block_q5_1_trans4_ns(
+ 
+     dst_qh[dst_blk_offset] = ((global uint *)(&(b->qh[0])))[0];
+ 
+-    // extract quantization and unshuffle
+-    ushort8 pre_block = ((global ushort8 *)(&(b->qs[0])))[0];
+-    ushort8 post_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
+-
+-    for (int i = 0; i < QK5_1 / 4; ++i) {
+-        uchar x0 = pre_block_ptr[2*i + 0];
+-        uchar x1 = pre_block_ptr[2*i + 1];
+-
+-        post_block_ptr[i + 0        ] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        post_block_ptr[i + QK5_1 / 4] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-
+-    uint4 q_block = as_uint4(post_block);
++    uint4 q_block = moe_nibbles_to_natural(vload16(0, b->qs));
+ 
+     uint offset = i02 * ne00_blk * ne01 * 4 + i00 * ne01 * 4 + i01;
+     dst_qs[offset] = q_block.x;
+@@ -971,20 +901,7 @@ kernel void kernel_restore_block_q5_1_trans4_ns(
+     q_block.z = src_qs[src_q_offset + ne01 * 2];
+     q_block.w = src_qs[src_q_offset + ne01 * 3];
+ 
+-    ushort8 post_block = as_ushort8(q_block);
+-    ushort8 pre_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
+-
+-    for (int i = 0; i < QK5_1 / 4; ++i) {
+-        uchar x0 = post_block_ptr[i + 0];
+-        uchar x1 = post_block_ptr[i + QK5_1 / 4];
+-
+-        pre_block_ptr[2 * i + 0] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        pre_block_ptr[2 * i + 1] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-    ((__global ushort8 *)(&(b->qs[0])))[0] = pre_block;
++    vstore16(moe_nibbles_from_natural(q_block), 0, b->qs);
+ }
+ 
+ kernel void kernel_convert_block_q4_k_trans4_ns(
+@@ -1676,23 +1593,7 @@ kernel void kernel_convert_block_mxfp4_trans4_ns(
+     global struct block_mxfp4 * b = src0 + src_blk_offset;
+     dst_e[dst_blk_offset] = b->e;
+ 
+-    // extract quantization and unshuffle
+-    ushort8 pre_block = ((global ushort8 *)(&(b->qs[0])))[0];
+-
+-    ushort8 post_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
+-
+-    for (int i = 0; i < QK_MXFP4 / 4; ++i) {
+-        uchar x0 = pre_block_ptr[2*i + 0];
+-        uchar x1 = pre_block_ptr[2*i + 1];
+-
+-        post_block_ptr[i + 0        ] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        post_block_ptr[i + QK_MXFP4 / 4] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-
+-    uint4 q_block = as_uint4(post_block);
++    uint4 q_block = moe_nibbles_to_natural(vload16(0, b->qs));
+ 
+     uint offset = i02 * ne00_blk * ne01 * 4 + i00 * ne01 * 4 + i01;
+     dst_q[offset] = q_block.x;
+@@ -1731,21 +1632,7 @@ kernel void kernel_restore_block_mxfp4_trans4_ns(
+     q_block.z = src_q[src_q_offset + ne01 * 2];
+     q_block.w = src_q[src_q_offset + ne01 * 3];
+ 
+-    ushort8 post_block = as_ushort8(q_block);
+-    ushort8 pre_block = (ushort8)(0);
+-
+-    uchar * pre_block_ptr = (uchar *)(&pre_block);
+-    uchar * post_block_ptr = (uchar *)(&post_block);
+-
+-    for (int i = 0; i < QK_MXFP4 / 4; ++i) {
+-        uchar x0 = post_block_ptr[i + 0];
+-        uchar x1 = post_block_ptr[i + QK_MXFP4 / 4];
+-
+-        pre_block_ptr[2 * i + 0] = convert_uchar(x0 & 0x0F) | convert_uchar((x1 & 0x0F) << 4);
+-        pre_block_ptr[2 * i + 1] = convert_uchar((x0 & 0xF0) >> 4) | convert_uchar(x1 & 0xF0);
+-    }
+-
+-    ((__global ushort8 *)(&(b->qs[0])))[0] = pre_block;
++    vstore16(moe_nibbles_from_natural(q_block), 0, b->qs);
+ }
+ 
+ 

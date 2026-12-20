@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Sun, 20 Dec 2026 15:09:29 +0000
+Subject: [PATCH 28/31] ggml-opencl: no Q4_K and Q5_K MoE kernels on the Adreno
+ 825
+
+They give wrong results there (cause not found). These experts run on the CPU, as
+they do without patch 0015.
+
+diff --git a/ggml/src/ggml-opencl/ggml-opencl.cpp b/ggml/src/ggml-opencl/ggml-opencl.cpp
+index 0afe5ea53..9ceae423e 100644
+--- a/ggml/src/ggml-opencl/ggml-opencl.cpp
++++ b/ggml/src/ggml-opencl/ggml-opencl.cpp
+@@ -688,6 +688,7 @@ struct ggml_backend_opencl_context {
+ 
+     GPU_FAMILY gpu_family;
+     ADRENO_GPU_GEN adreno_gen;
++    bool is_adreno_825 = false;
+ 
+     cl_int alignment;
+     size_t global_mem_size;
+@@ -9974,6 +9975,9 @@ static ggml_backend_opencl_context * ggml_cl_init(ggml_backend_dev_t dev) {
+ 
+     backend_ctx->gpu_family = dev_ctx->gpu_family;
+     backend_ctx->adreno_gen = dev_ctx->adreno_gen;
++    // either string can carry the model number, see get_adreno_gpu_gen above
++    backend_ctx->is_adreno_825 = dev_ctx->adreno_gen == ADRENO_GPU_GEN::A8X &&
++        (dev_ctx->device_version.find("825") != std::string::npos || dev_ctx->device_name.find("825") != std::string::npos);
+     if (backend_ctx->gpu_family == GPU_FAMILY::ADRENO) {
+         ggml_cl_init_fa_dims_table();
+ 
+@@ -12467,6 +12471,13 @@ inline bool use_adreno_moe_kernels(const ggml_backend_opencl_context *backend_ct
+         return false;
+     }
+ 
++    // Adreno 825 (E031.47.18.50): the Q4_K and Q5_K MoE kernels give wrong results (test-backend-ops
++    // -o MUL_MAT_ID); declined here, these experts run on the CPU.
++    if (backend_ctx && backend_ctx->is_adreno_825 &&
++        (tensor->type == GGML_TYPE_Q4_K || tensor->type == GGML_TYPE_Q5_K)) {
++        return false;
++    }
++
+     int ne01 = tensor->ne[1];
+     return (((strstr(tensor->name, "ffn") != NULL) && (strstr(tensor->name, "exps") != NULL)) || (strstr(tensor->name, "as") != NULL)) && (ne01 % 32 == 0);
+ }
