@@ -43,4 +43,17 @@ row q8-cpu  0 --gpu off --kv-q8
 row f16-gpu 0 "${HOST[@]}"
 row q8-gpu  0 "${HOST[@]}" --kv-q8
 MOEFLASH_TRIM=0 row before 3 --gpu off
+
+# sliding window (Gemma 4; Granite has none): job B replaces job A's long last message with a short one, so the kept
+# prefix ends far before A's newest position and the sliding-window cache no longer holds the window B needs. The
+# service must read B again in full; its answer must equal a fresh read. Env GEMMA: a Gemma 4 GGUF (E4B is enough).
+if [ -n "${GEMMA:-}" ]; then
+  set +e; "$T" -m "$GEMMA" --pool 0 -t 6 -c 8192 --msgs -f "$P/swa-a.msgs" --then "$P/swa-b.msgs" --cache --fresh-last -n 24 \
+    > "$OUT/swa.out" 2> "$OUT/swa.err"; rc=$?; set -e
+  same="$(sed -n 's/^metric: fresh_same_ids=//p' "$OUT/swa.err")"; ids="$(sed -n 's/^metric: fresh_ids=//p' "$OUT/swa.err")"
+  if [ "$rc" = 0 ] && [ -n "$ids" ] && [ "$same" = "$ids" ] && grep -q 'sliding window needs' "$OUT/swa.err"; then r=ok; else r=FAIL; fail=1; fi
+  printf '%-12s %-24s answer = fresh read for %s/%s ids (window check: %s)\n' swa "$r" "$same" "$ids" "$(grep -c 'sliding window needs' "$OUT/swa.err")"
+else
+  echo "swa          skipped (set GEMMA=<Gemma 4 GGUF> to run the sliding-window row)"
+fi
 exit $fail

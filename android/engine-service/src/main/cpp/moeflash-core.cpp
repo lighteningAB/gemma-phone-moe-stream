@@ -296,8 +296,10 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
         // context memory (cache_prompt): keep the common prefix with the previous job, and the old tokens after a
         // run the new prompt cut out (moeflash_plan_reuse); the rest is removed, and only the new tokens are read.
         // Positions are not shifted (Gemma 4's sliding-window cache cannot shift): the kept suffix keeps its old
-        // positions, and new tokens go on from the highest one. The sliding-window layers hold every cell their window
-        // needs: the window only looks back from the newest position, and nothing after the cut was removed.
+        // positions, and new tokens go on from the highest one. The sliding-window layers may NOT hold every cell their
+        // window needs: their cache (about n_swa + ubatch cells) has already overwritten old positions, so removing a
+        // tail (a retried or edited reply) moves the window back onto cells that are gone. That is checked below, as
+        // llama-server does, and the prompt is read again in full when a kept position in the window has no cell.
         llama_memory_t mem = llama_get_memory(ctx);
         if (e->cached_pos.size() != e->cached.size()) { e->cached.clear(); e->cached_pos.clear(); }
         moeflash_reuse_plan plan;
@@ -321,6 +323,20 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
             }
             if (mem_ok && plan.n_removed > 0) {
                 mem_ok = llama_memory_seq_rm(mem, 0, e->cached_pos[plan.n_prefix], e->cached_pos[plan.n_prefix + plan.n_removed]);
+            }
+            const int32_t n_swa = llama_model_n_swa(e->model);
+            if (mem_ok && n_swa > 0) {
+                // first kept position inside the newest kept token's window; the sliding-window cache must reach it
+                // (it drops the oldest positions first, so every kept position above it is then there too)
+                const llama_pos lo = e->cached_pos[tail - 1] + 1 - n_swa;
+                size_t i = std::lower_bound(e->cached_pos.begin(), e->cached_pos.begin() + tail, lo) - e->cached_pos.begin();
+                if (i >= plan.n_prefix && i < plan.n_prefix + plan.n_removed) { i = plan.n_prefix + plan.n_removed; }
+                const llama_pos pos_min = llama_memory_seq_pos_min(mem, 0);
+                if (pos_min < 0 || pos_min > e->cached_pos[i]) {
+                    fprintf(stderr, "moeflash-core: context memory: sliding window needs position %d, oldest cell %d: reading the prompt again\n",
+                            (int) e->cached_pos[i], (int) pos_min);
+                    mem_ok = false;
+                }
             }
         }
         if (!mem_ok) {
