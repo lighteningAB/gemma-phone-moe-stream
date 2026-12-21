@@ -20,6 +20,8 @@
 #       routing by chunk length / GPU temperature / memory, fallback to the CPU on an injected and on a real GPU-side
 #       failure (first chunk and later chunks), three chunks in one process with decode between them (model G
 #       reloaded, kept, preloaded), the off switch equal to llama-completion,
+#   1c. the two-stage output head (tests/test-head.cpp): Q4_0 / Q3_K / Q2_K screens keep the exact top token and
+#       logit on a synthetic Q6_K head; the screen cache is written, read back and rebuilt for another type,
 #   1b. the session's routing policy (tests/test-hybrid-policy.cpp) and the expert file's integrity block
 #       (moe-gpupack selftest: pack, stamp, check on a synthetic model and on damaged copies).
 # Run scripts/apply-patches.sh first. Env: E2E=0 skips steps 2-3; GPU=1 adds step 3; MODEL overrides the model;
@@ -28,8 +30,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="${BUILD:-$ROOT/build/host-cpu}"
 [ -f "$BUILD/build.ninja" ] || METAL=OFF "$ROOT/scripts/build-host.sh"
-cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target test-moe-flash-remap llama-completion llama-moe-hybrid llama-moe-session test-moe-hybrid-policy moe-gpupack
+cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target test-moe-flash-remap test-moe-flash-head llama-completion llama-moe-hybrid llama-moe-session test-moe-hybrid-policy moe-gpupack
 "$BUILD/bin/test-moe-hybrid-policy"
+"$BUILD/bin/test-moe-flash-head" "$BUILD/test-moe-flash-head.cache" 2> "$BUILD/test-moe-flash-head.log" | tail -1
 mkdir -p "$BUILD/gpupack"
 "$BUILD/bin/moe-gpupack" selftest "$BUILD/gpupack" > "$BUILD/gpupack/selftest.log" 2>&1 || { cat "$BUILD/gpupack/selftest.log"; echo "moe-gpupack selftest failed" >&2; exit 1; }
 tail -1 "$BUILD/gpupack/selftest.log"

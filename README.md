@@ -217,7 +217,9 @@ Config: `bench/configs/expk-l14-lookahead-v2.json`. On the phone it also needs:
 - Experts in the CPU's repacked layout: run `moe-repack FILE.gguf` on the phone on a copy of the model
   (`--undo` restores it). Such a file only works with the engine.
 - Environment variables:
-  - `MOE_FLASH_HEAD_SCREEN=1024`: two-stage output head.
+  - `MOE_FLASH_HEAD_SCREEN=1024`: two-stage output head. `MOE_FLASH_HEAD_SCREEN_TYPE=q2_K` with
+    `MOE_FLASH_HEAD_SCREEN=2048` and `MOE_FLASH_HEAD_SCREEN_CACHE=FILE` makes the screen 231 instead of 396 MiB
+    (notebook 06, section 22; phone speed not yet measured).
   - `MOE_FLASH_HITS_FIRST=1`: compute pool hits while misses are still being read.
   - `MOE_FLASH_LOOKAHEAD=4 MOE_FLASH_LOOKAHEAD_Q8=1`: prefetch the next layer's likely experts.
   - Pool prefault at load is on by default (`MOE_FLASH_PREFAULT=0` turns it off).
