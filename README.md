@@ -205,6 +205,7 @@ scripts/build-android.sh opencl && scripts/push.sh opencl
   `--hybrid-gpu auto|on|off`. Config: `bench/configs/gpu-moe-session-g10.json`.
 - App: `bench/service-gpu-test.sh` is the adb procedure, with the log lines to expect. The engine service
   build (`android/build-native.sh`) has the OpenCL backend on; `OPENCL=0` gives a CPU-only library.
+  It also has the NPU backend on: run `scripts/build-hexagon-skel.sh` (Docker) first, or build with `HEXAGON=0`.
 - CPU only: the setting "GPU prompt reading" Off, `--hybrid-gpu off`, or the tag `cpu-only-v1`.
 
 </details>

@@ -66,6 +66,7 @@ object EngineHost {
     @Volatile private var loadedPool = 0
     @Volatile private var loadedK = 0
     @Volatile private var loadedThreads = 0
+    @Volatile private var loadedDevice = NativeEngine.DEVICE_CPU // device the loaded model was asked for (dense: CPU or NPU)
     /** GPU prompt reading of the loaded model (setting, expert file, session's answer) */
     @Volatile private var gpuInfo = ""
     /** how the last prompt was read: route, ubatch, GPU rows, heat stop */
@@ -222,10 +223,12 @@ object EngineHost {
 
     /** Makes [m] the model in memory, unloading another one first. Returns the time it took (0 if already loaded). */
     private fun loadNow(m: Model): Long {
-        if (handle != 0L && modelPath == m.file.path) return 0
-        val t0 = SystemClock.elapsedRealtime()
-        if (handle != 0L) unloadNow("switching to ${m.name}")
         val s = settings
+        // the device setting applies to dense models only; a MoE model always loads as before (CPU + hybrid GPU)
+        val device = if (m.moeFlash) NativeEngine.DEVICE_CPU else s.denseDevice
+        if (handle != 0L && modelPath == m.file.path && loadedDevice == device) return 0
+        val t0 = SystemClock.elapsedRealtime()
+        if (handle != 0L) unloadNow(if (modelPath == m.file.path) "switching ${m.name} to device $device" else "switching to ${m.name}")
         loading = true
         modelId = m.name
         changed()
@@ -240,7 +243,7 @@ object EngineHost {
             val stageOk = stage != null && stage.isFile && stage.canRead()
             if (stage != null && !stageOk) Log.i(TAG, "GPU prompt reading: no expert file ${stage.path}; prompts stay on the CPU")
             val h = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
-                if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", s.denseDevice)
+                if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", device)
             gpuInfo = when {
                 !m.moeFlash -> "dense model, " + NativeEngine.nativeDevice(h)
                 !s.gpuPrompt -> "Off"
@@ -252,7 +255,7 @@ object EngineHost {
             modelName = NativeEngine.nativeModelDesc(h)
             modelPath = m.file.path
             loadedFlash = m.moeFlash
-            loadedPool = pool; loadedK = s.expertsPerToken; loadedThreads = s.threads
+            loadedPool = pool; loadedK = s.expertsPerToken; loadedThreads = s.threads; loadedDevice = device
             lastError = null
             hitRate = -1.0
             synchronized(lock) { handle = h; lastActive = SystemClock.elapsedRealtime() }

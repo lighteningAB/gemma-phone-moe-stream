@@ -4,6 +4,9 @@
 # Needs Docker (on a Mac: `colima start`) and the image below (Hexagon SDK 6.7.0.0, amd64; runs under Rosetta).
 # Output: android/build/hexagon-skel/<ver>/libggml-htp-<ver>.so (git-ignored). The Android build picks them up
 # from there. A version that fails to build is reported and skipped; the exit status is non-zero if any failed.
+# Each version's output and work directories are deleted before it is built, and libggml-htp-<ver>.so.stamp is
+# written next to the skel (scripts/hexagon-skel-stamp.sh: hash of the DSP sources, BASE, patch list, image);
+# android/build-native.sh refuses to package a skel whose stamp does not match the current tree.
 # Also writes android/build/hexagon-sdk-min: what the CPU side of ggml-hexagon needs from the SDK to build with the
 # NDK on the Mac (android/build-native.sh): the SDK's incs/ headers, the FastRPC stub of htp/htp_iface.idl made by
 # the SDK's qaic (gen/), and scripts/hexagon-sdk-min/hexagon_fun.cmake in place of the SDK's CMake helpers.
@@ -28,10 +31,12 @@ docker run --rm --platform linux/amd64 -v "$ROOT:/repo" -w /repo "$IMAGE" bash -
     echo \$HEXAGON_SDK_ROOT > $MIN/SDK_VERSION"
 ls "$ROOT/android/build/hexagon-sdk-min/gen"
 
+STAMP="$("$ROOT/scripts/hexagon-skel-stamp.sh")"
 built=(); failed=()
 for V in "${VERS[@]}"; do
   echo "== $V"
   B="/repo/android/build/hexagon-skel-work/$V"
+  rm -rf "${OUT:?}/$V" "$ROOT/android/build/hexagon-skel-work/$V"
   if docker run --rm --platform linux/amd64 -v "$ROOT:/repo" -w /repo "$IMAGE" bash -c "set -e
       S=/repo/third_party/llama.cpp/ggml/src/ggml-hexagon/htp
       mkdir -p $B
@@ -44,6 +49,7 @@ for V in "${VERS[@]}"; do
       cmake --install $B > /dev/null"; then
     mkdir -p "$OUT/$V"
     cp "$ROOT/android/build/hexagon-skel-work/$V/out/libggml-htp-$V.so" "$OUT/$V/"
+    echo "$STAMP" > "$OUT/$V/libggml-htp-$V.so.stamp"
     ls -l "$OUT/$V/libggml-htp-$V.so"
     built+=("$V")
   else
@@ -52,3 +58,5 @@ for V in "${VERS[@]}"; do
 done
 echo "built: ${built[*]:-none}"
 [ ${#failed[@]} -eq 0 ] || { echo "failed: ${failed[*]}" >&2; exit 1; }
+# the sources must not have changed while the skels were built
+[ "$STAMP" = "$("$ROOT/scripts/hexagon-skel-stamp.sh")" ] || { echo "error: DSP sources changed during the build; rerun" >&2; exit 1; }

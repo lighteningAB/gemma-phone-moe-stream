@@ -42,3 +42,5 @@ I MoeEngine: model loaded in 3449 ms (including any unload): /data/local/tmp/gem
 
 The 2730 MiB on the CPU are the input embeddings (the token and per-layer embedding tables stay on the CPU in
 llama.cpp); every layer and the output head are on HTP0.
+
+Fix round (branch t3/npu-s1-b2): `fix-round/README.md`. With the HTP0-HOST buffers removed, NPU text differs from the text above on prose-turn and q-tides (q-tides now equals the CPU text).

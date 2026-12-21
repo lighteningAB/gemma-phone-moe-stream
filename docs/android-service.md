@@ -211,6 +211,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools) and NDK 27.1.122970
 
 ```
 export ANDROID_HOME=...                      # SDK location
+scripts/build-hexagon-skel.sh                # NPU skels (Docker; `colima start` on a Mac), or skip it and use HEXAGON=0 below
 android/build-native.sh                      # -> engine-service/src/main/jniLibs/arm64-v8a/
 cd android && ./gradlew :engine-service:assembleDebug :demo-chat:assembleDebug :demo-template:assembleDebug
 adb install -r engine-service/build/outputs/apk/debug/engine-service-debug.apk   # first: it defines the permission

@@ -75,7 +75,15 @@ struct moeflash_sink {
 //  15 max GPU zone during the GPU read (C), 16 GPU zone at the routing decision (C), 17 threshold (tokens, -1 = never)
 enum { MOEFLASH_GEN_N = 18 };
 
+// Closes the Hexagon DSP session when an NPU engine is freed (ggml_backend_hexagon_release_idle). The first member of
+// moeflash_engine, so it runs after the model, contexts and their buffers are gone.
+struct moeflash_npu_guard {
+    bool armed = false;
+    ~moeflash_npu_guard();
+};
+
 struct moeflash_engine {
+    moeflash_npu_guard       npu_guard;      // keep first: destroyed last
     common_params            params;
     // thread pools per context (as common_init_from_params attaches them); must outlive S
     std::map<llama_context *, std::unique_ptr<common_threadpools>> pools;

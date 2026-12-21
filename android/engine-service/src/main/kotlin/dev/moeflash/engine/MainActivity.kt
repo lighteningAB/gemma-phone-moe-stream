@@ -134,9 +134,20 @@ class MainActivity : Activity() {
                 if (intent.hasExtra("k")) expertsPerToken = intent.getIntExtra("k", 8)
                 intent.getStringExtra("model_path")?.let { modelPath = it }
                 intent.getStringExtra("stage_path")?.let { stagePath = it }
-                intent.getStringExtra("dense_device")?.let { denseDevice = if (it == "npu") NativeEngine.DEVICE_NPU else NativeEngine.DEVICE_CPU }
+                val dd = intent.getStringExtra("dense_device")
+                when (dd?.lowercase()) {
+                    null -> {}
+                    "cpu" -> denseDevice = NativeEngine.DEVICE_CPU
+                    "npu" -> denseDevice = NativeEngine.DEVICE_NPU
+                    else -> Log.e(EngineHost.TAG, "settings: unknown dense_device '$dd' (cpu or npu); dense device left at $denseDevice")
+                }
                 Log.i(EngineHost.TAG, "settings: GPU prompt reading ${if (gpuPrompt) "Auto" else "Off"}, k=$expertsPerToken, " +
-                    "model path '$modelPath', expert file '$stagePath', dense device $denseDevice, DSP v${NativeEngine.nativeNpuArch()} (apply at the next load)")
+                    "model path '$modelPath', expert file '$stagePath', dense device $denseDevice (apply at the next load)")
+                // the DSP version query builds the whole backend registry: off the UI thread, and only when asked about the device
+                if (dd != null) thread(name = "npu-arch") {
+                    val arch = try { NativeEngine.nativeNpuArch().toString() } catch (t: Throwable) { "unknown (${t.message})" }
+                    Log.i(EngineHost.TAG, "settings: DSP Hexagon version v$arch")
+                }
             }
             "status" -> Log.i(EngineHost.TAG, "status: ${EngineHost.gpuStatus().replace("\n", "; ")}")
             "load" -> EngineHost.requestLoad()

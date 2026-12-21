@@ -9,7 +9,7 @@
 #include "sampling.h"
 
 #include "llama-context.h" // private llama.cpp header: llama_context::get_cparams().moe_flash
-#include "llama-model.h"   // private llama.cpp header: llama_model::memory_breakdown() (where the weights went)
+#include "llama-model.h"   // private llama.cpp header: llama_model::tensors_by_name (where the weights went)
 #include "moe-flash.h"     // engine statistics
 
 #include <algorithm>
@@ -22,6 +22,7 @@
 #include <unistd.h>
 
 #if MOEFLASH_HEXAGON
+#include "ggml-hexagon.h" // ggml_backend_hexagon_get_config, ggml_backend_hexagon_release_idle (patch 0024)
 // ggml-hexagon (htp-drv.cpp), linked statically
 extern "C" int htpdrv_get_arch(int domain, int * arch);
 std::string htp_lib_dir(); // GGML_HEXAGON_LIBHTP_DIR if set, else the directory of the module holding the backend
@@ -31,6 +32,15 @@ std::atomic<bool> g_moeflash_abort_load{false};
 
 void moeflash_process_init() {
     setenv("GGML_HEXAGON_NHMX", "0", 0);
+    setenv("GGML_HEXAGON_HOSTBUF", "0", 0); // no HTP0-HOST buffer type at all (output and compute buffers included)
+}
+
+moeflash_npu_guard::~moeflash_npu_guard() {
+#if MOEFLASH_HEXAGON
+    // every buffer and backend of the model is gone by now (this member is destroyed last): close the DSP session,
+    // which would otherwise keep the DSP at its burst clocks until the process exits
+    if (armed) { ggml_backend_hexagon_release_idle(); }
+#endif
 }
 
 int moeflash_npu_arch() {
@@ -58,14 +68,15 @@ std::string npu_check(std::string * skel) {
     const int arch = moeflash_npu_arch();
     if (arch == 0) { return "the DSP did not report its Hexagon version"; }
     if (arch < 73) { return "Hexagon v" + std::to_string(arch) + " is older than v73, the oldest the NPU code supports"; }
-    const char * nhmx = getenv("GGML_HEXAGON_NHMX");
-    if (arch == 73 && (!nhmx || strcmp(nhmx, "0") != 0)) { return "GGML_HEXAGON_NHMX must be 0 on v73 (HMX gives wrong text)"; }
+    // what the backend fixed when the registry was built (not the environment now): the skel version it opens,
+    // HMX and the host buffer type
+    int b_arch = 0, b_nhmx = 1, b_hostbuf = 1;
+    ggml_backend_hexagon_get_config(&b_arch, &b_nhmx, &b_hostbuf);
+    if (arch == 73 && b_nhmx != 0) { return "the backend has HMX on (GGML_HEXAGON_NHMX must be 0 on v73: HMX gives wrong text)"; }
+    if (b_hostbuf != 0) { return "the backend has its host buffer type on (GGML_HEXAGON_HOSTBUF must be 0)"; }
     const std::string dir = htp_lib_dir();
     if (dir.empty()) { return "no directory with libggml-htp-v*.so (GGML_HEXAGON_LIBHTP_DIR, or next to the engine library)"; }
-    // the version the backend picks: GGML_HEXAGON_ARCH if set, else the DSP's, capped to 73..85
-    const char * env_arch = getenv("GGML_HEXAGON_ARCH");
-    const int    v        = env_arch ? atoi(env_arch + (env_arch[0] == 'v' || env_arch[0] == 'V')) : std::min(arch, 85);
-    *skel = dir + "libggml-htp-v" + std::to_string(v) + ".so";
+    *skel = dir + "libggml-htp-v" + std::to_string(b_arch) + ".so";
     if (access(skel->c_str(), R_OK) != 0) { return *skel + " is missing"; }
     return "";
 #else
@@ -157,9 +168,9 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
     }
     const bool flash = a.pool_mib != 0; // 0 = dense model, no engine
     if (flash && (a.pool_mib < 256 || a.pool_mib > 4096)) { throw std::runtime_error("pool size must be 256..4096 MiB"); }
-    const bool npu = a.device == MOEFLASH_DEVICE_NPU;
-    if (!npu && a.device != MOEFLASH_DEVICE_CPU) { throw std::runtime_error("unknown device " + std::to_string(a.device)); }
-    if (npu && flash) { throw std::runtime_error("the NPU runs dense models only"); }
+    // the device applies to dense models only; a MoE model ignores it (CPU decode + hybrid GPU, as before)
+    if (a.device != MOEFLASH_DEVICE_NPU && a.device != MOEFLASH_DEVICE_CPU) { throw std::runtime_error("unknown device " + std::to_string(a.device)); }
+    const bool npu = !flash && a.device == MOEFLASH_DEVICE_NPU;
     std::string skel;
     if (npu) {
         const std::string why = npu_check(&skel);
@@ -199,6 +210,7 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
     for (auto & s : args) { argv.push_back(s.data()); }
 
     auto e = std::make_unique<moeflash_engine>();
+    e->npu_guard.armed = npu;
     if (!common_params_parse((int) argv.size(), argv.data(), e->params, LLAMA_EXAMPLE_COMPLETION)) {
         throw std::runtime_error("engine arguments rejected");
     }
@@ -242,7 +254,15 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
         if (!ctx) { throw std::runtime_error("decode context could not be created"); }
         if (!ctx->get_cparams().moe_flash) { throw std::runtime_error("model loaded without the moe-flash engine; refusing to run"); }
     } else {
-        e->init  = common_init_from_params(e->params);
+        {
+            // MOE_FLASH_HEAD_SCREEN (set for the process by an earlier MoE load) makes the loader keep a tied output
+            // head on the CPU; an NPU model needs it on the NPU. Hidden for this load only, then put back.
+            const char *      hs     = npu ? getenv("MOE_FLASH_HEAD_SCREEN") : nullptr;
+            const std::string hs_val = hs ? hs : "";
+            if (hs) { unsetenv("MOE_FLASH_HEAD_SCREEN"); }
+            e->init = common_init_from_params(e->params);
+            if (hs) { setenv("MOE_FLASH_HEAD_SCREEN", hs_val.c_str(), 1); }
+        }
         e->model = e->init ? e->init->model() : nullptr;
         llama_context * ctx = e->init ? e->init->context() : nullptr;
         if (!e->model || !ctx) {
@@ -250,15 +270,41 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
         }
         if (ctx->get_cparams().moe_flash) { throw std::runtime_error("dense load came up with the moe-flash engine"); }
         if (npu) {
-            // proof that the weights went to the NPU, not quietly to the CPU
-            ggml_backend_dev_t htp = ggml_backend_dev_by_name("HTP0");
-            size_t on_npu = 0, other = 0;
-            for (const auto & [buft, size] : e->model->memory_breakdown()) {
-                (ggml_backend_buft_get_device(buft) == htp ? on_npu : other) += size;
+            // proof that the weights went to the NPU, not quietly to the CPU: every layer weight and the output head
+            // (tied or not) in HTP0's own buffer type; only the input embeddings stay on the CPU
+            ggml_backend_buffer_type_t htp_buft = ggml_backend_dev_buffer_type(ggml_backend_dev_by_name("HTP0"));
+            size_t on_npu = 0, other = 0, layer_bytes = 0;
+            int    n_layer_w = 0;
+            std::string rest; // the weights outside the layers, and where they are
+            for (const auto & [name, t] : e->model->tensors_by_name) {
+                const size_t sz  = ggml_nbytes(t);
+                const bool   htp = t->buffer && ggml_backend_buffer_get_type(t->buffer) == htp_buft;
+                (htp ? on_npu : other) += sz;
+                if (name.rfind("blk.", 0) == 0 || name == "output.weight") {
+                    if (!htp) {
+                        throw std::runtime_error("NPU load left " + name + " in " +
+                                                 (t->buffer ? ggml_backend_buffer_name(t->buffer) : "no buffer") + ", not in " + ggml_backend_buft_name(htp_buft));
+                    }
+                    if (name != "output.weight") { n_layer_w++; layer_bytes += sz; }
+                } else {
+                    rest += " " + name + "(" + std::to_string(sz >> 20) + " MiB, " + (htp ? "HTP0" : t->buffer ? ggml_backend_buffer_name(t->buffer) : "-") + ")";
+                }
             }
-            if (on_npu == 0) { throw std::runtime_error("NPU load put no weights on the NPU"); }
+            if (n_layer_w == 0) { throw std::runtime_error("NPU load found no layer weights (blk.*)"); }
+            // the output head, also when it is the token embedding (tied): llama.cpp then makes a copy for the head
+            const ggml_tensor * head = e->model->output;
+            if (!head || !head->buffer || ggml_backend_buffer_get_type(head->buffer) != htp_buft) {
+                throw std::runtime_error(std::string("NPU load left the output head in ") +
+                                         (head && head->buffer ? ggml_backend_buffer_name(head->buffer) : "no buffer") + ", not in " + ggml_backend_buft_name(htp_buft));
+            }
+            // a few splits (E4B: 2, the CPU-side embeddings and the rest; 3 with the head on the CPU); an op the NPU
+            // does not take would add two per layer
+            const int n_splits = ggml_backend_sched_get_n_splits(ctx->get_sched());
+            fprintf(stderr, "moeflash: NPU load: %d layer weights (%zu MiB) in %s, graph splits %d; other weights:%s\n", n_layer_w,
+                    layer_bytes >> 20, ggml_backend_buft_name(htp_buft), n_splits, rest.c_str());
+            if (n_splits > 4) { throw std::runtime_error("NPU graph has " + std::to_string(n_splits) + " splits (> 4): ops fell back to the CPU"); }
             e->device_desc = "NPU (HTP0 v" + std::to_string(moeflash_npu_arch()) + ", " + std::to_string(on_npu >> 20) + " MiB on the NPU, " +
-                             std::to_string(other >> 20) + " MiB on the CPU, skel " + skel + ")";
+                             std::to_string(other >> 20) + " MiB on the CPU, graph splits " + std::to_string(n_splits) + ", skel " + skel + ")";
         }
     }
     e->vocab = llama_model_get_vocab(e->model);
