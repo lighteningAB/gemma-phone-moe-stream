@@ -29,6 +29,8 @@ public:
 
     // logits [n_vocab, n_rows] for hidden states cur [n_embd, n_rows]
     ggml_tensor * build(ggml_context * ctx, ggml_tensor * cur, ggml_tensor * output);
+    // "read", "built" or "write failed"; nullptr = no cache file
+    const char * cache_status() const { return cache_state; }
 
 private:
     static void op(ggml_tensor * dst, const ggml_tensor * approx, const ggml_tensor * h, const ggml_tensor * w, int ith, int nth, void * userdata);

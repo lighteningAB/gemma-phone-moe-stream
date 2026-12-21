@@ -6,11 +6,14 @@
 #include "ggml-cpu.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <thread>
 #include <vector>
+
+#include <unistd.h>
 
 ggml_backend_buffer_type_t ggml_backend_cpu_repack_buffer_type(void);
 
@@ -20,8 +23,24 @@ struct head_cache_key {
     char     magic[8];
     int32_t  type, src_type;
     int64_t  n_embd, n_vocab;
-    uint64_t src_hash;
+    uint64_t src_hash;  // every byte of the source head
+    uint64_t data_hash; // every byte of the screen rows that follow
 };
+
+// 64-bit words, FNV-style multiply; about 0.1 s over the 606 MB head, small next to a K-quant build
+uint64_t hash_bytes(const uint8_t * p, size_t n, uint64_t h = 0xcbf29ce484222325ull) {
+    size_t i = 0;
+    for (; i + 8 <= n; i += 8) {
+        uint64_t w;
+        memcpy(&w, p + i, 8);
+        h = (h ^ w) * 0x100000001b3ull;
+        h ^= h >> 29;
+    }
+    for (; i < n; ++i) {
+        h = (h ^ p[i]) * 0x100000001b3ull;
+    }
+    return h;
+}
 } // namespace
 
 std::unique_ptr<moe_flash_head> moe_flash_head::create(const ggml_tensor * output, int n_cand, bool check, int type_id, const char * cache) {
@@ -52,23 +71,20 @@ std::unique_ptr<moe_flash_head> moe_flash_head::create(const ggml_tensor * outpu
     // cache: the K-quant screens take seconds to build (Q2_K: 6 s on the Mac); a file written once is read back instead
     const std::string cache_path = cache ? cache : "";
     head_cache_key key = {};
-    memcpy(key.magic, "MFHSCR01", 8);
+    memcpy(key.magic, "MFHSCR02", 8);
     key.type = type_id;
     key.src_type = output->type;
     key.n_embd = n_embd;
     key.n_vocab = n_vocab;
-    key.src_hash = 0xcbf29ce484222325ull; // FNV-1a over every 1,024th source row
-    for (int64_t r = 0; r < n_vocab; r += 1024) {
-        const uint8_t * p = (const uint8_t *) output->data + r * in_row;
-        for (size_t i = 0; i < in_row; ++i) {
-            key.src_hash = (key.src_hash ^ p[i]) * 0x100000001b3ull;
-        }
-    }
+    key.src_hash = hash_bytes((const uint8_t *) output->data, in_row * n_vocab); // a cache of another head is never read
     bool loaded = false;
     if (!cache_path.empty()) {
         if (FILE * f = fopen(cache_path.c_str(), "rb")) {
             head_cache_key k = {};
-            loaded = fread(&k, sizeof(k), 1, f) == 1 && memcmp(&k, &key, sizeof(k)) == 0 && fread(q.data(), 1, q.size(), f) == q.size();
+            // header must match except the data hash; then the rows, exactly to the end of the file, must hash to it
+            loaded = fread(&k, sizeof(k), 1, f) == 1 && memcmp(&k, &key, offsetof(head_cache_key, data_hash)) == 0 &&
+                     fread(q.data(), 1, q.size(), f) == q.size() && fgetc(f) == EOF &&
+                     hash_bytes(q.data(), q.size()) == k.data_hash;
             fclose(f);
         }
         H->cache_state = loaded ? "read" : "built";
@@ -91,12 +107,15 @@ std::unique_ptr<moe_flash_head> moe_flash_head::create(const ggml_tensor * outpu
             x.join();
         }
         if (!cache_path.empty()) {
-            // written under a temporary name and renamed, so a killed process never leaves a short file
-            const std::string tmp = cache_path + ".tmp";
+            // written under a per-process temporary name, synced, then renamed, so neither a killed process, a
+            // power loss nor two loads at once leave a file that reads as valid; the data hash catches the rest
+            key.data_hash = hash_bytes(q.data(), q.size());
+            const std::string tmp = cache_path + ".tmp." + std::to_string((long) getpid());
             FILE * f = fopen(tmp.c_str(), "wb");
-            const bool ok = f && fwrite(&key, sizeof(key), 1, f) == 1 && fwrite(q.data(), 1, q.size(), f) == q.size();
+            bool ok = f && fwrite(&key, sizeof(key), 1, f) == 1 && fwrite(q.data(), 1, q.size(), f) == q.size() &&
+                      fflush(f) == 0 && fsync(fileno(f)) == 0;
             if (f) {
-                fclose(f);
+                ok = fclose(f) == 0 && ok;
             }
             if (!ok || rename(tmp.c_str(), cache_path.c_str()) != 0) {
                 remove(tmp.c_str());

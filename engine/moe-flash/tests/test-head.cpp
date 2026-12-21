@@ -3,7 +3,7 @@
 //     bit-identical (the candidates are rescored with the same vec_dot as ggml_mul_mat); at least n_cand logits per
 //     row are bit-identical to the exact ones,
 //   - the screen cache (MOE_FLASH_HEAD_SCREEN_CACHE): built and written once, read back with the same logits,
-//     rebuilt (and rewritten) when the file holds another type,
+//     rebuilt (and rewritten) when the file holds another type, another head (one byte changed), or damaged rows,
 //   - a type that needs an importance matrix, or one not smaller than the head, is refused.
 //   test-moe-flash-head CACHE_FILE
 
@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstring>
 #include <random>
+#include <string>
 #include <sys/stat.h>
 #include <vector>
 
@@ -105,7 +106,7 @@ int main(int argc, char ** argv) {
         std::vector<float> g1, g2, e;
         auto A = moe_flash_head::create(w, n_cand, false, GGML_TYPE_Q2_K, cache);
         const long sz = file_size(cache);
-        CHECK(A && sz == (long) (ggml_row_size(GGML_TYPE_Q2_K, N_EMBD) * N_VOCAB + 40), "cache not written (size %ld)", sz);
+        CHECK(A && sz == (long) (ggml_row_size(GGML_TYPE_Q2_K, N_EMBD) * N_VOCAB + 48), "cache not written (size %ld)", sz);
         auto B = moe_flash_head::create(w, n_cand, false, GGML_TYPE_Q2_K, cache);
         CHECK(B != nullptr, "cached screen not built");
         if (A && B) {
@@ -114,8 +115,32 @@ int main(int argc, char ** argv) {
             CHECK(g1 == g2, "screen read from the cache gives other logits");
         }
         auto C = moe_flash_head::create(w, n_cand, false, GGML_TYPE_Q3_K, cache);
-        CHECK(C && file_size(cache) == (long) (ggml_row_size(GGML_TYPE_Q3_K, N_EMBD) * N_VOCAB + 40), "cache of another type not rebuilt");
-        printf("cache: written, read back, rebuilt for another type\n");
+        CHECK(C && file_size(cache) == (long) (ggml_row_size(GGML_TYPE_Q3_K, N_EMBD) * N_VOCAB + 48), "cache of another type not rebuilt");
+        auto state = [&](ggml_tensor * src) {
+            auto X = moe_flash_head::create(src, n_cand, false, GGML_TYPE_Q3_K, cache);
+            return std::string(X && X->cache_status() ? X->cache_status() : "none");
+        };
+        CHECK(state(w) == "read", "unchanged cache not read");
+        // another head: one byte of one row changed (a fine-tune that retrains a few token rows)
+        ((uint8_t *) w->data)[ggml_row_size(GGML_TYPE_Q6_K, N_EMBD) * 1 + 7] ^= 0x10;
+        CHECK(state(w) == "built", "cache of another head read");
+        ((uint8_t *) w->data)[ggml_row_size(GGML_TYPE_Q6_K, N_EMBD) * 1 + 7] ^= 0x10;
+        CHECK(state(w) == "built", "cache of the restored head not rebuilt"); // rewrites it for w
+        // damaged rows (right size and header, one byte flipped), then one extra byte at the end
+        auto poke = [&](long off, bool append) {
+            FILE * f = fopen(cache, append ? "ab" : "r+b");
+            if (f) {
+                if (!append) { fseek(f, off, SEEK_SET); int c = fgetc(f); fseek(f, off, SEEK_SET); fputc(c ^ 0x01, f); }
+                else { fputc(0, f); }
+                fclose(f);
+            }
+        };
+        poke(48 + 1000, false);
+        CHECK(state(w) == "built", "cache with damaged rows read");
+        poke(0, true);
+        CHECK(state(w) == "built", "cache with trailing bytes read");
+        CHECK(state(w) == "read", "rewritten cache not read");
+        printf("cache: written, read back, rebuilt for another type, another head, damaged or long file\n");
     }
     remove(cache);
 
