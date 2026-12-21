@@ -85,6 +85,8 @@ This used `llama-perplexity`, not the engine path. The engine path was checked b
 
 ## 4. Memory pressure at 12 GB levels (4 GiB and 5 GiB held)
 
+**Outcome (2026-12-21):** because of the thin margin below, the user made the NPU opt-in on 12 GB phones: Auto picks the CPU there, and the Neural chip: NPU setting still works after a passed check. See results/npu-s1c-20261221/opt-in-12gb.
+
 **What this tests, plainly:** Phone 3 still reports 16 GB MemTotal, so Auto still chooses by the 16 GB number. This is a test of memory pressure at 12 GB levels with the NPU loaded. It does not test the tier decision (the app's JVM tests do that).
 
 Method: `scripts/memtest.sh 4|5` (the filler is [scripts/memfill.c](scripts/memfill.c), built with the NDK, run on the phone from `/data/local/tmp/gemma/npu-s1d`). It sets Auto, clears the check, unloads, waits for the battery to cool, starts a sampler on the phone (once a second: MemAvailable, swap, RSS and peak RSS of the engine app, whether the engine app, filler and chat app exist), starts `adb logcat -b all`, then starts the filler (random data, kept hot, `mlock` is not allowed for the shell user, swap did not take it: the filler's own RSS stayed at 4196 MB / 5246 MB). Then Load (first-load check: CPU step, then NPU), then a 256-token reply through demo-chat. Files: `mem/4g-*`, `mem/5g-*`.

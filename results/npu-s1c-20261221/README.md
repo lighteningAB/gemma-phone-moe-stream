@@ -16,8 +16,8 @@ All runs: 2026-12-21, debug APK from branch `t3/npu-s1-c`, model `/data/local/tm
 | MemTotal under about 10.5 GiB (the "8 GB" class) | CPU |
 | DSP version unknown, below V73, or no NPU library in the app for it | CPU |
 | The DSP version query takes more than 10 s | CPU |
-| 12 GB class + V73 or newer | NPU, after a passed check |
-| 16 GB class + V73 or newer | NPU, after a passed check (stream 2 adds a "split" mode here) |
+| 12 GB class (MemTotal 10.5 to 13.5 GiB) + V73 or newer | CPU: the NPU is opt-in here (user decision 2026-12-21, memory is tight; see results/npu-s1d-20261221 section 4). The NPU setting still works, after a passed check |
+| 16 GB class (MemTotal 13.5 GiB or more; Phone 3 reports 14.83 GiB) + V73 or newer | NPU, after a passed check (stream 2 adds a "split" mode here) |
 
 The setting is **Neural chip: Auto / CPU / NPU** (button on the main screen; adb `--es dense_device auto|cpu|npu`).
 The NPU setting also needs a passed check. MoE models ignore the setting and load as before.

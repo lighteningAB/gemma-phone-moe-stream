@@ -47,9 +47,26 @@ class NpuPolicyTest {
         assertEquals("16 GB, V73", t.why)
     }
 
-    @Test fun twelveGbV73PlusPicksNpu() {
-        for (arch in listOf(73, 75, 79, 81)) assertEquals("v$arch", DenseMode.NPU, NpuPolicy.tier(gb12, arch, skels).mode)
-        assertEquals("12 GB, V75", NpuPolicy.tier(gb12, 75, skels).why)
+    @Test fun twelveGbIsOptIn() {
+        // user decision 2026-12-21: memory pressure, so Auto keeps 12 GB phones on the CPU; NPU only by the setting
+        for (arch in listOf(73, 75, 79, 81)) assertEquals("v$arch", DenseMode.CPU, NpuPolicy.tier(gb12, arch, skels).mode)
+        assertEquals(NpuPolicy.OPT_IN_12GB, NpuPolicy.tier(gb12, 75, skels).why)
+        // a chip the NPU cannot run on says so, not "turn NPU on"
+        assertEquals("neural chip V69 is older than V73", NpuPolicy.tier(gb12, 69, skels).why)
+        assertEquals(DensePlan(DenseMode.CPU, false, "CPU (auto: ${NpuPolicy.OPT_IN_12GB})"), plan(NeuralChip.AUTO, gb12, 73, passed))
+        assertEquals(DensePlan(DenseMode.NPU, true, "NPU (NPU setting, V73, check pending)"), plan(NeuralChip.NPU, gb12, 73, null))
+        assertEquals(DensePlan(DenseMode.CPU, false, "CPU (NPU setting: NPU check failed 2026-12-21)"), plan(NeuralChip.NPU, gb12, 73, failed))
+    }
+
+    @Test fun twelveAndSixteenGbCutInMemTotal() {
+        // a 12 GB phone has at most 12 GiB of RAM, so MemTotal can never reach 12 GiB, let alone the 13.5 GiB cut
+        assertEquals(MemClass.GB12, NpuPolicy.memClass(gib(12.0)))
+        assertEquals(DenseMode.CPU, NpuPolicy.tier(gib(12.0), 73, skels).mode)
+        assertEquals(DenseMode.CPU, NpuPolicy.tier(NpuPolicy.CUT_16GB_KB - 1, 73, skels).mode)
+        // a 16 GB phone reports less than 16 GiB (Phone 3: 14.83 GiB); carve-outs of up to ~2 GiB still land above the cut
+        assertEquals(DenseMode.NPU, NpuPolicy.tier(phone3, 73, skels).mode)
+        assertEquals(DenseMode.NPU, NpuPolicy.tier(gib(14.0), 73, skels).mode)
+        assertEquals(DenseMode.NPU, NpuPolicy.tier(NpuPolicy.CUT_16GB_KB, 73, skels).mode)
     }
 
     @Test fun eightGbPicksCpuWhateverTheChip() {
@@ -59,14 +76,14 @@ class NpuPolicyTest {
             assertEquals("under 12 GB, 7.4 GiB", t.why)
         }
         assertEquals(DenseMode.CPU, NpuPolicy.tier(NpuPolicy.CUT_12GB_KB - 1, 73, skels).mode)
-        assertEquals(DenseMode.NPU, NpuPolicy.tier(NpuPolicy.CUT_12GB_KB, 73, skels).mode)
+        assertEquals(DenseMode.CPU, NpuPolicy.tier(NpuPolicy.CUT_12GB_KB, 73, skels).mode) // 12 GB: opt-in
     }
 
     @Test fun archTable() {
         val want = mapOf(69 to DenseMode.CPU, 73 to DenseMode.NPU, 75 to DenseMode.NPU, 79 to DenseMode.NPU, 81 to DenseMode.NPU, 85 to DenseMode.CPU)
         for ((arch, mode) in want) {
             assertEquals("16 GB v$arch", mode, NpuPolicy.tier(phone3, arch, skels).mode)
-            assertEquals("12 GB v$arch", mode, NpuPolicy.tier(gb12, arch, skels).mode)
+            assertEquals("12 GB v$arch", DenseMode.CPU, NpuPolicy.tier(gb12, arch, skels).mode) // opt-in
         }
         assertEquals("neural chip V69 is older than V73", NpuPolicy.tier(phone3, 69, skels).why)
         assertEquals("no NPU library for V85 in this app", NpuPolicy.tier(phone3, 85, skels).why)

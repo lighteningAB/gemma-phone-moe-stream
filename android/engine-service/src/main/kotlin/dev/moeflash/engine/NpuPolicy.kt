@@ -72,8 +72,11 @@ data class CheckRecord(
 object NpuPolicy {
     /** at or above: the 12 GB class (10.5 GiB in kB); below: CPU */
     const val CUT_12GB_KB = 11_010_048L
-    /** at or above: the 16 GB class (13.5 GiB in kB) */
+    /** at or above: the 16 GB class (13.5 GiB in kB). A 12 GB phone has at most 12 GiB of RAM, so its MemTotal is always
+     *  below 12 GiB; a 16 GB phone reports about 14.5-15.3 GiB (Phone 3: 14.83 GiB) after firmware carve-outs. */
     const val CUT_16GB_KB = 14_155_776L
+    /** Auto's reason on a 12 GB phone (user decision 2026-12-21: memory pressure, so the NPU is opt-in there) */
+    const val OPT_IN_12GB = "12 GB phone: the neural chip is opt-in here (memory is tight); set Neural chip to NPU to use it"
     /** oldest Hexagon version the NPU code supports */
     const val MIN_ARCH = 73
     /** arch value when the DSP version query did not answer in time */
@@ -115,7 +118,9 @@ object NpuPolicy {
         else -> null
     }
 
-    /** Auto pick: under 12 GB (or memory unknown), or no usable neural chip -> CPU; 12 GB and 16 GB class with V73+ -> NPU. */
+    /** Auto pick: under 12 GB (or memory unknown), or no usable neural chip -> CPU; 12 GB class -> CPU (the NPU is opt-in
+     *  there, user decision 2026-12-21: the check's CPU step left ~87 MB of margin under 12 GB-level memory pressure);
+     *  16 GB class with V73+ -> NPU. */
     fun tier(memTotalKb: Long, arch: Int, skels: Set<Int>): TierPick {
         val mc = memClass(memTotalKb)
         when (mc) {
@@ -124,6 +129,7 @@ object NpuPolicy {
             MemClass.GB12, MemClass.GB16 -> {}
         }
         npuBlocker(arch, skels)?.let { return TierPick(DenseMode.CPU, mc, it) }
+        if (mc == MemClass.GB12) return TierPick(DenseMode.CPU, mc, OPT_IN_12GB)
         return TierPick(DenseMode.NPU, mc, "${mc.label}, V$arch") // stream 2: GB16 -> split
     }
 

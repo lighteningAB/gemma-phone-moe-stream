@@ -251,8 +251,9 @@ adb shell am start -n dev.moeflash.demo.chat/.SecondClientActivity --es prompt_b
 adb logcat -s 'MoeEngine:*' 'MoeDemo:*' 'moeflash-jni:*' 'moeflash-native:*' 'llama:*'
 ```
 
-Neural chip (dense models, the button of the same name): Auto picks the NPU on a 12 GB or 16 GB class phone
-(MemTotal 10.5 GiB or more) with a Hexagon V73+ DSP and an NPU library for it in the APK, else the CPU; CPU and NPU
+Neural chip (dense models, the button of the same name): Auto picks the NPU on a 16 GB class phone (MemTotal 13.5 GiB
+or more) with a Hexagon V73+ DSP and an NPU library for it in the APK, else the CPU. On a 12 GB class phone (MemTotal
+10.5 to 13.5 GiB) the NPU is opt-in because memory is tight: Auto picks the CPU and the screen says so. CPU and NPU
 override the pick. Before the first NPU use per check key (device and DSP version, system and vendor fingerprints,
 model file, native libraries, app build, check version), the load runs a check: the CPU's 16 greedy words for a fixed
 189-token chat, then the NPU's scores for them, teacher forced as a reply is written (the chat in one batch, then one
