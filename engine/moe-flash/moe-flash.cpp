@@ -841,6 +841,7 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: lookahead_late_asked=%d\n", late_asked);
         fprintf(stderr, "metric: spec_no_room=%llu\n",      (unsigned long long) st.spec_no_room);
         fprintf(stderr, "metric: spec_drain_waits=%llu\n",  (unsigned long long) st.spec_drain_waits);
+        fprintf(stderr, "metric: spec_drain_waits_decode=%llu\n", (unsigned long long) st.spec_drain_waits_decode);
         fprintf(stderr, "metric: gate_first=%d\n",          gate_first ? 1 : 0);
         fprintf(stderr, "metric: gate_chunk_kib=%zu\n",     gate_chunk >> 10);
         if (io) {
@@ -1494,6 +1495,7 @@ void moe_flash_engine::remap(layer & L, const ggml_tensor * ids, ggml_tensor * d
                     // early reads of an earlier token still hold the free slots (a batch right after decode,
                     // where fits() counts every slot): wait until one of them is done
                     st.spec_drain_waits++;
+                    st.spec_drain_waits_decode += decode; // should stay 0: decode keeps n_used slots free
                     std::vector<std::atomic<int> *> busy;
                     for (uint32_t i = 0; i < n_slot; ++i) {
                         if (L.used_at[i] != ubatch && L.spec_busy[i].load() != 0) {

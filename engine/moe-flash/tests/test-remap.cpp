@@ -549,7 +549,7 @@ static int test_lookahead(const std::string & path, size_t off_a, size_t off_b, 
            adversarial ? "adversarial" : "exact", n_steps, fails, (unsigned long long) st.spec_reads, (unsigned long long) st.spec_used,
            (unsigned long long) st.spec_no_room, (unsigned long long) st.spec_drain_waits, (unsigned long long) st.misses);
     const bool ok = fails == 0 && st.spec_reads > 0 &&
-                    (adversarial ? st.spec_used == 0 && st.spec_no_room > 0 && st.spec_drain_waits > 0 : st.spec_used > 0);
+                    st.spec_drain_waits_decode == 0 && (adversarial ? st.spec_used == 0 && st.spec_no_room > 0 && st.spec_drain_waits > 0 : st.spec_used > 0);
     ggml_backend_buffer_free(bw);
     ggml_free(cw);
     ggml_backend_free(be);

@@ -155,7 +155,7 @@ public:
         double join_wait_ms = 0; // summed time the joins blocked compute
         double gap_ms       = 0; // summed compute time between kick and join (the most the reads can hide behind)
         uint64_t spec_reads = 0, spec_used = 0, spec_gated = 0, late_reads = 0, late_used = 0;
-        uint64_t spec_no_room = 0, spec_drain_waits = 0; // early reads skipped to keep n_used slots free; remaps that waited for early reads // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
+        uint64_t spec_no_room = 0, spec_drain_waits = 0, spec_drain_waits_decode = 0; // early reads skipped to keep n_used slots free; remaps that waited for early reads // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
         // decode joins with at least one read: n, sums for the fit wait_ms = a + bytes / b (least squares)
         double jf_n = 0, jf_x = 0, jf_y = 0, jf_xx = 0, jf_xy = 0;
         // decode only, thread 0's time inside the ops: kick, joins of layers with no miss, joins with a miss

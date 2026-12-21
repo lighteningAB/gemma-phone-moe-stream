@@ -11,7 +11,8 @@ class Settings(private val ctx: Context) {
      *  and k the user set). Installs that saved a pool or k before profiles existed stay on Custom. */
     var profile: String
         get() = p.getString("profile", null) ?: if (p.contains("poolMib") || p.contains("k")) CUSTOM else AUTO
-        set(v) = p.edit().putString("profile", v).apply()
+        // Custom starts from the profile being left, not from the old 4096 / 8 defaults
+        set(v) { if (v == CUSTOM) toCustom() else p.edit().putString("profile", v).apply() }
     /** the preset in effect, null = Custom */
     val preset: MemProfile?
         get() = when (val id = profile) { CUSTOM -> null; AUTO -> autoProfile(memTotalKb()); else -> PROFILES.firstOrNull { it.id == id } }
@@ -26,8 +27,10 @@ class Settings(private val ctx: Context) {
         set(v) { toCustom(); p.edit().putInt("k", v.coerceIn(1, 8)).apply() }
     /** Custom starts from the values in effect, so changing one keeps the other */
     private fun toCustom() {
-        val pr = preset ?: return
-        p.edit().putString("profile", CUSTOM).putInt("poolMib", pr.poolMib).putInt("k", pr.k).apply()
+        val pr = preset
+        val e = p.edit().putString("profile", CUSTOM)
+        if (pr != null) e.putInt("poolMib", pr.poolMib).putInt("k", pr.k)
+        e.apply()
     }
     var threads: Int
         get() = p.getInt("threads", 6).coerceIn(1, 8)
