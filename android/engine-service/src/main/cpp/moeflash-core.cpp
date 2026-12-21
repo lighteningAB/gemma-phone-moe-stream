@@ -146,6 +146,13 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
     if (a.kv_q8) {
         for (const char * s : {"-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on"}) { args.push_back(s); }
     }
+    // dense model on a low-memory phone (MOEFLASH_DENSE_NO_REPACK=1, set by the app for the 8 GB profile): no weight
+    // repacking, so the weights stay file-backed pages the kernel can drop and re-read, instead of 2.7 GB of
+    // anonymous memory (E4B). Costs about 58% prompt speed and 15% decode speed (Phone 3).
+    if (!flash) {
+        const char * nr = getenv("MOEFLASH_DENSE_NO_REPACK");
+        if (nr && atoi(nr) != 0) { args.push_back("-nr"); }
+    }
     if (flash) {
         for (const char * s : {"--moe-flash-mib", "", "--moe-flash-policy", "lfu", "--moe-flash-direct", "--moe-flash-io-threads", "4"}) {
             args.push_back(*s ? s : std::to_string(a.pool_mib));
@@ -153,7 +160,25 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
         // the fastest shell configuration (docs/notebook/06): two-stage head, hits first, lookahead 4
         // with the Q8_0 predictor router; the engine reads these when it is created. An already set
         // variable is kept (overwrite = 0).
-        setenv("MOE_FLASH_HEAD_SCREEN", "1024", 0);
+        // Head screen: Q4_0 / 1,024 candidates; on a small pool (8 GB phones, pool <= 1536 MiB) Q2_K / 2,048, 169 MB
+        // smaller for about 3.5% decode speed (phone, docs/notebook/06 section 22), cached in MOEFLASH_CACHE_DIR (the
+        // app's files directory) so only the first load pays its build. Set per load (a profile change applies at the
+        // next load), unless the caller set MOE_FLASH_HEAD_SCREEN_TYPE before the first load (shell tests).
+        static const bool head_fixed = getenv("MOE_FLASH_HEAD_SCREEN_TYPE") != nullptr;
+        if (head_fixed) {
+            setenv("MOE_FLASH_HEAD_SCREEN", "1024", 0);
+        } else {
+            const bool small = a.pool_mib <= 1536;
+            setenv("MOE_FLASH_HEAD_SCREEN", small ? "2048" : "1024", 1);
+            setenv("MOE_FLASH_HEAD_SCREEN_TYPE", small ? "q2_K" : "q4_0", 1);
+            const char * dir = getenv("MOEFLASH_CACHE_DIR");
+            if (small && dir && *dir) {
+                const std::string name = a.path.substr(a.path.find_last_of('/') + 1);
+                setenv("MOE_FLASH_HEAD_SCREEN_CACHE", (std::string(dir) + "/" + name + ".head-q2_K.screen").c_str(), 1);
+            } else {
+                unsetenv("MOE_FLASH_HEAD_SCREEN_CACHE");
+            }
+        }
         setenv("MOE_FLASH_HITS_FIRST", "1", 0);
         setenv("MOE_FLASH_LOOKAHEAD", "4", 0);
         setenv("MOE_FLASH_LOOKAHEAD_Q8", "1", 0);

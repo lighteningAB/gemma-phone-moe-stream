@@ -214,7 +214,7 @@ Java_dev_moeflash_engine_NativeEngine_nativeModelInfo(JNIEnv * env, jobject, jst
     gguf_init_params ip = {true, nullptr};
     gguf_context * g = gguf_init_from_file(path.c_str(), ip);
     if (!g) { return nullptr; }
-    jint out[2] = {0, 0};
+    jint out[3] = {0, 0, 0};
     const int64_t ka = gguf_find_key(g, "general.architecture");
     if (ka >= 0 && gguf_get_kv_type(g, ka) == GGUF_TYPE_STRING) {
         out[1] = 1;
@@ -222,9 +222,16 @@ Java_dev_moeflash_engine_NativeEngine_nativeModelInfo(JNIEnv * env, jobject, jst
         const int64_t ke = gguf_find_key(g, key.c_str());
         if (ke >= 0 && gguf_get_kv_type(g, ke) == GGUF_TYPE_UINT32) { out[0] = (jint) gguf_get_val_u32(g, ke); }
     }
+    // per-layer token embeddings (Gemma 4 E2B / E4B: 2.3 GB of E4B's 5.1 GB): one row per token is read, so these
+    // pages stay mostly on flash and do not count toward the memory a dense load needs
+    int64_t sparse = 0;
+    for (int64_t i = 0; i < gguf_get_n_tensors(g); ++i) {
+        if (strncmp(gguf_get_tensor_name(g, i), "per_layer_token_embd", 20) == 0) { sparse += (int64_t) gguf_get_tensor_size(g, i); }
+    }
+    out[2] = (jint) (sparse >> 20);
     gguf_free(g);
-    jintArray a = env->NewIntArray(2);
-    env->SetIntArrayRegion(a, 0, 2, out);
+    jintArray a = env->NewIntArray(3);
+    env->SetIntArrayRegion(a, 0, 3, out);
     return a;
 }
 

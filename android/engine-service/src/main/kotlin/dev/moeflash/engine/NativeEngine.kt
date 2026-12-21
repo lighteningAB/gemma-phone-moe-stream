@@ -34,7 +34,7 @@ object NativeEngine {
     external fun nativeLastWhy(handle: Long): String
     /** what the OpenCL loader did when the library loaded (one line) */
     external fun nativeOpenclStatus(): String
-    /** GGUF metadata only, no model load: {expert count (0 = dense), architecture key present}; null if unreadable. */
+    /** GGUF metadata only, no model load: {expert count (0 = dense), architecture key present, MiB of per-layer token embeddings (read one row per token)}; null if unreadable. */
     external fun nativeModelInfo(path: String): IntArray?
     /** The only call allowed from another thread: generation stops at the next token while set. */
     external fun nativeSetCancel(handle: Long, on: Boolean)

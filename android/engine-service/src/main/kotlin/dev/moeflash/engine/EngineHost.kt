@@ -27,8 +27,12 @@ object EngineHost {
     const val MEM_GUARD_FLOOR_KB = 1_000_000L
     const val MEM_GUARD_SAMPLES = 4
     const val MEM_GUARD_INTERVAL_MS = 1000L
-    /** a dense model is refused if its file would leave less than this much MemAvailable */
-    const val DENSE_HEADROOM_KB = 1_500_000L
+    /** a dense model is refused if its resident part (the file minus its per-layer token embeddings, which are read
+     *  one row per token and stay on flash) would leave less than this much MemAvailable: the memory guard's floor */
+    const val DENSE_HEADROOM_KB = 1_000_000L
+    /** pools up to this size mean a low-memory phone (the 8 GB profile): Q2_K head screen (native side) and dense
+     *  models without weight repacking */
+    const val SMALL_POOL_MIB = 1536
 
     /** test overrides of the guard (debuggable builds, set from MainActivity's adb hook); 0 = use the constants */
     @Volatile var debugMemFloorKb = 0L
@@ -234,8 +238,16 @@ object EngineHost {
         modelId = m.name
         changed()
         try {
-            if (!m.moeFlash && m.file.length() / 1024 + DENSE_HEADROOM_KB > memAvailableKb()) {
-                throw IllegalStateException("dense model ${m.name} (${m.file.length() / 1_000_000} MB) does not fit: MemAvailable ${memAvailableKb() / 1000} MB")
+            // 8 GB profile (small pool): dense weights are not repacked, they stay file-backed and need no headroom
+            // beyond their own pages (the memory guard still watches MemAvailable while they are in use)
+            val denseNoRepack = !m.moeFlash && s.poolMib <= SMALL_POOL_MIB
+            android.system.Os.setenv("MOEFLASH_DENSE_NO_REPACK", if (denseNoRepack) "1" else "0", true)
+            if (!m.moeFlash) {
+                val sparseKb = (runCatching { NativeEngine.nativeModelInfo(m.file.path) }.getOrNull()?.getOrNull(2) ?: 0) * 1024L
+                val residentKb = m.file.length() / 1024 - sparseKb
+                if (residentKb + (if (denseNoRepack) 0L else DENSE_HEADROOM_KB) > memAvailableKb()) {
+                    throw IllegalStateException("dense model ${m.name} (${residentKb / 1000} MB resident) does not fit: MemAvailable ${memAvailableKb() / 1000} MB")
+                }
             }
             // pool 0 = dense load without the engine
             val pool = if (m.moeFlash) s.poolMib else 0
@@ -243,6 +255,8 @@ object EngineHost {
             val stage = if (m.moeFlash && s.gpuPrompt) s.stageFileFor(m.file) else null
             val stageOk = stage != null && stage.isFile && stage.canRead()
             if (stage != null && !stageOk) Log.i(TAG, "GPU prompt reading: no expert file ${stage.path}; prompts stay on the CPU")
+            // the engine's cache files (the 8 GB profile's head screen) go in the app's files directory
+            android.system.Os.setenv("MOEFLASH_CACHE_DIR", app.filesDir.absolutePath, true)
             val h = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
                 if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", s.chatState8bit)
             gpuInfo = when {
