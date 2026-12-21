@@ -32,6 +32,10 @@ class Settings(private val ctx: Context) {
     var gpuPrompt: Boolean
         get() = p.getBoolean("gpuPrompt", true)
         set(v) = p.edit().putBoolean("gpuPrompt", v).apply()
+    /** device for dense models: [NativeEngine.DEVICE_CPU] or [NativeEngine.DEVICE_NPU] */
+    var denseDevice: Int
+        get() = p.getInt("denseDevice", NativeEngine.DEVICE_CPU)
+        set(v) = p.edit().putInt("denseDevice", v).apply()
     /** GPU-layout expert file (integrity-stamped); empty = [stageFileFor] next to the model */
     var stagePath: String
         get() = p.getString("stagePath", "") ?: ""

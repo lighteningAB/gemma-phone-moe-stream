@@ -4,7 +4,8 @@
 //
 // MoE models (pool_mib > 0) run through the hybrid session (engine/moe-flash/moe-hybrid.h): the prompt is
 // ingested in one call, so a long prompt can be read on the GPU when the session's policy says so; decode is the
-// CPU engine as before. Dense models (pool_mib == 0) are loaded with common_init_from_params and no device (CPU).
+// CPU engine as before. Dense models (pool_mib == 0) are loaded with common_init_from_params on the device that
+// moeflash_load_args::device names: the CPU (no device), or the Hexagon NPU (every layer on HTP0, prompt and reply).
 
 #include "llama.h"
 #include "chat.h"
@@ -20,6 +21,13 @@
 #include <utility>
 #include <vector>
 
+// device of a dense model (moeflash_load_args::device; the ints of nativeLoad). New NPU modes get new values
+// (stream 2: a split mode, graphics chip for prompts and NPU for replies); MoE models ignore it (CPU + hybrid GPU).
+enum moeflash_device {
+    MOEFLASH_DEVICE_CPU = 0, // no device (-dev none), n_gpu_layers 0
+    MOEFLASH_DEVICE_NPU = 1, // HTP0, all layers, no host buffer type (--no-host), HVX only (GGML_HEXAGON_NHMX=0)
+};
+
 struct moeflash_load_args {
     std::string path;
     int         pool_mib = 4096; // 0 = dense model, no engine
@@ -28,6 +36,7 @@ struct moeflash_load_args {
     int         n_ctx    = 4096;
     int         gpu      = MOE_HYBRID_GPU_OFF; // MOE_HYBRID_GPU_AUTO or _OFF (MoE only)
     std::string stage_path;                    // GPU-layout expert file; "" = no GPU
+    int         device   = MOEFLASH_DEVICE_CPU; // dense models only (moeflash_device)
     // test hooks of moeflash-core-test only (the JNI layer never sets them): moe_hybrid_params::test_fail, and a
     // fixed GPU zone source (gpu_temp_fn) for hosts without a GPU zone in sysfs (the Mac, with stage_path "host")
     int         test_fail   = 0;
@@ -81,7 +90,16 @@ struct moeflash_engine {
     llama_token              tok_channel_close = LLAMA_TOKEN_NULL; // "<channel|>"
     std::string              last_why = "";  // routing reason of the last prompt (session stats)
     float                    test_zone_c = -1000;
+    std::string              device_desc = "CPU"; // where the model runs: "CPU" or "NPU (...)", for the UI and logs
 };
+
+// Call once at process start, before any other llama/ggml call: sets what the Hexagon backend reads when the backend
+// registry is first built (GGML_HEXAGON_NHMX=0: HVX only; HMX gives wrong text on v73). A value already set is kept.
+void moeflash_process_init();
+// Hexagon arch the compute DSP reports (73 = V73), without loading a model: the real one, not capped to the oldest
+// supported (73) as the backend does. 0 if unknown: no Qualcomm DSP, libcdsprpc.so not loadable, a build without
+// the backend, or the query failed. Never throws. Builds the backend registry if it does not exist yet.
+int moeflash_npu_arch();
 
 // set from another thread while a load is in progress; the load stops at the next progress step
 extern std::atomic<bool> g_moeflash_abort_load;

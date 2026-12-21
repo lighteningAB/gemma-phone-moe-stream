@@ -14,10 +14,20 @@ object NativeEngine {
     const val GPU_AUTO = -1
     const val GPU_OFF = 0
 
+    /** device of a dense model (nativeLoad [device]); new NPU modes get new values (a later split mode) */
+    const val DEVICE_CPU = 0
+    /** Hexagon NPU: every layer on HTP0, prompt and reply. Fails (exception) if the NPU or its DSP library is missing. */
+    const val DEVICE_NPU = 1
+
     /** poolMib > 0: loads with the moe-flash engine (LFU, O_DIRECT, 4 I/O threads) through the hybrid session:
      *  gpuMode [GPU_AUTO] with an expert file in the GPU layout ([stagePath], "" = none) lets long prompts be read
-     *  on the GPU; decode stays on the CPU. poolMib == 0: plain dense load without the engine, CPU only. Throws on failure. */
-    external fun nativeLoad(path: String, poolMib: Int, k: Int, threads: Int, nCtx: Int, gpuMode: Int, stagePath: String): Long
+     *  on the GPU; decode stays on the CPU. poolMib == 0: plain dense load without the engine on [device] ([DEVICE_CPU],
+     *  [DEVICE_NPU]; ignored for MoE). Throws on failure, also when the NPU was asked and is not available. */
+    external fun nativeLoad(path: String, poolMib: Int, k: Int, threads: Int, nCtx: Int, gpuMode: Int, stagePath: String, device: Int): Long
+    /** where the loaded model runs: "CPU" or "NPU (HTP0 v73, ..., skel <path>)" */
+    external fun nativeDevice(handle: Long): String
+    /** Hexagon version the compute DSP reports (73 = V73) without loading a model; 0 = unknown or no Qualcomm DSP */
+    external fun nativeNpuArch(): Int
     /** Worker thread only, never from a finaliser. */
     external fun nativeUnload(handle: Long)
     /** Any thread: makes a load in progress fail at its next progress step. */

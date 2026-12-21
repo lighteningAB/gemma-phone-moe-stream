@@ -115,7 +115,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleAction(intent) }
 
     /** adb hooks: am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
-     *    --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P]
+     *    --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device cpu|npu]
      *        (persisted settings, as the Save button; apply at the next load; an empty path = auto)
      *  Debuggable builds only, to test the memory guard without starving the phone:
      *    --es action mem_guard --el floor_kb N [--ei samples M]   (0 = back to the constants; not persisted) */
@@ -134,8 +134,9 @@ class MainActivity : Activity() {
                 if (intent.hasExtra("k")) expertsPerToken = intent.getIntExtra("k", 8)
                 intent.getStringExtra("model_path")?.let { modelPath = it }
                 intent.getStringExtra("stage_path")?.let { stagePath = it }
+                intent.getStringExtra("dense_device")?.let { denseDevice = if (it == "npu") NativeEngine.DEVICE_NPU else NativeEngine.DEVICE_CPU }
                 Log.i(EngineHost.TAG, "settings: GPU prompt reading ${if (gpuPrompt) "Auto" else "Off"}, k=$expertsPerToken, " +
-                    "model path '$modelPath', expert file '$stagePath' (apply at the next load)")
+                    "model path '$modelPath', expert file '$stagePath', dense device $denseDevice, DSP v${NativeEngine.nativeNpuArch()} (apply at the next load)")
             }
             "status" -> Log.i(EngineHost.TAG, "status: ${EngineHost.gpuStatus().replace("\n", "; ")}")
             "load" -> EngineHost.requestLoad()

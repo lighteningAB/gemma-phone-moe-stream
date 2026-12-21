@@ -3,7 +3,7 @@
 // Same calls as EngineHost -> NativeEngine: moeflash_opencl_load() (JNI_OnLoad), moeflash_load() (nativeLoad),
 // moeflash_generate() (nativeGenerate), release_gpu() (nativeReleaseGpu).
 //
-//   moeflash-core-test -m MODEL [--pool MIB] [-k K] [-t N] [-c N_CTX] [--gpu auto|off] [--stage FILE]
+//   moeflash-core-test -m MODEL [--pool MIB] [-k K] [-t N] [-c N_CTX] [--gpu auto|off] [--stage FILE] [--device cpu|npu]
 //                      -f PROMPT_FILE [--chat] [-n N] [--jobs J] [--cache] [--release-after]
 //                      [--test-fail STEP] [--test-zone C] [--test-min-tokens N] [--cancel-ms MS] [--test-guard-mem KB]
 //   --cancel-ms MS: job 0 is cancelled MS ms after it starts (as EngineHost.cancelJob: e->cancel from another thread);
@@ -14,6 +14,9 @@
 //   --jobs J: the same request J times on the one engine, as successive service jobs (--cache: cachePrompt). A failed
 //       job prints `job k: error: ...` and the next one runs, as EngineHost does (onError, service stays up).
 //   --release-after: release_gpu() after each job (onTrimMemory).
+//   --device npu: a dense model (--pool 0) on the Hexagon NPU (nativeLoad device 1); the DSP library libggml-htp-v*.so
+//       must be next to this binary or in GGML_HEXAGON_LIBHTP_DIR. Prints `metric: svc_device=` and `svc_npu_arch=`.
+//   --npu-arch: prints the DSP's Hexagon version (73) or 0, loads nothing, exits.
 //   --trim-newline: drop one trailing newline of the file, as llama.cpp's -f does (same tokens as llama-moe-session
 //       -f FILE; the service itself sends the text as it gets it).
 //   Test hooks (never set by the JNI layer): --test-fail = moe_hybrid_params::test_fail (5: conversation lost, -4),
@@ -39,11 +42,12 @@ static double ms_since(std::chrono::steady_clock::time_point t) {
 }
 
 int main(int argc, char ** argv) {
+    moeflash_process_init(); // as JNI_OnLoad
     const auto t_main = std::chrono::steady_clock::now();
     moeflash_load_args la;
     la.gpu = MOE_HYBRID_GPU_AUTO;
     std::string prompt_file;
-    bool chat = false, release_after = false, cache = false, trim_nl = false;
+    bool chat = false, release_after = false, cache = false, trim_nl = false, npu_arch_only = false;
     int  n_predict = 64, jobs = 1, cancel_ms = -1;
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
@@ -55,9 +59,11 @@ int main(int argc, char ** argv) {
         else if (a == "-c" && has)       { la.n_ctx = atoi(argv[++i]); }
         else if (a == "--gpu" && has)    { const std::string g = argv[++i]; la.gpu = g == "off" ? MOE_HYBRID_GPU_OFF : MOE_HYBRID_GPU_AUTO; }
         else if (a == "--stage" && has)  { la.stage_path = argv[++i]; }
+        else if (a == "--device" && has) { const std::string d = argv[++i]; la.device = d == "npu" ? MOEFLASH_DEVICE_NPU : d == "cpu" ? MOEFLASH_DEVICE_CPU : -1; }
         else if (a == "-f" && has)       { prompt_file = argv[++i]; }
         else if (a == "-n" && has)       { n_predict = atoi(argv[++i]); }
         else if (a == "--chat")          { chat = true; }
+        else if (a == "--npu-arch")      { npu_arch_only = true; }
         else if (a == "--release-after") { release_after = true; }
         else if (a == "--cache")         { cache = true; }
         else if (a == "--trim-newline")  { trim_nl = true; }
@@ -68,6 +74,12 @@ int main(int argc, char ** argv) {
         else if (a == "--cancel-ms" && has)       { cancel_ms = atoi(argv[++i]); }
         else if (a == "--test-guard-mem" && has)  { la.test_guard_mem_kb = atoll(argv[++i]); }
         else { fprintf(stderr, "error: unknown argument %s\n", a.c_str()); return 2; }
+    }
+    if (npu_arch_only) { // as nativeNpuArch, after the OpenCL loader (JNI_OnLoad order): building the registry calls OpenCL
+        char m[512];
+        moeflash_opencl_load(m, sizeof(m));
+        printf("%d\n", moeflash_npu_arch());
+        return 0;
     }
     if (la.path.empty() || prompt_file.empty()) {
         fprintf(stderr, "usage: %s -m MODEL -f PROMPT_FILE [--pool MIB] [-k K] [-t N] [-c N_CTX] [--gpu auto|off] [--stage FILE] [--chat] [-n N] [--release-after]\n", argv[0]);
@@ -94,6 +106,8 @@ int main(int argc, char ** argv) {
     }
     const double load_ms = ms_since(t_load);
     fprintf(stderr, "moeflash-core-test: GPU prompt: %s\n", moeflash_gpu_status(e.get()).c_str());
+    fprintf(stderr, "metric: svc_device=%s\n", e->device_desc.c_str());
+    fprintf(stderr, "metric: svc_npu_arch=%d\n", moeflash_npu_arch());
 
     moeflash_gen_args ga;
     if (chat) {

@@ -240,9 +240,9 @@ object EngineHost {
             val stageOk = stage != null && stage.isFile && stage.canRead()
             if (stage != null && !stageOk) Log.i(TAG, "GPU prompt reading: no expert file ${stage.path}; prompts stay on the CPU")
             val h = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
-                if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "")
+                if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", s.denseDevice)
             gpuInfo = when {
-                !m.moeFlash -> "dense model, CPU"
+                !m.moeFlash -> "dense model, " + NativeEngine.nativeDevice(h)
                 !s.gpuPrompt -> "Off"
                 !stageOk -> "Auto, no expert file (${stage?.name}): CPU"
                 else -> "Auto, " + NativeEngine.nativeGpuStatus(h)
@@ -257,7 +257,7 @@ object EngineHost {
             hitRate = -1.0
             synchronized(lock) { handle = h; lastActive = SystemClock.elapsedRealtime() }
             val ms = SystemClock.elapsedRealtime() - t0
-            Log.i(TAG, "model loaded in $ms ms (including any unload): ${m.file.path} ${if (m.moeFlash) "moe-flash pool=$pool k=${s.expertsPerToken}" else "dense"} threads=${s.threads} rss=${procStatusKb("VmRSS")} kB memavail=${memAvailableKb()} kB")
+            Log.i(TAG, "model loaded in $ms ms (including any unload): ${m.file.path} ${if (m.moeFlash) "moe-flash pool=$pool k=${s.expertsPerToken}" else "dense on " + NativeEngine.nativeDevice(h)} threads=${s.threads} rss=${procStatusKb("VmRSS")} kB memavail=${memAvailableKb()} kB")
             return ms
         } catch (t: Throwable) {
             lastError = t.message

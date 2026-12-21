@@ -9,6 +9,7 @@
 #include "sampling.h"
 
 #include "llama-context.h" // private llama.cpp header: llama_context::get_cparams().moe_flash
+#include "llama-model.h"   // private llama.cpp header: llama_model::memory_breakdown() (where the weights went)
 #include "moe-flash.h"     // engine statistics
 
 #include <algorithm>
@@ -16,13 +17,62 @@
 #include <climits>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <stdexcept>
+#include <unistd.h>
+
+#if MOEFLASH_HEXAGON
+// ggml-hexagon (htp-drv.cpp), linked statically
+extern "C" int htpdrv_get_arch(int domain, int * arch);
+std::string htp_lib_dir(); // GGML_HEXAGON_LIBHTP_DIR if set, else the directory of the module holding the backend
+#endif
 
 std::atomic<bool> g_moeflash_abort_load{false};
+
+void moeflash_process_init() {
+    setenv("GGML_HEXAGON_NHMX", "0", 0);
+}
+
+int moeflash_npu_arch() {
+#if MOEFLASH_HEXAGON
+    // the backend registers "HTP" only after it opened libcdsprpc.so (its own dlopen), so the query below has a driver
+    if (!ggml_backend_reg_by_name("HTP")) { return 0; }
+    int arch = 0;
+    return htpdrv_get_arch(3 /* CDSP_DOMAIN_ID, remote.h */, &arch) == 0 ? arch : 0;
+#else
+    return 0;
+#endif
+}
 
 namespace {
 
 bool load_progress(float, void *) { return !g_moeflash_abort_load.load(); }
+
+// "" if a dense model can be loaded on the NPU now, else why not. *skel: the DSP library the backend will open
+// (it looks in htp_lib_dir() first; a missing file there would make it try the DSP's default search path).
+std::string npu_check(std::string * skel) {
+#if MOEFLASH_HEXAGON
+    if (!ggml_backend_dev_by_name("HTP0")) {
+        return "no Hexagon device (libcdsprpc.so could not be loaded, or no compute DSP)";
+    }
+    const int arch = moeflash_npu_arch();
+    if (arch == 0) { return "the DSP did not report its Hexagon version"; }
+    if (arch < 73) { return "Hexagon v" + std::to_string(arch) + " is older than v73, the oldest the NPU code supports"; }
+    const char * nhmx = getenv("GGML_HEXAGON_NHMX");
+    if (arch == 73 && (!nhmx || strcmp(nhmx, "0") != 0)) { return "GGML_HEXAGON_NHMX must be 0 on v73 (HMX gives wrong text)"; }
+    const std::string dir = htp_lib_dir();
+    if (dir.empty()) { return "no directory with libggml-htp-v*.so (GGML_HEXAGON_LIBHTP_DIR, or next to the engine library)"; }
+    // the version the backend picks: GGML_HEXAGON_ARCH if set, else the DSP's, capped to 73..85
+    const char * env_arch = getenv("GGML_HEXAGON_ARCH");
+    const int    v        = env_arch ? atoi(env_arch + (env_arch[0] == 'v' || env_arch[0] == 'V')) : std::min(arch, 85);
+    *skel = dir + "libggml-htp-v" + std::to_string(v) + ".so";
+    if (access(skel->c_str(), R_OK) != 0) { return *skel + " is missing"; }
+    return "";
+#else
+    (void) skel;
+    return "this build has no Hexagon backend (built with HEXAGON=0)";
+#endif
+}
 
 llama_token single_token(const llama_vocab * vocab, const char * text) {
     auto t = common_tokenize(vocab, text, false, true);
@@ -101,11 +151,20 @@ llama_context * moeflash_ctx(moeflash_engine * e) {
 std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
     static bool backend_ready = false;
     if (!backend_ready) {
+        moeflash_process_init();
         llama_backend_init();
         backend_ready = true;
     }
     const bool flash = a.pool_mib != 0; // 0 = dense model, no engine
     if (flash && (a.pool_mib < 256 || a.pool_mib > 4096)) { throw std::runtime_error("pool size must be 256..4096 MiB"); }
+    const bool npu = a.device == MOEFLASH_DEVICE_NPU;
+    if (!npu && a.device != MOEFLASH_DEVICE_CPU) { throw std::runtime_error("unknown device " + std::to_string(a.device)); }
+    if (npu && flash) { throw std::runtime_error("the NPU runs dense models only"); }
+    std::string skel;
+    if (npu) {
+        const std::string why = npu_check(&skel);
+        if (!why.empty()) { throw std::runtime_error("NPU not available: " + why); }
+    }
 
     // the same flags the shell runs use, parsed by llama.cpp's own argument parser
     std::vector<std::string> args = {
@@ -126,6 +185,10 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
             args.push_back("--override-kv");
             args.push_back("gemma4.expert_used_count=int:" + std::to_string(a.k));
         }
+    } else if (npu) {
+        // every layer on the NPU (n_gpu_layers below, -fit off so nothing moves them back to the CPU); no host buffer
+        // type: mapping a host buffer for the DSP fails (llama.cpp issue 33277)
+        for (const char * s : {"-dev", "HTP0", "--no-host", "-fit", "off"}) { args.push_back(s); }
     } else {
         // no device: with an OpenCL build llama.cpp would otherwise offload large prompt batches of a dense
         // model to the GPU even at -ngl 0
@@ -139,7 +202,7 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
     if (!common_params_parse((int) argv.size(), argv.data(), e->params, LLAMA_EXAMPLE_COMPLETION)) {
         throw std::runtime_error("engine arguments rejected");
     }
-    e->params.n_gpu_layers = 0; // the decode model never offloads
+    e->params.n_gpu_layers = npu ? 999 : 0; // the CPU decode model never offloads
     g_moeflash_abort_load.store(false);
     e->params.load_progress_callback = load_progress;
 
@@ -186,6 +249,17 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
             throw std::runtime_error((g_moeflash_abort_load.load() ? "model load aborted: " : "failed to load model: ") + a.path);
         }
         if (ctx->get_cparams().moe_flash) { throw std::runtime_error("dense load came up with the moe-flash engine"); }
+        if (npu) {
+            // proof that the weights went to the NPU, not quietly to the CPU
+            ggml_backend_dev_t htp = ggml_backend_dev_by_name("HTP0");
+            size_t on_npu = 0, other = 0;
+            for (const auto & [buft, size] : e->model->memory_breakdown()) {
+                (ggml_backend_buft_get_device(buft) == htp ? on_npu : other) += size;
+            }
+            if (on_npu == 0) { throw std::runtime_error("NPU load put no weights on the NPU"); }
+            e->device_desc = "NPU (HTP0 v" + std::to_string(moeflash_npu_arch()) + ", " + std::to_string(on_npu >> 20) + " MiB on the NPU, " +
+                             std::to_string(other >> 20) + " MiB on the CPU, skel " + skel + ")";
+        }
     }
     e->vocab = llama_model_get_vocab(e->model);
     e->tmpls = common_chat_templates_init(e->model, "");

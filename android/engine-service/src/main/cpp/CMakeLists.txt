@@ -3,6 +3,10 @@
 # OpenCL backend on (MOEFLASH_OPENCL, default ON), as scripts/build-android.sh opencl, except that ggml-opencl is
 # linked against opencl-loader.c (dlopen at library load) instead of libOpenCL.so: the .so has no DT_NEEDED entry
 # for OpenCL and runs CPU only on a phone without it. Built by android/build-native.sh.
+# Hexagon (NPU) backend, CPU side (MOEFLASH_HEXAGON, default ON): ggml-hexagon opens libcdsprpc.so with dlopen itself
+# (htp-drv.cpp), so the .so has no DT_NEEDED entry for it either. It builds against android/build/hexagon-sdk-min
+# (SDK headers + pre-generated FastRPC stub, made by scripts/build-hexagon-skel.sh); the NPU-side skels
+# (libggml-htp-v*.so) are built by that script too and packaged by build-native.sh, not here.
 cmake_minimum_required(VERSION 3.22)
 project(moeflash_jni C CXX)
 
@@ -11,6 +15,8 @@ set(LLAMA_DIR "${REPO_ROOT}/third_party/llama.cpp")
 set(LLAMA_MOE_FLASH_DIR "${REPO_ROOT}/engine/moe-flash" CACHE PATH "moe-flash engine sources" FORCE)
 option(MOEFLASH_OPENCL "OpenCL backend for the GPU prompt path (loaded at run time)" ON)
 set(MOEFLASH_OPENCL_INCLUDE "${REPO_ROOT}/third_party/opencl/install/include" CACHE PATH "OpenCL headers (CL/cl.h)")
+option(MOEFLASH_HEXAGON "Hexagon NPU backend, CPU side (libcdsprpc.so loaded at run time)" ON)
+set(MOEFLASH_HEXAGON_SDK "${REPO_ROOT}/android/build/hexagon-sdk-min" CACHE PATH "minimal Hexagon SDK (scripts/build-hexagon-skel.sh)")
 
 # same options as scripts/build-android.sh, minus the command-line tools
 set(BUILD_SHARED_LIBS    OFF CACHE BOOL "" FORCE)
@@ -37,6 +43,18 @@ else ()
     set(GGML_OPENCL        OFF CACHE BOOL "" FORCE)
 endif ()
 
+if (MOEFLASH_HEXAGON)
+    if (NOT EXISTS "${MOEFLASH_HEXAGON_SDK}/gen/htp_iface_stub.c")
+        message(FATAL_ERROR "minimal Hexagon SDK not found in ${MOEFLASH_HEXAGON_SDK} (run scripts/build-hexagon-skel.sh, or HEXAGON=0)")
+    endif ()
+    # ggml-hexagon's CMake also declares the skel builds (ExternalProject); EXCLUDE_FROM_ALL below keeps them unbuilt
+    set(GGML_HEXAGON       ON                      CACHE BOOL "" FORCE)
+    set(HEXAGON_SDK_ROOT   "${MOEFLASH_HEXAGON_SDK}" CACHE PATH "" FORCE)
+    set(HEXAGON_TOOLS_ROOT "${MOEFLASH_HEXAGON_SDK}" CACHE PATH "" FORCE)
+else ()
+    set(GGML_HEXAGON       OFF CACHE BOOL "" FORCE)
+endif ()
+
 add_subdirectory("${LLAMA_DIR}" llama.cpp EXCLUDE_FROM_ALL)
 
 # the engine core: shared by the JNI library and the shell test driver
@@ -53,6 +71,9 @@ else ()
     # no backend uses the loader: a stub that says so
     add_library(moeflash_opencl_loader STATIC opencl-loader-none.c)
     target_link_libraries(moeflash_core PUBLIC moeflash_opencl_loader)
+endif ()
+if (MOEFLASH_HEXAGON)
+    target_compile_definitions(moeflash_core PUBLIC MOEFLASH_HEXAGON=1)
 endif ()
 
 add_library(moeflash_jni SHARED moeflash_jni.cpp)

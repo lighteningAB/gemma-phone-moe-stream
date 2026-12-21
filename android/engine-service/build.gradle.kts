@@ -13,8 +13,10 @@ android {
         versionName = "0.1"
         ndk { abiFilters += "arm64-v8a" }
     }
-    // libmoeflash_jni.so and libomp.so come prebuilt from ../build-native.sh (src/main/jniLibs)
-    packaging { jniLibs { useLegacyPackaging = false } }
+    // libmoeflash_jni.so, libomp.so and the NPU-side libggml-htp-v*.so come prebuilt from ../build-native.sh
+    // (src/main/jniLibs). Extracted at install (legacy packaging): FastRPC loads the NPU library from a real file, and
+    // the Hexagon backend finds it next to libmoeflash_jni.so in nativeLibraryDir. Not stripped: Hexagon ELF files.
+    packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/libggml-htp-*.so" } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

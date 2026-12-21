@@ -1,0 +1,16 @@
+== cpu prose-turn shell_max=29954
+rc=0 metric: svc_device=CPU metric: n_gen=96 metric: prompt_tps=128.59 metric: decode_tps=11.20 
+== npu-x4 prose-turn shell_max=30115
+rc=0 metric: svc_device=NPU (HTP0 v73, 2731 MiB on the NPU, 2730 MiB on the CPU, skel /data/local/tmp/gemma/npu-s1b/libggml-htp-v73.so) metric: n_gen=96 metric: prompt_tps=71.12 metric: decode_tps=16.34 
+== cpu code-turn shell_max=32318
+rc=0 metric: svc_device=CPU metric: n_gen=96 metric: prompt_tps=126.32 metric: decode_tps=12.96 
+== npu code-turn shell_max=32320
+rc=0 metric: svc_device=NPU (HTP0 v73, 2731 MiB on the NPU, 2730 MiB on the CPU, skel /data/local/tmp/gemma/npu-s1b/libggml-htp-v73.so) metric: n_gen=96 metric: prompt_tps=75.52 metric: decode_tps=16.15 
+== npu-x4 code-turn shell_max=35111
+rc=0 metric: svc_device=NPU (HTP0 v73, 2731 MiB on the NPU, 2730 MiB on the CPU, skel /data/local/tmp/gemma/npu-s1b/libggml-htp-v73.so) metric: n_gen=96 metric: prompt_tps=73.77 metric: decode_tps=16.38 
+== cpu q-tides shell_max=35935
+rc=0 metric: svc_device=CPU metric: n_gen=96 metric: prompt_tps=102.87 metric: decode_tps=11.56 
+== npu q-tides shell_max=35300
+rc=0 metric: svc_device=NPU (HTP0 v73, 2731 MiB on the NPU, 2730 MiB on the CPU, skel /data/local/tmp/gemma/npu-s1b/libggml-htp-v73.so) metric: n_gen=96 metric: prompt_tps=73.17 metric: decode_tps=15.50 
+== npu-x4 q-tides shell_max=36803
+rc=0 metric: svc_device=NPU (HTP0 v73, 2731 MiB on the NPU, 2730 MiB on the CPU, skel /data/local/tmp/gemma/npu-s1b/libggml-htp-v73.so) metric: n_gen=96 metric: prompt_tps=68.60 metric: decode_tps=15.76 
