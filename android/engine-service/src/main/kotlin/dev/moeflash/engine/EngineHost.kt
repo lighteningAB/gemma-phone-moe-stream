@@ -481,10 +481,15 @@ object EngineHost {
         if (ref.size < NpuPolicy.MIN_POSITIONS) {
             return noVerdict("NPU check had no result: the CPU reference ended after ${ref.size} words (need ${NpuPolicy.MIN_POSITIONS})")
         }
+        if (prompt.size + ref.size - 1 < NpuPolicy.MIN_CHECK_CONTEXT) {
+            return noVerdict("NPU check had no result: the check reaches context ${prompt.size + ref.size - 1}, below ${NpuPolicy.MIN_CHECK_CONTEXT} (split-KV attention untested)")
+        }
         val forced = debugForceCheckFail
         val compared = if (forced) IntArray(ref.size) else ref
         // from here to the verdict a DSP fault kills the process: the pending record then says "check crashed"
-        checks.edit().putString(d.key, CheckRecord.pending(LocalDate.now().toString()).encode()).commit()
+        if (!checks.edit().putString(d.key, CheckRecord.pending(LocalDate.now().toString()).encode()).commit()) {
+            return noVerdict("NPU check had no result: could not save the pending record (no crash protection)")
+        }
         val delay = debugCheckNpuDelayMs
         checkLine = "NPU check running: NPU load${if (delay > 0) " (debug delay $delay ms)" else ""}"; changed()
         Log.i(TAG, "NPU check: pending record written, NPU part starts${if (delay > 0) " after a debug delay of $delay ms" else ""} (CPU reference $tCpu ms)")

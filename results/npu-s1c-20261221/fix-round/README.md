@@ -90,6 +90,10 @@ Memory during the check is the same as in slice C: the app never holds a CPU cop
 
 ## Limits
 
+- **A pass covers short contexts only.** The check reaches context 204 at most. Replies run up to 4096 tokens of context, prompts split over several batches, prompts resumed from a cached prefix, and Gemma's sliding-window layers past their window; the check runs none of these. Since check version 3 the check gives no verdict (CPU) if its decode steps would stay below context 196, so split-KV attention is always covered.
+- **Any process death in the NPU part counts as a crash.** Swiping the app away or a low-memory kill during the ~10 s NPU window leaves the pending record, so the NPU stays off for that key until Re-run. Safe, not precise; reading `ApplicationExitInfo` at the next start could tell real crashes apart.
+- **No-verdict results are not remembered.** A permanent NPU error repeats the CPU reference and the failed NPU load once per process start.
+
 - **FastRPC hang (not fixed).** The 10 s timeout limits only Auto's *decision*. ggml builds its backend list once per process, and while it does that it asks the DSP for its version.
   If that FastRPC call hangs, the list is never finished, and every later load in the process waits for it: NPU, CPU and MoE loads too.
   The only way out is to force-stop the app.

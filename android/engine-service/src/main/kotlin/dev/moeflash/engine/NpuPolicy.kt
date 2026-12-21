@@ -81,8 +81,9 @@ object NpuPolicy {
 
     /** Part of every check record's key: bump it on any change to the check (how it runs or judges, MARGIN, TOP_K,
      *  CHECK_TOKENS, MIN_POSITIONS, the chat in EngineHost), so results of an older check are not reused.
-     *  1: slice C (one batch). 2: prompt batch + one-token decode steps over a 189-token chat, ties fail, crash = fail. */
-    const val CHECK_VERSION = 2
+     *  1: slice C (one batch). 2: prompt batch + one-token decode steps over a 189-token chat, ties fail, crash = fail.
+     *  3: no verdict when the decode steps would stay below MIN_CHECK_CONTEXT; no NPU part when the pending record is not saved. */
+    const val CHECK_VERSION = 3
     /** greedy CPU tokens the check compares */
     const val CHECK_TOKENS = 16
     /** the CPU's word must be among the NPU's top TOP_K ... */
@@ -94,6 +95,9 @@ object NpuPolicy {
     const val MARGIN = 1.0f
     /** fewer compared positions (the CPU ended its answer early): no verdict, the CPU for this process (EngineHost) */
     const val MIN_POSITIONS = 8
+    /** the last decode step must reach this context, so the check runs the NPU's split-KV flash attention (it starts at
+     *  4 active 64-token blocks, context 193; flash-attn-ops.c). A model whose chat tokenizes shorter gets no verdict. */
+    const val MIN_CHECK_CONTEXT = 196
 
     fun memClass(memTotalKb: Long): MemClass = when {
         memTotalKb <= 0 -> MemClass.UNKNOWN
