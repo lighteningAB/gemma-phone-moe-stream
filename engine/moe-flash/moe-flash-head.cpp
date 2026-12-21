@@ -8,15 +8,28 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <thread>
 #include <vector>
 
 ggml_backend_buffer_type_t ggml_backend_cpu_repack_buffer_type(void);
 
-std::unique_ptr<moe_flash_head> moe_flash_head::create(const ggml_tensor * output, int n_cand, bool check) {
-    if (!output || !output->data || n_cand <= 0 || !ggml_is_quantized(output->type) || output->type == GGML_TYPE_Q4_0 ||
-            ggml_n_dims(output) != 2 || output->ne[0] % 256 != 0 ||
-            ggml_row_size(output->type, output->ne[0]) <= ggml_row_size(GGML_TYPE_Q4_0, output->ne[0])) {
+namespace {
+// header of a screen cache file (MOE_FLASH_HEAD_SCREEN_CACHE); the quantized rows follow in the plain layout
+struct head_cache_key {
+    char     magic[8];
+    int32_t  type, src_type;
+    int64_t  n_embd, n_vocab;
+    uint64_t src_hash;
+};
+} // namespace
+
+std::unique_ptr<moe_flash_head> moe_flash_head::create(const ggml_tensor * output, int n_cand, bool check, int type_id, const char * cache) {
+    const ggml_type type = (ggml_type) type_id;
+    if (!output || !output->data || n_cand <= 0 || !ggml_is_quantized(output->type) || output->type == type ||
+            type_id < 0 || type_id >= GGML_TYPE_COUNT || !ggml_is_quantized(type) || ggml_quantize_requires_imatrix(type) ||
+            ggml_n_dims(output) != 2 || output->ne[0] % 256 != 0 || output->ne[0] % ggml_blck_size(type) != 0 ||
+            ggml_row_size(output->type, output->ne[0]) <= ggml_row_size(type, output->ne[0])) {
         return nullptr;
     }
     const int64_t t0 = ggml_time_us();
@@ -26,31 +39,70 @@ std::unique_ptr<moe_flash_head> moe_flash_head::create(const ggml_tensor * outpu
     const int64_t n_embd = output->ne[0], n_vocab = output->ne[1];
     ggml_init_params ip = { ggml_tensor_overhead(), nullptr, /*no_alloc =*/ true };
     H->ctx    = ggml_init(ip);
-    H->screen = ggml_new_tensor_2d(H->ctx, GGML_TYPE_Q4_0, n_embd, n_vocab);
+    H->screen = ggml_new_tensor_2d(H->ctx, type, n_embd, n_vocab);
     ggml_set_name(H->screen, "moe_flash.head_screen");
-    const bool repack = n_vocab % MOE_FLASH_REPACK_ROWS == 0 && !moe_flash_layout_id(GGML_TYPE_Q4_0).empty();
+    const bool repack = n_vocab % MOE_FLASH_REPACK_ROWS == 0 && !moe_flash_layout_id(type).empty();
     H->buf = ggml_backend_alloc_ctx_tensors_from_buft(H->ctx, repack ? ggml_backend_cpu_repack_buffer_type() : ggml_backend_cpu_buffer_type());
     if (!H->buf) {
         return nullptr;
     }
     // requantize row by row; ggml_backend_tensor_set then stores it in the buffer's layout (repacked if it has one)
-    const size_t in_row = ggml_row_size(output->type, n_embd), q_row = ggml_row_size(GGML_TYPE_Q4_0, n_embd);
+    const size_t in_row = ggml_row_size(output->type, n_embd), q_row = ggml_row_size(type, n_embd);
     std::vector<uint8_t> q(q_row * n_vocab);
-    const ggml_type_traits * tr = ggml_get_type_traits(output->type);
-    ggml_quantize_init(GGML_TYPE_Q4_0);
-    const int nth = (int) std::max(1u, std::min(8u, std::thread::hardware_concurrency()));
-    std::vector<std::thread> th;
-    for (int t = 0; t < nth; ++t) {
-        th.emplace_back([&, t] {
-            std::vector<float> f(n_embd);
-            for (int64_t r = n_vocab * t / nth; r < n_vocab * (t + 1) / nth; ++r) {
-                tr->to_float((const uint8_t *) output->data + r * in_row, f.data(), n_embd);
-                ggml_quantize_chunk(GGML_TYPE_Q4_0, f.data(), q.data() + r * q_row, 0, 1, n_embd, nullptr);
-            }
-        });
+    // cache: the K-quant screens take seconds to build (Q2_K: 6 s on the Mac); a file written once is read back instead
+    const std::string cache_path = cache ? cache : "";
+    head_cache_key key = {};
+    memcpy(key.magic, "MFHSCR01", 8);
+    key.type = type_id;
+    key.src_type = output->type;
+    key.n_embd = n_embd;
+    key.n_vocab = n_vocab;
+    key.src_hash = 0xcbf29ce484222325ull; // FNV-1a over every 1,024th source row
+    for (int64_t r = 0; r < n_vocab; r += 1024) {
+        const uint8_t * p = (const uint8_t *) output->data + r * in_row;
+        for (size_t i = 0; i < in_row; ++i) {
+            key.src_hash = (key.src_hash ^ p[i]) * 0x100000001b3ull;
+        }
     }
-    for (auto & x : th) {
-        x.join();
+    bool loaded = false;
+    if (!cache_path.empty()) {
+        if (FILE * f = fopen(cache_path.c_str(), "rb")) {
+            head_cache_key k = {};
+            loaded = fread(&k, sizeof(k), 1, f) == 1 && memcmp(&k, &key, sizeof(k)) == 0 && fread(q.data(), 1, q.size(), f) == q.size();
+            fclose(f);
+        }
+        H->cache_state = loaded ? "read" : "built";
+    }
+    if (!loaded) {
+        const ggml_type_traits * tr = ggml_get_type_traits(output->type);
+        ggml_quantize_init(type);
+        const int nth = (int) std::max(1u, std::min(8u, std::thread::hardware_concurrency()));
+        std::vector<std::thread> th;
+        for (int t = 0; t < nth; ++t) {
+            th.emplace_back([&, t] {
+                std::vector<float> f(n_embd);
+                for (int64_t r = n_vocab * t / nth; r < n_vocab * (t + 1) / nth; ++r) {
+                    tr->to_float((const uint8_t *) output->data + r * in_row, f.data(), n_embd);
+                    ggml_quantize_chunk(type, f.data(), q.data() + r * q_row, 0, 1, n_embd, nullptr);
+                }
+            });
+        }
+        for (auto & x : th) {
+            x.join();
+        }
+        if (!cache_path.empty()) {
+            // written under a temporary name and renamed, so a killed process never leaves a short file
+            const std::string tmp = cache_path + ".tmp";
+            FILE * f = fopen(tmp.c_str(), "wb");
+            const bool ok = f && fwrite(&key, sizeof(key), 1, f) == 1 && fwrite(q.data(), 1, q.size(), f) == q.size();
+            if (f) {
+                fclose(f);
+            }
+            if (!ok || rename(tmp.c_str(), cache_path.c_str()) != 0) {
+                remove(tmp.c_str());
+                H->cache_state = "write failed";
+            }
+        }
     }
     ggml_backend_tensor_set(H->screen, q.data(), 0, q.size());
     H->build_ms = (ggml_time_us() - t0) / 1000.0;
@@ -59,7 +111,11 @@ std::unique_ptr<moe_flash_head> moe_flash_head::create(const ggml_tensor * outpu
 
 moe_flash_head::~moe_flash_head() {
     fprintf(stderr, "metric: head_screen_cand=%d\n",      n_cand);
+    fprintf(stderr, "metric: head_screen_type=%s\n",      screen ? ggml_type_name(screen->type) : "none");
     fprintf(stderr, "metric: head_screen_build_ms=%.0f\n", build_ms);
+    if (cache_state) {
+        fprintf(stderr, "metric: head_screen_cache=%s\n", cache_state);
+    }
     fprintf(stderr, "metric: head_screen_mib=%.0f\n",      screen ? ggml_nbytes(screen) / 1048576.0 : 0.0);
     fprintf(stderr, "metric: head_rows=%llu\n",            (unsigned long long) rows.load());
     if (check) {

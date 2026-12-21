@@ -21,6 +21,11 @@ add_executable(test-moe-flash-remap EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/test
 target_link_libraries(test-moe-flash-remap PRIVATE llama ggml)
 target_include_directories(test-moe-flash-remap PRIVATE ${LLAMA_MOE_FLASH_DIR})
 
+# two-stage output head unit test (screen types, exact top logit, screen cache): scripts/test-engine.sh
+add_executable(test-moe-flash-head EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/tests/test-head.cpp)
+target_link_libraries(test-moe-flash-head PRIVATE llama ggml)
+target_include_directories(test-moe-flash-head PRIVATE ${LLAMA_MOE_FLASH_DIR})
+
 # converts a GGUF's routed-expert tensors to the CPU backend's repacked layout (tools/moe-repack)
 add_executable(moe-repack EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/moe-repack/moe-repack.cpp)
 target_link_libraries(moe-repack PRIVATE llama ggml)
@@ -29,6 +34,9 @@ target_include_directories(moe-repack PRIVATE ${LLAMA_MOE_FLASH_DIR})
 # offline feasibility check of a two-stage output head (tools/head-screen)
 add_executable(head-screen EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/head-screen/head-screen.cpp)
 target_link_libraries(head-screen PRIVATE llama ggml)
+# cheaper screens: ggml quant types, greedy and sampling misses (tools/head-screen/head-screen-quant.cpp)
+add_executable(head-screen-quant EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/head-screen/head-screen-quant.cpp)
+target_link_libraries(head-screen-quant PRIVATE llama ggml)
 
 # offline measurement: are a layer's experts predictable one layer early (tools/route-ahead)
 add_executable(route-ahead EXCLUDE_FROM_ALL ${LLAMA_MOE_FLASH_DIR}/../../tools/route-ahead/route-ahead.cpp)

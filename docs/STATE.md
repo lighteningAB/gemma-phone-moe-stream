@@ -136,6 +136,10 @@ Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`
 - Two-stage output head, `MOE_FLASH_HEAD_SCREEN=n`: Q4_0 screen of the tied head over all 262,144 tokens,
   best n rescored exactly from the Q6_K rows (bit-identical logits for them). 0 misses in 126,912 checks
   (`MOE_FLASH_HEAD_CHECK=1`), 290 replies identical. Head 17.2 -> 9.1 ms per token. Patch `0009`.
+- Cheaper head screen (2026-12-21, Mac, notebook 06 section 22): `MOE_FLASH_HEAD_SCREEN_TYPE=q2_K` (231 MiB) at
+  n = 2,048 or `q3_K` (302 MiB) at n = 1,024 miss nothing in 4,208 states over 8 languages, for greedy and for the
+  sampling set; 26B text identical. `MOE_FLASH_HEAD_SCREEN_CACHE=file` avoids the 4 s build. Phone speed pending;
+  default stays Q4_0.
 - Lookahead prefetch, `MOE_FLASH_LOOKAHEAD=m`: next layer's router on this layer's router input queues m
   low-priority reads. +2% alone; +3 to +4% with a 5-6 GB pool. Text identical (Mac).
 - Head no longer held twice (patch `0010`, only with the head screen): RSS 7.06 -> 6.88 GB at 4 GB.

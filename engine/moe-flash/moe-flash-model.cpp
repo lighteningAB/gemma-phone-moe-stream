@@ -10,6 +10,7 @@
 #include "gguf.h"
 
 #include <stdexcept>
+#include <strings.h>
 
 #ifdef MOE_FLASH_OPENCL
 #include "ggml-opencl.h"
@@ -183,7 +184,22 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
                 rows->buffer && std::string(ggml_backend_buffer_name(rows->buffer)).rfind("CPU", 0) == 0 &&
                 std::string(ggml_backend_buffer_name(rows->buffer)).find("REPACK") == std::string::npos) {
             LLAMA_LOG_INFO("%s: moe-flash head screen: exact rows from %s in buffer %s\n", __func__, ggml_get_name(rows), ggml_backend_buffer_name(rows->buffer));
-            engine->set_head(moe_flash_head::create(rows, atoi(hs), chk && atoi(chk) != 0));
+            // MOE_FLASH_HEAD_SCREEN_TYPE: the screen's ggml type name (default q4_0; notebook 06, section 18)
+            int type = GGML_TYPE_Q4_0;
+            if (const char * ty = getenv("MOE_FLASH_HEAD_SCREEN_TYPE"); ty && *ty) {
+                type = GGML_TYPE_COUNT;
+                for (int i = 0; i < GGML_TYPE_COUNT; ++i) {
+                    const char * nm = ggml_type_name((ggml_type) i);
+                    if (nm && strcasecmp(nm, ty) == 0) {
+                        type = i;
+                    }
+                }
+            }
+            auto head = moe_flash_head::create(rows, atoi(hs), chk && atoi(chk) != 0, type, getenv("MOE_FLASH_HEAD_SCREEN_CACHE"));
+            if (!head) {
+                LLAMA_LOG_WARN("%s: moe-flash head screen: type %s not usable, screen off\n", __func__, getenv("MOE_FLASH_HEAD_SCREEN_TYPE") ? getenv("MOE_FLASH_HEAD_SCREEN_TYPE") : "q4_0");
+            }
+            engine->set_head(std::move(head));
         }
     }
     if (const char * q8 = getenv("MOE_FLASH_LOOKAHEAD_Q8"); cp.moe_flash && !p.stage_only && q8 && atoi(q8) != 0) {
