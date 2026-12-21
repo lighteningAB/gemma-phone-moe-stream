@@ -26,6 +26,10 @@ struct moeflash_load_args {
     int         k        = 8;    // experts per token (MoE only)
     int         threads  = 6;
     int         n_ctx    = 4096;
+    // chat state (KV cache) stored as q8_0 instead of f16, flash attention on: about half the memory per token
+    // (Gemma 4 26B: KL 0.007 vs f16). MoE models: the GPU prompt path's context uses the same types (the state hand-off
+    // needs both sides to agree).
+    bool        kv_q8    = false;
     int         gpu      = MOE_HYBRID_GPU_OFF; // MOE_HYBRID_GPU_AUTO or _OFF (MoE only)
     std::string stage_path;                    // GPU-layout expert file; "" = no GPU
     // test hooks of moeflash-core-test only (the JNI layer never sets them): moe_hybrid_params::test_fail, and a
@@ -64,7 +68,25 @@ struct moeflash_sink {
 //  hybrid session (MoE only; dense: 0 / -1000):
 //  10 route (1 = the prompt was read on the GPU), 11 GPU rows, 12 GPU ubatch, 13 heat stop (0/1), 14 fell back (0/1),
 //  15 max GPU zone during the GPU read (C), 16 GPU zone at the routing decision (C), 17 threshold (tokens, -1 = never)
-enum { MOEFLASH_GEN_N = 18 };
+//  18 prompt tokens kept from the context memory (cache_prompt), 19 old tokens cut out of it in place (0 = plain prefix)
+enum { MOEFLASH_GEN_N = 20 };
+// a cut must keep at least this many old tokens after it: shorter runs are cheaper to read again than to keep with a gap
+enum { MOEFLASH_MIN_TRIM_SUFFIX = 64 };
+
+// What a job keeps of the context memory (cache_prompt): the common prefix with the previous job's tokens, and,
+// when the new prompt is the old tokens with one run cut out after that prefix (the app dropped old messages), the
+// old tokens after the cut ("suffix") too. Their cells stay where they are: positions keep the gap and nothing is
+// read again. kept tokens = prompt[0, n_prefix + n_suffix) = cached[0, n_prefix) + cached[n_prefix + n_removed, +n_suffix).
+struct moeflash_reuse_plan {
+    size_t n_prefix  = 0;
+    size_t n_removed = 0; // cut run (0 = plain prefix reuse)
+    size_t n_suffix  = 0;
+    size_t kept() const { return n_prefix + n_suffix; }
+};
+// pure function (unit tested): at least one prompt token is always left to read; a cut is used only when the kept
+// suffix has min_suffix tokens or more and the prefix is not empty
+moeflash_reuse_plan moeflash_plan_reuse(const std::vector<llama_token> & cached, const std::vector<llama_token> & prompt,
+                                        size_t min_suffix = MOEFLASH_MIN_TRIM_SUFFIX);
 
 struct moeflash_engine {
     common_params            params;
@@ -77,6 +99,7 @@ struct moeflash_engine {
     common_chat_templates_ptr tmpls;
     std::atomic<bool>        cancel{false};
     std::vector<llama_token> cached;         // tokens currently in the context memory
+    std::vector<llama_pos>   cached_pos;     // their positions (increasing; gaps where a run was trimmed in place)
     llama_token              tok_channel_open  = LLAMA_TOKEN_NULL; // "<|channel>"
     llama_token              tok_channel_close = LLAMA_TOKEN_NULL; // "<channel|>"
     std::string              last_why = "";  // routing reason of the last prompt (session stats)
@@ -97,5 +120,7 @@ std::string moeflash_apply_template(moeflash_engine * e, const std::vector<std::
 // cumulative engine statistics of the current decode context:
 // {hits, misses, decode_hits, decode_misses, bytes_read, slots_per_layer, staged_ubatches}
 void moeflash_engine_stats(moeflash_engine * e, double out[7]);
+// chat state capacity in tokens (n_ctx of the decode context; 0 = none)
+int moeflash_n_ctx(moeflash_engine * e);
 // "available" or "not available: <why>" (dense: "not available: dense model")
 std::string moeflash_gpu_status(moeflash_engine * e);

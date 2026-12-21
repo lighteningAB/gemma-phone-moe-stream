@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <chrono>
 #include <climits>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
@@ -94,6 +95,37 @@ void pools_hook(llama_context * ctx, bool created, bool, void * ud) {
 
 } // namespace
 
+moeflash_reuse_plan moeflash_plan_reuse(const std::vector<llama_token> & cached, const std::vector<llama_token> & prompt, size_t min_suffix) {
+    moeflash_reuse_plan r;
+    if (prompt.empty()) { return r; }
+    const size_t limit = prompt.size() - 1; // the last prompt token is always read (its logits)
+    while (r.n_prefix < cached.size() && r.n_prefix < limit && cached[r.n_prefix] == prompt[r.n_prefix]) { r.n_prefix++; }
+    const size_t p = r.n_prefix;
+    if (p == 0 || p >= limit || p >= cached.size()) { return r; }
+    // cut run [p, p + cut) of cached: the prompt goes on with cached[p + cut ...]. The longest kept suffix wins (ties:
+    // the shortest cut); a suffix can be at most cached.size() - p - cut long, so the search stops once that is no
+    // longer than the best found.
+    size_t best_cut = 0, best_len = 0;
+    for (size_t cut = 1; p + cut < cached.size(); cut++) {
+        const size_t max_len = std::min(cached.size() - p - cut, limit - p);
+        if (max_len <= best_len || max_len < min_suffix) { break; }
+        if (cached[p + cut] != prompt[p]) { continue; }
+        size_t m = 0;
+        while (m < max_len && cached[p + cut + m] == prompt[p + m]) { m++; }
+        if (m > best_len) { best_len = m; best_cut = cut; }
+    }
+    if (best_len >= min_suffix && best_len > 0) {
+        r.n_removed = best_cut;
+        r.n_suffix  = best_len;
+    }
+    return r;
+}
+
+int moeflash_n_ctx(moeflash_engine * e) {
+    llama_context * ctx = moeflash_ctx(e);
+    return ctx ? (int) llama_n_ctx(ctx) : 0;
+}
+
 llama_context * moeflash_ctx(moeflash_engine * e) {
     return e->S ? e->S->ctx() : e->init ? e->init->context() : nullptr;
 }
@@ -111,6 +143,9 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
     std::vector<std::string> args = {
         "moeflash", "-m", a.path, "-c", std::to_string(a.n_ctx), "-t", std::to_string(a.threads), "-ngl", "0",
     };
+    if (a.kv_q8) {
+        for (const char * s : {"-ctk", "q8_0", "-ctv", "q8_0", "-fa", "on"}) { args.push_back(s); }
+    }
     if (flash) {
         for (const char * s : {"--moe-flash-mib", "", "--moe-flash-policy", "lfu", "--moe-flash-direct", "--moe-flash-io-threads", "4"}) {
             args.push_back(*s ? s : std::to_string(a.pool_mib));
@@ -258,20 +293,79 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
         smpl = common_sampler_init(e->model, sp);
         if (!smpl) { throw std::runtime_error("sampler init failed (bad grammar?)"); }
 
-        // context memory: keep the common prefix with the previous job if asked, else start clean
+        // context memory (cache_prompt): keep the common prefix with the previous job, and the old tokens after a
+        // run the new prompt cut out (moeflash_plan_reuse); the rest is removed, and only the new tokens are read.
+        // Positions are not shifted (Gemma 4's sliding-window cache cannot shift): the kept suffix keeps its old
+        // positions, and new tokens go on from the highest one. The sliding-window layers may NOT hold every cell their
+        // window needs: their cache (about n_swa + ubatch cells) has already overwritten old positions, so removing a
+        // tail (a retried or edited reply) moves the window back onto cells that are gone. That is checked below, as
+        // llama-server does, and the prompt is read again in full when a kept position in the window has no cell.
         llama_memory_t mem = llama_get_memory(ctx);
-        size_t n_keep = 0;
+        if (e->cached_pos.size() != e->cached.size()) { e->cached.clear(); e->cached_pos.clear(); }
+        moeflash_reuse_plan plan;
         if (a.cache_prompt) {
-            while (n_keep < e->cached.size() && n_keep + 1 < prompt.size() && e->cached[n_keep] == prompt[n_keep]) { n_keep++; }
+            // MOEFLASH_TRIM=0: prefix reuse only, as before in-place trimming (A/B runs)
+            static const bool trim_on = !getenv("MOEFLASH_TRIM") || atoi(getenv("MOEFLASH_TRIM")) != 0;
+            plan = moeflash_plan_reuse(e->cached, prompt, trim_on ? (size_t) MOEFLASH_MIN_TRIM_SUFFIX : SIZE_MAX);
+            // the positions only grow; stay inside the model's training context (else read again without the gap)
+            if (plan.n_removed > 0) {
+                const llama_pos last = e->cached_pos[plan.n_prefix + plan.n_removed + plan.n_suffix - 1];
+                if ((int64_t) last + 1 + (int64_t) (prompt.size() - plan.kept()) + max_tokens > (int64_t) llama_model_n_ctx_train(e->model)) {
+                    plan.n_removed = plan.n_suffix = 0;
+                }
+            }
         }
-        if (n_keep == 0 || !llama_memory_seq_rm(mem, 0, (llama_pos) n_keep, -1)) {
+        bool mem_ok = plan.n_prefix > 0;
+        if (mem_ok) {
+            const size_t tail = plan.n_prefix + plan.n_removed + plan.n_suffix; // first old token after the kept ones
+            if (tail < e->cached.size()) {
+                mem_ok = llama_memory_seq_rm(mem, 0, e->cached_pos[tail], -1);
+            }
+            if (mem_ok && plan.n_removed > 0) {
+                mem_ok = llama_memory_seq_rm(mem, 0, e->cached_pos[plan.n_prefix], e->cached_pos[plan.n_prefix + plan.n_removed]);
+            }
+            const int32_t n_swa = llama_model_n_swa(e->model);
+            if (mem_ok && n_swa > 0) {
+                // first kept position inside the newest kept token's window; the sliding-window cache must reach it
+                // (it drops the oldest positions first, so every kept position above it is then there too)
+                const llama_pos lo = e->cached_pos[tail - 1] + 1 - n_swa;
+                size_t i = std::lower_bound(e->cached_pos.begin(), e->cached_pos.begin() + tail, lo) - e->cached_pos.begin();
+                if (i >= plan.n_prefix && i < plan.n_prefix + plan.n_removed) { i = plan.n_prefix + plan.n_removed; }
+                const llama_pos pos_min = llama_memory_seq_pos_min(mem, 0);
+                if (pos_min < 0 || pos_min > e->cached_pos[i]) {
+                    fprintf(stderr, "moeflash-core: context memory: sliding window needs position %d, oldest cell %d: reading the prompt again\n",
+                            (int) e->cached_pos[i], (int) pos_min);
+                    mem_ok = false;
+                }
+            }
+        }
+        if (!mem_ok) {
             llama_memory_clear(mem, true);
-            n_keep = 0;
+            plan = moeflash_reuse_plan{};
+            e->cached.clear();
+            e->cached_pos.clear();
+        } else if (plan.n_removed > 0) {
+            e->cached.erase(e->cached.begin() + plan.n_prefix, e->cached.begin() + plan.n_prefix + plan.n_removed);
+            e->cached_pos.erase(e->cached_pos.begin() + plan.n_prefix, e->cached_pos.begin() + plan.n_prefix + plan.n_removed);
         }
-        e->cached.assign(prompt.begin(), prompt.begin() + n_keep);
+        const size_t n_keep = plan.kept();
+        e->cached.resize(n_keep);
+        e->cached_pos.resize(n_keep);
+        if (plan.n_removed > 0) {
+            fprintf(stderr, "moeflash-core: context memory: kept %zu + %zu tokens, cut %zu in place (positions %d..%d), reading %zu\n",
+                    plan.n_prefix, plan.n_suffix, plan.n_removed, (int) e->cached_pos[plan.n_prefix - 1] + 1,
+                    (int) e->cached_pos[plan.n_prefix] - 1, prompt.size() - n_keep);
+        }
+        // next position of sequence 0 (the gap makes it differ from the token count); appends the positions of tokens read
+        auto next_pos = [&]() -> llama_pos { return e->cached_pos.empty() ? 0 : e->cached_pos.back() + 1; };
+        auto append = [&](const llama_token * t, size_t n, llama_pos p0) {
+            for (size_t i = 0; i < n; i++) { e->cached.push_back(t[i]); e->cached_pos.push_back(p0 + (llama_pos) i); }
+        };
 
         for (int i = 0; i < MOEFLASH_GEN_N; i++) { out[i] = 0; }
         out[15] = out[16] = -1000;
+        out[18] = (double) n_keep;
+        out[19] = (double) plan.n_removed;
         e->last_why = "";
 
         // prompt
@@ -284,6 +378,10 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
             if (!e->cancel.load()) {
                 const auto t0 = std::chrono::steady_clock::now();
                 const int  n  = (int) (prompt.size() - n_keep);
+                const llama_pos p0 = next_pos();
+                if (e->S->n_past() != (int) p0) { // the bookkeeping must match the memory (never seen; cheap to check)
+                    throw std::runtime_error("context memory out of step (n_past " + std::to_string(e->S->n_past()) + ", expected " + std::to_string(p0) + ")");
+                }
                 const int  rc = e->S->ingest(prompt.data() + n_keep, n, true);
                 prompt_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
                 const moe_hybrid_stats & st = e->S->stats();
@@ -296,19 +394,19 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
                             st.heat_samples, st.gpu_read_ms, st.gpu_read_ms / std::max(1, st.heat_samples), st.heat_max_c);
                 }
                 if (rc == -4) {
-                    e->cached.clear();
+                    e->cached.clear(); e->cached_pos.clear();
                     throw std::runtime_error("GPU prompt path failed and the conversation could not be restored (code -4); "
                                              "the GPU stays off until the model is loaded again; send the request again");
                 }
                 if (rc == -5) {
-                    e->cached.clear();
+                    e->cached.clear(); e->cached_pos.clear();
                     throw std::runtime_error("no decode context could be made (code -5, memory); nothing was read; try again later");
                 }
                 if (rc == -7) {
                     // the rows read before the stop stay in the decode context (no logits): keep them as the cached prefix
-                    const size_t kept = std::min(prompt.size(), (size_t) std::max(0, e->S->n_past()));
-                    e->cached.assign(prompt.begin(), prompt.begin() + std::max(kept, n_keep));
-                    n_p_eval = (int) (e->cached.size() - n_keep);
+                    const size_t got = (size_t) std::clamp(e->S->n_past() - (int) p0, 0, n);
+                    append(prompt.data() + n_keep, got, p0);
+                    n_p_eval = (int) got;
                     if (std::string(st.stopped) != "cancel") {
                         throw std::runtime_error("prompt read stopped: low memory (MemAvailable below the guard, code -7); "
                                                  "close other apps or try again later");
@@ -318,7 +416,7 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
                     throw std::runtime_error("prompt eval failed (code " + std::to_string(rc) + ")");
                 } else {
                     n_p_eval = n;
-                    e->cached.insert(e->cached.end(), prompt.begin() + n_keep, prompt.end());
+                    append(prompt.data() + n_keep, (size_t) n, p0);
                 }
             }
             ctx = e->S->ctx(); // a new decode context when the prompt went to the GPU
@@ -330,8 +428,9 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
             for (size_t i = n_keep; i < prompt.size() && !e->cancel.load(); i += n_batch) {
                 std::vector<llama_token> chunk(prompt.begin() + i, prompt.begin() + std::min(prompt.size(), i + n_batch));
                 common_batch batch = common_batch_get_one(ctx, chunk);
+                const llama_pos p0 = next_pos();
                 if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get())) { throw std::runtime_error("prompt eval failed"); }
-                e->cached.insert(e->cached.end(), chunk.begin(), chunk.end());
+                append(chunk.data(), chunk.size(), p0);
             }
         }
 
@@ -369,8 +468,9 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
         };
         auto step = [&](llama_token id) {
             common_batch batch = common_batch_get_one(ctx, &id, 1);
+            const llama_pos p0 = next_pos();
             if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get())) { throw std::runtime_error("decode failed"); }
-            e->cached.push_back(id);
+            append(&id, 1, p0);
         };
 
         if (prompt_cancelled) { stop_reason = 3; }
@@ -443,6 +543,7 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
         if (smpl) { common_sampler_free(smpl); }
         // the context memory may be half written: forget it (never makes a new context here)
         e->cached.clear();
+        e->cached_pos.clear();
         if (e->S) {
             e->S->clear();
         } else if (llama_context * c = moeflash_ctx(e)) {

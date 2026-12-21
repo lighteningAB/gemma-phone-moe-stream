@@ -83,7 +83,9 @@ A token is roughly three quarters of an English word. Where a person is waiting,
 under about 400 tokens (27 s) and the output under about 200 tokens (25-40 s); shorter is better.
 A 60-token prompt with an 80-token answer takes about 15 s. In a multi-turn chat with
 `cachePrompt` (on by default) the earlier turns are not read again, except the last answer.
-The context is 4096 tokens: prompt plus `maxTokens` must fit, or the job fails.
+The context is 16,384 tokens by default (`EngineStatus.contextTokens`): prompt plus `maxTokens` must fit, or the
+job fails. To stay inside it, drop old messages after the first one in big steps (for example down to half the
+context): with `cachePrompt` the service keeps the rest of the chat in place and reads only the new tokens.
 
 The service reads a long prompt on the GPU and writes the answer on the CPU. You do not choose this; the
 service does, per prompt:

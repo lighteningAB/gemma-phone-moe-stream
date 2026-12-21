@@ -107,6 +107,33 @@ demo-chat / any app          engine-service process
   unload, model path), load/unload, a storage test and a test prompt that goes through the same
   AIDL client as other apps.
 
+## Long chats: 8-bit chat state and in-place trimming
+
+The chat state (llama.cpp's KV cache: what the model remembers of the tokens read so far) is stored as 8-bit
+numbers (`q8_0`, with flash attention) by default (setting "chatState8bit", `kvQ8` in the preferences). For Gemma 4
+26B that is about half the memory per token of 16-bit storage, and next-token choices barely change (Mac, KL
+divergence about 0.007 vs 16-bit). The default context is therefore 16,384 tokens (about 0.33 GB of chat state,
+less than 4,096 tokens took at 16 bits), the maximum 32,768 (about 0.5 GB). With the 8-bit state off the default
+stays 4,096. The GPU prompt path's context uses the same 8-bit storage, because the chat state is handed between
+the GPU and the CPU context as it is.
+
+When an app drops old messages to stay inside the context, the new prompt is the old one with a run of tokens cut
+out, for example:
+
+```
+before:  [opener][old question 1][old answer 1][question 2][answer 2][question 3]
+after:   [opener]                              [question 2][answer 2][question 3][answer 3][question 4]
+```
+
+With `cachePrompt` the service now removes the cut run from the chat state in place and keeps the tokens after it
+where they are: only `[answer 3][question 4]` is read. Before, everything after the opener was read again, which at
+40-64 prompt tokens/s on the phone costs minutes for a long chat. The kept tokens keep their old positions (a gap
+where the cut was; Gemma 4's sliding-window cache cannot shift positions), and they were computed while the cut
+text was still there, so they still carry a little of it. `GenStats.promptTokensCut` says how many tokens were cut
+in place. Apps should drop old messages in big steps (for example down to half of `EngineStatus.contextTokens`),
+so that trimming happens rarely. `MOEFLASH_TRIM=0` in the environment turns the cut off (prefix reuse only), for
+A/B runs.
+
 ## AIDL contract
 
 Files are in `android/client/src/main/aidl/dev/moeflash/engine/`.
@@ -132,7 +159,7 @@ oneway interface IResultCallback {
   (role/content, formatted with the model's chat template); `maxTokens`, `temperature` (0 or less
   is greedy), `seed`, optional `stop` strings, optional `grammar` (GBNF) or `jsonSchema`
   (converted to a grammar; `grammar` wins), `cachePrompt` (reuse the context memory where the token
-  prefix matches the previous job), `model` (a `ModelInfo.name`; null = the default model),
+  prefix matches the previous job, and also the part after one cut-out run: see "Long chats" below), `model` (a `ModelInfo.name`; null = the default model),
   `thinking` (default false).
 - `ModelInfo`: `name` (file name without `.gguf`), `path`, `moeFlash` (true: MoE model run through
   the engine and its pool; false: dense model held in memory), `sizeBytes`, `isDefault`, `loaded`.
@@ -493,10 +520,12 @@ TTFT = demo-chat `job started` to first token. Notes: `results/service-gate9-app
 - If the first binding comes from an app that is not in the foreground, Android may refuse the
   foreground-service start; the service then runs as a plain bound service and can be killed when
   its clients go away.
-- `normal` permission, no per-caller limits, one model in memory and one context of 4096 tokens.
+- `normal` permission, no per-caller limits, one model in memory and one context (16,384 tokens by default,
+  `EngineStatus.contextTokens`).
   Any client can make the service switch models. Settings apply at the next model load and are not
   exposed over AIDL.
-- `cachePrompt` only helps when consecutive jobs share a token prefix; interleaved clients evict
+- `cachePrompt` only helps when consecutive jobs share a token prefix (or a prefix and, after one cut, a run of 64+
+  old tokens); interleaved clients evict
   each other's context, a model switch clears it, and the last answer of a chat is always read
   again (see the table above). `promptTps` is 0 when the whole prompt came from the cache.
 - A load cannot be interrupted before llama.cpp's first progress callback (2 s into a 4 s load in
