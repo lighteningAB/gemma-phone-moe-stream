@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 // The engine itself: native library, EngineHost (queue, memory guard, settings) and EngineService. The engine-service
-// app wraps it with a status screen and shares it with other apps; an app such as Chimera can instead include this
+// app wraps it with a status screen and shares it with other apps; another app can instead include this
 // library (plus :client) and run the engine in its own process (see docs/android-service.md, "Running inside your app").
 android {
     namespace = "dev.moeflash.engine.core"
