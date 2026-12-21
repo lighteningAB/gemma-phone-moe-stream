@@ -1,0 +1,3 @@
+--------- beginning of main
+12-21 21:02:54.443   554 11568 I moeflash-jni: loaded /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf on CPU pool=0 MiB k=8 threads=6 n_ctx=4096 slots/layer=0 channel tokens=100/101; GPU prompt: not available: dense model
+12-21 21:02:54.444   554 11568 I MoeEngine: model loaded in 2713 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on CPU threads=6 rss=8131624 kB memavail=8210488 kB; CPU (CPU setting)

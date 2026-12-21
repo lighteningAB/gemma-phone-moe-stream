@@ -1,0 +1,1 @@
+cpu rc=0 ppl/cpu.err:0.30.383.624 I perplexity: 27.35 seconds per pass - ETA 6.37.805.034 I Final estimate: PPL = 28.8129 +/- 0.98251

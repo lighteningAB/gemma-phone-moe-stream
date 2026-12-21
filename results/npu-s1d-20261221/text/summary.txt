@@ -1,0 +1,7 @@
+kernel prompt | positions | not NPU top | (first 16) | outside top3 | ties | largest gap | positions not top: i (gap, cpu_id->npu_top_id)
+x2 check-long | 64 | 2 | 0 | 0 | 0 | 0.032 | 31 (0.032, 13757->2634), 61 (0.005, 3730->29892)
+x2 python | 64 | 0 | 0 | 0 | 0 | 0.000 | -
+x2 history | 64 | 1 | 0 | 0 | 0 | 0.039 | 17 (0.039, 33011->69114)
+x4 check-long | 64 | 2 | 0 | 0 | 0 | 0.032 | 31 (0.032, 13757->2634), 61 (0.005, 3730->29892)
+x4 python | 64 | 0 | 0 | 0 | 0 | 0.000 | -
+x4 history | 64 | 1 | 0 | 0 | 0 | 0.039 | 17 (0.039, 33011->69114)
