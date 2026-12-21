@@ -146,6 +146,7 @@ public:
     const ggml_mul_mat_id_gate * gate_of(const ggml_tensor * w) const;
 
     uint32_t n_slots() const { return n_slot; }
+    int      lookahead_m() const { return lookahead; } // MOE_FLASH_LOOKAHEAD after the pool limit
 
     struct stats {
         uint64_t hits = 0, misses = 0, decode_hits = 0, decode_misses = 0;
@@ -155,7 +156,8 @@ public:
         double io_wall_ms   = 0; // summed time from a layer's kick to its last read done
         double join_wait_ms = 0; // summed time the joins blocked compute
         double gap_ms       = 0; // summed compute time between kick and join (the most the reads can hide behind)
-        uint64_t spec_reads = 0, spec_used = 0, spec_gated = 0, late_reads = 0, late_used = 0; // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
+        uint64_t spec_reads = 0, spec_used = 0, spec_gated = 0, late_reads = 0, late_used = 0;
+        uint64_t spec_no_room = 0, spec_drain_waits = 0, spec_drain_waits_decode = 0; // early reads skipped to keep n_used slots free; remaps that waited for early reads // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
         // decode joins with at least one read: n, sums for the fit wait_ms = a + bytes / b (least squares)
         double jf_n = 0, jf_x = 0, jf_y = 0, jf_xx = 0, jf_xy = 0;
         // decode only, thread 0's time inside the ops: kick, joins of layers with no miss, joins with a miss
@@ -281,6 +283,8 @@ private:
     int           late      = 0;       // MOE_FLASH_LOOKAHEAD_LATE
     bool          gate_first = false;  // MOE_FLASH_GATE_FIRST
     size_t        gate_chunk = 0;      // MOE_FLASH_GATE_CHUNK_KIB, 0 = the I/O pool's chunk
+    int           la_asked  = 0;       // MOE_FLASH_LOOKAHEAD / _LATE as set, before the pool limit
+    int           late_asked = 0;
     int           lookahead = 0;       // MOE_FLASH_LOOKAHEAD: experts of the next layer to prefetch per token, 0 = off
     bool          hits_first = false;  // MOE_FLASH_HITS_FIRST: no wait in the join, per-slot waits in the expert matmuls
     int           gate_spin_us = -1;   // MOE_FLASH_GATE_SPIN_US: threads 1.. spin this long in a per-slot wait, then sleep; < 0 / inf = spin

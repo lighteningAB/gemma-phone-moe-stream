@@ -392,6 +392,179 @@ static int test_gate(const std::vector<uint8_t> & qa, bool repacked) {
     return ok ? 0 : 1;
 }
 
+// Lookahead on a small pool. MOE_FLASH_LOOKAHEAD=4 with 8 slots and K = 4 (the old rule 2 * (K + m) <= slots
+// turned it off here, as it did for the 26B at k = 8 below a 2.4 GB pool). Two layers; layer 0's kick reads
+// early the experts a test "predictor" names for layer 1. exact: the prediction is layer 1's real experts, so
+// the early reads must be used. adversarial: never one of them, so the early reads are never used or waited
+// for, and MOE_FLASH_LOADGEN=D keeps the I/O thread busy so that they are still queued at the next token,
+// holding their slots. Layer 1's remap must still find a slot for each of its K misses (the engine asserts
+// otherwise), every result must equal the full tensors' byte for byte, and a 2-row batch right after decode
+// (fits() counts all 8 slots) must wait for the early reads still running instead of failing.
+static int test_lookahead(const std::string & path, size_t off_a, size_t off_b, const std::vector<uint8_t> & qa,
+                          const std::vector<uint8_t> & qb, const std::vector<float> & scale_b, bool adversarial) {
+    const int NL = 2;
+    setenv("MOE_FLASH_LOOKAHEAD", "4", 1);
+    if (adversarial) {
+        // two jobs of about 10 ms spin per kick, as speculative jobs (the load is split in read chunks)
+        const char * ck = getenv("MOE_FLASH_CHUNK_KIB");
+        const size_t chunk = (size_t) std::max(4, ck ? atoi(ck) & ~3 : 2048) << 10;
+        setenv("MOE_FLASH_LOADGEN", ("D:" + std::to_string(NL * 2 * chunk / 1e6)).c_str(), 1);
+        setenv("MOE_FLASH_LOADGEN_SPIN_US", "10000", 1);
+    }
+    ggml_backend_t be = ggml_backend_cpu_init();
+    ggml_backend_cpu_set_n_threads(be, 4);
+
+    ggml_init_params wp = { ggml_tensor_overhead() * 4 * NL, nullptr, true };
+    ggml_context * cw = ggml_init(wp);
+    ggml_tensor * a[NL], * b[NL], * sb[NL];
+    for (int l = 0; l < NL; ++l) { // both layers read the same file bytes
+        a[l]  = ggml_new_tensor_3d(cw, GGML_TYPE_Q4_0, D, 2*F, E);
+        b[l]  = ggml_new_tensor_3d(cw, GGML_TYPE_Q4_0, F, D, E);
+        sb[l] = ggml_new_tensor_1d(cw, GGML_TYPE_F32, E);
+    }
+    ggml_backend_buffer_t bw = ggml_backend_alloc_ctx_tensors_from_buft(cw, ggml_backend_cpu_buffer_type());
+    std::vector<std::vector<moe_flash_tensor>> layers(NL);
+    for (int l = 0; l < NL; ++l) {
+        ggml_backend_tensor_set(a[l],  qa.data(), 0, qa.size());
+        ggml_backend_tensor_set(b[l],  qb.data(), 0, qb.size());
+        ggml_backend_tensor_set(sb[l], scale_b.data(), 0, scale_b.size() * sizeof(float));
+        layers[l].push_back({ a[l], off_a, {} });
+        layers[l].push_back({ b[l], off_b, scale_b });
+    }
+    moe_flash_params p;
+    p.model_path = path;
+    p.pool_bytes = N_SLOT * NL * (a[0]->nb[2] + b[0]->nb[2]);
+    p.io_threads = adversarial ? 1 : 4;
+    moe_flash_engine eng(p, E, K, std::move(layers));
+    unsetenv("MOE_FLASH_LOOKAHEAD");
+    unsetenv("MOE_FLASH_LOADGEN");
+    unsetenv("MOE_FLASH_LOADGEN_SPIN_US");
+    if (eng.n_slots() != N_SLOT || eng.lookahead_m() != N_SLOT - K) {
+        fprintf(stderr, "lookahead: expected %d slots and lookahead %d, got %u and %d\n", N_SLOT, (int) (N_SLOT - K), eng.n_slots(), eng.lookahead_m());
+        return 1;
+    }
+
+    std::mt19937 rng(adversarial ? 5 : 6);
+    std::normal_distribution<float> nd(0.0f, 1.0f);
+    int fails = 0;
+    std::vector<int32_t> prev_fav; // the experts the step before named for layer 1
+    const int n_steps = 120;
+    for (int step = 0; step < n_steps; ++step) {
+        const int n_rows = step % 10 == 9 ? 2 : 1; // 2 rows x K = 8 = every slot
+        std::vector<int32_t> pos(n_rows);
+        std::vector<int8_t>  out(n_rows, 1);
+        for (int r = 0; r < n_rows; ++r) {
+            pos[r] = step * 3 + r;
+        }
+        eng.begin_ubatch(n_rows, pos.data(), out.data());
+
+        // this step's ids: every row draws K distinct experts, all rows of a step distinct (a full batch); the
+        // batch's layer 1 avoids the experts read early in the step before, so all 8 miss while those may still run
+        std::vector<int32_t> perm(E);
+        std::vector<std::vector<int32_t>> iv(NL);
+        for (int l = 0; l < NL; ++l) {
+            for (int e = 0; e < E; ++e) {
+                perm[e] = e;
+            }
+            std::shuffle(perm.begin(), perm.end(), rng);
+            if (l == 1 && n_rows > 1) {
+                std::stable_partition(perm.begin(), perm.end(), [&](int32_t e) { return std::find(prev_fav.begin(), prev_fav.end(), e) == prev_fav.end(); });
+            }
+            iv[l].assign(perm.begin(), perm.begin() + K * n_rows);
+        }
+        prev_fav.clear();
+        // predictor logits for layer 1: its real experts on top (exact), or K experts it does not use (adversarial)
+        std::vector<float> lv(E * n_rows, 0.0f);
+        for (int r = 0; r < n_rows; ++r) {
+            std::vector<int32_t> fav;
+            if (adversarial) {
+                for (int e = 0; e < E && (int) fav.size() < K; ++e) {
+                    const int32_t c = (int32_t) ((e + step * 5) % E);
+                    if (std::find(iv[1].begin(), iv[1].end(), c) == iv[1].end()) {
+                        fav.push_back(c);
+                    }
+                }
+            } else {
+                fav.assign(iv[1].begin() + r*K, iv[1].begin() + (r + 1)*K);
+            }
+            for (size_t i = 0; i < fav.size(); ++i) {
+                lv[r*E + fav[i]] = 10.0f - (float) i;
+            }
+            prev_fav.insert(prev_fav.end(), fav.begin(), fav.end());
+        }
+
+        ggml_init_params gp = { ggml_tensor_overhead() * 64 + ggml_graph_overhead(), nullptr, true };
+        ggml_context * cg = ggml_init(gp);
+        ggml_cgraph * gf = ggml_new_graph(cg);
+        ggml_tensor * x  = ggml_new_tensor_3d(cg, GGML_TYPE_F32, D, 1, n_rows);
+        ggml_tensor * nl = ggml_new_tensor_2d(cg, GGML_TYPE_F32, E, n_rows);
+        ggml_set_input(x);
+        ggml_set_input(nl);
+        ggml_tensor * ids[NL], * w[NL], * ref[NL], * got[NL];
+        for (int l = 0; l < NL; ++l) {
+            ids[l] = ggml_new_tensor_2d(cg, GGML_TYPE_I32, K, n_rows);
+            w[l]   = ggml_new_tensor_3d(cg, GGML_TYPE_F32, 1, K, n_rows);
+            ggml_set_input(ids[l]);
+            ggml_set_input(w[l]);
+            if (l == 0) {
+                eng.set_lookahead(nl); // layer 0's kick reads layer 1's predicted experts early
+            }
+            ggml_tensor * slots = nullptr;
+            ggml_tensor * real  = eng.build_route(cg, gf, l, ids[l], w[l], &slots);
+            const auto swiglu = [&](ggml_tensor * h) {
+                return ggml_swiglu_split(cg, ggml_view_3d(cg, h, F, K, n_rows, h->nb[1], h->nb[2], 0),
+                                             ggml_view_3d(cg, h, F, K, n_rows, h->nb[1], h->nb[2], F*h->nb[0]));
+            };
+            const auto gated = [&](ggml_tensor * t, const ggml_tensor * of) {
+                if (const ggml_mul_mat_id_gate * g = eng.gate_of(of)) {
+                    ggml_mul_mat_id_set_gate(t, g);
+                }
+                return t;
+            };
+            ref[l] = ggml_mul_mat_id_ext(cg, b[l], swiglu(ggml_mul_mat_id(cg, a[l], x, real)), real, sb[l], nullptr);
+            got[l] = gated(ggml_mul_mat_id_ext(cg, eng.pool_of(b[l]), swiglu(gated(ggml_mul_mat_id(cg, eng.pool_of(a[l]), x, slots), a[l])),
+                                               slots, eng.pool_scale_of(b[l]), nullptr), b[l]);
+            ggml_set_output(ref[l]);
+            ggml_set_output(got[l]);
+            ggml_build_forward_expand(gf, ref[l]);
+            ggml_build_forward_expand(gf, got[l]); // layer 1's kick comes after layer 0's join, as in the model
+        }
+        ggml_gallocr_t ga_ = ggml_gallocr_new(ggml_backend_cpu_buffer_type());
+        ggml_gallocr_alloc_graph(ga_, gf);
+        std::vector<float> xv(D * n_rows), wv(K * n_rows, 1.0f);
+        for (float & v : xv) {
+            v = nd(rng);
+        }
+        ggml_backend_tensor_set(x,  xv.data(), 0, xv.size() * sizeof(float));
+        ggml_backend_tensor_set(nl, lv.data(), 0, lv.size() * sizeof(float));
+        for (int l = 0; l < NL; ++l) {
+            ggml_backend_tensor_set(ids[l], iv[l].data(), 0, iv[l].size() * sizeof(int32_t));
+            if (w[l]->buffer) {
+                ggml_backend_tensor_set(w[l], wv.data(), 0, wv.size() * sizeof(float));
+            }
+        }
+        ggml_backend_graph_compute(be, gf);
+        for (int l = 0; l < NL; ++l) {
+            if (std::memcmp(ref[l]->data, got[l]->data, ggml_nbytes(ref[l])) != 0) {
+                fprintf(stderr, "lookahead step %d layer %d: pool result differs from the full-tensor result\n", step, l);
+                fails++;
+            }
+        }
+        ggml_gallocr_free(ga_);
+        ggml_free(cg);
+    }
+    const auto & st = eng.get_stats();
+    printf("lookahead %-11s: %d steps, %d differ; early reads %llu, used %llu, skipped for room %llu, batch waits for early reads %llu, misses %llu\n",
+           adversarial ? "adversarial" : "exact", n_steps, fails, (unsigned long long) st.spec_reads, (unsigned long long) st.spec_used,
+           (unsigned long long) st.spec_no_room, (unsigned long long) st.spec_drain_waits, (unsigned long long) st.misses);
+    const bool ok = fails == 0 && st.spec_reads > 0 &&
+                    st.spec_drain_waits_decode == 0 && (adversarial ? st.spec_used == 0 && st.spec_no_room > 0 && st.spec_drain_waits > 0 : st.spec_used > 0);
+    ggml_backend_buffer_free(bw);
+    ggml_free(cw);
+    ggml_backend_free(be);
+    return ok ? 0 : 1;
+}
+
 int main(int argc, char ** argv) {
     const std::string path = argc > 1 ? argv[1] : "test-moe-flash-remap.bin";
 
@@ -428,6 +601,8 @@ int main(int argc, char ** argv) {
             }
         }
     }
+    rc |= test_lookahead(path, off_a, off_b, qa, qb, scale_b, false);
+    rc |= test_lookahead(path, off_a, off_b, qa, qb, scale_b, true);
     std::remove(path.c_str());
     printf("%s\n", rc == 0 ? "PASS" : "FAIL");
     return rc;
