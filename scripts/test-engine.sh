@@ -41,8 +41,11 @@ MOE_FLASH_HITS_FIRST=1 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-
 MOE_FLASH_HITS_FIRST=1 MOE_FLASH_HITS_FIRST_SPIN_US=0 MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
 # staged steps through a staging ring of 1 and 2 slots (every slot reused within a step; the default 16 ran above)
 # and through the whole-layer staging copy (0)
-for n in 1 2 0; do
-  MOE_FLASH_STAGE_RING=$n MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
+# at 1, 3, 4 and 8 compute threads (a race may show at one thread count only)
+for t in 1 3 4 8; do
+  for n in 1 2 0; do
+    TEST_THREADS=$t MOE_FLASH_STAGE_RING=$n MOE_FLASH_CHUNK_KIB=4 "$BUILD/bin/test-moe-flash-remap" "$BUILD/test-moe-flash-remap.bin" 2> "$BUILD/test-moe-flash-remap.log"
+  done
 done
 
 [ "${E2E:-1}" = 1 ] || exit 0

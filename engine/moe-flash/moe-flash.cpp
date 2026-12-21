@@ -382,8 +382,8 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
                 }
             }
         }
-        if (ring_n > 0 && !ring_ok && ring_env) {
-            fprintf(stderr, "moe-flash: MOE_FLASH_STAGE_RING=%u not used (repacked or K-quant experts, concurrent splits, op offload to a device, or n >= experts): whole-layer staging copy\n", ring_n);
+        if (ring_n > 0 && !ring_ok) {
+            fprintf(stderr, "moe-flash: staging ring (%u slots) not used (repacked or K-quant experts, concurrent splits, op offload to a device, or n >= experts): whole-layer staging copy\n", ring_n);
         }
         if (!ring_ok) {
             ring_n = 0;

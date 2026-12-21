@@ -58,7 +58,8 @@ static std::vector<uint8_t> random_q4_0(std::mt19937 & rng, int64_t ne0, int64_t
 static int run(const std::string & path, size_t off_a, size_t off_b, const std::vector<uint8_t> & qa, const std::vector<uint8_t> & qb,
                const std::vector<float> & scale_b, const std::string & policy, bool direct, int io_threads) {
     ggml_backend_t be = ggml_backend_cpu_init();
-    ggml_backend_cpu_set_n_threads(be, 4);
+    const char * th = getenv("TEST_THREADS");
+    ggml_backend_cpu_set_n_threads(be, th ? std::max(1, atoi(th)) : 4);
 
     // the full tensors play the role of the lazily mapped model tensors
     ggml_init_params wp = { ggml_tensor_overhead() * 4, nullptr, true };
