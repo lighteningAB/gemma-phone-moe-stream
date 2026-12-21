@@ -18,8 +18,10 @@
 //       must be next to this binary or in GGML_HEXAGON_LIBHTP_DIR. Prints `metric: svc_device=` and `svc_npu_arch=`.
 //   --npu-arch: prints the DSP's Hexagon version (73) or 0, loads nothing, exits.
 //   --check N: the app's NPU first-load check (EngineHost.loadChecked) with the -f text as the user message: CPU load,
-//       N greedy ids, CPU scores for them, unload; NPU load, NPU scores (teacher forced). Prints one `chk:` line per
-//       position and `metric: chk_*` (gap = NPU top logit - logit of the CPU's id; rank = NPU logits above it).
+//       N greedy ids, CPU scores for them, unload; NPU load, NPU scores (teacher forced: the prompt in one batch, then
+//       the CPU's ids one decode step at a time). Prints one `chk:` line per position (step=prompt for the row of the
+//       prompt batch, step=decode for the rest) and `metric: chk_*` (gap = NPU top logit - logit of the CPU's id;
+//       rank = NPU logits above it; ties = other ids with the same NPU logit).
 //       --test-allow-hmx: lets the NPU load run with HMX on (GGML_HEXAGON_NHMX=1 in the environment; wrong text on v73).
 //   --trim-newline: drop one trailing newline of the file, as llama.cpp's -f does (same tokens as llama-moe-session
 //       -f FILE; the service itself sends the text as it gets it).
@@ -58,9 +60,9 @@ static int run_check(moeflash_load_args la, const std::string & text, int n) {
             all = moeflash_chat_tokens(e.get(), {{"user", text}});
             ref = moeflash_greedy(e.get(), all, n);
             all.insert(all.end(), ref.begin(), ref.end());
-            cpu = moeflash_score(e.get(), all, (int) ref.size(), K); // the CPU's own margins, batched as on the NPU
+            cpu = moeflash_score(e.get(), all, (int) ref.size(), K); // the CPU's own margins, scored as on the NPU
         }
-        fprintf(stderr, "metric: chk_cpu_ms=%.0f\n", ms_since(t));
+        fprintf(stderr, "metric: chk_prompt_tokens=%zu\nmetric: chk_cpu_ms=%.0f\n", all.size() - ref.size(), ms_since(t));
         t = std::chrono::steady_clock::now();
         la.device = MOEFLASH_DEVICE_NPU;
         auto e = moeflash_load(la);
@@ -72,18 +74,21 @@ static int run_check(moeflash_load_args la, const std::string & text, int n) {
         fprintf(stderr, "error: check: %s\n", ex.what());
         return 1;
     }
-    float max_gap = 0, min_cpu_margin = 1e9f;
-    int off = 0, max_rank = 0;
+    float max_gap = 0, min_cpu_margin = 1e9f, dec_max_gap = 0;
+    int off = 0, max_rank = 0, ties = 0, dec_off = 0, dec_out3 = 0;
     for (size_t i = 0; i < ref.size(); i++) {
+        // row: logit, rank, ties, then (id, logit) x K
         const float * c = &cpu[i * W], * p = &npu[i * W];
-        const float gap = p[1] == 0 ? 0 : p[3] - p[0], cpu_margin = c[3] - c[5]; // CPU top-1 minus top-2
-        max_gap = std::max(max_gap, gap); max_rank = std::max(max_rank, (int) p[1]); off += p[1] != 0;
+        const float gap = p[1] == 0 ? 0 : p[4] - p[0], cpu_margin = c[4] - c[6]; // CPU top-1 minus top-2
+        max_gap = std::max(max_gap, gap); max_rank = std::max(max_rank, (int) p[1]); off += p[1] != 0; ties += p[2] != 0;
+        if (i > 0) { dec_max_gap = std::max(dec_max_gap, gap); dec_off += p[1] != 0; dec_out3 += p[1] >= K; }
         min_cpu_margin = std::min(min_cpu_margin, cpu_margin);
-        fprintf(stderr, "chk: i=%zu cpu_id=%d npu_rank=%d gap=%.3f npu_top=[%d %.3f, %d %.3f, %d %.3f] cpu_logit=%.3f cpu_margin=%.3f cpu_batch_rank=%d\n",
-                i, ref[i], (int) p[1], gap, (int) p[2], p[3], (int) p[4], p[5], (int) p[6], p[7], c[0], cpu_margin, (int) c[1]);
+        fprintf(stderr, "chk: i=%zu step=%s cpu_id=%d npu_rank=%d npu_ties=%d gap=%.3f npu_top=[%d %.3f, %d %.3f, %d %.3f] cpu_logit=%.3f cpu_margin=%.3f cpu_rank=%d\n",
+                i, i == 0 ? "prompt" : "decode", ref[i], (int) p[1], (int) p[2], gap, (int) p[3], p[4], (int) p[5], p[6], (int) p[7], p[8], c[0], cpu_margin, (int) c[1]);
     }
-    fprintf(stderr, "metric: chk_positions=%zu\nmetric: chk_max_gap=%.3f\nmetric: chk_off_argmax=%d\nmetric: chk_max_rank=%d\nmetric: chk_min_cpu_margin=%.3f\n",
-            ref.size(), max_gap, off, max_rank, min_cpu_margin);
+    fprintf(stderr, "metric: chk_positions=%zu\nmetric: chk_max_gap=%.3f\nmetric: chk_off_argmax=%d\nmetric: chk_max_rank=%d\nmetric: chk_ties=%d\n"
+            "metric: chk_decode_off_argmax=%d\nmetric: chk_decode_out_top%d=%d\nmetric: chk_decode_max_gap=%.3f\nmetric: chk_min_cpu_margin=%.3f\n",
+            ref.size(), max_gap, off, max_rank, ties, dec_off, K, dec_out3, dec_max_gap, min_cpu_margin);
     return 0;
 }
 

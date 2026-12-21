@@ -4,6 +4,9 @@
 It loads there only after a first-load check passes. The check takes about 9 s, once per phone + model + app build.
 When the check fails, the app loads the model on the CPU and does not try the NPU again until something in the key changes or the user re-runs the check.
 
+> **Fix round (branch `t3/npu-s1-c2`):** the check now also runs one-word decode steps over a 189-token chat, fails on ties, counts a crash during the check as a fail, and takes 12.9 to 14.4 s.
+> The sections below describe slice C as first built. See [fix-round/README.md](fix-round/README.md) for the 13 fixes and the new runs.
+
 All runs: 2026-12-21, debug APK from branch `t3/npu-s1-c`, model `/data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf`.
 
 ## How the pick works
@@ -90,7 +93,7 @@ Files: `x4-flag/mm_x4-*.txt.gz`.
 
 ## Limits and leftovers
 
-- **FastRPC hang.** The 10 s timeout only limits the *decision*. If FastRPC hangs, ggml's backend registry also calls the DSP version query when it starts, so an NPU load would also hang.
+- **FastRPC hang (not fixed).** The 10 s timeout limits only Auto's *decision*. ggml builds its backend list once per process and asks the DSP for its version while doing it. If that FastRPC call hangs, every later load in the process waits for it: NPU, CPU and MoE loads too. The only way out is to force-stop the app. Documented in `EngineHost` and in [fix-round/README.md](fix-round/README.md).
 - **Stream 2.** The "split" mode goes in `NpuPolicy.tier` for the 16 GB class. `DenseMode` is an enum with room for it.
 - **Slice D.**
   - The check uses one fixed chat and 16 words.

@@ -57,8 +57,9 @@ object NativeEngine {
     external fun nativeEngineStats(handle: Long): DoubleArray
     /** NPU first-load check (dense models; each call starts and ends with empty context memory): the prompt tokens of
      *  a chat (template, thinking off), up to n greedy ids after them (ends after an end-of-turn id), and the scores of
-     *  tokens = prompt + n ids with the continuation teacher-forced: per position, logit of the id, its rank, then k
-     *  (id, logit) pairs, highest first ([NpuPolicy.positions]). */
+     *  tokens = prompt + n ids with the continuation teacher-forced as a reply is written (the prompt in one batch, then
+     *  one decode step per id; every id must be in the vocabulary): per position, logit of the id, its rank, its ties,
+     *  then k (id, logit) pairs, highest first ([NpuPolicy.positions]). */
     external fun nativeChatTokens(handle: Long, roles: Array<String>, contents: Array<ByteArray>): IntArray
     external fun nativeGreedy(handle: Long, prompt: IntArray, n: Int): IntArray
     external fun nativeScore(handle: Long, tokens: IntArray, n: Int, k: Int): FloatArray

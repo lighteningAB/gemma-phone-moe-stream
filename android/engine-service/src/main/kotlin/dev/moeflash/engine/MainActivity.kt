@@ -75,6 +75,7 @@ class MainActivity : Activity() {
             s.idleUnloadMinutes = idle.text.toString().toIntOrNull() ?: 0
             s.modelPath = path.text.toString()
             s.stagePath = stage.text.toString()
+            EngineHost.settingsChanged()
             output.text = "Saved. Settings apply at the next model load."
         })
         buttons.addView(button("Load") { EngineHost.requestLoad() })
@@ -97,6 +98,7 @@ class MainActivity : Activity() {
             text = chipLabel()
             setOnClickListener {
                 s.neuralChip = NeuralChip.entries[(s.neuralChip.ordinal + 1) % NeuralChip.entries.size]
+                EngineHost.settingsChanged()
                 text = chipLabel()
                 output.text = "${chipLabel()}. Applies at the next Load."
             }
@@ -135,23 +137,30 @@ class MainActivity : Activity() {
      *        (persisted settings, as the Save button; apply at the next load; an empty path = auto; dense_device is the
      *        Neural chip button, any case)
      *    --es npu_check rerun|clear   (with or without an action) rerun = the Re-run NPU check button; clear = forget the
-     *        remembered check results only
+     *        remembered check results (and this process's NPU fallbacks) only. Both run on the engine's worker thread,
+     *        after whatever it is doing (never in the middle of a check)
      *  Debuggable builds only, to test the memory guard without starving the phone:
      *    --es action mem_guard --el floor_kb N [--ei samples M]   (0 = back to the constants; not persisted)
      *  and to show the NPU check's fallback: --es npu_check force_fail (the check compares <pad> in place of the CPU's
-     *  words, so it fails; also re-runs it) | --es npu_check off (back to the real comparison; not persisted) */
+     *  words, so it fails; also re-runs it) | --es npu_check off (back to the real comparison; not persisted)
+     *  and to test a crash in the check's NPU part: --el npu_check_delay_ms N (the check waits N ms after writing its
+     *  pending record, before the NPU load; kill the process meanwhile; 0 = off; not persisted) */
     private fun handleAction(intent: Intent?) {
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         when (val c = intent?.getStringExtra("npu_check")?.lowercase()) {
             null -> {}
             "rerun" -> EngineHost.requestRecheck()
-            "clear" -> EngineHost.clearChecks()
+            "clear" -> EngineHost.requestClearChecks()
             "force_fail", "off" -> if (debuggable) {
                 EngineHost.debugForceCheckFail = c == "force_fail"
                 Log.i(EngineHost.TAG, "NPU check: forced mismatch ${if (c == "off") "off" else "on (re-running the check)"}")
                 if (c == "force_fail") EngineHost.requestRecheck()
             }
             else -> Log.e(EngineHost.TAG, "npu_check: unknown value '$c' (rerun, clear, force_fail, off)")
+        }
+        if (debuggable && intent?.hasExtra("npu_check_delay_ms") == true) {
+            EngineHost.debugCheckNpuDelayMs = intent.getLongExtra("npu_check_delay_ms", 0)
+            Log.i(EngineHost.TAG, "NPU check: debug delay before the NPU part ${EngineHost.debugCheckNpuDelayMs} ms")
         }
         when (intent?.getStringExtra("action")) {
             "models" -> thread { EngineHost.listModels().forEach {
@@ -171,6 +180,7 @@ class MainActivity : Activity() {
                     NeuralChip.parse(dd)?.let { neuralChip = it }
                         ?: Log.e(EngineHost.TAG, "settings: unknown dense_device '$dd' (auto, cpu or npu); neural chip left at ${neuralChip.label}")
                 }
+                EngineHost.settingsChanged()
                 Log.i(EngineHost.TAG, "settings: GPU prompt reading ${if (gpuPrompt) "Auto" else "Off"}, k=$expertsPerToken, " +
                     "model path '$modelPath', expert file '$stagePath', neural chip ${neuralChip.label} (apply at the next load)")
             }

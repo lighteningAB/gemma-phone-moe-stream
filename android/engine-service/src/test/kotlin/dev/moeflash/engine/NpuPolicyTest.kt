@@ -72,6 +72,20 @@ class NpuPolicyTest {
         assertEquals("no NPU library for V85 in this app", NpuPolicy.tier(phone3, 85, skels).why)
     }
 
+    @Test fun archValuesBetweenPackagedLibrariesPickCpu() {
+        // the backend would open libggml-htp-v<arch>.so for any arch from 73 to 85; only 73, 75, 79 and 81 are packaged
+        for (arch in listOf(74, 76, 77, 78, 80, 82, 83, 84)) {
+            val t = NpuPolicy.tier(phone3, arch, skels)
+            assertEquals("v$arch", DenseMode.CPU, t.mode)
+            assertEquals("no NPU library for V$arch in this app", t.why)
+            assertEquals("v$arch 12 GB", DenseMode.CPU, NpuPolicy.tier(gb12, arch, skels).mode)
+            assertEquals("v$arch NPU setting", DensePlan(DenseMode.CPU, false, "CPU (NPU setting, but no NPU library for V$arch in this app)"),
+                plan(NeuralChip.NPU, phone3, arch, passed))
+        }
+        assertEquals("neural chip V72 is older than V73", NpuPolicy.tier(phone3, 72, skels).why)
+        assertEquals(DenseMode.CPU, plan(NeuralChip.NPU, phone3, 72, passed).mode)
+    }
+
     @Test fun unknownArchOrTimeoutPicksCpu() {
         assertEquals("neural chip unknown", NpuPolicy.tier(phone3, 0, skels).why)
         assertEquals(DenseMode.CPU, NpuPolicy.tier(phone3, 0, skels).mode)
@@ -130,6 +144,29 @@ class NpuPolicyTest {
         assertEquals(DenseMode.CPU, plan(NeuralChip.NPU, phone3, 73, null, setOf(75)).mode)
     }
 
+    @Test fun leftoverPendingRecordCountsAsACrashedCheck() {
+        val crashed = CheckRecord.decode("pending\t2026-12-21\t0.0\t0\t0\t0\t")!!
+        assertTrue(crashed.pending)
+        assertFalse(crashed.pass)
+        assertEquals(DensePlan(DenseMode.CPU, false, "CPU (auto: NPU check crashed 2026-12-21)"), plan(NeuralChip.AUTO, phone3, 73, crashed))
+        assertEquals(DensePlan(DenseMode.CPU, false, "CPU (NPU setting: NPU check crashed 2026-12-21)"), plan(NeuralChip.NPU, phone3, 73, crashed))
+        assertTrue(crashed.summary(), crashed.summary().startsWith("crashed 2026-12-21: the app stopped during the NPU part of the check"))
+        assertEquals(CheckRecord.pending("2026-12-21"), crashed)
+    }
+
+    @Test fun sessionFallbackKeepsThisProcessOnTheCpu() {
+        val why = "NPU load failed: boom"
+        assertEquals(DensePlan(DenseMode.CPU, false, "CPU (auto: $why; NPU again after Load, a settings change or a restart)"),
+            NpuPolicy.plan(NeuralChip.AUTO, NpuPolicy.tier(phone3, 73, skels), 73, skels, passed, why))
+        // no record yet (the check ended without a verdict): no new check either
+        assertEquals(DensePlan(DenseMode.CPU, false, "CPU (NPU setting: $why; NPU again after Load, a settings change or a restart)"),
+            NpuPolicy.plan(NeuralChip.NPU, NpuPolicy.tier(phone3, 73, skels), 73, skels, null, why))
+        // a remembered fail or crash still says so; the CPU setting and the tier are unchanged
+        assertEquals("CPU (auto: NPU check failed 2026-12-21)", NpuPolicy.plan(NeuralChip.AUTO, NpuPolicy.tier(phone3, 73, skels), 73, skels, failed, why).why)
+        assertEquals("CPU (CPU setting)", NpuPolicy.plan(NeuralChip.CPU, NpuPolicy.tier(phone3, 73, skels), 73, skels, passed, why).why)
+        assertEquals("CPU (auto: under 12 GB, 7.4 GiB)", NpuPolicy.plan(NeuralChip.AUTO, NpuPolicy.tier(gb8, 73, skels), 73, skels, passed, why).why)
+    }
+
     @Test fun settingParse() {
         assertEquals(NeuralChip.AUTO, NeuralChip.parse("auto"))
         assertEquals(NeuralChip.CPU, NeuralChip.parse("CPU"))
@@ -148,7 +185,7 @@ class NpuPolicyTest {
         val ids = IntArray(NpuPolicy.TOP_K) { if (it == rank) cpuId else 2000 + it }
         val logits = FloatArray(NpuPolicy.TOP_K) { top - it * 0.01f }
         if (rank in 0 until NpuPolicy.TOP_K) logits[rank] = top - gap
-        return CheckPosition(cpuId, top - gap, rank, ids, logits)
+        return CheckPosition(cpuId, top - gap, rank, 0, ids, logits)
     }
 
     private fun sixteen(vararg special: Pair<Int, CheckPosition>): List<CheckPosition> {
@@ -192,13 +229,77 @@ class NpuPolicyTest {
     }
 
     @Test fun nonFiniteScoresFail() {
-        val nan = CheckPosition(1000, Float.NaN, 0, intArrayOf(1000, 1, 2), floatArrayOf(Float.NaN, Float.NaN, Float.NaN))
+        val nan = CheckPosition(1000, Float.NaN, 0, 0, intArrayOf(1000, 1, 2), floatArrayOf(Float.NaN, Float.NaN, Float.NaN))
         val v = NpuPolicy.judge(sixteen(5 to nan))
         assertFalse(v.pass)
         assertEquals(Float.POSITIVE_INFINITY, v.maxGap)
         assertEquals("position 6: the NPU gave no finite scores", v.reason)
-        val inf = CheckPosition(1000, 20f, 0, intArrayOf(5, 1, 2), floatArrayOf(Float.POSITIVE_INFINITY, 1f, 0f))
+        val inf = CheckPosition(1000, 20f, 0, 0, intArrayOf(5, 1, 2), floatArrayOf(Float.POSITIVE_INFINITY, 1f, 0f))
         assertFalse(NpuPolicy.judge(sixteen(0 to inf)).pass)
+    }
+
+    @Test fun nanOnlyInTheCpuWordsLogitFails() {
+        // NaN > x is false for every x, so a NaN logit counts no word above it: rank 0
+        val p = CheckPosition(1000, Float.NaN, 0, 0, intArrayOf(1000, 2000, 2001), floatArrayOf(25f, 24f, 23f))
+        val v = NpuPolicy.judge(sixteen(2 to p))
+        assertFalse(v.pass)
+        assertEquals("position 3: the NPU gave no finite scores", v.reason)
+    }
+
+    @Test fun flatRowFails() {
+        // an NPU that wrote nothing into zeroed buffers: every logit 0, the CPU word "rank 0" tied with all others
+        val zero = CheckPosition(1000, 0f, 0, 262_143, intArrayOf(0, 1, 2), floatArrayOf(0f, 0f, 0f))
+        val v = NpuPolicy.judge(List(16) { zero })
+        assertFalse(v.pass)
+        assertEquals(16, v.offTop)
+        assertEquals(0f, v.maxGap)
+        assertEquals("position 1: CPU word ties with 262143 other word(s) on the NPU (0.00)", v.reason)
+        // softcap saturated at +30 for many words
+        val sat = CheckPosition(1000, 30f, 0, 41, intArrayOf(7, 1000, 9), floatArrayOf(30f, 30f, 30f))
+        assertFalse(NpuPolicy.judge(sixteen(0 to sat)).pass)
+        // a flat top K even if the row claims no ties (inconsistent row): no clear top choice
+        val flat = CheckPosition(1000, 30f, 0, 0, intArrayOf(1000, 8, 9), floatArrayOf(30f, 30f, 30f))
+        val vf = NpuPolicy.judge(sixteen(4 to flat))
+        assertFalse(vf.pass)
+        assertEquals("position 5: the NPU's top 3 scores are equal (30.00)", vf.reason)
+    }
+
+    @Test fun tiesFailAtAnyRank() {
+        val atTop = CheckPosition(1000, 25f, 0, 1, intArrayOf(1000, 2000, 2001), floatArrayOf(25f, 25f, 24f))
+        val v = NpuPolicy.judge(sixteen(6 to atTop))
+        assertFalse(v.pass)
+        assertEquals("position 7: CPU word ties with 1 other word(s) on the NPU (25.00)", v.reason)
+        // second choice, within the margin, but tied with the third
+        val second = CheckPosition(1000, 24.8f, 1, 1, intArrayOf(2000, 1000, 2001), floatArrayOf(25f, 24.8f, 24.8f))
+        assertFalse(NpuPolicy.judge(sixteen(6 to second)).pass)
+        // far down the list and tied: the rank is the reason given
+        val far = CheckPosition(1000, 15.5f, 57, 2, intArrayOf(2000, 2001, 2002), floatArrayOf(25f, 24.8f, 24.7f))
+        assertEquals("position 7: CPU word is NPU choice 58, 9.50 below the top", NpuPolicy.judge(sixteen(6 to far)).reason)
+        // the same without the tie passes (near tie within the margin)
+        val clean = CheckPosition(1000, 24.8f, 1, 0, intArrayOf(2000, 1000, 2001), floatArrayOf(25f, 24.8f, 24.7f))
+        assertTrue(NpuPolicy.judge(sixteen(6 to clean)).pass)
+    }
+
+    @Test fun rankZeroNeedsTheCpuWordFirst() {
+        val p = CheckPosition(1000, 25f, 0, 0, intArrayOf(2000, 1000, 3), floatArrayOf(25.5f, 25f, 24f))
+        val v = NpuPolicy.judge(sixteen(1 to p))
+        assertFalse(v.pass)
+        assertEquals("position 2: NPU rank 0 for the CPU word 1000, but its top choice is 2000", v.reason)
+    }
+
+    @Test fun malformedRowsFail() {
+        val negRank = CheckPosition(1000, 25f, -1, 0, intArrayOf(1000, 1, 2), floatArrayOf(25f, 24f, 23f))
+        assertEquals("position 1: malformed score row", NpuPolicy.judge(sixteen(0 to negRank)).reason)
+        assertFalse(NpuPolicy.judge(sixteen(0 to negRank)).pass)
+        val negTies = CheckPosition(1000, 25f, 0, -3, intArrayOf(1000, 1, 2), floatArrayOf(25f, 24f, 23f))
+        assertFalse(NpuPolicy.judge(sixteen(0 to negTies)).pass)
+        val empty = CheckPosition(1000, 25f, 0, 0, IntArray(0), FloatArray(0))
+        val v = NpuPolicy.judge(sixteen(15 to empty))
+        assertFalse(v.pass)
+        assertEquals(Float.POSITIVE_INFINITY, v.maxGap)
+        assertEquals("position 16: malformed score row", v.reason)
+        val short = CheckPosition(1000, 25f, 0, 0, intArrayOf(1000), floatArrayOf(25f, 24f))
+        assertFalse(NpuPolicy.judge(sixteen(3 to short)).pass)
     }
 
     @Test fun tooFewPositionsFail() {
@@ -210,14 +311,14 @@ class NpuPolicyTest {
     }
 
     @Test fun scoreRowsParse() {
-        // two positions, k = 3: logit, rank, then (id, logit) x 3
+        // two positions, k = 3: logit, rank, ties, then (id, logit) x 3
         val rows = floatArrayOf(
-            27.5f, 0f, 818f, 27.5f, 14521f, 19f, 10450f, 18.9f,
-            23.1f, 1f, 2779f, 23.3f, 1547f, 23.1f, 13336f, 17.8f,
+            27.5f, 0f, 0f, 818f, 27.5f, 14521f, 19f, 10450f, 18.9f,
+            23.1f, 1f, 0f, 2779f, 23.3f, 1547f, 23.1f, 13336f, 17.8f,
         )
         val ps = NpuPolicy.positions(intArrayOf(818, 1547), rows)
         assertEquals(2, ps.size)
-        assertEquals(818, ps[0].cpuId); assertEquals(0, ps[0].rank); assertEquals(14521, ps[0].topIds[1])
+        assertEquals(818, ps[0].cpuId); assertEquals(0, ps[0].rank); assertEquals(0, ps[0].ties); assertEquals(14521, ps[0].topIds[1])
         assertEquals(1, ps[1].rank); assertEquals(2779, ps[1].topIds[0]); assertEquals(23.3f, ps[1].topLogits[0])
         val v = NpuPolicy.judge(ps, minPositions = 2)
         assertTrue(v.pass)
@@ -227,13 +328,13 @@ class NpuPolicyTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun scoreRowsOfTheWrongSizeThrow() {
-        NpuPolicy.positions(intArrayOf(1, 2), FloatArray(9))
+        NpuPolicy.positions(intArrayOf(1, 2), FloatArray(16)) // 2 rows of 9 floats needed
     }
 
     // ---- remembered results ----
 
     @Test fun recordRoundTrip() {
-        for (r in listOf(passed, failed, failed.copy(maxGap = Float.POSITIVE_INFINITY, reason = "tab\there"))) {
+        for (r in listOf(passed, failed, failed.copy(maxGap = Float.POSITIVE_INFINITY, reason = "tab\there"), CheckRecord.pending("2026-12-21"))) {
             val back = CheckRecord.decode(r.encode())!!
             assertEquals(r.copy(reason = r.reason.replace('\t', ' ')), back)
         }

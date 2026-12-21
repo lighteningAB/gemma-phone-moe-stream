@@ -239,7 +239,7 @@ adb hooks used for the measurements below (the phone must be awake and unlocked)
 ```
 adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
 adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu]
-adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_check rerun|clear      # debug builds also: force_fail | off
+adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_check rerun|clear      # debug builds also: force_fail | off, --el npu_check_delay_ms N
 adb shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < bench/prompts/prose-turn.txt | tr -d '\n')" \
     --ez raw true --ei max_tokens 128 --ef temperature 0 --es tag run1
 # more ChatActivity extras: --es model NAME, --es schema_b64 / grammar_b64 / stop_b64 (one stop string per line) /
@@ -253,11 +253,16 @@ adb logcat -s 'MoeEngine:*' 'MoeDemo:*' 'moeflash-jni:*' 'moeflash-native:*' 'll
 
 Neural chip (dense models, the button of the same name): Auto picks the NPU on a 12 GB or 16 GB class phone
 (MemTotal 10.5 GiB or more) with a Hexagon V73+ DSP and an NPU library for it in the APK, else the CPU; CPU and NPU
-override the pick. Before the first NPU use per device + model file + app build, the load runs a check: the CPU's 16
-greedy words for a fixed chat, then the NPU's scores for them in one batch; each CPU word must be the NPU's top choice,
-or in its top 3 and at most 1.0 logit below the top. A pass keeps the NPU model; a fail (or an NPU error) loads the CPU
-and is remembered until the key changes or "Re-run NPU check". Code: `NpuPolicy.kt` (tests in `src/test`),
-`EngineHost.loadChecked`; margins and app runs: `results/npu-s1c-20261221/`.
+override the pick. Before the first NPU use per check key (device and DSP version, system and vendor fingerprints,
+model file, native libraries, app build, check version), the load runs a check: the CPU's 16 greedy words for a fixed
+189-token chat, then the NPU's scores for them, teacher forced as a reply is written (the chat in one batch, then one
+decode step per word, so the decode path and its split-KV attention run too). Each CPU word must be the NPU's clear
+top choice (no tie), or in its top 3 and at most 1.0 logit below the top. A pass keeps the NPU model; a fail is
+remembered until the key changes or "Re-run NPU check". A crash during the NPU part of the check (a DSP fault aborts
+the process) leaves a "pending" record that the next load reads as a failed check ("check crashed"). An NPU error
+without a verdict, a short CPU reference, or an NPU load that fails after a passed check sends this process to the CPU
+until the next Load, a settings change or a restart. Code: `NpuPolicy.kt` (tests in `src/test`),
+`EngineHost.loadChecked`; margins and app runs: `results/npu-s1c-20261221/` and its `fix-round/`.
 
 GPU prompt path in the app: `bench/service-gpu-test.sh` (check, install, setup, long, short, trim, off, restore,
 report) is the adb procedure with the expected log lines. The same native code runs from a shell without installing

@@ -133,8 +133,11 @@ std::string moeflash_gpu_status(moeflash_engine * e);
 std::vector<llama_token> moeflash_chat_tokens(moeflash_engine * e, const std::vector<std::pair<std::string, std::string>> & msgs);
 // up to n greedy ids after `prompt`; ends after an end-of-generation id (included)
 std::vector<llama_token> moeflash_greedy(moeflash_engine * e, const std::vector<llama_token> & prompt, int n);
-// tokens = prompt + n continuation ids. Evaluates tokens[0, size-1) in one batch, logits at the n positions that predict
-// the continuation. Per position MOEFLASH_SCORE_W(k) floats: logit of the continuation id, its rank (logits strictly
-// above it; the vocabulary size if the row has a NaN or inf), then k (id, logit) pairs, highest first.
-#define MOEFLASH_SCORE_W(k) (2 + 2 * (k))
+// tokens = prompt + n continuation ids, teacher forced as a reply is written: the prompt (tokens[0, size-n)) in one batch,
+// then the continuation ids one at a time (decode steps of one token). Row i comes from the logits that predict
+// tokens[size-n+i] (row 0: the prompt batch; rows 1..: decode steps). Every id must be in the vocabulary (else throws).
+// Per row MOEFLASH_SCORE_W(k) floats: logit of the continuation id, its rank (logits strictly above it; the vocabulary
+// size if the row has a NaN or inf), its ties (other ids with exactly the same logit; 0 for a non-finite row), then k
+// (id, logit) pairs, highest first.
+#define MOEFLASH_SCORE_W(k) (3 + 2 * (k))
 std::vector<float> moeflash_score(moeflash_engine * e, const std::vector<llama_token> & tokens, int n, int k);

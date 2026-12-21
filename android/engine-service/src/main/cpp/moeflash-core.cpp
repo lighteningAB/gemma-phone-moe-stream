@@ -73,6 +73,13 @@ std::string npu_check(std::string * skel, bool allow_hmx) {
     // HMX and the host buffer type
     int b_arch = 0, b_nhmx = 1, b_hostbuf = 1;
     ggml_backend_hexagon_get_config(&b_arch, &b_nhmx, &b_hostbuf);
+    // the backend opens libggml-htp-v<b_arch>.so. It takes the DSP's version capped to v73..v85, but falls back to v73
+    // when its own version query at registry init failed: then a V75+ DSP would get the v73 library
+    const int want_arch = std::min(arch, 85);
+    if (b_arch != want_arch) {
+        return "the backend picked the v" + std::to_string(b_arch) + " DSP library but the DSP is v" + std::to_string(arch) +
+               " (did its own version query fail at startup?); refusing to open the wrong library";
+    }
     if (arch == 73 && b_nhmx != 0 && !allow_hmx) { return "the backend has HMX on (GGML_HEXAGON_NHMX must be 0 on v73: HMX gives wrong text)"; }
     if (b_hostbuf != 0) { return "the backend has its host buffer type on (GGML_HEXAGON_HOSTBUF must be 0)"; }
     const std::string dir = htp_lib_dir();
@@ -207,27 +214,45 @@ std::vector<float> moeflash_score(moeflash_engine * e, const std::vector<llama_t
     llama_context * ctx = check_ctx(e);
     const int nv = llama_vocab_n_tokens(e->vocab), len = (int) tokens.size();
     if (n < 1 || k < 1 || k > nv || len < n + 1) { throw std::runtime_error("check: bad score arguments"); }
-    const int first = len - 1 - n; // the entry whose logits predict tokens[len - n]
+    for (const llama_token t : tokens) {
+        if (t < 0 || t >= nv) { throw std::runtime_error("check: token id out of range"); }
+    }
+    const int np = len - n; // prompt tokens
     std::vector<float> out;
+    std::vector<int> ids(nv);
+    // one row: logits lg scored for the id `want`
+    auto row = [&](const float * lg, llama_token want) {
+        const float tl = lg[want];
+        int  rank   = 0, ties = 0;
+        bool finite = true;
+        for (int j = 0; j < nv; j++) {
+            finite = finite && std::isfinite(lg[j]);
+            rank += lg[j] > tl;
+            ties += j != want && lg[j] == tl;
+        }
+        out.push_back(tl);
+        out.push_back((float) (finite ? rank : nv));
+        out.push_back((float) (finite ? ties : 0));
+        if (!finite) { // no ordering to sort by: the caller fails the check
+            for (int j = 0; j < k; j++) { out.push_back(-1); out.push_back(NAN); }
+            return;
+        }
+        for (int j = 0; j < nv; j++) { ids[j] = j; }
+        std::partial_sort(ids.begin(), ids.begin() + k, ids.end(), [lg](int x, int y) { return lg[x] > lg[y]; });
+        for (int j = 0; j < k; j++) { out.push_back((float) ids[j]); out.push_back(lg[ids[j]]); }
+    };
     try {
-        eval_fresh(e, ctx, std::vector<llama_token>(tokens.begin(), tokens.end() - 1), first);
-        std::vector<int> ids(nv);
+        // the prompt in one batch (the prompt path), logits at its last entry: they predict tokens[np]
+        eval_fresh(e, ctx, std::vector<llama_token>(tokens.begin(), tokens.begin() + np), np - 1);
         for (int i = 0; i < n; i++) {
-            const float * lg = llama_get_logits_ith(ctx, first + i);
-            if (!lg) { throw std::runtime_error("check: no logits"); }
-            const float tl = lg[tokens[len - n + i]];
-            int  rank   = 0;
-            bool finite = true;
-            for (int j = 0; j < nv; j++) { finite = finite && std::isfinite(lg[j]); rank += lg[j] > tl; }
-            out.push_back(tl);
-            out.push_back((float) (finite ? rank : nv));
-            if (!finite) { // no ordering to sort by: the caller fails the check
-                for (int j = 0; j < k; j++) { out.push_back(-1); out.push_back(NAN); }
-                continue;
+            if (i > 0) { // then each continuation id alone, one decode step as a reply is written (the decode path)
+                llama_token id = tokens[np + i - 1];
+                common_batch b = common_batch_get_one(ctx, &id, 1);
+                if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, b.get())) { throw std::runtime_error("check: decode failed"); }
             }
-            for (int j = 0; j < nv; j++) { ids[j] = j; }
-            std::partial_sort(ids.begin(), ids.begin() + k, ids.end(), [lg](int x, int y) { return lg[x] > lg[y]; });
-            for (int j = 0; j < k; j++) { out.push_back((float) ids[j]); out.push_back(lg[ids[j]]); }
+            const float * lg = llama_get_logits_ith(ctx, -1);
+            if (!lg) { throw std::runtime_error("check: no logits"); }
+            row(lg, tokens[np + i]);
         }
     } catch (...) {
         llama_memory_clear(llama_get_memory(ctx), true);

@@ -1,0 +1,36 @@
+NpuPolicyTest (new tests on the slice C policy logic (new row and record format, old judge, plan and record decode)): tests=35 failures=7 errors=0
+ok   brokenBackendFailsByAWideMargin
+ok   autoOnSmallPhoneNeverChecks
+ok   cpuSettingWins
+ok   archTable
+ok   nanOnlyInTheCpuWordsLogitFails
+ok   scoreRowsParse
+FAIL flatRowFails  -- java.lang.AssertionError
+ok   archValuesBetweenPackagedLibrariesPickCpu
+ok   unknownMemoryPicksCpu
+ok   nonFiniteScoresFail
+ok   phone3PicksNpu
+ok   allTopChoicesPass
+ok   npuSettingStillNeedsAPassedCheck
+ok   unknownArchOrTimeoutPicksCpu
+FAIL leftoverPendingRecordCountsAsACrashedCheck  -- java.lang.NullPointerException
+FAIL recordRoundTrip  -- java.lang.NullPointerException
+ok   scoreRowsOfTheWrongSizeThrow
+ok   eightGbPicksCpuWhateverTheChip
+ok   tooFewPositionsFail
+ok   npuSettingOnAChipWithoutNpuSupportStaysOnCpu
+ok   settingParse
+ok   missingSkelPicksCpu
+ok   badRecordsDecodeToNull
+FAIL tiesFailAtAnyRank  -- java.lang.AssertionError
+FAIL rankZeroNeedsTheCpuWordFirst  -- java.lang.AssertionError
+ok   cutIs10Point5GiB
+FAIL sessionFallbackKeepsThisProcessOnTheCpu  -- java.lang.AssertionError: expected:<DensePlan(mode=CPU, runCheck=false, why=CPU (auto: NPU load failed: boom; NPU again after Load, a settings change or a resta
+FAIL malformedRowsFail  -- org.junit.ComparisonFailure: expected:<position 1: [malformed score row]> but was:<position 1: [the NPU gave no finite scores]>
+ok   recordSummary
+ok   nearTieWithinMarginPasses
+ok   gapOverMarginFails
+ok   autoNeedsAPassedCheck
+ok   memClassEdges
+ok   twelveGbV73PlusPicksNpu
+ok   outsideTopThreeFailsEvenWhenClose
