@@ -13,7 +13,7 @@ android {
         versionName = "0.1"
         ndk { abiFilters += "arm64-v8a" }
     }
-    // libmoeflash_jni.so and libomp.so come prebuilt from ../build-native.sh (src/main/jniLibs)
+    // the native engine comes from :engine-core
     packaging { jniLibs { useLegacyPackaging = false } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -22,10 +22,5 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
-    implementation(project(":client"))
-}
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
-    doFirst {
-        check(file("src/main/jniLibs/arm64-v8a/libmoeflash_jni.so").exists()) { "run android/build-native.sh first" }
-    }
+    implementation(project(":engine-core"))
 }

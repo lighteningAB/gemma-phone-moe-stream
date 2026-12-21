@@ -5,6 +5,6 @@ build/
 local.properties
 *.log
 # native library produced by build-native.sh
-engine-service/src/main/jniLibs/
+engine-core/src/main/jniLibs/
 .kotlin/
 .idea/

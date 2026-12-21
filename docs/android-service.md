@@ -30,12 +30,12 @@ demo-chat / any app          engine-service process
 ```
 
 - **Native library.** `android/build-native.sh` configures
-  `engine-service/src/main/cpp/CMakeLists.txt` with the NDK toolchain (Release, the same options
+  `engine-core/src/main/cpp/CMakeLists.txt` with the NDK toolchain (Release, the same options
   as `scripts/build-android.sh opencl` with `ARM_ARCH=armv8.6-a+dotprod+i8mm+fp16`, tools off; `OPENCL=0` for a
   CPU-only library). That file adds `third_party/llama.cpp` as a
   subdirectory, so the engine sources come in through the existing `LLAMA_MOE_FLASH_DIR` wiring,
   and links everything statically into `libmoeflash_jni.so`. The script strips it and copies it,
-  with the NDK's `libomp.so`, into `engine-service/src/main/jniLibs/arm64-v8a/` (not committed).
+  with the NDK's `libomp.so`, into `engine-core/src/main/jniLibs/arm64-v8a/` (not committed).
   Gradle only packages the result. A script was chosen over `externalNativeBuild` because Gradle
   would build a Debug variant of llama.cpp for debug APKs and keep one build tree per variant;
   the script gives one Release tree (about 0.8 GB) for every APK variant.
@@ -238,7 +238,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools) and NDK 27.1.122970
 
 ```
 export ANDROID_HOME=...                      # SDK location
-android/build-native.sh                      # -> engine-service/src/main/jniLibs/arm64-v8a/
+android/build-native.sh                      # -> engine-core/src/main/jniLibs/arm64-v8a/
 cd android && ./gradlew :engine-service:assembleDebug :demo-chat:assembleDebug :demo-template:assembleDebug
 adb install -r engine-service/build/outputs/apk/debug/engine-service-debug.apk   # first: it defines the permission
 adb install -r demo-chat/build/outputs/apk/debug/demo-chat-debug.apk
@@ -280,6 +280,41 @@ GPU prompt path in the app: `bench/service-gpu-test.sh` (check, install, setup, 
 report) is the adb procedure with the expected log lines. The same native code runs from a shell without installing
 the app: `moeflash-core-test` (pushed to `/data/local/tmp/gemma/svc-core/` with `libomp.so`), config
 `bench/configs/service-core.json`, one id per `CONFIG=bench/configs/service-core.json bench/prod-run.sh <id>`.
+
+## Running inside your app
+
+An app can run the engine itself, so the person installs one app instead of two. The engine lives in the
+`engine-core` library. The `engine-service` app is now a thin wrapper around it: a status screen plus an exported
+service other apps can bind to.
+
+Build the two libraries:
+
+```bash
+android/build-native.sh
+cd android && ./gradlew :engine-core:assembleRelease :client:assembleRelease
+# -> engine-core/build/outputs/aar/engine-core-release.aar  (engine, native libraries, EngineService)
+# -> client/build/outputs/aar/client-release.aar            (the AIDL types and the Kotlin client)
+```
+
+In the app:
+
+1. Add both AAR files, `org.jetbrains.kotlin:kotlin-stdlib` and `org.jetbrains.kotlinx:kotlinx-coroutines-android`.
+   Remove any copied `dev.moeflash.engine` AIDL files: `client` provides them.
+2. Give the service its own process, so a low-memory kill of the model leaves the app's screen open:
+
+   ```xml
+   <service android:name="dev.moeflash.engine.EngineService"
+            android:process=":engine"
+            tools:replace="android:process" tools:node="merge" />
+   ```
+3. Bind with an explicit intent to your own package:
+   `Intent().setClassName(context.packageName, "dev.moeflash.engine.EngineService")`. The same
+   `IEngineService` calls work as with the separate app.
+4. Settings (profile, pool size, model path) are stored per app. With `EngineHost` in the `:engine` process, change
+   them there: through a call on the service, or by starting the service with the values.
+
+The memory guard, the in-place chat trim, the head screen cache (written to the app's files folder) and the
+8 GB profile behave the same as in the separate app.
 
 ## Measurements (Nothing Phone (3), Android 16, 2026-12-04)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The service's native core (android/engine-service/src/main/cpp: moeflash-core + moeflash-core-test) built for the
+# The service's native core (android/engine-core/src/main/cpp: moeflash-core + moeflash-core-test) built for the
 # Mac against the patched llama.cpp (no OpenCL; the GPU prompt path runs on the engine's host test device), and
 # checked on the small Granite MoE:
 #   1. moeflash_plan_reuse unit test (--selftest-plan),
@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="${BUILD:-$ROOT/build/core-mac}"
 MODEL="${MODEL:-$ROOT/models/granite-3.1-1b-a400m/granite-3.1-1b-a400m-instruct-Q4_0.gguf}"
 [ -f "$MODEL" ] || { echo "test-core: model not found: $MODEL (set MODEL=.../granite-3.1-1b-a400m-instruct-Q4_0.gguf)" >&2; exit 1; }
-[ -f "$BUILD/build.ninja" ] || cmake -S "$ROOT/android/engine-service/src/main/cpp" -B "$BUILD" -G Ninja \
+[ -f "$BUILD/build.ninja" ] || cmake -S "$ROOT/android/engine-core/src/main/cpp" -B "$BUILD" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DMOEFLASH_OPENCL=OFF -DGGML_METAL=OFF > /dev/null
 cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target moeflash-core-test > /dev/null
 T="$BUILD/moeflash-core-test"

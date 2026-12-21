@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.Binder
 import android.os.IBinder
 import android.util.Log
+import dev.moeflash.engine.core.R
 
 /** Foreground service that exposes [EngineHost] over AIDL. */
 class EngineService : Service() {
@@ -68,7 +69,9 @@ class EngineService : Service() {
             s.loaded -> "Model loaded, idle. %.1f tok/s last".format(s.lastDecodeTps)
             else -> "Model not loaded"
         }
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        // opens whatever app hosts the engine (the engine-service app, or an app that embeds it)
+        val open = packageManager.getLaunchIntentForPackage(packageName)
+            ?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) }
         val stop = PendingIntent.getService(this, 1, Intent(this, EngineService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_gem)
@@ -76,7 +79,7 @@ class EngineService : Service() {
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setContentIntent(open)
+            .apply { if (open != null) setContentIntent(open) }
             .addAction(Notification.Action.Builder(null, "Unload and stop", stop).build())
             .build()
     }
