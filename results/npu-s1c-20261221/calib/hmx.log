@@ -1,0 +1,17 @@
+calib/prompts/dinner.txt: 1 file pushed, 0 skipped. 0.7 MB/s (52 bytes in 0.000s)
+calib/prompts/history.txt: 1 file pushed, 0 skipped. 1.3 MB/s (63 bytes in 0.000s)
+calib/prompts/math.txt: 1 file pushed, 0 skipped. 0.6 MB/s (37 bytes in 0.000s)
+calib/prompts/plants.txt: 1 file pushed, 0 skipped. 0.4 MB/s (46 bytes in 0.000s)
+calib/prompts/python.txt: 1 file pushed, 0 skipped. 0.7 MB/s (60 bytes in 0.000s)
+calib/prompts/sky.txt: 1 file pushed, 0 skipped. 0.4 MB/s (47 bytes in 0.000s)
+calib/prompts/story.txt: 1 file pushed, 0 skipped. 1.3 MB/s (71 bytes in 0.000s)
+calib/prompts/translate.txt: 1 file pushed, 0 skipped. 1.3 MB/s (69 bytes in 0.000s)
+8 files pushed, 0 skipped. 0.0 MB/s (445 bytes in 0.027s)
+hmx dinner rc=0 cpu_ms=4764 npu_load_ms=4088 score_ms=166 positions=16 max_gap=26.117 off_argmax=16 max_rank=178005 min_cpu_margin=0.046 
+hmx history rc=0 cpu_ms=4864 npu_load_ms=3749 score_ms=163 positions=16 max_gap=20.851 off_argmax=16 max_rank=50275 min_cpu_margin=0.540 
+hmx math rc=0 cpu_ms=4833 npu_load_ms=4025 score_ms=166 positions=16 max_gap=24.360 off_argmax=15 max_rank=147058 min_cpu_margin=0.096 
+hmx plants rc=0 cpu_ms=4647 npu_load_ms=3928 score_ms=188 positions=16 max_gap=24.950 off_argmax=15 max_rank=149394 min_cpu_margin=0.457 
+hmx python rc=0 cpu_ms=5232 npu_load_ms=4276 score_ms=168 positions=16 max_gap=25.211 off_argmax=16 max_rank=96649 min_cpu_margin=0.775 
+hmx sky rc=0 cpu_ms=4934 npu_load_ms=4315 score_ms=168 positions=16 max_gap=42.581 off_argmax=16 max_rank=261367 min_cpu_margin=0.319 
+hmx story rc=0 cpu_ms=4873 npu_load_ms=4399 score_ms=167 positions=16 max_gap=39.747 off_argmax=16 max_rank=261417 min_cpu_margin=0.044 
+hmx translate rc=0 cpu_ms=4978 npu_load_ms=4436 score_ms=171 positions=16 max_gap=25.683 off_argmax=15 max_rank=199342 min_cpu_margin=0.765 

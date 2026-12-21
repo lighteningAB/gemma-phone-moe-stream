@@ -5,8 +5,8 @@ Subject: [PATCH] ggml-hexagon: Q4_0 HVX matmul over four activation rows
  (GGML_HEXAGON_MM_X4, off by default)
 
 The tiled HVX matmul unpacks each Q4_0 k-tile once per two activation rows. Add a 32x4 kernel that unpacks
-once per four rows, used by the 2d and 4d tiled loops when GGML_HEXAGON_MM_X4=1 (the host sets
-HTP_OPFLAGS_MM_NO_X4 on each op otherwise). Per-row arithmetic is unchanged (same vrmpy order, same f32
+once per four rows, used by the 2d and 4d tiled loops only when GGML_HEXAGON_MM_X4=1: the host then sets
+HTP_OPFLAGS_MM_X4 on each op. Opt-in on both sides: an op without the flag (any other host) runs the stock kernel. Per-row arithmetic is unchanged (same vrmpy order, same f32
 scaling and adds), so results are bit-identical: greedy text matched the stock kernel on 5 prompts on SM8735.
 
 Off by default: in this tree (plain 640-byte tiles, no packed tiles) it is slower. Gemma 4 E4B Q4_0, v73,
@@ -35,7 +35,7 @@ index 35329136..dcb008ac 100644
    Controls host polling while waiting for HTP opbatch completion (configurable via `--hex-oppoll` in `run.py`):
  
 diff --git a/ggml/src/ggml-hexagon/ggml-hexagon.cpp b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
-index ddbd35a9..66a2b5d1 100644
+index ddbd35a9..0ecf16f0 100644
 --- a/ggml/src/ggml-hexagon/ggml-hexagon.cpp
 +++ b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
 @@ -135,6 +135,7 @@ size_t opt_mbuf_static = 1ul * 1024 * 1024 * 1024; // max static (weight/KV) buf
@@ -51,7 +51,7 @@ index ddbd35a9..66a2b5d1 100644
          }
          last_op_fusable = fusable;
 -        h_ops[n].flags = 0;
-+        h_ops[n].flags = opt_mm_x4 ? 0 : HTP_OPFLAGS_MM_NO_X4;
++        h_ops[n].flags = opt_mm_x4 == 1 ? HTP_OPFLAGS_MM_X4 : 0;
  
          if (opt_verbose) {
              ggml_hexagon_dump_op_exec(sess->c_name(), node, h_ops[n].flags);
@@ -72,14 +72,14 @@ index ddbd35a9..66a2b5d1 100644
      opt_fa_split  = str_fa_split  ? atoi(str_fa_split)                   : opt_fa_split;
      opt_li_select = str_li_select ? atoi(str_li_select)                   : opt_li_select;
 diff --git a/ggml/src/ggml-hexagon/htp/htp-ops.h b/ggml/src/ggml-hexagon/htp/htp-ops.h
-index c7098209..611a3bec 100644
+index c7098209..dad0501c 100644
 --- a/ggml/src/ggml-hexagon/htp/htp-ops.h
 +++ b/ggml/src/ggml-hexagon/htp/htp-ops.h
 @@ -190,6 +190,7 @@ struct htp_buf_desc {
  
  enum htp_op_flags {
      HTP_OPFLAGS_STUB  = (1U << 0),
-+    HTP_OPFLAGS_MM_NO_X4 = (1U << 1), // HVX matmul: use the stock 2-row Q4_0 kernel, not the 4-row one
++    HTP_OPFLAGS_MM_X4 = (1U << 1), // HVX matmul: use the 4-row Q4_0 kernel (opt-in; 0 = the stock 2-row kernel)
  };
  
  // Op descriptor
@@ -151,7 +151,7 @@ index d9da2768..33e11f1f 100644
      const uint8_t * restrict tile_ptr = vx;
      const uint8_t * restrict y_q = vy;
 diff --git a/ggml/src/ggml-hexagon/htp/matmul-hvx.c b/ggml/src/ggml-hexagon/htp/matmul-hvx.c
-index 603a11d5..a782b937 100644
+index 603a11d5..8256e668 100644
 --- a/ggml/src/ggml-hexagon/htp/matmul-hvx.c
 +++ b/ggml/src/ggml-hexagon/htp/matmul-hvx.c
 @@ -40,6 +40,12 @@ struct htp_mm_context {
@@ -207,7 +207,7 @@ index 603a11d5..a782b937 100644
              mmctx->type         = "q4_0_tiled-f32";
              mmctx->vec_dot_32x1 = tiled_vec_dot_q4_0_32x1;
              mmctx->vec_dot_32x2 = tiled_vec_dot_q4_0_32x2;
-+            mmctx->vec_dot_32x4 = (mmctx->octx->flags & HTP_OPFLAGS_MM_NO_X4) ? NULL : tiled_vec_dot_q4_0_32x4;
++            mmctx->vec_dot_32x4 = (mmctx->octx->flags & HTP_OPFLAGS_MM_X4) ? tiled_vec_dot_q4_0_32x4 : NULL;
              return 0;
          case HTP_TYPE_Q4_1:
          case HTP_TYPE_Q4_K:

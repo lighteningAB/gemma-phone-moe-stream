@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <chrono>
 #include <climits>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -60,7 +61,7 @@ bool load_progress(float, void *) { return !g_moeflash_abort_load.load(); }
 
 // "" if a dense model can be loaded on the NPU now, else why not. *skel: the DSP library the backend will open
 // (it looks in htp_lib_dir() first; a missing file there would make it try the DSP's default search path).
-std::string npu_check(std::string * skel) {
+std::string npu_check(std::string * skel, bool allow_hmx) {
 #if MOEFLASH_HEXAGON
     if (!ggml_backend_dev_by_name("HTP0")) {
         return "no Hexagon device (libcdsprpc.so could not be loaded, or no compute DSP)";
@@ -72,7 +73,7 @@ std::string npu_check(std::string * skel) {
     // HMX and the host buffer type
     int b_arch = 0, b_nhmx = 1, b_hostbuf = 1;
     ggml_backend_hexagon_get_config(&b_arch, &b_nhmx, &b_hostbuf);
-    if (arch == 73 && b_nhmx != 0) { return "the backend has HMX on (GGML_HEXAGON_NHMX must be 0 on v73: HMX gives wrong text)"; }
+    if (arch == 73 && b_nhmx != 0 && !allow_hmx) { return "the backend has HMX on (GGML_HEXAGON_NHMX must be 0 on v73: HMX gives wrong text)"; }
     if (b_hostbuf != 0) { return "the backend has its host buffer type on (GGML_HEXAGON_HOSTBUF must be 0)"; }
     const std::string dir = htp_lib_dir();
     if (dir.empty()) { return "no directory with libggml-htp-v*.so (GGML_HEXAGON_LIBHTP_DIR, or next to the engine library)"; }
@@ -80,7 +81,7 @@ std::string npu_check(std::string * skel) {
     if (access(skel->c_str(), R_OK) != 0) { return *skel + " is missing"; }
     return "";
 #else
-    (void) skel;
+    (void) skel; (void) allow_hmx;
     return "this build has no Hexagon backend (built with HEXAGON=0)";
 #endif
 }
@@ -153,7 +154,88 @@ void pools_hook(llama_context * ctx, bool created, bool, void * ud) {
     }
 }
 
+// the NPU check's context: dense models only
+llama_context * check_ctx(moeflash_engine * e) {
+    if (e->S || !e->init || !e->init->context()) { throw std::runtime_error("the NPU check runs on dense models only"); }
+    return e->init->context();
+}
+
+// tokens at positions 0.. from empty memory in one batch; logits for the entries from first_out on
+void eval_fresh(moeflash_engine * e, llama_context * ctx, const std::vector<llama_token> & toks, int first_out) {
+    const int nv = llama_vocab_n_tokens(e->vocab);
+    if (toks.empty() || (int) toks.size() > (int) llama_n_batch(ctx)) { throw std::runtime_error("check: bad token count " + std::to_string(toks.size())); }
+    llama_memory_clear(llama_get_memory(ctx), true);
+    e->cached.clear();
+    common_batch b(ctx);
+    for (int i = 0; i < (int) toks.size(); i++) {
+        if (toks[i] < 0 || toks[i] >= nv) { throw std::runtime_error("check: token id out of range"); }
+        b.add(toks[i], i, 0, i >= first_out);
+    }
+    if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, b.get())) { throw std::runtime_error("check: decode failed"); }
+}
+
 } // namespace
+
+std::vector<llama_token> moeflash_chat_tokens(moeflash_engine * e, const std::vector<std::pair<std::string, std::string>> & msgs) {
+    return tokenize_chat(e, apply_template(e, to_msgs(msgs), false).prompt);
+}
+
+std::vector<llama_token> moeflash_greedy(moeflash_engine * e, const std::vector<llama_token> & prompt, int n) {
+    llama_context * ctx = check_ctx(e);
+    const int nv = llama_vocab_n_tokens(e->vocab);
+    std::vector<llama_token> out;
+    try {
+        eval_fresh(e, ctx, prompt, (int) prompt.size() - 1);
+        for (int i = 0; i < n; i++) {
+            const float * lg = llama_get_logits_ith(ctx, -1);
+            if (!lg) { throw std::runtime_error("check: no logits"); }
+            const llama_token id = (llama_token) (std::max_element(lg, lg + nv) - lg);
+            out.push_back(id);
+            if (llama_vocab_is_eog(e->vocab, id) || i + 1 == n) { break; }
+            common_batch b = common_batch_get_one(ctx, &id, 1);
+            if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, b.get())) { throw std::runtime_error("check: decode failed"); }
+        }
+    } catch (...) {
+        llama_memory_clear(llama_get_memory(ctx), true);
+        throw;
+    }
+    llama_memory_clear(llama_get_memory(ctx), true);
+    return out;
+}
+
+std::vector<float> moeflash_score(moeflash_engine * e, const std::vector<llama_token> & tokens, int n, int k) {
+    llama_context * ctx = check_ctx(e);
+    const int nv = llama_vocab_n_tokens(e->vocab), len = (int) tokens.size();
+    if (n < 1 || k < 1 || k > nv || len < n + 1) { throw std::runtime_error("check: bad score arguments"); }
+    const int first = len - 1 - n; // the entry whose logits predict tokens[len - n]
+    std::vector<float> out;
+    try {
+        eval_fresh(e, ctx, std::vector<llama_token>(tokens.begin(), tokens.end() - 1), first);
+        std::vector<int> ids(nv);
+        for (int i = 0; i < n; i++) {
+            const float * lg = llama_get_logits_ith(ctx, first + i);
+            if (!lg) { throw std::runtime_error("check: no logits"); }
+            const float tl = lg[tokens[len - n + i]];
+            int  rank   = 0;
+            bool finite = true;
+            for (int j = 0; j < nv; j++) { finite = finite && std::isfinite(lg[j]); rank += lg[j] > tl; }
+            out.push_back(tl);
+            out.push_back((float) (finite ? rank : nv));
+            if (!finite) { // no ordering to sort by: the caller fails the check
+                for (int j = 0; j < k; j++) { out.push_back(-1); out.push_back(NAN); }
+                continue;
+            }
+            for (int j = 0; j < nv; j++) { ids[j] = j; }
+            std::partial_sort(ids.begin(), ids.begin() + k, ids.end(), [lg](int x, int y) { return lg[x] > lg[y]; });
+            for (int j = 0; j < k; j++) { out.push_back((float) ids[j]); out.push_back(lg[ids[j]]); }
+        }
+    } catch (...) {
+        llama_memory_clear(llama_get_memory(ctx), true);
+        throw;
+    }
+    llama_memory_clear(llama_get_memory(ctx), true);
+    return out;
+}
 
 llama_context * moeflash_ctx(moeflash_engine * e) {
     return e->S ? e->S->ctx() : e->init ? e->init->context() : nullptr;
@@ -173,7 +255,7 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
     const bool npu = !flash && a.device == MOEFLASH_DEVICE_NPU;
     std::string skel;
     if (npu) {
-        const std::string why = npu_check(&skel);
+        const std::string why = npu_check(&skel, a.test_allow_hmx);
         if (!why.empty()) { throw std::runtime_error("NPU not available: " + why); }
     }
 

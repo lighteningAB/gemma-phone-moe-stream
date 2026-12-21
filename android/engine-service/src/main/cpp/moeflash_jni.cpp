@@ -117,6 +117,18 @@ std::vector<std::pair<std::string, std::string>> read_messages(JNIEnv * env, job
     return msgs;
 }
 
+std::vector<llama_token> from_ints(JNIEnv * env, jintArray a) {
+    std::vector<llama_token> v(a ? (size_t) env->GetArrayLength(a) : 0);
+    if (!v.empty()) { env->GetIntArrayRegion(a, 0, (jsize) v.size(), (jint *) v.data()); }
+    return v;
+}
+
+jintArray to_ints(JNIEnv * env, const std::vector<llama_token> & v) {
+    jintArray a = env->NewIntArray((jsize) v.size());
+    if (a && !v.empty()) { env->SetIntArrayRegion(a, 0, (jsize) v.size(), (const jint *) v.data()); }
+    return a;
+}
+
 jstring to_jstring(JNIEnv * env, const std::string & s) {
     // the strings here are ASCII log text; NewStringUTF needs modified UTF-8, so drop anything else
     std::string a;
@@ -275,6 +287,40 @@ Java_dev_moeflash_engine_NativeEngine_nativeApplyTemplate(JNIEnv * env, jobject,
         return to_bytes(env, moeflash_apply_template((moeflash_engine *) h, read_messages(env, roles, contents)));
     } catch (const std::exception & ex) {
         throw_java(env, std::string("chat template: ") + ex.what());
+        return nullptr;
+    }
+}
+
+// NPU first-load check (moeflash-core.h): prompt tokens of a chat, greedy ids, teacher-forced scores
+JNIEXPORT jintArray JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeChatTokens(JNIEnv * env, jobject, jlong h, jobjectArray roles, jobjectArray contents) {
+    try {
+        return to_ints(env, moeflash_chat_tokens((moeflash_engine *) h, read_messages(env, roles, contents)));
+    } catch (const std::exception & ex) {
+        throw_java(env, std::string("check: ") + ex.what());
+        return nullptr;
+    }
+}
+
+JNIEXPORT jintArray JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeGreedy(JNIEnv * env, jobject, jlong h, jintArray prompt, jint n) {
+    try {
+        return to_ints(env, moeflash_greedy((moeflash_engine *) h, from_ints(env, prompt), n));
+    } catch (const std::exception & ex) {
+        throw_java(env, std::string("check: ") + ex.what());
+        return nullptr;
+    }
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeScore(JNIEnv * env, jobject, jlong h, jintArray tokens, jint n, jint k) {
+    try {
+        const std::vector<float> v = moeflash_score((moeflash_engine *) h, from_ints(env, tokens), n, k);
+        jfloatArray a = env->NewFloatArray((jsize) v.size());
+        if (a) { env->SetFloatArrayRegion(a, 0, (jsize) v.size(), v.data()); }
+        return a;
+    } catch (const std::exception & ex) {
+        throw_java(env, std::string("check: ") + ex.what());
         return nullptr;
     }
 }

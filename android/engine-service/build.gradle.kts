@@ -25,6 +25,7 @@ android {
 kotlin { jvmToolchain(17) }
 dependencies {
     implementation(project(":client"))
+    testImplementation("junit:junit:4.13.2") // JVM unit tests of the pure policy code (NpuPolicyTest)
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
     doFirst {

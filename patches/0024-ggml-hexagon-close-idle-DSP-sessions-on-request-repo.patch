@@ -36,7 +36,7 @@ index 6e079004..c3b4dd4c 100644
  }
  #endif
 diff --git a/ggml/src/ggml-hexagon/ggml-hexagon.cpp b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
-index 66a2b5d1..28d9207a 100644
+index 0ecf16f0..5ab6074d 100644
 --- a/ggml/src/ggml-hexagon/ggml-hexagon.cpp
 +++ b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
 @@ -413,6 +413,8 @@ struct ggml_backend_hexagon_device_context {

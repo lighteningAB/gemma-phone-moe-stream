@@ -238,7 +238,8 @@ adb hooks used for the measurements below (the phone must be awake and unlocked)
 
 ```
 adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
-adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P]
+adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu]
+adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_check rerun|clear      # debug builds also: force_fail | off
 adb shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < bench/prompts/prose-turn.txt | tr -d '\n')" \
     --ez raw true --ei max_tokens 128 --ef temperature 0 --es tag run1
 # more ChatActivity extras: --es model NAME, --es schema_b64 / grammar_b64 / stop_b64 (one stop string per line) /
@@ -249,6 +250,14 @@ adb shell am start -n dev.moeflash.engine/.MainActivity --es action mem_guard --
 adb shell am start -n dev.moeflash.demo.chat/.SecondClientActivity --es prompt_b64 ... --es tag B   # second client process
 adb logcat -s 'MoeEngine:*' 'MoeDemo:*' 'moeflash-jni:*' 'moeflash-native:*' 'llama:*'
 ```
+
+Neural chip (dense models, the button of the same name): Auto picks the NPU on a 12 GB or 16 GB class phone
+(MemTotal 10.5 GiB or more) with a Hexagon V73+ DSP and an NPU library for it in the APK, else the CPU; CPU and NPU
+override the pick. Before the first NPU use per device + model file + app build, the load runs a check: the CPU's 16
+greedy words for a fixed chat, then the NPU's scores for them in one batch; each CPU word must be the NPU's top choice,
+or in its top 3 and at most 1.0 logit below the top. A pass keeps the NPU model; a fail (or an NPU error) loads the CPU
+and is remembered until the key changes or "Re-run NPU check". Code: `NpuPolicy.kt` (tests in `src/test`),
+`EngineHost.loadChecked`; margins and app runs: `results/npu-s1c-20261221/`.
 
 GPU prompt path in the app: `bench/service-gpu-test.sh` (check, install, setup, long, short, trim, off, restore,
 report) is the adb procedure with the expected log lines. The same native code runs from a shell without installing

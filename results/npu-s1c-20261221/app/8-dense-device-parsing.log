@@ -1,0 +1,6 @@
+12-21 19:57:18.058 11350 11350 I MoeEngine: settings: GPU prompt reading Auto, k=8 ... neural chip NPU (apply at the next load)
+12-21 19:57:20.172 11350 11350 I MoeEngine: settings: GPU prompt reading Auto, k=8 ... neural chip CPU (apply at the next load)
+12-21 19:57:22.279 11350 11350 E MoeEngine: settings: unknown dense_device 'gpu' (auto, cpu or npu); neural chip left at CPU
+12-21 19:57:22.279 11350 11350 I MoeEngine: settings: GPU prompt reading Auto, k=8 ... neural chip CPU (apply at the next load)
+12-21 19:57:24.400 11350 11350 I MoeEngine: settings: GPU prompt reading Auto, k=8 ... neural chip Auto (apply at the next load)
+12-21 19:57:26.508 11350 11350 E MoeEngine: npu_check: unknown value 'bogus' (rerun, clear, force_fail, off)

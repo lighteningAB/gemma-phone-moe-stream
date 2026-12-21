@@ -3,14 +3,21 @@ package dev.moeflash.engine
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.os.BatteryManager
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import java.io.File
+import java.io.RandomAccessFile
+import java.security.MessageDigest
+import java.time.LocalDate
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
@@ -29,10 +36,18 @@ object EngineHost {
     const val MEM_GUARD_INTERVAL_MS = 1000L
     /** a dense model is refused if its file would leave less than this much MemAvailable */
     const val DENSE_HEADROOM_KB = 1_500_000L
+    /** the DSP version query (started at init) has this long from process start; later answers count as a timeout (CPU) */
+    const val NPU_ARCH_TIMEOUT_MS = 10_000L
+    /** the chat of the NPU first-load check */
+    private val CHECK_ROLES = arrayOf("user")
+    private val CHECK_TEXT = arrayOf("Explain in a few sentences why the sky is blue.")
+    private const val MOE_WHY = "MoE model: CPU (and GPU prompt reading as set)"
 
     /** test overrides of the guard (debuggable builds, set from MainActivity's adb hook); 0 = use the constants */
     @Volatile var debugMemFloorKb = 0L
     @Volatile var debugMemSamples = 0
+    /** debug hook (adb npu_check force_fail): the NPU check compares token 0 (<pad>) in place of each CPU word, so it fails */
+    @Volatile var debugForceCheckFail = false
 
     class Model(val name: String, val file: File, val moeFlash: Boolean)
 
@@ -71,6 +86,17 @@ object EngineHost {
     @Volatile private var gpuInfo = ""
     /** how the last prompt was read: route, ubatch, GPU rows, heat stop */
     @Volatile private var lastRoute = ""
+    /** where the loaded model runs and why ("NPU (auto: 16 GB, V73, check passed 2026-12-21)") */
+    @Volatile private var deviceWhy = ""
+    /** the NPU check of the loaded model (result), or its step while it runs */
+    @Volatile private var checkLine = ""
+    /** set by the memory guard when it aborts a load: the NPU check then records nothing */
+    @Volatile private var loadAborted = false
+    private val archDone = CountDownLatch(1)
+    @Volatile private var archValue = 0
+    private var archDeadline = 0L
+    private val hashes = HashMap<String, String>() // "path|size|mtime|what" -> hex
+    private lateinit var checks: SharedPreferences // NPU check results: key -> CheckRecord.encode()
 
     private lateinit var app: Context
     lateinit var settings: Settings
@@ -82,6 +108,14 @@ object EngineHost {
         if (::app.isInitialized) return
         app = context.applicationContext
         settings = Settings(app)
+        checks = app.getSharedPreferences("npu_check", Context.MODE_PRIVATE)
+        // once per process, off the UI thread; a hung FastRPC call only costs NPU_ARCH_TIMEOUT_MS (then: CPU)
+        archDeadline = SystemClock.elapsedRealtime() + NPU_ARCH_TIMEOUT_MS
+        thread(name = "npu-arch", isDaemon = true) {
+            archValue = runCatching { NativeEngine.nativeNpuArch() }.getOrDefault(0)
+            archDone.countDown()
+            Log.i(TAG, "neural chip: DSP Hexagon version v$archValue, MemTotal ${meminfoKb("MemTotal")} kB, NPU libraries ${packagedSkels().sorted()}")
+        }
         thread(name = "moe-engine-worker", isDaemon = true) { workerLoop() }
         thread(name = "moe-engine-memguard", isDaemon = true) { memoryGuardLoop() }
     }
@@ -162,6 +196,20 @@ object EngineHost {
 
     fun requestUnload() = control { unloadNow("requested") }
 
+    /** Forgets every NPU check result. Re-runs the check now if a dense model is loaded (reload), else at the next load. */
+    fun requestRecheck() = control {
+        clearChecks()
+        val path = modelPath
+        val m = if (synchronized(lock) { handle != 0L } && path != null) models().firstOrNull { it.file.path == path && !it.moeFlash } else null
+        // with no record, a load that would go to the NPU reloads and checks; a CPU one stays as it is
+        if (m != null) loadNow(m) else checkLine = ""
+    }
+
+    fun clearChecks() {
+        checks.edit().clear().commit()
+        Log.i(TAG, "NPU check results cleared")
+    }
+
     private fun control(block: () -> Unit) = synchronized(lock) { controls.addLast(block); lock.notifyAll() }
 
     fun status(): EngineStatus = EngineStatus().also { s ->
@@ -224,13 +272,20 @@ object EngineHost {
     /** Makes [m] the model in memory, unloading another one first. Returns the time it took (0 if already loaded). */
     private fun loadNow(m: Model): Long {
         val s = settings
-        // the device setting applies to dense models only; a MoE model always loads as before (CPU + hybrid GPU)
-        val device = if (m.moeFlash) NativeEngine.DEVICE_CPU else s.denseDevice
-        if (handle != 0L && modelPath == m.file.path && loadedDevice == device) return 0
+        // the neural chip setting applies to dense models only; a MoE model always loads as before (CPU + hybrid GPU)
+        val d = if (m.moeFlash) null else decideDense(m)
+        val device = if (d?.plan?.mode == DenseMode.NPU) NativeEngine.DEVICE_NPU else NativeEngine.DEVICE_CPU
+        val check = d?.plan?.runCheck == true
+        if (handle != 0L && modelPath == m.file.path && loadedDevice == device && !check) {
+            if (d != null) { deviceWhy = d.plan.why; checkLine = d.record?.let { "NPU check: ${it.summary()}" } ?: "" } // the setting may have changed
+            return 0
+        }
         val t0 = SystemClock.elapsedRealtime()
         if (handle != 0L) unloadNow(if (modelPath == m.file.path) "switching ${m.name} to device $device" else "switching to ${m.name}")
         loading = true
+        loadAborted = false
         modelId = m.name
+        deviceWhy = d?.plan?.why ?: MOE_WHY
         changed()
         try {
             if (!m.moeFlash && m.file.length() / 1024 + DENSE_HEADROOM_KB > memAvailableKb()) {
@@ -242,8 +297,23 @@ object EngineHost {
             val stage = if (m.moeFlash && s.gpuPrompt) s.stageFileFor(m.file) else null
             val stageOk = stage != null && stage.isFile && stage.canRead()
             if (stage != null && !stageOk) Log.i(TAG, "GPU prompt reading: no expert file ${stage.path}; prompts stay on the CPU")
-            val h = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
-                if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", device)
+            var why = deviceWhy
+            var dev = device
+            val h = if (check) {
+                loadChecked(m, d!!).also { dev = it.second; why = decideDense(m).plan.why }.first
+            } else try {
+                NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
+                    if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", device)
+            } catch (t: Throwable) {
+                // a passed check does not make a failed NPU load fatal: this load goes to the CPU, the next one tries again
+                if (device != NativeEngine.DEVICE_NPU || loadAborted) throw t
+                Log.e(TAG, "NPU load failed, loading on the CPU instead: ${t.message}")
+                dev = NativeEngine.DEVICE_CPU
+                why = "CPU (NPU load failed: ${t.message})"
+                NativeEngine.nativeLoad(m.file.path, 0, s.expertsPerToken, s.threads, s.contextTokens, NativeEngine.GPU_OFF, "", dev)
+            }
+            deviceWhy = why
+            if (!check) checkLine = d?.record?.let { "NPU check: ${it.summary()}" } ?: ""
             gpuInfo = when {
                 !m.moeFlash -> "dense model, " + NativeEngine.nativeDevice(h)
                 !s.gpuPrompt -> "Off"
@@ -255,20 +325,125 @@ object EngineHost {
             modelName = NativeEngine.nativeModelDesc(h)
             modelPath = m.file.path
             loadedFlash = m.moeFlash
-            loadedPool = pool; loadedK = s.expertsPerToken; loadedThreads = s.threads; loadedDevice = device
+            loadedPool = pool; loadedK = s.expertsPerToken; loadedThreads = s.threads; loadedDevice = dev
             lastError = null
             hitRate = -1.0
             synchronized(lock) { handle = h; lastActive = SystemClock.elapsedRealtime() }
             val ms = SystemClock.elapsedRealtime() - t0
-            Log.i(TAG, "model loaded in $ms ms (including any unload): ${m.file.path} ${if (m.moeFlash) "moe-flash pool=$pool k=${s.expertsPerToken}" else "dense on " + NativeEngine.nativeDevice(h)} threads=${s.threads} rss=${procStatusKb("VmRSS")} kB memavail=${memAvailableKb()} kB")
+            Log.i(TAG, "model loaded in $ms ms (including any unload${if (check) " and the NPU check" else ""}): ${m.file.path} ${if (m.moeFlash) "moe-flash pool=$pool k=${s.expertsPerToken}" else "dense on " + NativeEngine.nativeDevice(h)} threads=${s.threads} rss=${procStatusKb("VmRSS")} kB memavail=${memAvailableKb()} kB; $why")
             return ms
         } catch (t: Throwable) {
             lastError = t.message
             modelId = null
+            if (check) checkLine = "NPU check did not finish: ${t.message}"
             throw t
         } finally {
             loading = false
         }
+    }
+
+    // ---- neural chip: tier, setting, first-load check ----
+
+    private class DenseDecision(val plan: DensePlan, val key: String, val keyText: String, val record: CheckRecord?)
+
+    /** The DSP's Hexagon version; waits for the query until its deadline, then [NpuPolicy.ARCH_TIMEOUT]. */
+    private fun npuArch(): Int =
+        if (archDone.await((archDeadline - SystemClock.elapsedRealtime()).coerceAtLeast(0), TimeUnit.MILLISECONDS)) archValue else NpuPolicy.ARCH_TIMEOUT
+
+    /** Hexagon versions with a DSP library in the app (libggml-htp-v73.so -> 73) */
+    private fun packagedSkels(): Set<Int> = File(app.applicationInfo.nativeLibraryDir).list().orEmpty()
+        .mapNotNull { Regex("libggml-htp-v(\\d+)\\.so").matchEntire(it)?.groupValues?.get(1)?.toInt() }.toSet()
+
+    private fun decideDense(m: Model): DenseDecision {
+        val setting = settings.neuralChip
+        val arch = if (setting == NeuralChip.CPU) 0 else npuArch()
+        val skels = packagedSkels()
+        val tier = NpuPolicy.tier(meminfoKb("MemTotal"), arch, skels)
+        val plan = NpuPolicy.plan(setting, tier, arch, skels, null)
+        if (!plan.runCheck) return DenseDecision(plan, "", "", null)
+        val text = "device ${Build.MANUFACTURER} ${Build.MODEL} ${Build.SOC_MODEL} v$arch; model ${m.file.name} ${m.file.length()} " +
+            "${hashOf(m.file, headTail = true)}; app ${app.packageManager.getPackageInfo(app.packageName, 0).longVersionCode} " +
+            "${hashOf(File(app.applicationInfo.nativeLibraryDir, "libmoeflash_jni.so"))} ${hashOf(File(app.applicationInfo.nativeLibraryDir, "libggml-htp-v$arch.so"))}"
+        val key = sha256 { it.update(text.toByteArray()) }.take(32)
+        val rec = CheckRecord.decode(checks.getString(key, null))
+        return DenseDecision(NpuPolicy.plan(setting, tier, arch, skels, rec), key, text, rec)
+    }
+
+    /** First 16 hex digits of the SHA-256 of [f] (headTail: its first and last MiB only), cached per path, size and mtime. */
+    private fun hashOf(f: File, headTail: Boolean = false): String = synchronized(hashes) {
+        hashes.getOrPut("${f.path}|${f.length()}|${f.lastModified()}|$headTail") {
+            runCatching {
+                RandomAccessFile(f, "r").use { r ->
+                    sha256 { md ->
+                        val buf = ByteArray(1 shl 20)
+                        val spans = if (headTail) listOf(0L, (r.length() - buf.size).coerceAtLeast(0)) else generateSequence(0L) { it + buf.size }.takeWhile { it < r.length() }.toList()
+                        for (off in spans) { r.seek(off); val n = r.read(buf); if (n > 0) md.update(buf, 0, n) }
+                    }.take(16)
+                }
+            }.getOrDefault("unreadable")
+        }
+    }
+
+    private fun sha256(feed: (MessageDigest) -> Unit): String =
+        MessageDigest.getInstance("SHA-256").also(feed).digest().joinToString("") { "%02x".format(it) }
+
+    /** First-load check (worker thread, nothing in memory): the CPU's greedy words for CHECK_TEXT, then the NPU's scores
+     *  for them in one batch (teacher forcing). Never holds a CPU and an NPU copy at once. Remembers pass or fail under
+     *  the decision's key. Returns the model to serve and its device: the NPU one on a pass, else a fresh CPU load. */
+    private fun loadChecked(m: Model, d: DenseDecision): Pair<Long, Int> {
+        val s = settings
+        fun load(dev: Int) = NativeEngine.nativeLoad(m.file.path, 0, s.expertsPerToken, s.threads, s.contextTokens, NativeEngine.GPU_OFF, "", dev)
+        val t0 = SystemClock.elapsedRealtime()
+        checkLine = "NPU check running: CPU reference"; changed()
+        val prompt: IntArray
+        val ref: IntArray
+        val hc = load(NativeEngine.DEVICE_CPU) // a failure here fails the load as any other; nothing is remembered
+        try {
+            prompt = NativeEngine.nativeChatTokens(hc, CHECK_ROLES, CHECK_TEXT.map { it.toByteArray() }.toTypedArray())
+            ref = NativeEngine.nativeGreedy(hc, prompt, NpuPolicy.CHECK_TOKENS)
+        } finally {
+            NativeEngine.nativeUnload(hc)
+        }
+        val tCpu = SystemClock.elapsedRealtime() - t0
+        val forced = debugForceCheckFail
+        val compared = if (forced) IntArray(ref.size) else ref
+        checkLine = "NPU check running: NPU load"; changed()
+        var hn = 0L
+        var ps = emptyList<CheckPosition>()
+        val v = try {
+            hn = load(NativeEngine.DEVICE_NPU)
+            checkLine = "NPU check running: NPU scores"; changed()
+            ps = NpuPolicy.positions(compared, NativeEngine.nativeScore(hn, prompt + compared, compared.size, NpuPolicy.TOP_K))
+            NpuPolicy.judge(ps)
+        } catch (t: Throwable) {
+            if (loadAborted) { if (hn != 0L) NativeEngine.nativeUnload(hn); throw t } // memory guard: not a check result
+            CheckVerdict(false, Float.POSITIVE_INFINITY, 0, 0, "NPU failed: ${t.message}")
+        }
+        val ms = SystemClock.elapsedRealtime() - t0
+        val rec = CheckRecord(v.pass, LocalDate.now().toString(), v.maxGap, v.offTop, v.positions, ms, v.reason + if (forced) " (forced mismatch)" else "")
+        checks.edit().putString(d.key, rec.encode()).commit()
+        checkLine = "NPU check: ${rec.summary()}"
+        Log.i(TAG, "NPU check ${if (v.pass) "PASS" else "FAIL"} in $ms ms (CPU reference $tCpu ms, prompt ${prompt.size} tokens, ${ref.size} CPU words" +
+            "${if (forced) ", forced mismatch" else ""}): max gap %.3f, %d of %d not the NPU's top choice, margin %.2f; per position id:rank:gap %s%s; key %s"
+                .format(v.maxGap, v.offTop, v.positions, NpuPolicy.MARGIN,
+                    ps.joinToString(" ") { "%d:%d:%.2f".format(it.cpuId, it.rank, if (it.rank == 0) 0f else it.topLogits[0] - it.logit) },
+                    if (v.reason.isEmpty()) "" else "; ${v.reason}", d.keyText))
+        if (v.pass) return hn to NativeEngine.DEVICE_NPU
+        if (hn != 0L) NativeEngine.nativeUnload(hn)
+        return load(NativeEngine.DEVICE_CPU) to NativeEngine.DEVICE_CPU
+    }
+
+    /** For the status screen: the setting, this phone's tier, where the loaded model runs, the check. */
+    fun neuralChipStatus(): String = buildString {
+        append("Neural chip: ${settings.neuralChip.label}")
+        if (archDone.count == 0L) {
+            val t = NpuPolicy.tier(meminfoKb("MemTotal"), archValue, packagedSkels())
+            append(" (auto here: ${t.mode}, ${t.why})")
+        } else {
+            append(" (neural chip query running)")
+        }
+        if ((loading || synchronized(lock) { handle != 0L }) && deviceWhy.isNotEmpty()) append("\nloaded model: $deviceWhy")
+        if (checkLine.isNotEmpty()) append("\n$checkLine")
     }
 
     private fun unloadNow(why: String) {
@@ -407,7 +582,7 @@ object EngineHost {
             Log.e(TAG, msg)
             synchronized(lock) {
                 current?.let { it.memAbort = msg; cancelJob(it) }
-                if (loading) NativeEngine.nativeAbortLoad()
+                if (loading) { loadAborted = true; NativeEngine.nativeAbortLoad() }
                 // also covers a model that is loaded but idle; a no-op after failOnMemory
                 controls.addFirst { unloadNow("memory guard") }
                 lock.notifyAll()
@@ -430,9 +605,11 @@ object EngineHost {
         }
     }.getOrDefault(0L)
 
-    fun memAvailableKb(): Long = runCatching {
+    fun memAvailableKb(): Long = meminfoKb("MemAvailable")
+
+    fun meminfoKb(key: String): Long = runCatching {
         File("/proc/meminfo").useLines { lines ->
-            lines.firstOrNull { it.startsWith("MemAvailable:") }?.split(Regex("\\s+"))?.get(1)?.toLong() ?: 0L
+            lines.firstOrNull { it.startsWith("$key:") }?.split(Regex("\\s+"))?.get(1)?.toLong() ?: 0L
         }
     }.getOrDefault(0L)
 

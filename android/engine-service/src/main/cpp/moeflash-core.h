@@ -43,6 +43,7 @@ struct moeflash_load_args {
     float       test_zone_c = -1000;
     int         test_min_tokens = 0;           // policy.min_tokens (and min_rows) for short test prompts
     long long   test_guard_mem_kb = -2;        // >= -1: the memory guard's MemAvailable reading during a GPU chunk
+    bool        test_allow_hmx  = false;       // NPU with HMX on (GGML_HEXAGON_NHMX=1) allowed on v73, to show the check fails
 };
 
 struct moeflash_gen_args {
@@ -125,3 +126,15 @@ std::string moeflash_apply_template(moeflash_engine * e, const std::vector<std::
 void moeflash_engine_stats(moeflash_engine * e, double out[7]);
 // "available" or "not available: <why>" (dense: "not available: dense model")
 std::string moeflash_gpu_status(moeflash_engine * e);
+
+// First-load check of an NPU model (EngineHost.loadChecked): greedy ids on the CPU, then the NPU's scores for them
+// (teacher forcing). Dense models only. Plain argmax, no sampler. Each call starts and ends with empty context memory.
+// prompt tokens of a chat, as a job sends them (template, thinking off)
+std::vector<llama_token> moeflash_chat_tokens(moeflash_engine * e, const std::vector<std::pair<std::string, std::string>> & msgs);
+// up to n greedy ids after `prompt`; ends after an end-of-generation id (included)
+std::vector<llama_token> moeflash_greedy(moeflash_engine * e, const std::vector<llama_token> & prompt, int n);
+// tokens = prompt + n continuation ids. Evaluates tokens[0, size-1) in one batch, logits at the n positions that predict
+// the continuation. Per position MOEFLASH_SCORE_W(k) floats: logit of the continuation id, its rank (logits strictly
+// above it; the vocabulary size if the row has a NaN or inf), then k (id, logit) pairs, highest first.
+#define MOEFLASH_SCORE_W(k) (2 + 2 * (k))
+std::vector<float> moeflash_score(moeflash_engine * e, const std::vector<llama_token> & tokens, int n, int k);

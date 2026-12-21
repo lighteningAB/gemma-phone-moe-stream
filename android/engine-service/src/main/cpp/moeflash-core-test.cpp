@@ -17,6 +17,10 @@
 //   --device npu: a dense model (--pool 0) on the Hexagon NPU (nativeLoad device 1); the DSP library libggml-htp-v*.so
 //       must be next to this binary or in GGML_HEXAGON_LIBHTP_DIR. Prints `metric: svc_device=` and `svc_npu_arch=`.
 //   --npu-arch: prints the DSP's Hexagon version (73) or 0, loads nothing, exits.
+//   --check N: the app's NPU first-load check (EngineHost.loadChecked) with the -f text as the user message: CPU load,
+//       N greedy ids, CPU scores for them, unload; NPU load, NPU scores (teacher forced). Prints one `chk:` line per
+//       position and `metric: chk_*` (gap = NPU top logit - logit of the CPU's id; rank = NPU logits above it).
+//       --test-allow-hmx: lets the NPU load run with HMX on (GGML_HEXAGON_NHMX=1 in the environment; wrong text on v73).
 //   --trim-newline: drop one trailing newline of the file, as llama.cpp's -f does (same tokens as llama-moe-session
 //       -f FILE; the service itself sends the text as it gets it).
 //   Test hooks (never set by the JNI layer): --test-fail = moe_hybrid_params::test_fail (5: conversation lost, -4),
@@ -28,6 +32,7 @@
 #include "moeflash-core.h"
 #include "opencl-loader.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -41,6 +46,47 @@ static double ms_since(std::chrono::steady_clock::time_point t) {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
 }
 
+static int run_check(moeflash_load_args la, const std::string & text, int n) {
+    const int K = 3, W = MOEFLASH_SCORE_W(K);
+    std::vector<llama_token> all, ref;
+    std::vector<float> cpu, npu;
+    auto t = std::chrono::steady_clock::now();
+    try {
+        la.device = MOEFLASH_DEVICE_CPU;
+        {
+            auto e = moeflash_load(la);
+            all = moeflash_chat_tokens(e.get(), {{"user", text}});
+            ref = moeflash_greedy(e.get(), all, n);
+            all.insert(all.end(), ref.begin(), ref.end());
+            cpu = moeflash_score(e.get(), all, (int) ref.size(), K); // the CPU's own margins, batched as on the NPU
+        }
+        fprintf(stderr, "metric: chk_cpu_ms=%.0f\n", ms_since(t));
+        t = std::chrono::steady_clock::now();
+        la.device = MOEFLASH_DEVICE_NPU;
+        auto e = moeflash_load(la);
+        fprintf(stderr, "metric: chk_npu_load_ms=%.0f\nmetric: svc_device=%s\n", ms_since(t), e->device_desc.c_str());
+        t = std::chrono::steady_clock::now();
+        npu = moeflash_score(e.get(), all, (int) ref.size(), K);
+        fprintf(stderr, "metric: chk_score_ms=%.0f\n", ms_since(t));
+    } catch (const std::exception & ex) {
+        fprintf(stderr, "error: check: %s\n", ex.what());
+        return 1;
+    }
+    float max_gap = 0, min_cpu_margin = 1e9f;
+    int off = 0, max_rank = 0;
+    for (size_t i = 0; i < ref.size(); i++) {
+        const float * c = &cpu[i * W], * p = &npu[i * W];
+        const float gap = p[1] == 0 ? 0 : p[3] - p[0], cpu_margin = c[3] - c[5]; // CPU top-1 minus top-2
+        max_gap = std::max(max_gap, gap); max_rank = std::max(max_rank, (int) p[1]); off += p[1] != 0;
+        min_cpu_margin = std::min(min_cpu_margin, cpu_margin);
+        fprintf(stderr, "chk: i=%zu cpu_id=%d npu_rank=%d gap=%.3f npu_top=[%d %.3f, %d %.3f, %d %.3f] cpu_logit=%.3f cpu_margin=%.3f cpu_batch_rank=%d\n",
+                i, ref[i], (int) p[1], gap, (int) p[2], p[3], (int) p[4], p[5], (int) p[6], p[7], c[0], cpu_margin, (int) c[1]);
+    }
+    fprintf(stderr, "metric: chk_positions=%zu\nmetric: chk_max_gap=%.3f\nmetric: chk_off_argmax=%d\nmetric: chk_max_rank=%d\nmetric: chk_min_cpu_margin=%.3f\n",
+            ref.size(), max_gap, off, max_rank, min_cpu_margin);
+    return 0;
+}
+
 int main(int argc, char ** argv) {
     moeflash_process_init(); // as JNI_OnLoad
     const auto t_main = std::chrono::steady_clock::now();
@@ -48,7 +94,7 @@ int main(int argc, char ** argv) {
     la.gpu = MOE_HYBRID_GPU_AUTO;
     std::string prompt_file;
     bool chat = false, release_after = false, cache = false, trim_nl = false, npu_arch_only = false;
-    int  n_predict = 64, jobs = 1, cancel_ms = -1;
+    int  n_predict = 64, jobs = 1, cancel_ms = -1, check_n = 0;
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
         const bool has = i + 1 < argc;
@@ -73,6 +119,8 @@ int main(int argc, char ** argv) {
         else if (a == "--test-min-tokens" && has) { la.test_min_tokens = atoi(argv[++i]); }
         else if (a == "--cancel-ms" && has)       { cancel_ms = atoi(argv[++i]); }
         else if (a == "--test-guard-mem" && has)  { la.test_guard_mem_kb = atoll(argv[++i]); }
+        else if (a == "--check" && has)           { check_n = atoi(argv[++i]); }
+        else if (a == "--test-allow-hmx")         { la.test_allow_hmx = true; }
         else { fprintf(stderr, "error: unknown argument %s\n", a.c_str()); return 2; }
     }
     if (npu_arch_only) { // as nativeNpuArch, after the OpenCL loader (JNI_OnLoad order): building the registry calls OpenCL
@@ -95,6 +143,7 @@ int main(int argc, char ** argv) {
     char msg[512];
     const int cl = moeflash_opencl_load(msg, sizeof(msg));
     fprintf(stderr, "moeflash-core-test: %s\n", msg);
+    if (check_n > 0) { return run_check(la, text, check_n); }
 
     std::unique_ptr<moeflash_engine> e;
     const auto t_load = std::chrono::steady_clock::now();
