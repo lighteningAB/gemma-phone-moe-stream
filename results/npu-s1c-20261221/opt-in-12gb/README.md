@@ -10,4 +10,6 @@ User decision 2026-12-21, after slice D's memory test (results/npu-s1d-20261221,
 
 Where the 12/16 GB cut falls: a 12 GB phone has at most 12 GiB of RAM, so its MemTotal is always below 12 GiB and never reaches the 13.5 GiB cut. A 16 GB phone reports less than 16 GiB after firmware carve-outs: Phone 3 reports 15,554,856 kB (14.83 GiB). Unit tests cover 12.0 GiB and cut - 1 kB (CPU), and 14.0 GiB, Phone 3 and the cut itself (NPU).
 
-Tests: `test-before.txt` (new tests with the old pick: 4 of 36 fail), `test-after.txt` (36 of 36 pass). Not yet re-run on Phone 3: the phone is with the R2 test.
+Tests: `test-before.txt` (new tests with the old pick: 4 of 36 fail), `test-after.txt` (36 of 36 pass).
+
+Phone 3 check of f6ac0e7d (2026-12-22, phone hot at 46 C, ignore speed): Auto picked the NPU (16 GB, V73), the check passed in 14.5 s (16 of 16, max gap 0.00), and one reply came back normal. Screenshot `phone3-auto-npu-f6ac0e7d.png`, log `phone3-auto-npu-f6ac0e7d.log`.
