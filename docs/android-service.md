@@ -272,14 +272,15 @@ more than a minute before the marker belong to an earlier process with the same 
 - a native crash (how a DSP fault ends the app; or a signal other than 9): the NPU is off for that key at once. The
   status line says "NPU off: the app crashed during an NPU reply (native crash, signal 6), <date>" and
   "To use the NPU again, tap Re-run NPU check." **To get the NPU back:** tap "Re-run NPU check" (it clears the check
-  results and the crash records, then checks again where the setting picks the NPU), or install a new app build or
-  model file (a new key);
-- a stop (low memory, signal 9, the user, an update; or a phone restart with no exit record): says nothing about the
-  chip, so the NPU is tried again. In the check, a load or an unload, 2 stops in a row turn the NPU off too (a load
-  that always runs out of memory must not repeat forever). A stop during a reply never turns it off;
-- an unclear end (a Java crash, an ANR, no exit record at all): maybe not the NPU, so 2 in a row in any step turn it off.
-A step that ends normally resets its count. If the marker cannot be saved, there is no NPU step: the check ends
-without a verdict, and a reply reloads the model on the CPU for the rest of the process. Code: `NpuRunGuard.kt`,
+  results and the crash records; a loaded dense model that the setting puts on the NPU reloads and checks at once,
+  otherwise at the next load), or install a new app build or model file (a new key);
+- a stop (low memory, signal 9, the user, an update): says nothing about the chip, so the NPU is tried again. In the
+  check or a load, 2 stops in a row turn the NPU off too (a load that always runs out of memory must not repeat
+  forever). A stop during a reply or an unload never turns it off (the memory guard unloads when memory is short);
+- an unclear end (a Java crash, an ANR, no exit record at all, also a phone restart without one, as an NPU fault that
+  takes the phone down would leave): maybe not the NPU, so 2 in a row in any step turn it off.
+A step that ends normally resets its count. If the marker cannot be saved, the check ends without a verdict, a load
+or a reply goes to the CPU for the rest of the process, and an unload frees the model anyway. Code: `NpuRunGuard.kt`,
 `NpuPolicy.endKind` and `NpuPolicy.runEnd` (tests: `NpuRunGuardTest`). A check result from an older build that was
 still "pending" is dropped, so that check runs again, now under the marker. Not covered: the DSP version query at
 start (`nativeNpuArch`) has no marker. An NPU error
@@ -292,8 +293,7 @@ and are mapped from the model file (`--load-mode mmap`), not copied, so Android 
 a token reads one row of each table. On Phone 3 this leaves about 2.5 GB more MemAvailable than the private copy did.
 MemAvailable counts those pages, but Android kills when *free* memory runs out, so it can kill the engine while several GB still
 count as available, before the memory guard trips; the next use then loads the model again, on the NPU: a kill for
-memory is a stop, not a crash (see Crashes on the NPU above; only 2 kills in a row in the check, a load or an unload turn
-the NPU off). Measured: another process taking
+memory is a stop, not a crash (see Crashes on the NPU above; only 2 kills in a row in the check or a load turn the NPU off). Measured: another process taking
 2.5 or 4 GiB within 1.0 or 2.5 s cost this load its model in 0 of 64 runs (private copy: 11 of 64, 10 by the memory guard and
 1 killed). Bigger grabs (7 to 10 GiB) did get the engine killed, 9 times, once during a reply.
 Replace a model file only after unloading, or copy the new one to another name and rename it: overwriting a mapped file in

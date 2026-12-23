@@ -25,10 +25,11 @@ class NpuRunGuardTest {
         val m = HashMap<String, String>()
         var failWrites = false
         override fun get(k: String) = m[k]
-        override fun put(k: String, v: String?): Boolean {
-            if (failWrites) return false
-            if (v == null) m.remove(k) else m[k] = v
-            return true
+        override fun put(k: String, v: String?) = putAll(mapOf(k to v))
+        /** as SharedPreferences.commit(): a failed write still changes the copy in memory, which a later write saves */
+        override fun putAll(changes: Map<String, String?>): Boolean {
+            changes.forEach { (k, v) -> if (v == null) m.remove(k) else m[k] = v }
+            return !failWrites
         }
         override fun keys() = m.keys.toSet()
     }
@@ -89,9 +90,9 @@ class NpuRunGuardTest {
         assertEquals(RunEnd(EndKind.STOP, "low memory"), NpuPolicy.runEnd(m, 7, lowMemory(at = 500_000 - 5_000)))
     }
 
-    @Test fun aPhoneRestartIsAStopUnlessAndroidRecordedACrash() {
+    @Test fun aPhoneRestartIsUnclearUnlessAndroidRecordedWhy() {
         val m = RunMarker(NpuPhase.REPLY, 4711, 5000, boot = 7, date = "2026-12-23")
-        assertEquals(RunEnd(EndKind.STOP, "the phone restarted"), NpuPolicy.runEnd(m, 8, emptyList()))
+        assertEquals(RunEnd(EndKind.UNCLEAR, "the phone restarted"), NpuPolicy.runEnd(m, 8, emptyList()))
         // exit records survive a restart: a crash before it is still a crash
         assertEquals(EndKind.CRASH, NpuPolicy.runEnd(m, 8, nativeCrash(at = 6000)).kind)
         // boot count unknown on either side: no record is unclear
@@ -135,12 +136,41 @@ class NpuRunGuardTest {
             g.settle { lowMemory() }
             assertNull("kill ${i + 1}", g.off(key))
         }
-        // SIGKILL and a phone restart are stops too
+        // SIGKILL is a stop too
         dieIn(300, NpuPhase.REPLY)
         process(301).settle { listOf(ProcessEnd(REASON_SIGNALED, 9, clock)) }
-        dieIn(302, NpuPhase.REPLY, boot = 7)
-        process(303, boot = 8).settle { emptyList() }
         assertNull(process(304).off(key))
+        assertTrue(store.keys().isEmpty())
+    }
+
+    @Test fun aMemoryKillDuringAnUnloadNeverTurnsTheNpuOff() {
+        repeat(3) { i -> dieIn(100 + i, NpuPhase.UNLOAD); process(200 + i).settle { lowMemory() } }
+        assertNull(process(300).off(key))
+    }
+
+    @Test fun twoPhoneRestartsInARowDuringRepliesTurnTheNpuOff() {
+        // an NPU fault that takes the whole phone down leaves no exit record
+        dieIn(100, NpuPhase.REPLY, boot = 7)
+        process(101, boot = 8).settle { emptyList() }
+        assertNull(process(101, boot = 8).off(key))
+        dieIn(101, NpuPhase.REPLY, boot = 8)
+        val g = process(102, boot = 9)
+        g.settle { emptyList() }
+        assertEquals("the app ended during an NPU reply 2 times in a row (last: the phone restarted), 2026-12-23", g.off(key))
+    }
+
+    @Test fun aMemoryKillInAReplyEndsARowOfUnclearEnds() {
+        dieIn(100, NpuPhase.REPLY); process(101).settle { emptyList() }   // unclear: 1
+        dieIn(101, NpuPhase.REPLY); process(102).settle { lowMemory() }   // a stop: the row ends
+        dieIn(102, NpuPhase.REPLY); process(103).settle { emptyList() }   // unclear: 1 again
+        assertNull(process(104).off(key))
+    }
+
+    @Test fun aFailedMarkerSaveLeavesNothingBehind() {
+        store.failWrites = true
+        runCatching { process(100).around(key, NpuPhase.REPLY) { 1 } }
+        store.failWrites = false
+        process(100).around(other, NpuPhase.LOAD) { 2 } // a later write must not save the failed marker
         assertTrue(store.keys().isEmpty())
     }
 

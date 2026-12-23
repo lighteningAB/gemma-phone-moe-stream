@@ -15,7 +15,7 @@ The question first: **are Android's exit records reliable enough on Phone 3?** F
 | 4 low-memory kill in a reply | a reply, then `mapkit burstp 8192 1000 10 2`; up to 3 tries | LOW_MEMORY (or SIGNALED 9) | a stop: NPU stays on. If Android never kills the engine in 3 tries, say so |
 | 5 two stops in the check | `npu_check_delay_ms 20000` + rerun, kill -9 during the delay; twice | SIGNALED 9 | 1st: tried again; 2nd: NPU off ("2 times in a row") |
 | 6 crash in a load | `npu_crash_in load`, unload, load | CRASH_NATIVE | NPU off |
-| 7 crash in an unload | `npu_crash_in unload`, unload | CRASH_NATIVE | NPU off |
+| 7 crash in an unload | `npu_crash_in unload`, unload | CRASH_NATIVE | NPU off (a crash; a memory kill in an unload would not count) |
 | 8 rotation | engine started with `npu_check rerun`, then rotated twice | - | one check only |
 | 9 button text | tap Neural chip | - | "For dense models; applies at the next reply or Load." |
 

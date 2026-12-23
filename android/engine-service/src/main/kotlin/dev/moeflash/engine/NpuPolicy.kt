@@ -80,7 +80,7 @@ object NpuPolicy {
     /** Part of every check record's key: bump it on any change to the check (how it runs or judges, MARGIN, TOP_K,
      *  CHECK_TOKENS, MIN_POSITIONS, the chat in EngineHost), so results of an older check are not reused.
      *  1: slice C (one batch). 2: prompt batch + one-token decode steps over a 189-token chat, ties fail, crash = fail.
-     *  3: no verdict when the decode steps would stay below MIN_CHECK_CONTEXT; no NPU part when the pending record is not saved. */
+     *  3: no verdict when the decode steps would stay below MIN_CHECK_CONTEXT; no NPU part when its crash marker is not saved. */
     const val CHECK_VERSION = 3
     /** greedy CPU tokens the check compares */
     const val CHECK_TOKENS = 16
@@ -98,7 +98,7 @@ object NpuPolicy {
     const val MIN_CHECK_CONTEXT = 196
 
     /** ends in a row of a step that are not a clear crash before the NPU is off for that key ([NpuRunGuard]): stops (low
-     *  memory, the user, a phone restart) in a check, load or unload, and unclear ends in any step. A crash: at once. */
+     *  memory, the user) in a check or a load, and unclear ends in any step. A crash: at once. */
     const val MAX_STOPS = 2
     /** an exit record this much older than the marker still counts (the clock may be set back meanwhile, e.g. by network
      *  time). Pids are reused, but the newest record wins, so an older process's record matters only when ours is missing. */
@@ -130,17 +130,24 @@ object NpuPolicy {
         ApplicationExitInfo.REASON_ANR -> "not responding (ANR)"
         ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "stopped by the user"
         ApplicationExitInfo.REASON_EXIT_SELF -> "the app exited"
-        else -> "exit reason $reason, status $status"
+        ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "a permission changed"
+        ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "a process it depends on died"
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "too much resource use"
+        ApplicationExitInfo.REASON_FREEZER -> "stopped while frozen"
+        ApplicationExitInfo.REASON_PACKAGE_UPDATED, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "the app was updated or changed"
+        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "failed to start"
+        ApplicationExitInfo.REASON_OTHER -> "ended by the system"
+        else -> "unknown end (reason $reason)"
     }
 
     /** How the process of a leftover [m] ended. [bootNow]: this boot's count (-1 = unknown). [ends]: Android's exit
      *  records of m.pid (null = could not ask); they survive a restart. The newest record from after the marker (less
-     *  [CLOCK_SLACK_MS]) decides ([endKind]). None: another boot is a STOP (the phone restarted or its battery ran out;
-     *  [MAX_STOPS] still limits an NPU fault that restarts the phone), else UNCLEAR. */
+     *  [CLOCK_SLACK_MS]) decides ([endKind]). None: UNCLEAR, "the phone restarted" if the boot changed (its battery ran out,
+     *  or an NPU fault took the phone down: so it counts in every step, a reply too). */
     fun runEnd(m: RunMarker, bootNow: Int, ends: List<ProcessEnd>?): RunEnd {
         val e = ends.orEmpty().filter { it.timestampMs >= m.startMs - CLOCK_SLACK_MS }.maxByOrNull { it.timestampMs }
         if (e != null) return RunEnd(endKind(e.reason, e.status), reasonName(e.reason, e.status))
-        if (m.boot >= 0 && bootNow >= 0 && m.boot != bootNow) return RunEnd(EndKind.STOP, "the phone restarted")
+        if (m.boot >= 0 && bootNow >= 0 && m.boot != bootNow) return RunEnd(EndKind.UNCLEAR, "the phone restarted")
         return RunEnd(EndKind.UNCLEAR, if (ends == null) "Android's exit records could not be read" else "Android has no exit record of it")
     }
 

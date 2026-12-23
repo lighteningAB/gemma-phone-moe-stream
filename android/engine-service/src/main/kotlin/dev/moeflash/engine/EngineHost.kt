@@ -67,7 +67,7 @@ object EngineHost {
     /** debug hook (adb --el npu_check_delay_ms N): the check waits N ms at the start of its NPU part, after its crash
      *  marker is saved, so a test can kill the process there (a kill is a stop, not a crash; see [debugCrashIn]); 0 = off */
     @Volatile var debugCheckNpuDelayMs = 0L
-    /** debug hook (adb npu_crash_in check|load|reply): the next such NPU step aborts the process (SIGABRT, as a DSP
+    /** debug hook (adb npu_crash_in check|load|unload|reply): the next such NPU step aborts the process (SIGABRT, as a DSP
      *  fault does) after its crash marker is saved; null = off */
     @Volatile var debugCrashIn: NpuPhase? = null
 
@@ -142,9 +142,11 @@ object EngineHost {
         val runs = app.getSharedPreferences("npu_run", Context.MODE_PRIVATE)
         guard = NpuRunGuard(object : RunStore {
             override fun get(k: String) = runs.getString(k, null)
-            override fun put(k: String, v: String?) = runs.edit().apply { if (v == null) remove(k) else putString(k, v) }.commit()
+            override fun put(k: String, v: String?) = putAll(mapOf(k to v))
+            override fun putAll(changes: Map<String, String?>) =
+                runs.edit().apply { changes.forEach { (k, v) -> if (v == null) remove(k) else putString(k, v) } }.commit()
             override fun keys(): Set<String> = runs.all.keys.toSet()
-        }, Process.myPid(), Global.getInt(app.contentResolver, Global.BOOT_COUNT, -1), System::currentTimeMillis) { LocalDate.now().toString() }
+        }, Process.myPid(), Global.getInt(app.contentResolver, Global.BOOT_COUNT, -1), System::currentTimeMillis, { LocalDate.now().toString() }) { Log.e(TAG, "NPU crash marker: $it") }
         // once per process, off the UI thread. A hung FastRPC call here costs the load *decision* at most
         // NPU_ARCH_TIMEOUT_MS (then: CPU), but this thread stays stuck inside ggml's one-time backend registry init
         // (the Hexagon backend asks the DSP for its version while the registry is built, under the registry's static
@@ -582,7 +584,6 @@ object EngineHost {
             Log.w(TAG, "${e.message}; unloading anyway")
             NativeEngine.nativeUnload(h)
         }
-        if (guard.failedRemovals > 0) Log.e(TAG, "NPU crash markers: ${guard.failedRemovals} could not be removed (the next start may read them as a death)")
     }
 
     /** debug hook: aborts the process here if [debugCrashIn] is [p] (the caller has saved its crash marker) */
@@ -642,8 +643,10 @@ object EngineHost {
                 // no NPU without crash protection: this reply and the rest of this process go to the CPU
                 Log.e(TAG, "job ${job.id}: ${e.message}; reloading on the CPU (until the next Load, a settings change or a restart)")
                 npuSessionCpu[npuKey] = "NPU reply had no crash protection: ${e.message}"
+                if (job.cancelled) throw IllegalStateException("cancelled")
                 loadNow(job.model)
                 h = synchronized(lock) { handle.also { NativeEngine.nativeSetCancel(it, job.cancelled) } }
+                // a changed key (model file replaced) may have checked and loaded on the NPU again: still no protection
                 check(h != 0L && loadedKey.isEmpty()) { "no CPU model after the NPU fallback" }
                 generate()
             }
