@@ -1,0 +1,61 @@
+Unit tests on the new code (commit eb4da048 or later).
+
+dev.moeflash.engine.NpuPolicyTest: 37 tests, 0 failed
+  pass twelveAndSixteenGbCutInMemTotal
+  pass brokenBackendFailsByAWideMargin
+  pass autoOnSmallPhoneNeverChecks
+  pass cpuSettingWins
+  pass archTable
+  pass nanOnlyInTheCpuWordsLogitFails
+  pass scoreRowsParse
+  pass flatRowFails
+  pass archValuesBetweenPackagedLibrariesPickCpu
+  pass unknownMemoryPicksCpu
+  pass nonFiniteScoresFail
+  pass phone3PicksNpu
+  pass allTopChoicesPass
+  pass twelveGbIsOptIn
+  pass npuSettingStillNeedsAPassedCheck
+  pass anOlderBuildsPendingRecordMeansTheCheckRunsAgain
+  pass unknownArchOrTimeoutPicksCpu
+  pass recordRoundTrip
+  pass scoreRowsOfTheWrongSizeThrow
+  pass eightGbPicksCpuWhateverTheChip
+  pass tooFewPositionsFail
+  pass npuSettingOnAChipWithoutNpuSupportStaysOnCpu
+  pass settingParse
+  pass missingSkelPicksCpu
+  pass badRecordsDecodeToNull
+  pass tiesFailAtAnyRank
+  pass rankZeroNeedsTheCpuWordFirst
+  pass cutIs10Point5GiB
+  pass sessionFallbackKeepsThisProcessOnTheCpu
+  pass malformedRowsFail
+  pass recordSummary
+  pass nearTieWithinMarginPasses
+  pass gapOverMarginFails
+  pass autoNeedsAPassedCheck
+  pass npuOffAfterACrashWinsOverAPassedCheck
+  pass memClassEdges
+  pass outsideTopThreeFailsEvenWhenClose
+
+dev.moeflash.engine.NpuRunGuardTest: 14 tests, 0 failed
+  pass markersOfSeveralKeysAndPhasesSettleOnTheirOwn
+  pass reRunClearsEverything
+  pass aStepThatEndsResetsItsStops
+  pass aCrashInAReplyTurnsTheNpuOffForItsKeyOnly
+  pass exitReasons
+  pass anOldExitRecordOfAReusedPidIsNotThisOne
+  pass noMarkerNoNpuStep
+  pass aPhoneRestartIsAStop
+  pass aMemoryKillDuringTheCheckIsNotAFailButTwoInARowAre
+  pass aroundReturnsTheResultAndClearsTheMarkerOnAnException
+  pass aMemoryKillDuringAReplyNeverTurnsTheNpuOff
+  pass markerRoundTrip
+  pass aCrashInALoadOrTheCheckTurnsItOffToo
+  pass anUnreadableMarkerIsRemoved
+
+dev.moeflash.engine.ScreenRulesTest: 3 tests, 0 failed
+  pass anIntentActsOnceNotAgainAfterARotation
+  pass theNeuralChipButtonSaysWhenItApplies
+  pass otherAppsCannotClearOrRerunTheCheckInAReleaseBuild

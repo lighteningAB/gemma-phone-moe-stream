@@ -1,0 +1,61 @@
+Unit tests on the old behaviour (the new names, old logic: no marker outside the check, no exit records, npu_check hook open, onCreate always acts, old button text).
+
+dev.moeflash.engine.NpuPolicyTest: 37 tests, 2 failed
+  pass twelveAndSixteenGbCutInMemTotal
+  pass brokenBackendFailsByAWideMargin
+  pass autoOnSmallPhoneNeverChecks
+  pass cpuSettingWins
+  pass archTable
+  pass nanOnlyInTheCpuWordsLogitFails
+  pass scoreRowsParse
+  pass flatRowFails
+  pass archValuesBetweenPackagedLibrariesPickCpu
+  pass unknownMemoryPicksCpu
+  pass nonFiniteScoresFail
+  pass phone3PicksNpu
+  pass allTopChoicesPass
+  pass twelveGbIsOptIn
+  pass npuSettingStillNeedsAPassedCheck
+  FAIL anOlderBuildsPendingRecordMeansTheCheckRunsAgain  -- java.lang.AssertionError: expected null, but was:<CheckRecord(pass=false, date=2026-12-21, maxGap=0.0, offTop=0, positions=0, ms=0, reason=)>
+  pass unknownArchOrTimeoutPicksCpu
+  pass recordRoundTrip
+  pass scoreRowsOfTheWrongSizeThrow
+  pass eightGbPicksCpuWhateverTheChip
+  pass tooFewPositionsFail
+  pass npuSettingOnAChipWithoutNpuSupportStaysOnCpu
+  pass settingParse
+  pass missingSkelPicksCpu
+  pass badRecordsDecodeToNull
+  pass tiesFailAtAnyRank
+  pass rankZeroNeedsTheCpuWordFirst
+  pass cutIs10Point5GiB
+  pass sessionFallbackKeepsThisProcessOnTheCpu
+  pass malformedRowsFail
+  pass recordSummary
+  pass nearTieWithinMarginPasses
+  pass gapOverMarginFails
+  pass autoNeedsAPassedCheck
+  FAIL npuOffAfterACrashWinsOverAPassedCheck  -- java.lang.AssertionError: expected:<DensePlan(mode=CPU, runCheck=false, why=CPU (auto: NPU off: the app crashed during an NPU reply (exit reason 5, status 6), 2
+  pass memClassEdges
+  pass outsideTopThreeFailsEvenWhenClose
+
+dev.moeflash.engine.NpuRunGuardTest: 14 tests, 11 failed
+  FAIL markersOfSeveralKeysAndPhasesSettleOnTheirOwn  -- java.lang.AssertionError: expected:<1> but was:<null>
+  FAIL reRunClearsEverything  -- java.lang.AssertionError
+  pass aStepThatEndsResetsItsStops
+  FAIL aCrashInAReplyTurnsTheNpuOffForItsKeyOnly  -- java.lang.AssertionError: expected:<1> but was:<0>
+  FAIL exitReasons  -- java.lang.AssertionError: reason 3
+  FAIL anOldExitRecordOfAReusedPidIsNotThisOne  -- java.lang.AssertionError: expected:<RunEnd(crash=true, why=Android has no exit record of it)> but was:<RunEnd(crash=true, why=)>
+  FAIL noMarkerNoNpuStep  -- java.lang.AssertionError
+  FAIL aPhoneRestartIsAStop  -- java.lang.AssertionError: expected:<RunEnd(crash=false, why=the phone restarted)> but was:<RunEnd(crash=true, why=)>
+  FAIL aMemoryKillDuringTheCheckIsNotAFailButTwoInARowAre  -- java.util.NoSuchElementException: List is empty.
+  FAIL aroundReturnsTheResultAndClearsTheMarkerOnAnException  -- java.lang.AssertionError
+  pass aMemoryKillDuringAReplyNeverTurnsTheNpuOff
+  pass markerRoundTrip
+  FAIL aCrashInALoadOrTheCheckTurnsItOffToo  -- java.lang.NullPointerException
+  FAIL anUnreadableMarkerIsRemoved  -- java.lang.AssertionError: expected:<[unreadable crash marker removed]> but was:<[]>
+
+dev.moeflash.engine.ScreenRulesTest: 3 tests, 3 failed
+  FAIL anIntentActsOnceNotAgainAfterARotation  -- java.lang.AssertionError: re-created after a rotation
+  FAIL theNeuralChipButtonSaysWhenItApplies  -- org.junit.ComparisonFailure: expected:<...Applies at the next [reply or Load (a loaded dense model reloads then)].> but was:<...Applies at the next [Load].>
+  FAIL otherAppsCannotClearOrRerunTheCheckInAReleaseBuild  -- java.lang.AssertionError
