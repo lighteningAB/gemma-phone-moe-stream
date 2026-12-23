@@ -1,4 +1,4 @@
-Unit tests on the old behaviour (the new names, old logic: no marker outside the check, no exit records, npu_check hook open, onCreate always acts, old button text).
+Unit tests on the old behaviour: the new names with the old logic (no marker outside the check, any end = crash, old pending record kept, npu_check and other intent hooks open, onCreate always acts, old button texts).
 
 dev.moeflash.engine.NpuPolicyTest: 37 tests, 2 failed
   pass twelveAndSixteenGbCutInMemTotal
@@ -35,27 +35,34 @@ dev.moeflash.engine.NpuPolicyTest: 37 tests, 2 failed
   pass nearTieWithinMarginPasses
   pass gapOverMarginFails
   pass autoNeedsAPassedCheck
-  FAIL npuOffAfterACrashWinsOverAPassedCheck  -- java.lang.AssertionError: expected:<DensePlan(mode=CPU, runCheck=false, why=CPU (auto: NPU off: the app crashed during an NPU reply (exit reason 5, status 6), 2
+  FAIL npuOffAfterACrashWinsOverAPassedCheck  -- java.lang.AssertionError: expected:<DensePlan(mode=CPU, runCheck=false, why=CPU (auto: NPU off: the app crashed during an NPU reply (native crash, signal 6), 20
   pass memClassEdges
   pass outsideTopThreeFailsEvenWhenClose
 
-dev.moeflash.engine.NpuRunGuardTest: 14 tests, 11 failed
-  FAIL markersOfSeveralKeysAndPhasesSettleOnTheirOwn  -- java.lang.AssertionError: expected:<1> but was:<null>
+dev.moeflash.engine.NpuRunGuardTest: 21 tests, 15 failed
+  FAIL twoPhoneRestartsInARowDuringRepliesTurnTheNpuOff  -- java.lang.AssertionError: expected:<the app ended during an NPU reply 2 times in a row (last: the phone restarted), 2026-12-23> but was:<null>
+  FAIL markersOfSeveralKeysAndPhasesSettleOnTheirOwn  -- java.lang.AssertionError: expected:<2> but was:<0>
   FAIL reRunClearsEverything  -- java.lang.AssertionError
+  pass aMemoryKillDuringAnUnloadNeverTurnsTheNpuOff
   pass aStepThatEndsResetsItsStops
   FAIL aCrashInAReplyTurnsTheNpuOffForItsKeyOnly  -- java.lang.AssertionError: expected:<1> but was:<0>
-  FAIL exitReasons  -- java.lang.AssertionError: reason 3
-  FAIL anOldExitRecordOfAReusedPidIsNotThisOne  -- java.lang.AssertionError: expected:<RunEnd(crash=true, why=Android has no exit record of it)> but was:<RunEnd(crash=true, why=)>
+  FAIL exitReasons  -- java.lang.AssertionError: reason 4 expected:<UNCLEAR> but was:<CRASH>
+  pass aMemoryKillInAReplyEndsARowOfUnclearEnds
+  FAIL anOldExitRecordOfAReusedPidIsNotThisOne  -- java.lang.AssertionError: expected:<RunEnd(kind=UNCLEAR, why=Android has no exit record of it)> but was:<RunEnd(kind=CRASH, why=)>
+  FAIL aroundIsNotReentrantAndNeedsAKey  -- java.lang.AssertionError
   FAIL noMarkerNoNpuStep  -- java.lang.AssertionError
-  FAIL aPhoneRestartIsAStop  -- java.lang.AssertionError: expected:<RunEnd(crash=false, why=the phone restarted)> but was:<RunEnd(crash=true, why=)>
+  FAIL aPhoneRestartIsUnclearUnlessAndroidRecordedWhy  -- java.lang.AssertionError: expected:<RunEnd(kind=UNCLEAR, why=the phone restarted)> but was:<RunEnd(kind=CRASH, why=)>
   FAIL aMemoryKillDuringTheCheckIsNotAFailButTwoInARowAre  -- java.util.NoSuchElementException: List is empty.
   FAIL aroundReturnsTheResultAndClearsTheMarkerOnAnException  -- java.lang.AssertionError
   pass aMemoryKillDuringAReplyNeverTurnsTheNpuOff
   pass markerRoundTrip
+  FAIL aClockSetBackAFewSecondsStillFindsTheRecord  -- java.lang.AssertionError: expected:<RunEnd(kind=STOP, why=low memory)> but was:<RunEnd(kind=CRASH, why=)>
   FAIL aCrashInALoadOrTheCheckTurnsItOffToo  -- java.lang.NullPointerException
+  FAIL unclearEndsCountInEveryStepEvenAReply  -- java.lang.AssertionError: expected:<the app ended during an NPU reply 2 times in a row (last: Java crash), 2026-12-23> but was:<null>
   FAIL anUnreadableMarkerIsRemoved  -- java.lang.AssertionError: expected:<[unreadable crash marker removed]> but was:<[]>
+  pass aFailedMarkerSaveLeavesNothingBehind
 
 dev.moeflash.engine.ScreenRulesTest: 3 tests, 3 failed
   FAIL anIntentActsOnceNotAgainAfterARotation  -- java.lang.AssertionError: re-created after a rotation
-  FAIL theNeuralChipButtonSaysWhenItApplies  -- org.junit.ComparisonFailure: expected:<...Applies at the next [reply or Load (a loaded dense model reloads then)].> but was:<...Applies at the next [Load].>
+  FAIL theNeuralChipButtonSaysWhenItApplies  -- org.junit.ComparisonFailure: expected:<Neural chip: NPU. [For dense models; applies at the next reply or] Load.> but was:<Neural chip: NPU. [Applies at the next
   FAIL otherAppsCannotClearOrRerunTheCheckInAReleaseBuild  -- java.lang.AssertionError

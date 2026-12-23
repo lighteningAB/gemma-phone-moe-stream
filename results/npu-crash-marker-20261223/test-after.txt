@@ -1,4 +1,4 @@
-Unit tests on the new code (commit eb4da048 or later).
+Unit tests on the new code (branch t3/npu-crash-marker).
 
 dev.moeflash.engine.NpuPolicyTest: 37 tests, 0 failed
   pass twelveAndSixteenGbCutInMemTotal
@@ -39,21 +39,28 @@ dev.moeflash.engine.NpuPolicyTest: 37 tests, 0 failed
   pass memClassEdges
   pass outsideTopThreeFailsEvenWhenClose
 
-dev.moeflash.engine.NpuRunGuardTest: 14 tests, 0 failed
+dev.moeflash.engine.NpuRunGuardTest: 21 tests, 0 failed
+  pass twoPhoneRestartsInARowDuringRepliesTurnTheNpuOff
   pass markersOfSeveralKeysAndPhasesSettleOnTheirOwn
   pass reRunClearsEverything
+  pass aMemoryKillDuringAnUnloadNeverTurnsTheNpuOff
   pass aStepThatEndsResetsItsStops
   pass aCrashInAReplyTurnsTheNpuOffForItsKeyOnly
   pass exitReasons
+  pass aMemoryKillInAReplyEndsARowOfUnclearEnds
   pass anOldExitRecordOfAReusedPidIsNotThisOne
+  pass aroundIsNotReentrantAndNeedsAKey
   pass noMarkerNoNpuStep
-  pass aPhoneRestartIsAStop
+  pass aPhoneRestartIsUnclearUnlessAndroidRecordedWhy
   pass aMemoryKillDuringTheCheckIsNotAFailButTwoInARowAre
   pass aroundReturnsTheResultAndClearsTheMarkerOnAnException
   pass aMemoryKillDuringAReplyNeverTurnsTheNpuOff
   pass markerRoundTrip
+  pass aClockSetBackAFewSecondsStillFindsTheRecord
   pass aCrashInALoadOrTheCheckTurnsItOffToo
+  pass unclearEndsCountInEveryStepEvenAReply
   pass anUnreadableMarkerIsRemoved
+  pass aFailedMarkerSaveLeavesNothingBehind
 
 dev.moeflash.engine.ScreenRulesTest: 3 tests, 0 failed
   pass anIntentActsOnceNotAgainAfterARotation
