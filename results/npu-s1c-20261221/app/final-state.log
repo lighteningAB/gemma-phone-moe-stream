@@ -1,0 +1,14 @@
+--------- beginning of main
+12-21 19:58:17.701 11350 11350 I MoeEngine: NPU check results cleared
+12-21 19:58:17.702 11350 11350 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '', expert file '', neural chip Auto (apply at the next load)
+12-21 19:58:19.811 11350 31040 I MoeEngine: status: GPU prompt reading: Auto; Neural chip: Auto (auto here: NPU, 16 GB, V73)
+--- shared_prefs
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="modelPath"></string>
+    <string name="neuralChip">auto</string>
+</map>
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map />
+--- process
+           TOTAL PSS:   143623            TOTAL RSS:   218936       TOTAL SWAP PSS:    12913

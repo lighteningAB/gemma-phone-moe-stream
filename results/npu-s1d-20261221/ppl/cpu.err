@@ -1,0 +1,11 @@
+0.00.031.085 W ggml-hex: forcing ndev to 1 for SoCs archs lower than v75.
+0.00.845.655 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.845.720 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.856.632 W load: '</s>' is a normal token here, removing it from EOG list
+0.02.293.329 I cmn          init: llama threadpool init, n_threads = 6
+0.02.396.229 I 
+0.02.396.296 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | OPENMP = 1 | REPACK = 1 | 
+0.02.396.299 I perplexity: tokenizing the input ..
+0.03.032.047 I perplexity: tokenization took 635.741 ms
+0.03.032.569 I perplexity: calculating perplexity over 48 chunks, n_ctx=512, batch_size=2048, n_seq=4
+0.30.383.624 I perplexity: 27.35 seconds per pass - ETA 6.37.805.034 I Final estimate: PPL = 28.8129 +/- 0.98251

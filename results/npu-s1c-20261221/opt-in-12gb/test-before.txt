@@ -1,0 +1,7 @@
+> Task :engine-service:testDebugUnitTest FAILED
+NpuPolicyTest > twelveAndSixteenGbCutInMemTotal FAILED
+NpuPolicyTest > archTable FAILED
+NpuPolicyTest > twelveGbIsOptIn FAILED
+NpuPolicyTest > eightGbPicksCpuWhateverTheChip FAILED
+36 tests completed, 4 failed
+BUILD FAILED in 773ms

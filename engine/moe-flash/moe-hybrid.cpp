@@ -78,6 +78,7 @@ struct moe_hybrid_session::impl {
     moe_hybrid_params P;
     std::string       policy_str, trace_str;
     ggml_backend_dev_t no_dev[1] = { nullptr };
+    std::vector<ggml_backend_dev_t> g_devs; // model G's devices when the build also has the Hexagon backend
 
     llama_model *   model_c = nullptr;
     llama_context * ctx_c   = nullptr;
@@ -252,6 +253,19 @@ struct moe_hybrid_session::impl {
     llama_model_params g_mparams() {
         llama_model_params mp = P.mparams;
         mp.devices      = nullptr;                 // all devices of the build (the OpenCL one on the phone)
+        if (ggml_backend_reg_by_name("HTP")) {     // except the NPU (a GPU-type device): it must get no layers of model G
+            g_devs.clear();
+            for (size_t i = 0; i < ggml_backend_dev_count(); ++i) {
+                ggml_backend_dev_t d = ggml_backend_dev_get(i);
+                const auto t = ggml_backend_dev_type(d); // what the default selection takes: GPU and IGPU devices
+                if (ggml_backend_dev_backend_reg(d) != ggml_backend_reg_by_name("HTP") &&
+                    (t == GGML_BACKEND_DEVICE_TYPE_GPU || t == GGML_BACKEND_DEVICE_TYPE_IGPU)) {
+                    g_devs.push_back(d);
+                }
+            }
+            g_devs.push_back(nullptr);
+            mp.devices = g_devs.data();
+        }
         mp.n_gpu_layers = P.gpu_ngl;
         mp.lazy_mode    = LLAMA_LAZY_MODE_ON;      // the experts must never be placed on the GPU by the loader
         mp.progress_callback           = progress_cb;

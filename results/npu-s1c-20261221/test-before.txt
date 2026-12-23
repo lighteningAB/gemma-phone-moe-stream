@@ -1,0 +1,28 @@
+NpuPolicyTest (./gradlew :engine-service:testDebugUnitTest), policy functions stubbed with TODO(): tests=27 failures=22 errors=0
+FAIL brokenBackendFailsByAWideMargin  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL autoOnSmallPhoneNeverChecks  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL cpuSettingWins  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL archTable  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL scoreRowsParse  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL unknownMemoryPicksCpu  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL nonFiniteScoresFail  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL phone3PicksNpu  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL allTopChoicesPass  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL npuSettingStillNeedsAPassedCheck  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL unknownArchOrTimeoutPicksCpu  -- kotlin.NotImplementedError: An operation is not implemented.
+ok   recordRoundTrip
+FAIL scoreRowsOfTheWrongSizeThrow  -- java.lang.Exception: Unexpected exception, expected<java.lang.IllegalArgumentException> but was<kotlin.NotImpl
+FAIL eightGbPicksCpuWhateverTheChip  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL tooFewPositionsFail  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL npuSettingOnAChipWithoutNpuSupportStaysOnCpu  -- kotlin.NotImplementedError: An operation is not implemented.
+ok   settingParse
+FAIL missingSkelPicksCpu  -- kotlin.NotImplementedError: An operation is not implemented.
+ok   badRecordsDecodeToNull
+ok   cutIs10Point5GiB
+ok   recordSummary
+FAIL nearTieWithinMarginPasses  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL gapOverMarginFails  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL autoNeedsAPassedCheck  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL memClassEdges  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL twelveGbV73PlusPicksNpu  -- kotlin.NotImplementedError: An operation is not implemented.
+FAIL outsideTopThreeFailsEvenWhenClose  -- kotlin.NotImplementedError: An operation is not implemented.

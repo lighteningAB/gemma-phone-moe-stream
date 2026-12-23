@@ -1,0 +1,33 @@
+run      prompt       pos off top rank>=3 ties  max gap dec off dec>=3 dec max gap max delta min cpu margin
+good-64  dinner        64       0       0    0    0.000       0      0       0.000     0.272          0.046
+good-64  history       64       1       0    0    0.039       1      0       0.039     0.213          0.022
+good-64  math          64       1       0    0    0.103       1      0       0.103     0.163          0.026
+good-64  plants        64       0       0    0    0.000       0      0       0.000     0.274          0.130
+good-64  python        64       0       0    0    0.000       0      0       0.000     0.142          0.032
+good-64  sky           64       0       0    0    0.000       0      0       0.000     0.208          0.058
+good-64  story         64       1       0    0    0.062       1      0       0.062     0.115          0.044
+good-64  translate     64       0       0    0    0.000       0      0       0.000     0.198          0.046
+good-64  ALL          512       3       0    0    0.103       3      0       0.103     0.274   (smallest per-prompt max gap 0.000)
+
+good     check-long    16       0       0    0    0.000       0      0       0.000     0.093          0.436
+good     dinner        16       0       0    0    0.000       0      0       0.000     0.272          0.046
+good     history       16       0       0    0    0.000       0      0       0.000     0.126          0.540
+good     math          16       0       0    0    0.000       0      0       0.000     0.085          0.096
+good     plants        16       0       0    0    0.000       0      0       0.000     0.083          0.457
+good     python        16       0       0    0    0.000       0      0       0.000     0.142          0.775
+good     sky           16       0       0    0    0.000       0      0       0.000     0.150          0.319
+good     story         16       0       0    0    0.000       0      0       0.000     0.099          0.044
+good     translate     16       0       0    0    0.000       0      0       0.000     0.079          0.765
+good     ALL          144       0       0    0    0.000       0      0       0.000     0.272   (smallest per-prompt max gap 0.000)
+
+hmx      check-long    16      16      16    0   28.107      15     15      28.107       nan          0.436
+hmx      dinner        16      16      16    0   22.821      15     15      22.821       nan          0.046
+hmx      history       16      15      13    1   20.283      14     12      20.283    11.960          0.540
+hmx      math          16      14      14    0   23.075      13     13      23.075    16.119          0.096
+hmx      plants        16      16      15    0   22.456      15     14      22.456       nan          0.457
+hmx      python        16      16      14    0   21.265      15     13      21.265       nan          0.775
+hmx      sky           16      16      16    0   27.260      15     15      27.260       nan          0.319
+hmx      story         16      16      16    1   25.897      15     15      25.897       nan          0.044
+hmx      translate     16      16      16    2   22.694      15     15      22.694       nan          0.765
+hmx      ALL          144     141     136    4   28.107     132    127      28.107    16.119   (smallest per-prompt max gap 20.283)
+

@@ -1,0 +1,2 @@
+BUILD SUCCESSFUL in 1s
+NpuPolicyTest: tests="36" skipped="0" failures="0"

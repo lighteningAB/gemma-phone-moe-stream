@@ -1,0 +1,7 @@
+12-21 20:47:03.840 20986 20986 I MoeEngine: NPU check: debug delay before the NPU part 30000 ms
+12-21 20:47:09.934 20986 28730 I MoeEngine: NPU check: pending record written, NPU part starts after a debug delay of 30000 ms (CPU reference 6071 ms)
+12-21 20:47:11.681 20986 20986 F libc    : Fatal signal 6 (SIGABRT), code 0 (SI_USER from pid 31309, uid 10321) in tid 20986 (moeflash.engine), pid 20986 (moeflash.engine)
+12-21 20:47:12.452 31314 31314 F DEBUG   : Cmdline: dev.moeflash.engine
+12-21 20:47:12.452 31314 31314 F DEBUG   : pid: 20986, tid: 20986, name: moeflash.engine  >>> dev.moeflash.engine <<<
+12-21 20:47:12.452 31314 31314 F DEBUG   : signal 6 (SIGABRT), code 0 (SI_USER from pid 31309, uid 10321), fault addr --------
+12-21 20:47:12.526  2732  5864 I ActivityManager: Process dev.moeflash.engine (pid 20986) has died: fg  TOP 

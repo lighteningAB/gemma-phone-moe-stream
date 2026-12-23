@@ -1,0 +1,17 @@
+== GGML_HEXAGON_HOSTBUF=1 (slice-B binary, prose-turn, -n 2, GGML_SCHED_DEBUG=1): first graph's splits and buffers
+llama_context:  HTP0-HOST  output buffer size =     1.00 MiB
+sched_reserve:       HTP0 compute buffer size =   624.50 MiB
+sched_reserve:  HTP0-HOST compute buffer size =    51.03 MiB
+~llama_context:  HTP0-HOST compute buffer size is  51.0332 MiB, matches expectation of  51.0332 MiB
+## SPLIT #0: CPU # 0 inputs
+
+## SPLIT #1: HTP0 # 0 inputs
+stderr lines: 2536
+== GGML_HEXAGON_HOSTBUF=0 (slice-B binary, prose-turn, -n 2, GGML_SCHED_DEBUG=1): first graph's splits and buffers
+llama_context:        CPU  output buffer size =     1.00 MiB
+sched_reserve:       HTP0 compute buffer size =   645.03 MiB
+sched_reserve:        CPU compute buffer size =    51.03 MiB
+## SPLIT #0: CPU # 0 inputs
+
+## SPLIT #1: HTP0 # 18 inputs: [inp_mixed_embd (  10K)] [node_2 (  10K)] [inp_mixed_slots (   0K)] [node_1 (  10K)] [inp_scale_rows (   0K)] [inp_pos (   0K)] [attn_inp_k_idxs (   0K)] [attn_inp_v_idxs (   0K)] [attn_inp_kq_mask (   2K)] [inp_per_layer_selected (  42K)] [attn_inp_k_idxs (   0K)] [attn_inp_v_idxs (   0K)] [attn_inp_kq_mask (   8K)] [leaf_476 (   0K)] [inp_pos (reshaped) (   0K)] [l
+stderr lines: 2536

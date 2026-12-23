@@ -32,6 +32,11 @@ class Settings(private val ctx: Context) {
     var gpuPrompt: Boolean
         get() = p.getBoolean("gpuPrompt", true)
         set(v) = p.edit().putBoolean("gpuPrompt", v).apply()
+    /** "Neural chip" for dense models: Auto (pick by memory and chip, [NpuPolicy.tier]), CPU or NPU. The NPU is used only
+     *  after its first-load check passed. Replaces slice B's denseDevice (dropped: the default is Auto). */
+    var neuralChip: NeuralChip
+        get() = NeuralChip.parse(p.getString("neuralChip", null)) ?: NeuralChip.AUTO
+        set(v) = p.edit().putString("neuralChip", v.name.lowercase()).remove("denseDevice").apply()
     /** GPU-layout expert file (integrity-stamped); empty = [stageFileFor] next to the model */
     var stagePath: String
         get() = p.getString("stagePath", "") ?: ""

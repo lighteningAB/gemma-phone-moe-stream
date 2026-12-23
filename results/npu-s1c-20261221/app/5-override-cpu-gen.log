@@ -1,0 +1,4 @@
+--------- beginning of main
+12-21 19:55:59.256 11350 27060 I MoeEngine: job 1 queued at position 0 (uid 10321, model gemma-4-E4B_q4_0-it)
+12-21 19:55:59.257 11350 23005 I MoeEngine: job 1 start (waited 1 ms, load 0 ms, model gemma-4-E4B_q4_0-it)
+12-21 19:56:04.491 11350 23005 I MoeEngine: job 1 done: model=gemma-4-E4B_q4_0-it reason=end prompt=18/18 tok 66.86 t/s, decode=68 tok (0 thought) 13.86 t/s, hit=-1.000, rss=6586932 kB (anon 2983056, file 3581832, peak 8136536), memavail=8022372 kB, batt=33.0 C

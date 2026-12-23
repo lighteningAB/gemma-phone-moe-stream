@@ -1,0 +1,21 @@
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+before filler: MemAvailable 11118376 kB
+scripts/sampler.sh: 1 file pushed, 0 skipped. 12.5 MB/s (737 bytes in 0.000s)
+holding 5120 MiB; mlock=no; MemAvailable 5858132 kB; own VmRSS 5245964 kB; SwapFree 11516784 kB
+with filler, before load: MemAvailable 5842676 kB
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+--- after load: 5938716 kB
+12-21 22:54:19.727 29158 29333 E MoeEngine: control failed
+Warning: Activity not started, its current task has been brought to the front
+12-21 22:54:25.096 29158 29333 E MoeEngine: job 2 failed
+--- after reply: 5983948 kB
+VmHWM:	 7170328 kB
+VmRSS:	  134004 kB
+scripts/memtest.sh: line 35:  2071 Terminated: 15          adb logcat -b all -v threadtime > $T-logcat.txt
+after filler killed: MemAvailable 11231112 kB
+/data/local/tmp/gemma/npu-s1d/mem-5g-sampler.log: 1 file pulled, 0 skipped. 3.5 MB/s (6279 bytes in 0.002s)
+kill lines in logcat:
+min MemAvailable in sampler: 5840560 kB
+dead pids in sampler: 0 engine, 6 memfill samples

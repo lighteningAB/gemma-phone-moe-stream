@@ -75,6 +75,7 @@ class MainActivity : Activity() {
             s.idleUnloadMinutes = idle.text.toString().toIntOrNull() ?: 0
             s.modelPath = path.text.toString()
             s.stagePath = stage.text.toString()
+            EngineHost.settingsChanged()
             output.text = "Saved. Settings apply at the next model load."
         })
         buttons.addView(button("Load") { EngineHost.requestLoad() })
@@ -90,6 +91,23 @@ class MainActivity : Activity() {
                 output.text = "${gpuLabel()}. Applies at the next model load (Unload, then Load)."
             }
         })
+        // Neural chip for dense models: Auto (default) / CPU / NPU; the NPU only after its first-load check passed
+        fun chipLabel() = "Neural chip: ${s.neuralChip.label}"
+        val chip = LinearLayout(this)
+        chip.addView(Button(this).apply {
+            text = chipLabel()
+            setOnClickListener {
+                s.neuralChip = NeuralChip.entries[(s.neuralChip.ordinal + 1) % NeuralChip.entries.size]
+                EngineHost.settingsChanged()
+                text = chipLabel()
+                output.text = "${chipLabel()}. Applies at the next Load."
+            }
+        })
+        chip.addView(button("Re-run NPU check") {
+            EngineHost.requestRecheck()
+            output.text = "NPU check results cleared; a loaded dense model reloads and checks again."
+        })
+        root.addView(chip)
         val more = LinearLayout(this)
         more.addView(button("Storage test") { storageBench() })
         // the service runs in the foreground without it; the permission only makes its notification visible
@@ -115,16 +133,40 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleAction(intent) }
 
     /** adb hooks: am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
-     *    --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P]
-     *        (persisted settings, as the Save button; apply at the next load; an empty path = auto)
+     *    --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu]
+     *        (persisted settings, as the Save button; apply at the next load; an empty path = auto; dense_device is the
+     *        Neural chip button, any case)
+     *    --es npu_check rerun|clear   (with or without an action) rerun = the Re-run NPU check button; clear = forget the
+     *        remembered check results (and this process's NPU fallbacks) only. Both run on the engine's worker thread,
+     *        after whatever it is doing (never in the middle of a check)
      *  Debuggable builds only, to test the memory guard without starving the phone:
-     *    --es action mem_guard --el floor_kb N [--ei samples M]   (0 = back to the constants; not persisted) */
+     *    --es action mem_guard --el floor_kb N [--ei samples M]   (0 = back to the constants; not persisted)
+     *  and to show the NPU check's fallback: --es npu_check force_fail (the check compares <pad> in place of the CPU's
+     *  words, so it fails; also re-runs it) | --es npu_check off (back to the real comparison; not persisted)
+     *  and to test a crash in the check's NPU part: --el npu_check_delay_ms N (the check waits N ms after writing its
+     *  pending record, before the NPU load; kill the process meanwhile; 0 = off; not persisted) */
     private fun handleAction(intent: Intent?) {
+        val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        when (val c = intent?.getStringExtra("npu_check")?.lowercase()) {
+            null -> {}
+            "rerun" -> EngineHost.requestRecheck()
+            "clear" -> EngineHost.requestClearChecks()
+            "force_fail", "off" -> if (debuggable) {
+                EngineHost.debugForceCheckFail = c == "force_fail"
+                Log.i(EngineHost.TAG, "NPU check: forced mismatch ${if (c == "off") "off" else "on (re-running the check)"}")
+                if (c == "force_fail") EngineHost.requestRecheck()
+            }
+            else -> Log.e(EngineHost.TAG, "npu_check: unknown value '$c' (rerun, clear, force_fail, off)")
+        }
+        if (debuggable && intent?.hasExtra("npu_check_delay_ms") == true) {
+            EngineHost.debugCheckNpuDelayMs = intent.getLongExtra("npu_check_delay_ms", 0)
+            Log.i(EngineHost.TAG, "NPU check: debug delay before the NPU part ${EngineHost.debugCheckNpuDelayMs} ms")
+        }
         when (intent?.getStringExtra("action")) {
             "models" -> thread { EngineHost.listModels().forEach {
                 Log.i(EngineHost.TAG, "model ${it.name} moeFlash=${it.moeFlash} default=${it.isDefault} loaded=${it.loaded} ${it.sizeBytes} bytes ${it.path}")
             } }
-            "mem_guard" -> if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            "mem_guard" -> if (debuggable) {
                 EngineHost.debugMemFloorKb = intent.getLongExtra("floor_kb", 0)
                 EngineHost.debugMemSamples = intent.getIntExtra("samples", 0)
                 Log.i(EngineHost.TAG, "memory guard test override: floor ${EngineHost.debugMemFloorKb} kB, samples ${EngineHost.debugMemSamples} (0 = default)")
@@ -134,10 +176,15 @@ class MainActivity : Activity() {
                 if (intent.hasExtra("k")) expertsPerToken = intent.getIntExtra("k", 8)
                 intent.getStringExtra("model_path")?.let { modelPath = it }
                 intent.getStringExtra("stage_path")?.let { stagePath = it }
+                intent.getStringExtra("dense_device")?.let { dd ->
+                    NeuralChip.parse(dd)?.let { neuralChip = it }
+                        ?: Log.e(EngineHost.TAG, "settings: unknown dense_device '$dd' (auto, cpu or npu); neural chip left at ${neuralChip.label}")
+                }
+                EngineHost.settingsChanged()
                 Log.i(EngineHost.TAG, "settings: GPU prompt reading ${if (gpuPrompt) "Auto" else "Off"}, k=$expertsPerToken, " +
-                    "model path '$modelPath', expert file '$stagePath' (apply at the next load)")
+                    "model path '$modelPath', expert file '$stagePath', neural chip ${neuralChip.label} (apply at the next load)")
             }
-            "status" -> Log.i(EngineHost.TAG, "status: ${EngineHost.gpuStatus().replace("\n", "; ")}")
+            "status" -> thread { Log.i(EngineHost.TAG, "status: ${(EngineHost.gpuStatus() + "\n" + EngineHost.neuralChipStatus()).replace("\n", "; ")}") }
             "load" -> EngineHost.requestLoad()
             "unload" -> EngineHost.requestUnload()
             "bench_storage" -> storageBench()
@@ -186,6 +233,7 @@ class MainActivity : Activity() {
             append("\nRSS %.2f GB (peak %.2f), MemAvailable %.2f GB".format(s.rssKb / 1048576.0, s.peakRssKb / 1048576.0, s.memAvailableKb / 1048576.0))
             append("\nbattery %.1f C, thermal status ${s.thermalStatus}".format(s.batteryTempC))
             append("\n${EngineHost.gpuStatus()}")
+            append("\n${EngineHost.neuralChipStatus()}")
             s.lastError?.let { append("\nerror: $it") }
         }
     }
