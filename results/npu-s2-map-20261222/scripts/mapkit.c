@@ -5,6 +5,8 @@
 //   pc FILE stat|drop|read    page cache of the model file: resident share of the tables (0.071-2.934 GB) and the layers (rest)
 //   ramp STEP_MIB INTERVAL_MS MAX_MIB [FLOOR_MB HOLD_S]  (FLOOR_MB default 1100, HOLD_S 3) another app that keeps growing: take STEP_MIB of random memory every INTERVAL_MS until the engine
 //                       app dies, MemAvailable < 1100 MB (just above the app's own guard) or MAX_MIB is held; hold 3 s; one line per step
+//   burst MIB MS HOLD_S  a FIXED amount: MIB of random memory in 32 MiB steps spread evenly over MS, hold HOLD_S, exit. Never looks at what is left.
+//                       One line per step and every 100 ms of the hold (time, held, MemAvailable, MemFree)
 //   squeeze FLOOR_MIB SECONDS  take random memory until MemAvailable <= FLOOR_MIB, keep it there SECONDS, then exit
 #include <dirent.h>
 #include <fcntl.h>
@@ -46,8 +48,8 @@ static int sample(const char *out) {
         long bt = slurp(zb, s, 64) > 0 ? atol(s) : -1;
         fprintf(o, "%.0f,%.0f,%ld,%ld,%ld,%ld,%d,%ld,%ld,%ld,%ld,%ld,%ld\n", ms(CLOCK_REALTIME), ms(CLOCK_BOOTTIME), av, fr, ca, sw, pid, an, fi, vs, mf, adj, bt);
         low = av < 500000 ? low + 1 : 0;
-        if (low == 5) { system("pkill -9 memfill; pkill -9 -f 'mapkit (ramp|squeeze)'"); fprintf(o, "# STOP memory: MemAvailable %ld kB for 1 s, fillers killed\n", av); }
-        if ((bt >= 45000 || bt < 0) && !hot) { hot = 1; system("pkill -9 memfill; pkill -9 -f 'mapkit (ramp|squeeze)'; pkill -9 core-; am force-stop " ENGINE); fprintf(o, "# STOP heat: battery %ld, engine app force-stopped\n", bt); }
+        if (low == 5) { system("pkill -9 memfill; pkill -9 -f 'mapkit (ramp|squeeze|burst)'"); fprintf(o, "# STOP memory: MemAvailable %ld kB for 1 s, fillers killed\n", av); }
+        if ((bt >= 45000 || bt < 0) && !hot) { hot = 1; system("pkill -9 memfill; pkill -9 -f 'mapkit (ramp|squeeze|burst)'; pkill -9 core-; am force-stop " ENGINE); fprintf(o, "# STOP heat: battery %ld, engine app force-stopped\n", bt); }
         if (bt > 0 && bt < 43000) hot = 0;
         fflush(o); next += 200; double w = next - ms(CLOCK_MONOTONIC); if (w < 0) { next = ms(CLOCK_MONOTONIC); w = 0; } usleep((useconds_t) (w * 1000));
     }
@@ -87,9 +89,25 @@ static int squeeze(long floor_mib, double secs) {
         usleep(100000);
     }
     printf("%.0f squeeze: done, held %d MiB\n", ms(CLOCK_REALTIME), n * 32); return 0; }
+static int burst(long mib, double span, double secs) {
+    const long STEP = 32; const size_t SZ = (size_t) STEP << 20; long held = 0, k = 0; const double t0 = ms(CLOCK_BOOTTIME); double full = 0; char a[32] = "?"; slurp("/proc/self/oom_score_adj", a, sizeof a);
+    printf("%.0f burst: START %ld MiB in %.0f ms, hold %.0f s, own adj %s", ms(CLOCK_REALTIME), mib, span, secs, a);
+    for (;;) {
+        printf("%.0f burst: +%.3f s held %ld MiB avail %ld kB free %ld kB\n", ms(CLOCK_REALTIME), (ms(CLOCK_BOOTTIME) - t0) / 1e3, held, meminfo("MemAvailable:"), meminfo("MemFree:")); fflush(stdout);
+        double next;
+        if (held < mib) {
+            uint64_t *b = mmap(NULL, SZ, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); if (b == MAP_FAILED) { perror("mmap"); return 1; }
+            for (size_t i = 0; i < SZ / 8; i++) b[i] = xr();
+            held += STEP; next = t0 + ++k * span * STEP / mib;
+            if (held >= mib) { full = ms(CLOCK_BOOTTIME); printf("%.0f burst: FULL %ld MiB after %.0f ms\n", ms(CLOCK_REALTIME), held, full - t0); }
+        } else { if (ms(CLOCK_BOOTTIME) - full >= secs * 1e3) break; next = ms(CLOCK_BOOTTIME) + 100; }
+        double w = next - ms(CLOCK_BOOTTIME); if (w > 0) usleep((useconds_t) (w * 1000));
+    }
+    printf("%.0f burst: RELEASE %ld MiB\n", ms(CLOCK_REALTIME), held); return 0; }
 int main(int c, char **v) {
     if (c == 3 && !strcmp(v[1], "sample")) return sample(v[2]);
     if (c == 4 && !strcmp(v[1], "pc")) return pc(v[2], v[3]);
     if ((c == 5 || c == 7) && !strcmp(v[1], "ramp")) return ramp(atol(v[2]), atol(v[3]), atol(v[4]), c == 7 ? atol(v[5]) : 1100, c == 7 ? atol(v[6]) : 3);
     if (c == 4 && !strcmp(v[1], "squeeze")) return squeeze(atol(v[2]), atof(v[3]));
+    if (c == 5 && !strcmp(v[1], "burst")) return burst(atol(v[2]), atof(v[3]), atof(v[4]));
     fprintf(stderr, "usage: see the top of mapkit.c\n"); return 2; }
