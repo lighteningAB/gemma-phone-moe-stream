@@ -260,7 +260,10 @@ model file, native libraries, app build, check version), the load runs a check: 
 decode step per word, so the decode path and its split-KV attention run too). Each CPU word must be the NPU's clear
 top choice (no tie), or in its top 3 and at most 1.0 logit below the top. A pass keeps the NPU model; a fail is
 remembered until the key changes or "Re-run NPU check". A crash during the NPU part of the check (a DSP fault aborts
-the process) leaves a "pending" record that the next load reads as a failed check ("check crashed"). An NPU error
+the process) leaves a "pending" record that the next load reads as a failed check ("check crashed"). That record
+covers only the check: if the NPU crashes the app later, during a normal NPU load or a reply after a passed check, no
+record is left and the next request loads the model on the NPU again (a follow-up will mark NPU loads and replies the
+same way and use the CPU after an unclean exit). An NPU error
 without a verdict, a short CPU reference, or an NPU load that fails after a passed check sends this process to the CPU
 until the next Load, a settings change or a restart. Code: `NpuPolicy.kt` (tests in `src/test`),
 `EngineHost.loadChecked`; margins and app runs: `results/npu-s1c-20261221/` and its `fix-round/`.
