@@ -271,9 +271,10 @@ until the next Load, a settings change or a restart. Code: `NpuPolicy.kt` (tests
 Memory on the NPU: the layer weights are copied into NPU memory. The embedding tables stay on the CPU side (E4B: 2.7 GiB)
 and are mapped from the model file (`--load-mode mmap`), not copied, so Android can drop their pages and read them back;
 a token reads one row of each table. On Phone 3 this leaves about 2.5 GB more MemAvailable than the private copy did.
-MemAvailable counts those pages, but Android kills when *free* memory runs out: an app that takes about 2 GiB or more within
-a second or two can get the engine killed while several GB still count as available, also during a reply, and before the memory
-guard trips. The next use then loads the model again. Slower grabs (up to 4 GiB in 2.5 s) did not: 0 of 32 runs.
+MemAvailable counts those pages, but Android kills when *free* memory runs out, so it can kill the engine while several GB still
+count as available, before the memory guard trips; the next use then loads the model again. Measured: another process taking
+2.5 or 4 GiB within 1.0 or 2.5 s cost this load its model in 0 of 64 runs (private copy: 11 of 64, 10 by the memory guard and
+1 killed). Bigger grabs (7 to 10 GiB) did get the engine killed, 9 times, once during a reply.
 Replace a model file only after unloading, or copy the new one to another name and rename it: overwriting a mapped file in
 place can crash the engine or give wrong text. The status line and log say how much is mapped; anything not mapped logs a warning.
 Numbers: `results/npu-s2-map-20261222/`. Check from a shell: `moeflash-core-test -m E4B.gguf --pool 0 --device npu
