@@ -161,14 +161,18 @@ class NpuPolicyTest {
         assertEquals(DenseMode.CPU, plan(NeuralChip.NPU, phone3, 73, null, setOf(75)).mode)
     }
 
-    @Test fun leftoverPendingRecordCountsAsACrashedCheck() {
-        val crashed = CheckRecord.decode("pending\t2026-12-21\t0.0\t0\t0\t0\t")!!
-        assertTrue(crashed.pending)
-        assertFalse(crashed.pass)
-        assertEquals(DensePlan(DenseMode.CPU, false, "CPU (auto: NPU check crashed 2026-12-21)"), plan(NeuralChip.AUTO, phone3, 73, crashed))
-        assertEquals(DensePlan(DenseMode.CPU, false, "CPU (NPU setting: NPU check crashed 2026-12-21)"), plan(NeuralChip.NPU, phone3, 73, crashed))
-        assertTrue(crashed.summary(), crashed.summary().startsWith("crashed 2026-12-21: the app stopped during the NPU part of the check"))
-        assertEquals(CheckRecord.pending("2026-12-21"), crashed)
+    @Test fun npuOffAfterACrashWinsOverAPassedCheck() {
+        val off = "the app crashed during an NPU reply (exit reason 5, status 6), 2026-12-23"
+        for (s in listOf(NeuralChip.AUTO, NeuralChip.NPU)) {
+            val p = NpuPolicy.plan(s, NpuPolicy.tier(phone3, 73, skels), 73, skels, passed, null, off)
+            assertEquals(DensePlan(DenseMode.CPU, false, "CPU (${if (s == NeuralChip.AUTO) "auto" else "NPU setting"}: NPU off: $off; tap Re-run NPU check to try the NPU again)"), p)
+        }
+        assertEquals("CPU (CPU setting)", NpuPolicy.plan(NeuralChip.CPU, NpuPolicy.tier(phone3, 73, skels), 73, skels, passed, null, off).why)
+    }
+
+    @Test fun anOlderBuildsPendingRecordMeansTheCheckRunsAgain() {
+        // check version 3 wrote "pending" before its NPU part; its crash marker is now NpuRunGuard's
+        assertNull(CheckRecord.decode("pending\t2026-12-21\t0.0\t0\t0\t0\t"))
     }
 
     @Test fun sessionFallbackKeepsThisProcessOnTheCpu() {
@@ -351,7 +355,7 @@ class NpuPolicyTest {
     // ---- remembered results ----
 
     @Test fun recordRoundTrip() {
-        for (r in listOf(passed, failed, failed.copy(maxGap = Float.POSITIVE_INFINITY, reason = "tab\there"), CheckRecord.pending("2026-12-21"))) {
+        for (r in listOf(passed, failed, failed.copy(maxGap = Float.POSITIVE_INFINITY, reason = "tab\there"), CheckRecord(false, "2026-12-21", 0f, 0, 0, 0, ""))) {
             val back = CheckRecord.decode(r.encode())!!
             assertEquals(r.copy(reason = r.reason.replace('\t', ' ')), back)
         }

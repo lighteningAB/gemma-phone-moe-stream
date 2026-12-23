@@ -1,5 +1,6 @@
 package dev.moeflash.engine
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -10,6 +11,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
+import android.provider.Settings.Global
 import android.util.Log
 import java.io.File
 import java.io.RandomAccessFile
@@ -62,9 +64,12 @@ object EngineHost {
     @Volatile var debugMemSamples = 0
     /** debug hook (adb npu_check force_fail): the NPU check compares token 0 (<pad>) in place of each CPU word, so it fails */
     @Volatile var debugForceCheckFail = false
-    /** debug hook (adb --el npu_check_delay_ms N): the check waits N ms at the start of its NPU part, after the pending
-     *  record is written, so a test can kill the process there ("check crashed"); 0 = off */
+    /** debug hook (adb --el npu_check_delay_ms N): the check waits N ms at the start of its NPU part, after its crash
+     *  marker is saved, so a test can kill the process there (a kill is a stop, not a crash; see [debugCrashIn]); 0 = off */
     @Volatile var debugCheckNpuDelayMs = 0L
+    /** debug hook (adb npu_crash_in check|load|reply): the next such NPU step aborts the process (SIGABRT, as a DSP
+     *  fault does) after its crash marker is saved; null = off */
+    @Volatile var debugCrashIn: NpuPhase? = null
 
     class Model(val name: String, val file: File, val moeFlash: Boolean)
 
@@ -99,6 +104,8 @@ object EngineHost {
     @Volatile private var loadedK = 0
     @Volatile private var loadedThreads = 0
     @Volatile private var loadedDevice = NativeEngine.DEVICE_CPU // device the loaded model was asked for (dense: CPU or NPU)
+    /** check key of the loaded NPU model: its replies run under a crash marker for it ("" = not on the NPU) */
+    @Volatile private var loadedKey = ""
     /** GPU prompt reading of the loaded model (setting, expert file, session's answer) */
     @Volatile private var gpuInfo = ""
     /** how the last prompt was read: route, ubatch, GPU rows, heat stop */
@@ -118,6 +125,8 @@ object EngineHost {
      *  an NPU load failed after a passed check, or the check ended without a verdict. Forgotten at the next explicit
      *  Load, a settings change, a re-run or cleared check, and at process exit. */
     private val npuSessionCpu = HashMap<String, String>()
+    /** crash markers around every NPU step (check, load, reply); SharedPreferences "npu_run" */
+    private lateinit var guard: NpuRunGuard
 
     private lateinit var app: Context
     lateinit var settings: Settings
@@ -130,6 +139,19 @@ object EngineHost {
         app = context.applicationContext
         settings = Settings(app)
         checks = app.getSharedPreferences("npu_check", Context.MODE_PRIVATE)
+        val runs = app.getSharedPreferences("npu_run", Context.MODE_PRIVATE)
+        guard = NpuRunGuard(object : RunStore {
+            override fun get(k: String) = runs.getString(k, null)
+            override fun put(k: String, v: String?) = runs.edit().apply { if (v == null) remove(k) else putString(k, v) }.commit()
+            override fun keys(): Set<String> = runs.all.keys.toSet()
+        }, Process.myPid(), Global.getInt(app.contentResolver, Global.BOOT_COUNT, -1), System::currentTimeMillis) { LocalDate.now().toString() }
+        // before any NPU step of this process: what ended the last one, if it died in one
+        guard.settle { pid ->
+            runCatching {
+                app.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, pid, 0)
+                    .map { ProcessEnd(it.reason, it.status, it.timestamp, it.description.orEmpty()) }
+            }.getOrNull()
+        }.forEach { Log.w(TAG, "NPU crash marker: $it") }
         // once per process, off the UI thread. A hung FastRPC call here costs the load *decision* at most
         // NPU_ARCH_TIMEOUT_MS (then: CPU), but this thread stays stuck inside ggml's one-time backend registry init
         // (the Hexagon backend asks the DSP for its version while the registry is built, under the registry's static
@@ -244,9 +266,10 @@ object EngineHost {
     /** Forgets every NPU check result (adb npu_check clear); on the worker thread, so never while a check runs. */
     fun requestClearChecks() = control { clearChecks() }
 
-    /** worker thread: the remembered check results and this process's NPU fallbacks */
+    /** worker thread: the remembered check results, crash records and this process's NPU fallbacks */
     private fun clearChecks() {
         checks.edit().clear().commit()
+        guard.clear()
         npuSessionCpu.clear()
         checkLine = ""; changed() // the screen must not still show the forgotten result
         Log.i(TAG, "NPU check results cleared")
@@ -344,8 +367,9 @@ object EngineHost {
             val h = if (check) {
                 loadChecked(m, d!!).also { dev = it.second; why = decideDense(m).plan.why }.first
             } else try {
-                NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
+                fun load() = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
                     if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", device)
+                if (device == NativeEngine.DEVICE_NPU) guard.around(d!!.key, NpuPhase.LOAD) { crashTest(NpuPhase.LOAD); load() } else load()
             } catch (t: Throwable) {
                 // a passed check does not make a failed NPU load fatal: this load goes to the CPU, and so do the next
                 // ones of this process until an explicit Load, a settings change or a re-run check (npuSessionCpu)
@@ -370,6 +394,7 @@ object EngineHost {
             modelPath = m.file.path
             loadedFlash = m.moeFlash
             loadedPool = pool; loadedK = s.expertsPerToken; loadedThreads = s.threads; loadedDevice = dev
+            loadedKey = if (dev == NativeEngine.DEVICE_NPU) d!!.key else ""
             lastError = null
             hitRate = -1.0
             synchronized(lock) { handle = h; lastActive = SystemClock.elapsedRealtime() }
@@ -388,9 +413,9 @@ object EngineHost {
 
     // ---- neural chip: tier, setting, first-load check ----
 
-    private class DenseDecision(val plan: DensePlan, val key: String, val keyText: String, val record: CheckRecord?, val sessionCpu: String?) {
-        /** status line: the remembered check, or why this process stays on the CPU */
-        fun checkText() = record?.let { "NPU check: ${it.summary()}" }
+    private class DenseDecision(val plan: DensePlan, val key: String, val keyText: String, val record: CheckRecord?, val sessionCpu: String?, val off: String? = null) {
+        /** status line: why the NPU is off, the remembered check, or why this process stays on the CPU */
+        fun checkText() = off?.let { "NPU off: $it; ${NpuPolicy.NPU_BACK}" } ?: record?.let { "NPU check: ${it.summary()}" }
             ?: sessionCpu?.let { "NPU: $it (CPU until the next Load, a settings change or a restart)" } ?: ""
     }
 
@@ -420,7 +445,8 @@ object EngineHost {
         val key = sha256 { it.update(text.toByteArray()) }.take(32)
         val rec = CheckRecord.decode(checks.getString(key, null))
         val sessionCpu = npuSessionCpu[key]
-        return DenseDecision(NpuPolicy.plan(setting, tier, arch, skels, rec, sessionCpu), key, text, rec, sessionCpu)
+        val off = guard.off(key)
+        return DenseDecision(NpuPolicy.plan(setting, tier, arch, skels, rec, sessionCpu, off), key, text, rec, sessionCpu, off)
     }
 
     /** First 16 hex digits of the SHA-256 of [f] (headTail: its first and last MiB only), cached per path, size and mtime. */
@@ -446,8 +472,9 @@ object EngineHost {
      *  a time. Never holds a CPU and an NPU copy at once. Returns the model to serve and its device: the NPU one on a
      *  pass, else a fresh CPU load. What is remembered under the decision's key:
      *  - a verdict (pass, or a fail: the judge says no) -> persistent;
-     *  - "pending" while the NPU part runs: a DSP fault aborts the process, and the leftover record then reads as a
-     *    crashed check (a fail) at the next decision, so Auto does not crash again at every start;
+     *  - nothing here while the NPU part runs, but a crash marker ([NpuRunGuard], phase CHECK): a DSP fault aborts the
+     *    process, and the next start turns the leftover marker into "NPU off" (a crash) or a stop (low memory, the user),
+     *    so Auto does not crash again at every start;
      *  - no verdict (an exception in the NPU load or scoring, or a CPU reference shorter than MIN_POSITIONS) -> nothing;
      *    the CPU for this process only ([npuSessionCpu]).
      *  A memory-guard trip at any stage stops the load (no CPU fallback either): the caller fails it as for memory. */
@@ -486,29 +513,29 @@ object EngineHost {
         }
         val forced = debugForceCheckFail
         val compared = if (forced) IntArray(ref.size) else ref
-        // from here to the verdict a DSP fault kills the process: the pending record then says "check crashed"
-        if (!checks.edit().putString(d.key, CheckRecord.pending(LocalDate.now().toString()).encode()).commit()) {
-            return noVerdict("NPU check had no result: could not save the pending record (no crash protection)")
-        }
+        // from here to the verdict a DSP fault kills the process: the crash marker then tells the next start
         val delay = debugCheckNpuDelayMs
-        checkLine = "NPU check running: NPU load${if (delay > 0) " (debug delay $delay ms)" else ""}"; changed()
-        Log.i(TAG, "NPU check: pending record written, NPU part starts${if (delay > 0) " after a debug delay of $delay ms" else ""} (CPU reference $tCpu ms)")
-        if (delay > 0) Thread.sleep(delay)
-        val tNpu = SystemClock.elapsedRealtime()
+        var tNpu = 0L
         var hn = 0L
         var ps = emptyList<CheckPosition>()
         var tLoad = 0L
         val v = try {
-            hn = load(NativeEngine.DEVICE_NPU)
-            tLoad = SystemClock.elapsedRealtime() - tNpu
-            checkLine = "NPU check running: NPU scores"; changed()
-            ps = NpuPolicy.positions(compared, NativeEngine.nativeScore(hn, prompt + compared, compared.size, NpuPolicy.TOP_K))
-            NpuPolicy.judge(ps)
+            guard.around(d.key, NpuPhase.CHECK) {
+                checkLine = "NPU check running: NPU load${if (delay > 0) " (debug delay $delay ms)" else ""}"; changed()
+                Log.i(TAG, "NPU check: crash marker saved, NPU part starts${if (delay > 0) " after a debug delay of $delay ms" else ""} (CPU reference $tCpu ms)")
+                if (delay > 0) Thread.sleep(delay)
+                crashTest(NpuPhase.CHECK)
+                tNpu = SystemClock.elapsedRealtime()
+                hn = load(NativeEngine.DEVICE_NPU)
+                tLoad = SystemClock.elapsedRealtime() - tNpu
+                checkLine = "NPU check running: NPU scores"; changed()
+                ps = NpuPolicy.positions(compared, NativeEngine.nativeScore(hn, prompt + compared, compared.size, NpuPolicy.TOP_K))
+                NpuPolicy.judge(ps)
+            }
         } catch (t: Throwable) {
-            checks.edit().remove(d.key).commit() // no verdict: the pending record goes
             if (hn != 0L) NativeEngine.nativeUnload(hn)
             if (loadAborted) throw t // memory guard: not a check result, and no CPU load either
-            return noVerdict("NPU check had no result: ${t.message}")
+            return noVerdict("NPU check had no result: ${if (t is NoCrashProtection) "${t.message} (no NPU without it)" else t.message}")
         }
         val tScore = SystemClock.elapsedRealtime() - tNpu - tLoad
         val ms = SystemClock.elapsedRealtime() - t0
@@ -539,9 +566,17 @@ object EngineHost {
         if (checkLine.isNotEmpty()) append("\n$checkLine")
     }
 
+    /** debug hook: aborts the process here if [debugCrashIn] is [p] (the caller has saved its crash marker) */
+    private fun crashTest(p: NpuPhase) {
+        if (debugCrashIn != p) return
+        Log.w(TAG, "NPU crash test: aborting the process during ${p.label}")
+        Process.sendSignal(Process.myPid(), 6) // SIGABRT, as abort() after a DSP fault
+    }
+
     private fun unloadNow(why: String) {
         val h = synchronized(lock) { handle.also { handle = 0L } }
         if (h == 0L) return
+        loadedKey = ""
         val t0 = SystemClock.elapsedRealtime()
         NativeEngine.nativeUnload(h)
         modelName = null; modelPath = null; modelId = null
@@ -566,7 +601,8 @@ object EngineHost {
             Log.i(TAG, "job ${job.id} start (waited ${picked - job.submittedAt} ms, load $loadMs ms, model ${job.model.name})")
             safe { job.cb.onStart(job.id) }
             val msgs = req.messages
-            val out = NativeEngine.nativeGenerate(
+            val npuKey = loadedKey
+            fun generate() = NativeEngine.nativeGenerate(
                 h,
                 req.rawPrompt?.toByteArray(),
                 msgs?.map { it.role }?.toTypedArray(),
@@ -579,6 +615,8 @@ object EngineHost {
                     override fun onThought(utf8: ByteArray) = safe { job.cb.onThought(job.id, String(utf8)) }
                 },
             )
+            // on the NPU a DSP fault aborts the process: the crash marker tells the next start (a memory kill does not count)
+            val out = if (npuKey.isNotEmpty()) guard.around(npuKey, NpuPhase.REPLY) { crashTest(NpuPhase.REPLY); generate() } else generate()
             val stats = GenStats().apply {
                 promptTokens = out[0].toInt()
                 promptTokensEvaluated = out[1].toInt()
