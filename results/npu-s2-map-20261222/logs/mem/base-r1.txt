@@ -1,0 +1,19 @@
+installed base: bcb6dde692c8 (file bcb6dde692c8)
+1797969063952 page cache: tables 100.0% of 2.86 GB, rest 100.0% of 2.29 GB
+start_battery=34000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ NPU check PASS in 13518 ms (CPU reference 6012 ms, NPU load 4022 ms, NPU scores 3458 ms: prompt 189 tokens in one batch, then 15 one-token decode steps at context 190..204; 16 CPU words): max gap 0.000, 0 of 16 not the NPU's clear top choice, margin 1.00; per position id:rank:ties:gap 818:0:0:0.000 7217:0:0:0.000 7412:0:0:0.000 3730:0:0:0.000 1547:0:0:0.000 529:0:0:0.000 496:0:0:0.000 1657:0:0:0.000 2760:0:0:0.000 1
+ model loaded in 13525 ms (including any unload and the NPU check): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU, graph splits 2, skel /data/app/~~IOJN-UJc9yHzqLckxfD8rQ==/dev.moeflash.engine-TUW3XPU-CXHwJBfh8G480g==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3100232 kB memavail=5277936 kB; NPU (auto: 16 GB, V73, check passed 2026-12-22)
+adj [engine screen in front, model loaded]: engine=0 front=dev.moeflash.engine/dev.moeflash.engine.MainActivity
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3853 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU, graph splits 2, skel /data/app/~~IOJN-UJc9yHzqLckxfD8rQ==/dev.moeflash.engine-TUW3XPU-CXHwJBfh8G480g==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3125476 kB memavail=5254852 kB; NPU (auto: 16 GB, V73, check passed 2026-12-22)
+adj [chat app in front, job running]: engine=50 front=dev.moeflash.demo.chat/dev.moeflash.demo.chat.ChatActivity
+ job 1 done: model=gemma-4-E4B_q4_0-it reason=length prompt=1864/1864 tok 66.93 t/s, decode=160 tok (0 thought) 14.21 t/s, hit=-1.000, rss=3112196 kB (anon 2989468, file 104632, peak 7869932), memavail=4918356 kB, batt=36.0 C
+adj [chat app in front, idle]: engine=100 front=dev.moeflash.demo.chat/dev.moeflash.demo.chat.ChatActivity
+adj [another app (Settings) in front, model loaded, idle]: engine=200 front=com.android.settings/com.android.settings.homepage.SettingsHomepageActivity
+adj [home screen, idle]: engine=200 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 6.3 MB/s (40142 bytes in 0.006s)
+results/npu-s2-map-20261222/scripts/app.sh: line 17: 35556 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

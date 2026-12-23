@@ -1,0 +1,17 @@
+installed base: bcb6dde692c8 (file bcb6dde692c8)
+1797971166350 page cache: tables 100.0% of 2.86 GB, rest 100.0% of 2.29 GB
+start_battery=34000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+holding 4096 MiB; mlock=no; MemAvailable 6720904 kB; own VmRSS 4197484 kB; SwapFree 11629060 kB
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ NPU check PASS in 16839 ms (CPU reference 7866 ms, NPU load 5049 ms, NPU scores 3871 ms: prompt 189 tokens in one batch, then 15 one-token decode steps at context 190..204; 16 CPU words): max gap 0.000, 0 of 16 not the NPU's clear top choice, margin 1.00; per position id:rank:ties:gap 818:0:0:0.000 7217:0:0:0.000 7412:0:0:0.000 3730:0:0:0.000 1547:0:0:0.000 529:0:0:0.000 496:0:0:0.000 1657:0:0:0.000 2760:0:0:0.000 1
+ model loaded in 16845 ms (including any unload and the NPU check): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU, graph splits 2, skel /data/app/~~FYDy-XZeY7NoPBknuGU1ww==/dev.moeflash.engine-f9rmFXFWczf4sWhH5eGW9g==/lib/arm64/libggml-htp-v73.so) threads=6 rss=2881020 kB memavail=1518476 kB; NPU (auto: 16 GB, V73, check passed 2026-12-22)
+1797971424388 page cache: tables 0.0% of 2.86 GB, rest 0.0% of 2.29 GB
+adj [after the load]: engine=0 front=dev.moeflash.engine/dev.moeflash.engine.MainActivity
+ job 1 done: model=gemma-4-E4B_q4_0-it reason=length prompt=1864/1864 tok 63.56 t/s, decode=256 tok (0 thought) 13.98 t/s, hit=-1.000, rss=645812 kB (anon 560844, file 73972, peak 7542764), memavail=1046804 kB, batt=37.0 C
+1797971473957 page cache: tables 0.0% of 2.86 GB, rest 0.0% of 2.29 GB
+adj [after the reply]: engine=50 front=dev.moeflash.demo.chat/dev.moeflash.demo.chat.ChatActivity
+filler alive: 13725
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 7.2 MB/s (42435 bytes in 0.006s)
+./scripts/app.sh: line 17: 42766 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

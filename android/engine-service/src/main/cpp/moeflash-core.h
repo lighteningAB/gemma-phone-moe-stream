@@ -25,7 +25,8 @@
 // (stream 2: a split mode, graphics chip for prompts and NPU for replies); MoE models ignore it (CPU + hybrid GPU).
 enum moeflash_device {
     MOEFLASH_DEVICE_CPU = 0, // no device (-dev none), n_gpu_layers 0
-    MOEFLASH_DEVICE_NPU = 1, // HTP0, all layers, no host buffer type (--no-host), HVX only (GGML_HEXAGON_NHMX=0)
+    MOEFLASH_DEVICE_NPU = 1, // HTP0, all layers, no host buffer type (--no-host), HVX only (GGML_HEXAGON_NHMX=0); the
+                             // embedding tables stay on the CPU side, mapped from the file (--load-mode mmap)
 };
 
 struct moeflash_load_args {

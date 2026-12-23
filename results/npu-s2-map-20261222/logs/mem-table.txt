@@ -1,0 +1,77 @@
+== logs/mem/base-r1: battery 34->36 C, MemAvailable start 10.96 lowest 4703244 kB, engine pids [25886]
+  load-check              15.9s MemAvail low  5.14 end  5.28 | SwapFree low 11.62 | engine anon max 3.29 end 2.98, file max 5.15 min 0.11 end 0.11, swap 0.04 | majflt +42 | adj [0]
+  load-again               5.2s MemAvail low  5.25 end  5.25 | SwapFree low 11.63 | engine anon max 3.53 end 3.00, file max 0.11 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [0]
+  reply:prompt            27.9s MemAvail low  5.09 end  5.10 | SwapFree low 11.60 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +1 | adj [50]
+  reply:reply             11.3s MemAvail low  4.92 end  4.92 | SwapFree low 11.60 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  tokens [reply]: 160 pieces, first 27859 ms, gap median 70 p99 76 max 85 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 19, 1870 MB; adj<=200: 0
+     com.google.android.apps.turbo adj 975 69 MB (load-check)
+     com.android.angle adj 975 66 MB (load-check)
+     com.google.android.cellbroadcastreceiver adj 965 89 MB (load-check)
+     com.google.android.apps.wellbeing adj 965 85 MB (load-check)
+     com.google.android.accessibility.switchaccess adj 965 72 MB (load-check)
+     com.google.android.euicc adj 955 84 MB (load-check)
+     com.google.android.marvin.talkback adj 955 77 MB (load-check)
+     com.google.android.healthconnect.controller adj 955 70 MB (load-check)
+     com.nothing.userguide adj 945 80 MB (load-check)
+     com.google.android.webview:webview_service adj 945 72 MB (load-check)
+     com.nothing.essentialintelligence adj 945 71 MB (load-check)
+     com.android.keychain adj 935 74 MB (load-check)
+     com.android.traceur adj 935 68 MB (load-check)
+     com.android.settings adj 935 98 MB (load-check)
+     com.android.vending:background adj 925 166 MB (load-check)
+     com.android.vending:quick_launch adj 925 140 MB (load-check)
+     com.google.android.verifier adj 925 108 MB (load-check)
+     com.android.vending adj 915 281 MB (load-check)
+     com.google.android.odad adj 915 98 MB (load-check)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/mem/base-r2: battery 34->35 C, MemAvailable start 10.71 lowest 4688368 kB, engine pids [29937]
+  load-check              16.0s MemAvail low  5.23 end  5.24 | SwapFree low 11.32 | engine anon max 3.54 end 2.98, file max 5.14 min 0.10 end 0.10, swap 0.03 | majflt +94 | adj [0]
+  load-again               5.8s MemAvail low  5.27 end  5.27 | SwapFree low 11.42 | engine anon max 3.36 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [0]
+  reply:prompt            27.9s MemAvail low  5.09 end  5.15 | SwapFree low 11.46 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  reply:reply             10.9s MemAvail low  5.14 end  5.14 | SwapFree low 11.46 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  tokens [reply]: 160 pieces, first 27911 ms, gap median 68 p99 74 max 82 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 24, 2456 MB; adj<=200: 0
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 985 107 MB (load-check)
+     com.google.android.gms.unstable adj 975 133 MB (load-check)
+     com.android.vending:quick_launch adj 975 120 MB (load-check)
+     com.google.android.tts adj 975 99 MB (load-check)
+     com.google.android.projection.gearhead:shared adj 975 95 MB (load-check)
+     com.nothing.user.center adj 965 160 MB (load-check)
+     com.google.android.partnersetup adj 965 80 MB (load-check)
+     com.android.angle adj 965 65 MB (load-check)
+     com.android.chrome adj 965 120 MB (load-check)
+     com.google.android.apps.safetyhub adj 955 105 MB (load-check)
+     android.process.acore adj 955 89 MB (load-check)
+     com.google.android.accessibility.switchaccess adj 955 73 MB (load-check)
+     com.android.traceur adj 955 64 MB (load-check)
+     com.google.android.googlequicksearchbox:search adj 945 144 MB (load-check)
+     com.google.android.euicc adj 945 82 MB (load-check)
+     com.google.android.cellbroadcastreceiver adj 945 69 MB (load-check)
+     com.google.android.healthconnect.controller adj 945 64 MB (load-check)
+     com.google.android.projection.gearhead:projection adj 935 94 MB (load-check)
+     com.nothing.userguide adj 935 76 MB (load-check)
+     com.google.android.marvin.talkback adj 935 76 MB (load-check)
+     com.nothing.essentialintelligence adj 935 68 MB (load-check)
+     com.android.vending adj 925 176 MB (load-check)
+     com.google.android.gms.ui adj 925 171 MB (load-check)
+     com.google.android.apps.messaging adj 995 125 MB (load-again)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/mem/new-r1: battery 34->35 C, MemAvailable start 10.66 lowest 7228728 kB, engine pids [24096]
+  load-check              14.9s MemAvail low  7.54 end  7.56 | SwapFree low 11.70 | engine anon max 3.04 end 0.17, file max 5.14 min 0.10 end 2.90, swap 0.03 | majflt +97 | adj [0]
+  load-again               3.5s MemAvail low  7.61 end  7.61 | SwapFree low 11.70 | engine anon max 0.74 end 0.22, file max 5.14 min 0.11 end 2.90, swap 0.03 | majflt +0 | adj [0]
+  reply:prompt            27.9s MemAvail low  7.40 end  7.40 | SwapFree low 11.70 | engine anon max 0.22 end 0.20, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  reply:reply             10.9s MemAvail low  7.40 end  7.40 | SwapFree low 11.70 | engine anon max 0.21 end 0.21, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  tokens [reply]: 160 pieces, first 27910 ms, gap median 68 p99 74 max 81 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 2, 251 MB; adj<=200: 0
+     com.nothing.user.center adj 975 162 MB (load-check)
+     android.process.acore adj 975 89 MB (load-check)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/mem/new-r2: battery 34->36 C, MemAvailable start 10.94 lowest 7425652 kB, engine pids [25714]
+  load-check              14.2s MemAvail low  7.78 end  7.81 | SwapFree low 11.21 | engine anon max 3.04 end 0.17, file max 5.14 min 0.11 end 2.90, swap 0.03 | majflt +26 | adj [0]
+  load-again               3.5s MemAvail low  7.79 end  7.79 | SwapFree low 11.21 | engine anon max 0.74 end 0.21, file max 5.14 min 0.11 end 2.90, swap 0.03 | majflt +0 | adj [0]
+  reply:prompt            27.8s MemAvail low  7.60 end  7.69 | SwapFree low 11.21 | engine anon max 0.20 end 0.20, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  reply:reply             10.8s MemAvail low  7.67 end  7.67 | SwapFree low 11.21 | engine anon max 0.20 end 0.20, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  tokens [reply]: 160 pieces, first 27829 ms, gap median 68 p99 71 max 86 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 0, 0 MB; adj<=200: 0
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
