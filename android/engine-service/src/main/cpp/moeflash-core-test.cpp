@@ -39,6 +39,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <climits>
 #include <cstdio>
 #include <thread>
 #include <cstdlib>
@@ -50,8 +51,10 @@ static double ms_since(std::chrono::steady_clock::time_point t) {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
 }
 
-// KiB of `path` mapped in this process now, and *anon_kb = its private (anonymous) resident memory. Linux only, else 0
-static long mapped_kb(const std::string & path, long * anon_kb) {
+// KiB of `file` mapped in this process now, and *anon_kb = its private (anonymous) resident memory. Linux only, else 0
+static long mapped_kb(const std::string & file, long * anon_kb) {
+    char real[PATH_MAX]; // smaps has the resolved path: match that, so a symlink or a relative path works too
+    const std::string path = realpath(file.c_str(), real) ? real : file;
     long kb = 0;
     bool in = false;
     std::ifstream f("/proc/self/smaps");
