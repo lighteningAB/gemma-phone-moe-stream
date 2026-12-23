@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# burst-table.py --check RUN | burst-table.py RUN... : validity and outcome of the fixed-amount bursts; rules in burst-plan.md
+# burst-table.py --check RUN | burst-table.py RUN... : validity and outcome of the fixed-amount bursts; rules in burst-plan.md; runs named F... follow burst-fast-plan.md
 import csv,gzip,math,os,re,sys
 def op(f): return open(f,errors='replace') if os.path.exists(f) else gzip.open(f+'.gz','rt',errors='replace')
 def analyse(f):
@@ -17,20 +17,21 @@ def analyse(f):
     pre=[r for r in rows if float(r['epoch_ms'])<=a and r['oom_adj']!='-9999']; d['adj']=int(pre[-1]['oom_adj']) if pre else None
     d['avail0'],d['free0']=st[0][3]/1e6,st[0][4]/1e6; d['others0']=(re.search(r'adj>200: (\d*)',t) or [0,'?'])[1]
     js=[l for l in log if ep(l)<a and re.search(r'MoeEngine: job \d+ start',l)]; jd=[l for l in log if ep(l)<a and re.search(r'MoeEngine: job \d+ (done|failed|cancelled)',l)]; d['running']=len(js)-len(jd); foc=(re.search(r'mCurrentFocus=.*',t) or [''])[0]
-    x=[l for l in log if 'token_ms=' in l]; s0=[ep(l) for l in log if re.search(r'MoeDemo.*job \d+ started',l)]; tk=[s0[0]+int(v) for v in x[0].split('token_ms=')[1].split(',') if v] if x and s0 else []
+    tag='[r'+n+']'; x=[l for l in log if tag+' token_ms=' in l]; sj=[l for l in log if tag+' job ' in l and l.endswith(' started')]; s0=[ep(l) for l in sj]; job=re.search(r'job (\d+) started',sj[0])[1] if sj else '-'; tk=[s0[0]+int(v) for v in x[0].split('token_ms=')[1].split(',') if v] if x and s0 else []
     d['tok0']=sum(v<=a for v in tk); gp=[(q-p) for p,q in zip(tk,tk[1:]) if q>=a]; d['gap']=max(gp) if gp else None
     if d['cond']=='idle':
         if js: bad.append('a job had run')
         if d['adj']!=200: bad.append(f"adj {d['adj']} not 200")
         if 'nothing.launcher' not in foc: bad.append('home screen not in front')
     else:
+        if n[0]=='F' and d['adj']!=100: bad.append(f"adj {d['adj']} not 100")
         if d['running']!=1: bad.append('no single running job')
         if not 30<=d['tok0']<=80: bad.append(f"{d['tok0']} tokens at the start")
         if 'demo.chat' not in foc: bad.append('chat not in front')
-        dn=[l for l in log if re.search(r'MoeEngine: job \d+ (done|failed)',l)]; d['reply']='none'
+        dn=[l for l in log if re.search(r'MoeEngine: job '+job+' (done|failed)',l)]; d['reply']='none'
         if dn: g=re.search(r'decode=(\d+) tok.*?([\d.]+) t/s',dn[0]); d['reply']=('complete ' if 'reason=length' in dn[0] or 'reason=end' in dn[0] else 'cut ')+(g[1] if g else str(len(tk)))
         else: d['reply']=f'cut {len(tk)}'
-        an=[l.split('answer_b64=')[1] for l in log if 'answer_b64=' in l]; d['answer']=an[0] if an else ''
+        an=[l.split('answer_b64=')[1] for l in log if tag+' answer_b64=' in l]; d['answer']=an[0] if an else ''
     win=lambda l:a<=ep(l)<=b
     k=[]; fp=None
     for l in log:

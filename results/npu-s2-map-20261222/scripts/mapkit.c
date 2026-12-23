@@ -7,10 +7,13 @@
 //                       app dies, MemAvailable < 1100 MB (just above the app's own guard) or MAX_MIB is held; hold 3 s; one line per step
 //   burst MIB MS HOLD_S  a FIXED amount: MIB of random memory in 32 MiB steps spread evenly over MS, hold HOLD_S, exit. Never looks at what is left.
 //                       One line per step and every 100 ms of the hold (time, held, MemAvailable, MemFree)
+//   burstp MIB MS HOLD_S THREADS  the same with several threads, for speeds one thread cannot reach; a line every 20 ms while it fills
 //   squeeze FLOOR_MIB SECONDS  take random memory until MemAvailable <= FLOOR_MIB, keep it there SECONDS, then exit
 #include <dirent.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -104,10 +107,34 @@ static int burst(long mib, double span, double secs) {
         double w = next - ms(CLOCK_BOOTTIME); if (w > 0) usleep((useconds_t) (w * 1000));
     }
     printf("%.0f burst: RELEASE %ld MiB\n", ms(CLOCK_REALTIME), held); return 0; }
+static long bp_mib; static double bp_t0, bp_span; static atomic_long bp_next, bp_held;
+static void *bp_fill(void *seed) { // each thread takes the next 32 MiB step, waits for that step's time, fills it with its own random stream
+    uint64_t x = 88172645463325252ull ^ ((uint64_t) (uintptr_t) seed * 0x9E3779B97F4A7C15ull);
+    for (;;) {
+        const long k = atomic_fetch_add(&bp_next, 1); if (k * 32 >= bp_mib) return NULL;
+        double w = bp_t0 + k * bp_span * 32 / bp_mib - ms(CLOCK_BOOTTIME); if (w > 0) usleep((useconds_t) (w * 1000));
+        uint64_t *b = mmap(NULL, 32 << 20, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); if (b == MAP_FAILED) { perror("mmap"); exit(1); }
+        for (size_t i = 0; i < (32 << 20) / 8; i++) { x ^= x << 13; x ^= x >> 7; x ^= x << 17; b[i] = x; }
+        atomic_fetch_add(&bp_held, 32);
+    }
+}
+static int burstp(long mib, double span, double secs, int n) {
+    pthread_t t[8]; char a[32] = "?"; slurp("/proc/self/oom_score_adj", a, sizeof a); double full = 0; if (n < 1 || n > 8) return 2;
+    bp_mib = mib; bp_span = span; bp_t0 = ms(CLOCK_BOOTTIME);
+    printf("%.0f burst: START %ld MiB in %.0f ms, hold %.0f s, %d threads, own adj %s", ms(CLOCK_REALTIME), mib, span, secs, n, a);
+    for (long i = 0; i < n; i++) pthread_create(&t[i], NULL, bp_fill, (void *) (i + 1));
+    for (;;) {
+        const long h = atomic_load(&bp_held); if (h >= mib && !full) { full = ms(CLOCK_BOOTTIME); printf("%.0f burst: FULL %ld MiB after %.0f ms\n", ms(CLOCK_REALTIME), h, full - bp_t0); }
+        printf("%.0f burst: +%.3f s held %ld MiB avail %ld kB free %ld kB\n", ms(CLOCK_REALTIME), (ms(CLOCK_BOOTTIME) - bp_t0) / 1e3, h, meminfo("MemAvailable:"), meminfo("MemFree:")); fflush(stdout);
+        if (full && ms(CLOCK_BOOTTIME) - full >= secs * 1e3) break;
+        usleep(full ? 100000 : 20000);
+    }
+    printf("%.0f burst: RELEASE %ld MiB\n", ms(CLOCK_REALTIME), atomic_load(&bp_held)); return 0; }
 int main(int c, char **v) {
     if (c == 3 && !strcmp(v[1], "sample")) return sample(v[2]);
     if (c == 4 && !strcmp(v[1], "pc")) return pc(v[2], v[3]);
     if ((c == 5 || c == 7) && !strcmp(v[1], "ramp")) return ramp(atol(v[2]), atol(v[3]), atol(v[4]), c == 7 ? atol(v[5]) : 1100, c == 7 ? atol(v[6]) : 3);
     if (c == 4 && !strcmp(v[1], "squeeze")) return squeeze(atol(v[2]), atof(v[3]));
     if (c == 5 && !strcmp(v[1], "burst")) return burst(atol(v[2]), atof(v[3]), atof(v[4]));
+    if (c == 6 && !strcmp(v[1], "burstp")) return burstp(atol(v[2]), atof(v[3]), atof(v[4]), atoi(v[5]));
     fprintf(stderr, "usage: see the top of mapkit.c\n"); return 2; }
