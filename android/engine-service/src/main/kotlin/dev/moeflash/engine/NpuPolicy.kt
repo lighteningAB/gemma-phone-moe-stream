@@ -97,34 +97,51 @@ object NpuPolicy {
      *  4 active 64-token blocks, context 193; flash-attn-ops.c). A model whose chat tokenizes shorter gets no verdict. */
     const val MIN_CHECK_CONTEXT = 196
 
-    /** stops in a row (low memory, the user, a phone restart) in a check or an NPU load before the NPU is off for that
-     *  key; a crash turns it off at once ([NpuRunGuard]) */
+    /** ends in a row of a step that are not a clear crash before the NPU is off for that key ([NpuRunGuard]): stops (low
+     *  memory, the user, a phone restart) in a check, load or unload, and unclear ends in any step. A crash: at once. */
     const val MAX_STOPS = 2
+    /** an exit record this much older than the marker still counts (the clock may be set back meanwhile, e.g. by network
+     *  time). Pids are reused, but the newest record wins, so an older process's record matters only when ours is missing. */
+    const val CLOCK_SLACK_MS = 60_000L
     /** how a user gets the NPU back after a crash; the status line and the docs say it */
-    const val NPU_BACK = "tap Re-run NPU check to try the NPU again"
+    const val NPU_BACK = "To use the NPU again, tap Re-run NPU check."
 
-    /** Did a process that ended with this ApplicationExitInfo reason and status crash? No = Android or the user stopped
-     *  it: low memory, a force stop, an update, a permission change. Signal 9 counts as a stop too: it is how a low-memory
-     *  kill looks where Android does not report it as LOW_MEMORY. A DSP fault aborts the process: CRASH_NATIVE. */
-    fun crashed(reason: Int, status: Int): Boolean = when (reason) {
-        ApplicationExitInfo.REASON_SIGNALED -> status != 9
-        ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_ANR,
-        ApplicationExitInfo.REASON_EXIT_SELF, ApplicationExitInfo.REASON_INITIALIZATION_FAILURE, ApplicationExitInfo.REASON_UNKNOWN -> true
-        else -> false
+    /** What an ApplicationExitInfo reason and status say about the NPU step that was running:
+     *  - CRASH: a native crash (a DSP fault aborts the process: CRASH_NATIVE, or a signal other than 9);
+     *  - STOP: Android or the user ended it (low memory, a force stop, an update, a permission change; signal 9 is how a
+     *    low-memory kill looks where Android does not report it as LOW_MEMORY);
+     *  - UNCLEAR: anything else (a Java crash, an ANR, the app's own exit, unknown): maybe not the NPU at all. */
+    fun endKind(reason: Int, status: Int): EndKind = when (reason) {
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> EndKind.CRASH
+        ApplicationExitInfo.REASON_SIGNALED -> if (status == 9) EndKind.STOP else EndKind.CRASH
+        ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED,
+        ApplicationExitInfo.REASON_PERMISSION_CHANGE, ApplicationExitInfo.REASON_DEPENDENCY_DIED, ApplicationExitInfo.REASON_OTHER,
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE, ApplicationExitInfo.REASON_FREEZER, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE,
+        ApplicationExitInfo.REASON_PACKAGE_UPDATED -> EndKind.STOP
+        else -> EndKind.UNCLEAR
+    }
+
+    /** "low memory" for the status line; numbers only for reasons without a plain name */
+    fun reasonName(reason: Int, status: Int): String = when (reason) {
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash, signal $status"
+        ApplicationExitInfo.REASON_SIGNALED -> if (status == 9) "killed (signal 9)" else "signal $status"
+        ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
+        ApplicationExitInfo.REASON_CRASH -> "Java crash"
+        ApplicationExitInfo.REASON_ANR -> "not responding (ANR)"
+        ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "stopped by the user"
+        ApplicationExitInfo.REASON_EXIT_SELF -> "the app exited"
+        else -> "exit reason $reason, status $status"
     }
 
     /** How the process of a leftover [m] ended. [bootNow]: this boot's count (-1 = unknown). [ends]: Android's exit
-     *  records of m.pid (null = could not ask). Pids are reused, so a record older than the marker is someone else's.
-     *  - another boot: a stop (the phone restarted or its battery ran out; [MAX_STOPS] still limits an NPU fault that
-     *    restarts the phone);
-     *  - a record from after the marker: [crashed] says which;
-     *  - none: a crash (the process is gone and Android does not say why). */
+     *  records of m.pid (null = could not ask); they survive a restart. The newest record from after the marker (less
+     *  [CLOCK_SLACK_MS]) decides ([endKind]). None: another boot is a STOP (the phone restarted or its battery ran out;
+     *  [MAX_STOPS] still limits an NPU fault that restarts the phone), else UNCLEAR. */
     fun runEnd(m: RunMarker, bootNow: Int, ends: List<ProcessEnd>?): RunEnd {
-        if (m.boot >= 0 && bootNow >= 0 && m.boot != bootNow) return RunEnd(false, "the phone restarted")
-        val e = ends.orEmpty().filter { it.timestampMs >= m.startMs }.maxByOrNull { it.timestampMs }
-            ?: return RunEnd(true, if (ends == null) "Android's exit records could not be read" else "Android has no exit record of it")
-        val what = "exit reason ${e.reason}, status ${e.status}" + if (e.description.isEmpty()) "" else ", ${e.description}"
-        return RunEnd(crashed(e.reason, e.status), what)
+        val e = ends.orEmpty().filter { it.timestampMs >= m.startMs - CLOCK_SLACK_MS }.maxByOrNull { it.timestampMs }
+        if (e != null) return RunEnd(endKind(e.reason, e.status), reasonName(e.reason, e.status))
+        if (m.boot >= 0 && bootNow >= 0 && m.boot != bootNow) return RunEnd(EndKind.STOP, "the phone restarted")
+        return RunEnd(EndKind.UNCLEAR, if (ends == null) "Android's exit records could not be read" else "Android has no exit record of it")
     }
 
     fun memClass(memTotalKb: Long): MemClass = when {
@@ -172,7 +189,7 @@ object NpuPolicy {
         }
         val who = if (setting == NeuralChip.AUTO) "auto" else "NPU setting"
         return when {
-            off != null -> DensePlan(DenseMode.CPU, false, "CPU ($who: NPU off: $off; $NPU_BACK)")
+            off != null -> DensePlan(DenseMode.CPU, false, "CPU ($who: NPU off: $off)")
             record != null && !record.pass -> DensePlan(DenseMode.CPU, false, "CPU ($who: NPU check failed ${record.date})")
             sessionCpu != null -> DensePlan(DenseMode.CPU, false, "CPU ($who: $sessionCpu; NPU again after Load, a settings change or a restart)")
             record == null -> DensePlan(DenseMode.NPU, true, "NPU ($via, check pending)")

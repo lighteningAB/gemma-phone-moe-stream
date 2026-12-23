@@ -12,15 +12,15 @@ object ScreenRules {
     fun actOnCreate(restored: Boolean, intentFlags: Int): Boolean =
         !restored && intentFlags and FLAG_LAUNCHED_FROM_HISTORY == 0
 
-    /** May an intent's npu_check extra (rerun, clear, force_fail, off) act? Only in debuggable builds: the activity is
-     *  exported (it is the launcher), so in a release build any app could clear the check results or start a check. The
-     *  Re-run NPU check button always works. */
-    fun npuCheckHookAllowed(debuggable: Boolean): Boolean = debuggable
+    /** May an intent's adb extras (npu_check, action load/unload/set/..., the debug hooks) act? Only in debuggable builds:
+     *  the activity is exported (it is the launcher), so in a release build any app could clear the check results, start
+     *  a check, force the NPU on or point the engine at another model file. The buttons always work. */
+    fun hooksAllowed(debuggable: Boolean): Boolean = debuggable
 
-    /** What the Neural chip button says after a change. A dense model that is loaded moves at the next reply or Load
-     *  (each job loads its model again when the device the plan picks has changed); nothing reloads before that. */
-    fun chipNote(label: String): String = "Neural chip: $label. Applies at the next reply or Load (a loaded dense model reloads then)."
+    /** What the Neural chip button says after a change. Dense models only; a loaded one moves at the next reply or Load
+     *  if the setting changes where it runs (each job asks the plan again); nothing reloads before that. */
+    fun chipNote(label: String): String = "Neural chip: $label. For dense models; applies at the next reply or Load."
 
     /** What the Re-run NPU check button says */
-    const val RECHECK_NOTE = "NPU check results and crash records cleared, so the NPU is tried again; a loaded dense model that would use the NPU reloads and checks now."
+    const val RECHECK_NOTE = "NPU check results and crash records cleared. Where the setting picks the NPU, a loaded dense model reloads and checks now; otherwise at the next load."
 }

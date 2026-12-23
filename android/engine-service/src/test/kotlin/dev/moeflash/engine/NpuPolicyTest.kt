@@ -162,10 +162,10 @@ class NpuPolicyTest {
     }
 
     @Test fun npuOffAfterACrashWinsOverAPassedCheck() {
-        val off = "the app crashed during an NPU reply (exit reason 5, status 6), 2026-12-23"
+        val off = "the app crashed during an NPU reply (native crash, signal 6), 2026-12-23"
         for (s in listOf(NeuralChip.AUTO, NeuralChip.NPU)) {
             val p = NpuPolicy.plan(s, NpuPolicy.tier(phone3, 73, skels), 73, skels, passed, null, off)
-            assertEquals(DensePlan(DenseMode.CPU, false, "CPU (${if (s == NeuralChip.AUTO) "auto" else "NPU setting"}: NPU off: $off; tap Re-run NPU check to try the NPU again)"), p)
+            assertEquals(DensePlan(DenseMode.CPU, false, "CPU (${if (s == NeuralChip.AUTO) "auto" else "NPU setting"}: NPU off: $off)"), p)
         }
         assertEquals("CPU (CPU setting)", NpuPolicy.plan(NeuralChip.CPU, NpuPolicy.tier(phone3, 73, skels), 73, skels, passed, null, off).why)
     }

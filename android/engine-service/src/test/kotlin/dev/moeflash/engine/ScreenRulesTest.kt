@@ -14,12 +14,12 @@ class ScreenRulesTest {
     }
 
     @Test fun otherAppsCannotClearOrRerunTheCheckInAReleaseBuild() {
-        assertFalse(ScreenRules.npuCheckHookAllowed(debuggable = false))
-        assertTrue(ScreenRules.npuCheckHookAllowed(debuggable = true))
+        assertFalse(ScreenRules.hooksAllowed(debuggable = false))
+        assertTrue(ScreenRules.hooksAllowed(debuggable = true))
     }
 
     @Test fun theNeuralChipButtonSaysWhenItApplies() {
-        assertEquals("Neural chip: NPU. Applies at the next reply or Load (a loaded dense model reloads then).", ScreenRules.chipNote("NPU"))
+        assertEquals("Neural chip: NPU. For dense models; applies at the next reply or Load.", ScreenRules.chipNote("NPU"))
         assertTrue(ScreenRules.RECHECK_NOTE.contains("crash records cleared"))
     }
 }

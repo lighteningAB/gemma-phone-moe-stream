@@ -62,30 +62,41 @@ class NpuRunGuardTest {
     // ---- what counts as a crash ----
 
     @Test fun exitReasons() {
-        for (r in listOf(REASON_CRASH_NATIVE, REASON_CRASH, REASON_ANR, REASON_EXIT_SELF, REASON_UNKNOWN)) assertTrue("reason $r", NpuPolicy.crashed(r, 0))
+        for (r in listOf(REASON_CRASH, REASON_ANR, REASON_EXIT_SELF, REASON_UNKNOWN)) assertEquals("reason $r", EndKind.UNCLEAR, NpuPolicy.endKind(r, 0))
         for (r in listOf(REASON_LOW_MEMORY, REASON_USER_REQUESTED, REASON_USER_STOPPED, REASON_PERMISSION_CHANGE, REASON_DEPENDENCY_DIED, REASON_OTHER))
-            assertFalse("reason $r", NpuPolicy.crashed(r, 0))
-        assertFalse("SIGKILL: a low-memory kill Android did not label", NpuPolicy.crashed(REASON_SIGNALED, 9))
-        assertTrue("SIGSEGV", NpuPolicy.crashed(REASON_SIGNALED, 11))
-        assertTrue("SIGABRT", NpuPolicy.crashed(REASON_SIGNALED, 6))
+            assertEquals("reason $r", EndKind.STOP, NpuPolicy.endKind(r, 0))
+        assertEquals("a DSP fault aborts the process", EndKind.CRASH, NpuPolicy.endKind(REASON_CRASH_NATIVE, 6))
+        assertEquals("SIGKILL: a low-memory kill Android did not label", EndKind.STOP, NpuPolicy.endKind(REASON_SIGNALED, 9))
+        assertEquals("SIGSEGV", EndKind.CRASH, NpuPolicy.endKind(REASON_SIGNALED, 11))
+        assertEquals("SIGABRT", EndKind.CRASH, NpuPolicy.endKind(REASON_SIGNALED, 6))
+        assertEquals("low memory", NpuPolicy.reasonName(REASON_LOW_MEMORY, 0))
+        assertEquals("native crash, signal 6", NpuPolicy.reasonName(REASON_CRASH_NATIVE, 6))
     }
 
     @Test fun anOldExitRecordOfAReusedPidIsNotThisOne() {
-        val m = RunMarker(NpuPhase.REPLY, 4711, startMs = 5000, boot = 7, date = "2026-12-23")
-        // a crash of another process with the same pid, before the marker: ignored -> no record -> crash (unknown)
-        assertEquals(RunEnd(true, "Android has no exit record of it"), NpuPolicy.runEnd(m, 7, nativeCrash(at = 4999)))
+        val m = RunMarker(NpuPhase.REPLY, 4711, startMs = 500_000, boot = 7, date = "2026-12-23")
+        val old = 500_000 - NpuPolicy.CLOCK_SLACK_MS - 1
+        // a crash of another process with the same pid, well before the marker: ignored -> no record -> unclear
+        assertEquals(RunEnd(EndKind.UNCLEAR, "Android has no exit record of it"), NpuPolicy.runEnd(m, 7, nativeCrash(at = old)))
         // the newest record after the marker decides
-        assertFalse(NpuPolicy.runEnd(m, 7, nativeCrash(at = 4000) + lowMemory(at = 6000)).crash)
-        assertTrue(NpuPolicy.runEnd(m, 7, lowMemory(at = 5000) + nativeCrash(at = 7000)).crash)
-        assertTrue(NpuPolicy.runEnd(m, 7, null).crash)
+        assertEquals(EndKind.STOP, NpuPolicy.runEnd(m, 7, nativeCrash(at = old) + lowMemory(at = 600_000)).kind)
+        assertEquals(EndKind.CRASH, NpuPolicy.runEnd(m, 7, lowMemory(at = 500_000) + nativeCrash(at = 700_000)).kind)
+        assertEquals(EndKind.UNCLEAR, NpuPolicy.runEnd(m, 7, null).kind)
     }
 
-    @Test fun aPhoneRestartIsAStop() {
-        val m = RunMarker(NpuPhase.LOAD, 4711, 5000, boot = 7, date = "2026-12-23")
-        assertEquals(RunEnd(false, "the phone restarted"), NpuPolicy.runEnd(m, 8, emptyList()))
-        // boot count unknown on either side: decided by the exit record as usual
-        assertTrue(NpuPolicy.runEnd(m.copy(boot = -1), 8, emptyList()).crash)
-        assertTrue(NpuPolicy.runEnd(m, -1, emptyList()).crash)
+    @Test fun aClockSetBackAFewSecondsStillFindsTheRecord() {
+        val m = RunMarker(NpuPhase.REPLY, 4711, startMs = 500_000, boot = 7, date = "2026-12-23")
+        assertEquals(RunEnd(EndKind.STOP, "low memory"), NpuPolicy.runEnd(m, 7, lowMemory(at = 500_000 - 5_000)))
+    }
+
+    @Test fun aPhoneRestartIsAStopUnlessAndroidRecordedACrash() {
+        val m = RunMarker(NpuPhase.REPLY, 4711, 5000, boot = 7, date = "2026-12-23")
+        assertEquals(RunEnd(EndKind.STOP, "the phone restarted"), NpuPolicy.runEnd(m, 8, emptyList()))
+        // exit records survive a restart: a crash before it is still a crash
+        assertEquals(EndKind.CRASH, NpuPolicy.runEnd(m, 8, nativeCrash(at = 6000)).kind)
+        // boot count unknown on either side: no record is unclear
+        assertEquals(EndKind.UNCLEAR, NpuPolicy.runEnd(m.copy(boot = -1), 8, emptyList()).kind)
+        assertEquals(EndKind.UNCLEAR, NpuPolicy.runEnd(m, -1, emptyList()).kind)
     }
 
     // ---- the guard ----
@@ -97,18 +108,18 @@ class NpuRunGuardTest {
         assertEquals(1, log.size)
         val off = next.off(key)
         assertNotNull(off)
-        assertTrue(off!!, off.startsWith("the app crashed during an NPU reply (exit reason $REASON_CRASH_NATIVE, status 6), 2026-12-23"))
+        assertEquals("the app crashed during an NPU reply (native crash, signal 6), 2026-12-23", off)
         assertNull(next.off(other))
         assertTrue("the marker is gone", store.keys().none { it.startsWith("run|") })
         // the plan then uses the CPU and says how to get the NPU back
         val p = NpuPolicy.plan(NeuralChip.AUTO, NpuPolicy.tier(15_554_856L, 73, setOf(73)), 73, setOf(73),
             CheckRecord(true, "2026-12-21", 0f, 0, 16, 9000, ""), off = off)
         assertEquals(DenseMode.CPU, p.mode)
-        assertEquals("CPU (auto: NPU off: $off; tap Re-run NPU check to try the NPU again)", p.why)
+        assertEquals("CPU (auto: NPU off: $off)", p.why)
     }
 
     @Test fun aCrashInALoadOrTheCheckTurnsItOffToo() {
-        for (phase in listOf(NpuPhase.LOAD, NpuPhase.CHECK)) {
+        for (phase in listOf(NpuPhase.LOAD, NpuPhase.UNLOAD, NpuPhase.CHECK)) {
             store.m.clear()
             dieIn(100, phase)
             val g = process(101)
@@ -138,11 +149,11 @@ class NpuRunGuardTest {
         val g1 = process(101)
         val log1 = g1.settle { lowMemory() }
         assertNull("one kill: the check runs again", g1.off(key))
-        assertTrue(log1.single(), log1.single().endsWith("stop 1 of 2, NPU tried again"))
+        assertTrue(log1.single(), log1.single().endsWith("end 1 of 2 in a row, NPU tried again"))
         dieIn(101, NpuPhase.CHECK)
         val g2 = process(102)
         g2.settle { lowMemory() }
-        assertEquals("the app was stopped during the NPU check 2 times in a row (last: exit reason $REASON_LOW_MEMORY, status 0), 2026-12-23", g2.off(key))
+        assertEquals("the app ended during the NPU check 2 times in a row (last: low memory), 2026-12-23", g2.off(key))
     }
 
     @Test fun aStepThatEndsResetsItsStops() {
@@ -187,12 +198,40 @@ class NpuRunGuardTest {
     }
 
     @Test fun markersOfSeveralKeysAndPhasesSettleOnTheirOwn() {
-        dieIn(100, NpuPhase.LOAD, k = "split|both") // a key with the separator in it (the CPU+NPU part)
+        // two markers left at once: a CPU+NPU part (a key with the separator in it) loading, and a reply of another key
+        store.m["run|split|both|LOAD"] = RunMarker(NpuPhase.LOAD, 100, clock, 7, "2026-12-23").encode()
+        store.m["run|$other|REPLY"] = RunMarker(NpuPhase.REPLY, 100, clock, 7, "2026-12-23").encode()
         val g = process(101)
-        g.settle { lowMemory() }
+        assertEquals(2, g.settle { lowMemory() }.size)
         assertNull(g.off("split|both"))
+        assertNull(g.off(other))
         assertEquals("1", store.m["stops|split|both|LOAD"])
+        assertNull("a stop in a reply is not counted", store.m["stops|$other|REPLY"])
         assertTrue(store.keys().none { it.startsWith("run|") })
+        // a crash in the CPU+NPU part turns off that part only
+        dieIn(102, NpuPhase.LOAD, k = "split|both")
+        process(103).settle { nativeCrash() }
+        assertNotNull(g.off("split|both"))
+        assertNull(g.off("split"))
+    }
+
+    @Test fun unclearEndsCountInEveryStepEvenAReply() {
+        dieIn(100, NpuPhase.REPLY)
+        process(101).settle { emptyList() } // no exit record
+        assertNull("one unclear end: tried again", process(101).off(key))
+        dieIn(101, NpuPhase.REPLY)
+        val g = process(102)
+        g.settle { listOf(ProcessEnd(REASON_CRASH, 0, clock)) } // a Java crash: maybe not the NPU
+        assertEquals("the app ended during an NPU reply 2 times in a row (last: Java crash), 2026-12-23", g.off(key))
+    }
+
+    @Test fun aroundIsNotReentrantAndNeedsAKey() {
+        val g = process(100)
+        val e = runCatching { g.around(key, NpuPhase.LOAD) { g.around(key, NpuPhase.LOAD) { 1 } } }.exceptionOrNull()
+        assertTrue(e is IllegalStateException && e !is NoCrashProtection)
+        assertTrue("the outer marker is gone too", store.keys().isEmpty())
+        assertEquals(2, g.around(key, NpuPhase.LOAD) { g.around(key, NpuPhase.REPLY) { 2 } }) // other phase: fine
+        assertTrue(runCatching { g.around("", NpuPhase.LOAD) { 3 } }.exceptionOrNull() is IllegalArgumentException)
     }
 
     @Test fun markerRoundTrip() {

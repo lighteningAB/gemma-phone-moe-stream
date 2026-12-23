@@ -5,17 +5,24 @@ package dev.moeflash.engine
 // Before a step that can take the process down (a DSP fault aborts it), [NpuRunGuard.around] saves a marker; the step
 // clears it when it ends, by a return or an exception. A marker that is still there at the next start means the process
 // died in that step. [NpuRunGuard.settle] then asks how it ended (Android's exit record, [NpuPolicy.runEnd]):
-// - a crash: the NPU is off for that key until "Re-run NPU check" ([NpuRunGuard.off]);
+// - a native crash: the NPU is off for that key until "Re-run NPU check" ([NpuRunGuard.off]);
 // - a stop (low memory, the user, a phone restart): says nothing about the chip, so it is tried again, but only
-//   [NpuPolicy.MAX_STOPS] times in a row in a check or a load (a load that always runs out of memory must not repeat
-//   forever). A stop during a reply never turns the NPU off: under memory pressure that is ordinary.
+//   [NpuPolicy.MAX_STOPS] times in a row in a check, load or unload (a load that always runs out of memory must not
+//   repeat forever). A stop during a reply never turns the NPU off: under memory pressure that is ordinary.
+// - an unclear end (a Java crash, an ANR, no exit record): maybe not the NPU, so [NpuPolicy.MAX_STOPS] in a row in any step.
+// [NpuRunGuard.off] is per key: a part with a key of its own (CPU+NPU) is turned off on its own.
 
-/** What the app was doing on the NPU. [stopsCount]: stops in a row in this step turn the NPU off. */
+/** What the app was doing on the NPU. [stopsCount]: stops (low memory, the user) in a row in this step turn the NPU off.
+ *  Unclear ends count in every step, crashes turn it off at once. */
 enum class NpuPhase(val label: String, val stopsCount: Boolean) {
     CHECK("the NPU check", true),
     LOAD("an NPU load", true),
+    UNLOAD("an NPU unload", true),
     REPLY("an NPU reply", false),
 }
+
+/** How a process ended, as far as the NPU is concerned ([NpuPolicy.endKind]) */
+enum class EndKind { CRASH, STOP, UNCLEAR }
 
 /** A saved marker: the process [pid] started [phase] at [startMs] (wall clock) in boot [boot] (-1 = unknown) on [date]. */
 data class RunMarker(val phase: NpuPhase, val pid: Int, val startMs: Long, val boot: Int, val date: String) {
@@ -35,8 +42,8 @@ data class RunMarker(val phase: NpuPhase, val pid: Int, val startMs: Long, val b
 /** One of Android's exit records of a process (ApplicationExitInfo: reason, status, timestamp in wall-clock ms) */
 data class ProcessEnd(val reason: Int, val status: Int, val timestampMs: Long, val description: String = "")
 
-/** How a process with a leftover marker ended: [crash] or a stop, and why in words */
-data class RunEnd(val crash: Boolean, val why: String)
+/** How a process with a leftover marker ended, and why in words */
+data class RunEnd(val kind: EndKind, val why: String)
 
 /** The saved state the guard needs: SharedPreferences "npu_run" in the app, a map in the tests. */
 interface RunStore {
@@ -58,21 +65,35 @@ class NpuRunGuard(
     private val store: RunStore, private val pid: Int, private val boot: Int,
     private val now: () -> Long, private val today: () -> String,
 ) {
-    /** Runs [block] under a marker for [key] and [phase] and returns its result. Throws [NoCrashProtection] without
-     *  running it if the marker is not saved. The marker goes when [block] ends, by a return or an exception, and so
-     *  does the count of stops in a row of this step: the process lived through it. */
+    private val held = HashSet<String>()
+
+    /** Runs [block] under a marker for [key] (not empty) and [phase] and returns its result. Throws [NoCrashProtection]
+     *  without running it if the marker is not saved. The marker goes when [block] ends, by a return or an exception, and
+     *  so does the count of ends in a row of this step: the process lived through it. Not re-entrant: a second [around]
+     *  of the same key and phase while one runs is refused (it would remove the first one's marker). */
     fun <T> around(key: String, phase: NpuPhase, block: () -> T): T {
+        require(key.isNotEmpty()) { "crash marker without a key" }
         val mk = markerKey(key, phase)
-        if (!store.put(mk, RunMarker(phase, pid, now(), boot, today()).encode())) {
-            throw NoCrashProtection("could not save the crash marker for ${phase.label}")
-        }
+        synchronized(held) { check(held.add(mk)) { "crash marker for ${phase.label} is already held" } }
         try {
-            return block()
+            if (!store.put(mk, RunMarker(phase, pid, now(), boot, today()).encode())) {
+                throw NoCrashProtection("could not save the crash marker for ${phase.label}")
+            }
+            try {
+                return block()
+            } finally {
+                // a marker left on disk would read as a death in this step at the next start: one retry
+                if (!store.put(mk, null) && !store.put(mk, null)) failedRemovals++
+                store.put(stopsKey(key, phase), null)
+            }
         } finally {
-            store.put(mk, null)
-            store.put(stopsKey(key, phase), null)
+            synchronized(held) { held.remove(mk) }
         }
     }
+
+    /** markers this process could not remove from disk (logged by the app) */
+    @Volatile var failedRemovals = 0
+        private set
 
     /** Why the NPU is off for [key] ("the app crashed during an NPU reply, 2026-12-23"); null = it is not. */
     fun off(key: String): String? = store.get(offKey(key))
@@ -87,18 +108,19 @@ class NpuRunGuard(
             if (m == null) { store.put(mk, null); lines += "unreadable crash marker removed"; continue }
             val end = NpuPolicy.runEnd(m, boot, ends(m.pid))
             val sk = stopsKey(key, m.phase)
-            val stops = (store.get(sk)?.toIntOrNull() ?: 0) + if (end.crash) 0 else 1
+            val counts = end.kind == EndKind.UNCLEAR || (end.kind == EndKind.STOP && m.phase.stopsCount)
+            val before = store.get(sk)?.toIntOrNull() ?: 0
+            val n = before + if (counts) 1 else 0
             val offWhy = when {
-                end.crash -> "the app crashed during ${m.phase.label} (${end.why}), ${m.date}"
-                m.phase.stopsCount && stops >= NpuPolicy.MAX_STOPS ->
-                    "the app was stopped during ${m.phase.label} $stops times in a row (last: ${end.why}), ${m.date}"
+                end.kind == EndKind.CRASH -> "the app crashed during ${m.phase.label} (${end.why}), ${m.date}"
+                counts && n >= NpuPolicy.MAX_STOPS -> "the app ended during ${m.phase.label} $n times in a row (last: ${end.why}), ${m.date}"
                 else -> null
             }
             if (offWhy != null) store.put(offKey(key), offWhy)
-            store.put(sk, if (offWhy == null && m.phase.stopsCount) stops.toString() else null)
+            store.put(sk, if (offWhy == null && n > 0) n.toString() else null)
             store.put(mk, null)
-            lines += "pid ${m.pid} ended during ${m.phase.label}: ${end.why} -> " +
-                (offWhy?.let { "NPU off: $it" } ?: if (m.phase.stopsCount) "stop $stops of ${NpuPolicy.MAX_STOPS}, NPU tried again" else "NPU tried again")
+            lines += "pid ${m.pid} ended during ${m.phase.label}: ${end.why} (${end.kind}) -> " +
+                (offWhy?.let { "NPU off: $it" } ?: if (counts) "end $n of ${NpuPolicy.MAX_STOPS} in a row, NPU tried again" else "NPU tried again")
         }
         return lines
     }
