@@ -1,0 +1,24 @@
+case 7-unload-crash 2026-12-23T20:49:05Z apk=19f98d48d9d7 battery=38000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-23 20:49:22.676  9750 21565 I MoeEngine: NPU check PASS in 11339 ms (CPU reference 5680 ms, NPU load 2206 ms, NPU scores 3434 ms: prompt 189 tokens in one batch, then 15 one-token decode steps at context 190..204; 16 CPU words): max gap 0.000, 0 of 16 not the NPU's clear top choice, margin 1.00; per position id:rank:ties:gap 818:0:0:0.000 7217:0:0:0.000 7412:0:0:0.000 3730:0:0:0.000 1547:0:0:0.
+12-23 20:49:22.678  9750 21565 I MoeEngine: model loaded in 11343 ms (including any unload and the NPU check): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/app/~~CkXqdxgZ3LSm7TE6Dib-6w==/dev.moeflash.engine-XY5Fcc2YP9VOWcZgwdtLgA==/lib/arm64/libggml-htp-v73.so) threads=
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ApplicationExitInfo #0:
+timestamp=2026-12-23 20:49:24.782 pid=9750
+process=dev.moeflash.engine reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6
+  description=crash
+ApplicationExitInfo #1:
+timestamp=2026-12-23 20:48:52.705 pid=19868
+/data/local/tmp/gemma/npu-s2-map/out/marker.csv: 1 file pulled, 0 skipped. 3.3 MB/s (9452 bytes in 0.003s)
+== restart
+12-23 20:49:27.261 23147 23147 I MARKERTEST: restart
+12-23 20:49:27.470 19787 23178 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto; Neural chip: Auto (auto here: NPU, 16 GB, V73)
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+case 7-unload-crash done battery=38000

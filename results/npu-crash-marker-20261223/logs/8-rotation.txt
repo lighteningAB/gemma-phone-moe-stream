@@ -1,0 +1,9 @@
+case 8-rotation 2026-12-23T20:51:14Z apk=d0676094c4cf battery=38000
+mCurrentRotation=ROTATION_90
+mCurrentRotation=ROTATION_0
+mCurrentRotation=ROTATION_90
+mCurrentRotation=ROTATION_0
+checks started: 1  loads: 1  results cleared: 0
+12-23 20:51:30.304 25314 25852 I MoeEngine: NPU check PASS in 10954 ms (CPU reference 5526 ms, NPU load 2004 ms, NPU scores 3405 ms: prompt 189 tokens in one ba
+12-23 20:51:30.306 25314 25852 I MoeEngine: model loaded in 10960 ms (including any unload and the NPU check): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.
+case 8-rotation done battery=38000

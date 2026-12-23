@@ -1,0 +1,11 @@
+case end 2026-12-23T20:52:52Z apk=d0676094c4cf battery=37000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-23 20:53:05.598 25314 25852 I MoeEngine: NPU check PASS in 11272 ms (CPU reference 5915 ms, NPU load 1947 ms, NPU scores 3404 ms: prompt 189 tokens in one batch, then 15 one-token decode steps at context 190..204; 16 CPU words): max gap 0.000, 0 of 16 not the NPU's clear top choice, margin 1.00; 
+12-23 20:53:05.600 25314 25852 I MoeEngine: model loaded in 11558 ms (including any unload and the NPU check): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/app/~~ihDMPpqg
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+GPU prompt reading: Auto (loaded model: dense model, NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/app/~~ihDMPpqgTuToOoDrLAP9PA==/dev.moeflash.engine-u7jCf0V1a5X_w7ZxKC3CaA==/lib/arm64/libggml-htp-v73.so)); Neural chip: Auto (auto here: NPU, 16 GB, V73); loaded model: NPU (auto: 16 GB, V73, check passed 2026-12-23); NPU check: passed 2026-12-23 in 11.3 s: CPU word = NPU top choice at 16 of 16 positions, max gap 0.00
+case end done battery=37000

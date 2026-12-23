@@ -591,6 +591,7 @@ object EngineHost {
         if (debugCrashIn != p) return
         Log.w(TAG, "NPU crash test: aborting the process during ${p.label}")
         Process.sendSignal(Process.myPid(), 6) // SIGABRT, as abort() after a DSP fault
+        Thread.sleep(10_000) // the signal lands a moment later: stay inside the step until it does (a quick unload would end first)
     }
 
     private fun unloadNow(why: String) {

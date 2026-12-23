@@ -1,0 +1,24 @@
+case 6-load-crash 2026-12-23T20:48:43Z apk=19f98d48d9d7 battery=38000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+already loaded on the NPU
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ApplicationExitInfo #0:
+timestamp=2026-12-23 20:48:52.705 pid=19868
+process=dev.moeflash.engine reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6
+  description=crash
+ApplicationExitInfo #1:
+timestamp=2026-12-23 20:48:11.415 pid=19705
+/data/local/tmp/gemma/npu-s2-map/out/marker.csv: 1 file pulled, 0 skipped. 1.9 MB/s (4918 bytes in 0.002s)
+== restart
+12-23 20:48:54.990 21510 21510 I MARKERTEST: restart
+12-23 20:48:55.146  9750 21565 W MoeEngine: NPU crash marker: pid 19868 ended during an NPU load: native crash, signal 6 (CRASH) -> NPU off: the app crashed during an NPU load (native crash, signal 6), 2026-12-23
+12-23 20:48:55.173  9750 21563 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto; Neural chip: Auto (auto here: NPU, 16 GB, V73); NPU off: the app crashed during an NPU load (native crash, signal 6), 2026-12-23. To use the NPU again, tap Re-run NPU check.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+case 6-load-crash done battery=38000
