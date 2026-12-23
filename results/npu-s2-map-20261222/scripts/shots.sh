@@ -1,6 +1,6 @@
 #!/bin/bash
 # shots.sh STOCK_CHAT_APK : installs new.apk and the stock chat app; screenshots of the check, the engine on the NPU and a chat reply
-source "$(dirname "$0")/app.sh"; S=$R/screens
+source "$(dirname "$0")/app.sh"; S=${S:-$R/screens}
 adb install -r $APKS/new.apk; adb install -r "$1"
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; guard; cool 36000
 engine --es action set --es dense_device auto --es model_path $M; sleep 1; engine --es npu_check clear; sleep 1
