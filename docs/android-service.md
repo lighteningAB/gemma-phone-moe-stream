@@ -230,8 +230,9 @@ order, unless a path is set in the settings:
 ```
 adb push MODEL.gguf /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf
 # option A, no second copy: stop here, the service reads the file in place
-# option B, internal storage (debuggable build; 13 s on this phone), then remove the pushed file:
-adb shell "run-as dev.moeflash.engine sh -c 'mkdir -p files/models && cp /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf files/models/'"
+# option B, internal storage (debuggable build; 13 s on this phone), then remove the pushed file; copy to a temporary
+# name and rename, so a loaded (mapped) copy is never overwritten in place:
+adb shell "run-as dev.moeflash.engine sh -c 'mkdir -p files/models && cp /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf files/models/gemma-4-26B_q4_0-it.gguf.tmp && mv files/models/gemma-4-26B_q4_0-it.gguf.tmp files/models/gemma-4-26B_q4_0-it.gguf'"
 ```
 
 adb hooks used for the measurements below (the phone must be awake and unlocked):
@@ -272,7 +273,9 @@ Memory on the NPU: the layer weights are copied into NPU memory. The embedding t
 and are mapped from the model file (`--load-mode mmap`), not copied, so Android can drop their pages and read them back;
 a token reads one row of each table. On Phone 3 this leaves about 2.5 GB more MemAvailable than the private copy did.
 MemAvailable counts those pages, but Android kills when *free* memory runs out, so it can kill the engine while several GB still
-count as available, before the memory guard trips; the next use then loads the model again. Measured: another process taking
+count as available, before the memory guard trips; the next use then loads the model again, except when the kill hits
+the first-load check: its leftover "pending" record counts as a crashed check, so later loads use the CPU until
+"Re-run NPU check" or the check's key changes. Measured: another process taking
 2.5 or 4 GiB within 1.0 or 2.5 s cost this load its model in 0 of 64 runs (private copy: 11 of 64, 10 by the memory guard and
 1 killed). Bigger grabs (7 to 10 GiB) did get the engine killed, 9 times, once during a reply.
 Replace a model file only after unloading, or copy the new one to another name and rename it: overwriting a mapped file in

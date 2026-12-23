@@ -1,5 +1,5 @@
 #!/bin/bash
-# cold.sh BUILD REP : worst case for mapped tables. For each of two prompts: a calm reply; then the tables are thrown out completely (squeeze until the engine
+# burst10g.sh BUILD REP : worst case for mapped tables. For each of two prompts: a calm reply; then the tables are thrown out completely (squeeze until the engine
 # has no table page mapped, then posix_fadvise DONTNEED on the file) and the same request runs again, with the file dropped again every 0.3 s all the time
 # (a page the engine is using cannot be dropped that way; every row it has not touched since must come from flash).
 [ $# -ge 2 ] || { echo "BUILD and REP needed"; exit 2; }; source "$(dirname "$0")/app.sh"; B=$1; N=burst10g/$B-r$2; mkdir -p "$R/logs/burst10g"; exec > >(tee "$R/logs/$N.txt") 2>&1
