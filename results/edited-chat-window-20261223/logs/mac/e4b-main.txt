@@ -1,0 +1,10 @@
+edits: first message    ok     read  740 of  740 (must read all),  0 of 40 words not a fresh read's first choice, worst gap 0.000
+edits: follow-up        ok     read  228 of 1007 (must reuse),  1 of 40 words not a fresh read's first choice, worst gap 0.052
+edits: same again       ok     read    1 of 1007 (must reuse),  0 of 40 words not a fresh read's first choice, worst gap 0.000
+edits: edit in window   ok     read   20 of  907 (must reuse),  1 of 40 words not a fresh read's first choice, worst gap 0.047
+edits: cut far back     FAILED read   20 of  740 (must read all),  7 of 29 words not a fresh read's first choice, worst gap 10.567
+edits: new chat         FAILED read   13 of   17 (must read all), 12 of 40 words not a fresh read's first choice, worst gap 2.430
+edits: edit in window 2 ok     read 1433 of 2082 (must reuse),  1 of 40 words not a fresh read's first choice, worst gap 0.077
+edits: cut after edit   FAILED read   20 of 1406 (must read all),  6 of 40 words not a fresh read's first choice, worst gap 0.964
+metric: edits_failed=3
+exit 3

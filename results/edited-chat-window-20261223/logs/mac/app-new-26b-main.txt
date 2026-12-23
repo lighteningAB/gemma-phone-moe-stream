@@ -1,0 +1,35 @@
+long chat: prompt 2686 tokens, read 2686 (staged) in 46.9 s; reply: This is a highly professional and well-structured technical report. It reads like a
+new chat "Write a short poem about the sea.": prompt 21 tokens, read 17 (cpu) in 0.9 s; reply: The waves, in silver, dance and leap,
+To wake the ocean from its sleep.
+A rhythmic song, a salt-sprayed prayer,
+Thatmingly floats through the heavy air.
+
+The tides, they pull with a heavy hand,
+Upon the grains of the golden sand.
+A never-ending, restless, blue,
+A world that's old, yet always new.
+new chat "Write a short poem about the sea.": WRONG first choice differs from a fresh read's at 25 of 84 words, worst gap 20.395
+long chat: prompt 2686 tokens, read 2686 (staged) in 48.2 s; reply: This is a highly professional and well-structured technical report. It reads like a
+new chat "What is the capital of France?": prompt 20 tokens, read 16 (cpu) in 1.0 s; reply: The capital of France is **Paris**.
+new chat "What is the capital of France?": WRONG first choice differs from a fresh read's at 1 of 9 words, worst gap 16.704
+long chat: prompt 2686 tokens, read 2686 (staged) in 48.4 s; reply: This is a high-quality, professional-grade research log. It follows the
+new chat "Give me three tips for a better night's sleep.": prompt 25 tokens, read 21 (cpu) in 1.1 s; reply: If you are looking to improve your sleep quality, here are three effective, science-backed tips to help you get a better night's rest:
+
+### 1. Optimize Your "Sleep Hygiene" (Environment)
+Your brain needs a signal that it is time to sleep. If your room is warm, bright, or noisy, your body will stay in a state of alertness.
+*   **Keep it cool:** Most people sleep best in a room that is slightly cool
+new chat "Give me three tips for a better night's sleep.": WRONG first choice differs from a fresh read's at 50 of 511 words, worst gap 6.952
+long chat: prompt 2686 tokens, read 2686 (staged) in 49.1 s; reply: This documentation provides a comprehensive technical overview of the current state of **Gemma 
+new chat "Explain what a black hole is in two sentences.": prompt 23 tokens, read 19 (cpu) in 1.1 s; reply: A black hole is a region of space where gravity is so intense that nothing, not even light, can escape. It typically forms during the gravitational collapse of a massive star.
+new chat "Explain what a black hole is in two sentences.": WRONG first choice differs from a fresh read's at 7 of 36 words, worst gap 14.090
+long chat: prompt 2686 tokens, read 2686 (staged) in 57.2 s; reply: This is a high-quality, professional-grade technical research log. It is
+new chat "Write a polite message to cancel a dentist appointment.": prompt 23 tokens, read 19 (cpu) in 1.0 s; reply: Since I don't know your specific reason for canceling, I have provided a few different options. You can choose the one that fits your situation best.
+
+### Option 1: Short & Professional (Best for Email or Text)
+*Use this if you don't want to give a specific reason, just that you can't make it.*
+
+"Dear [Dentist's Name/Office Name],
+
+I am writing to request a cancellation of my scheduled appointment
+new chat "Write a polite message to cancel a dentist appointment.": WRONG first choice differs from a fresh read's at 66 of 512 words, worst gap 8.421
+requests with a wrong reply: 5
