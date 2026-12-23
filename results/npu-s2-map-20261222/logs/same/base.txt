@@ -1,0 +1,50 @@
+installed base: bcb6dde692c8 (file bcb6dde692c8)
+start_battery=37000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+base take 5 GiB run 1 (adj before 50): model still loaded | 
+start_battery=38000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+base take 6 GiB run 1 (adj before 50): ANDROID KILLED THE ENGINE | 
+start_battery=38000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+base take 7 GiB run 1 (adj before 50): ANDROID KILLED THE ENGINE | ramp: RESULT ENGINE KILLED at 5888 MiB held, MemAvailable 74 MB
+start_battery=38000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+base take 5 GiB run 2 (adj before 50): model still loaded | 
+start_battery=38000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+base take 6 GiB run 2 (adj before 50): model still loaded | 
+start_battery=39000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+base take 7 GiB run 2 (adj before 50): model still loaded | 
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 17.7 MB/s (88315 bytes in 0.005s)
+# STOP memory: MemAvailable 407736 kB for 1 s, fillers killed
+# STOP memory: MemAvailable 19708 kB for 1 s, fillers killed
+# STOP memory: MemAvailable 0 kB for 1 s, fillers killed
+# STOP memory: MemAvailable 384196 kB for 1 s, fillers killed
+# STOP memory: MemAvailable 181252 kB for 1 s, fillers killed
+# STOP memory: MemAvailable 0 kB for 1 s, fillers killed
+./scripts/app.sh: line 17: 74168 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

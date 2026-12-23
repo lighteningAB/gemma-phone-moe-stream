@@ -1,0 +1,205 @@
+== logs/paths/base-r1: battery 44->36 C, MemAvailable start 11.71 lowest 4600212 kB, engine pids [7211]
+  load-26b                 5.8s MemAvail low  4.84 end  5.16 | SwapFree low 11.55 | engine anon max 6.30 end 5.98, file max 1.64 min 0.11 end 1.64, swap 0.03 | majflt +33 | adj [0]
+  m26b:prompt             16.6s MemAvail low  4.60 end  4.86 | SwapFree low 11.14 | engine anon max 6.52 end 6.52, file max 1.64 min 1.64 end 1.64, swap 0.03 | majflt +25 | adj [50]
+  m26b:reply               7.6s MemAvail low  4.85 end  4.85 | SwapFree low 11.14 | engine anon max 6.52 end 6.52, file max 1.64 min 1.64 end 1.64, swap 0.03 | majflt +0 | adj [50]
+  load-e4b-cpu             3.6s MemAvail low  8.87 end  8.87 | SwapFree low 11.14 | engine anon max 2.45 end 2.45, file max 5.14 min 0.10 end 5.12, swap 0.03 | majflt +1 | adj [0]
+  e4bcpu:prompt            4.3s MemAvail low  8.81 end  8.81 | SwapFree low 11.14 | engine anon max 2.54 end 2.54, file max 5.12 min 5.08 end 5.08, swap 0.03 | majflt +0 | adj [50]
+  e4bcpu:reply            11.4s MemAvail low  8.79 end  8.79 | SwapFree low 11.14 | engine anon max 2.55 end 2.55, file max 5.08 min 5.08 end 5.08, swap 0.03 | majflt +1 | adj [50]
+  tokens [m26b]: 60 pieces, first 16577 ms, gap median 127 p99 175 max 175 ms (at piece 1); gaps >150 ms: 4, >500 ms: 0
+  tokens [e4bcpu]: 128 pieces, first 4275 ms, gap median 89 p99 96 max 117 ms (at piece 40); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 2, 234 MB; adj<=200: 0
+     com.nothing.weather adj 995 117 MB (load-26b)
+     com.nothing.hearthstone adj 995 117 MB (load-26b)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/paths/base-r2: battery 38->34 C, MemAvailable start 11.18 lowest 4788980 kB, engine pids [28801]
+  load-26b                 6.3s MemAvail low  4.89 end  5.38 | SwapFree low 11.62 | engine anon max 6.24 end 5.98, file max 1.64 min 0.10 end 1.64, swap 0.03 | majflt +29 | adj [0]
+  m26b:prompt             16.6s MemAvail low  4.79 end  4.82 | SwapFree low 11.62 | engine anon max 6.53 end 6.53, file max 1.64 min 1.64 end 1.64, swap 0.03 | majflt +109 | adj [50]
+  m26b:reply               7.5s MemAvail low  4.81 end  4.81 | SwapFree low 11.62 | engine anon max 6.53 end 6.53, file max 1.64 min 1.64 end 1.64, swap 0.03 | majflt +0 | adj [50]
+  load-e4b-cpu             4.1s MemAvail low  8.89 end  8.89 | SwapFree low 11.56 | engine anon max 2.46 end 2.46, file max 5.14 min 0.10 end 4.64, swap 0.03 | majflt +0 | adj [0]
+  e4bcpu:prompt            4.1s MemAvail low  8.76 end  8.76 | SwapFree low 11.56 | engine anon max 2.55 end 2.55, file max 4.52 min 4.50 end 4.50, swap 0.03 | majflt +0 | adj [50]
+  e4bcpu:reply            10.7s MemAvail low  8.76 end  8.81 | SwapFree low 11.50 | engine anon max 2.55 end 2.55, file max 4.50 min 4.43 end 4.43, swap 0.03 | majflt +3 | adj [50]
+  tokens [m26b]: 60 pieces, first 16574 ms, gap median 124 p99 175 max 175 ms (at piece 1); gaps >150 ms: 5, >500 ms: 0
+  tokens [e4bcpu]: 128 pieces, first 4134 ms, gap median 84 p99 110 max 113 ms (at piece 43); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 26, 3193 MB; adj<=200: 0
+     com.google.android.apps.turbo adj 975 90 MB (load-26b)
+     com.android.angle adj 975 80 MB (load-26b)
+     com.android.keychain adj 975 71 MB (load-26b)
+     com.nothing.weather adj 965 138 MB (load-26b)
+     com.nothing.hearthstone adj 965 122 MB (load-26b)
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 965 117 MB (load-26b)
+     com.android.settings adj 965 186 MB (load-26b)
+     com.android.vending:background adj 955 164 MB (load-26b)
+     com.android.vending:quick_launch adj 955 151 MB (load-26b)
+     com.google.android.verifier adj 955 120 MB (load-26b)
+     android.process.acore adj 955 105 MB (load-26b)
+     com.google.android.apps.safetyhub adj 945 139 MB (load-26b)
+     com.google.android.accessibility.switchaccess adj 945 94 MB (load-26b)
+     com.android.traceur adj 945 83 MB (load-26b)
+     com.google.android.apps.wellbeing adj 935 114 MB (load-26b)
+     com.google.android.euicc adj 935 113 MB (load-26b)
+     com.google.android.cellbroadcastreceiver adj 935 101 MB (load-26b)
+     com.google.android.odad adj 935 86 MB (load-26b)
+     com.google.android.googlequicksearchbox:search adj 925 188 MB (load-26b)
+     com.google.android.projection.gearhead:projection adj 925 121 MB (load-26b)
+     com.google.android.marvin.talkback adj 925 103 MB (load-26b)
+     com.google.android.healthconnect.controller adj 925 83 MB (load-26b)
+     com.google.android.gms.unstable adj 915 180 MB (load-26b)
+     com.nothing.userguide adj 915 95 MB (load-26b)
+     com.nothing.essentialintelligence adj 915 85 MB (load-26b)
+     com.android.vending adj 905 263 MB (load-26b)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/paths/base-r3: battery 35->35 C, MemAvailable start 11.26 lowest 5076084 kB, engine pids [28801]
+  load-26b                 4.6s MemAvail low  5.39 end  5.53 | SwapFree low 11.50 | engine anon max 6.08 end 5.99, file max 1.63 min 0.10 end 1.63, swap 0.03 | majflt +24 | adj [0]
+  m26b:prompt             16.7s MemAvail low  5.08 end  5.09 | SwapFree low 11.60 | engine anon max 6.52 end 6.52, file max 1.63 min 1.63 end 1.63, swap 0.03 | majflt +113 | adj [50]
+  m26b:reply               7.7s MemAvail low  5.09 end  5.12 | SwapFree low 11.59 | engine anon max 6.52 end 6.52, file max 1.63 min 1.63 end 1.63, swap 0.03 | majflt +0 | adj [50]
+  load-e4b-cpu             4.1s MemAvail low  9.22 end  9.23 | SwapFree low 11.55 | engine anon max 2.45 end 2.45, file max 5.12 min 0.09 end 4.64, swap 0.03 | majflt +8 | adj [0]
+  e4bcpu:prompt            4.4s MemAvail low  9.15 end  9.15 | SwapFree low 11.54 | engine anon max 2.54 end 2.54, file max 4.57 min 4.17 end 4.17, swap 0.03 | majflt +11 | adj [50]
+  e4bcpu:reply            11.5s MemAvail low  9.13 end  9.14 | SwapFree low 11.54 | engine anon max 2.54 end 2.54, file max 4.18 min 4.18 end 4.18, swap 0.03 | majflt +0 | adj [50]
+  tokens [m26b]: 60 pieces, first 16682 ms, gap median 127 p99 181 max 181 ms (at piece 1); gaps >150 ms: 6, >500 ms: 0
+  tokens [e4bcpu]: 128 pieces, first 4394 ms, gap median 90 p99 108 max 109 ms (at piece 7); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 8, 1096 MB; adj<=200: 0
+     com.google.android.gms.ui adj 955 168 MB (load-26b)
+     com.google.android.permissioncontroller adj 945 73 MB (load-26b)
+     com.nothing.universal.search adj 935 84 MB (load-26b)
+     com.google.android.projection.gearhead:shared adj 925 69 MB (load-26b)
+     com.android.settings adj 915 122 MB (between)
+     com.google.android.googlequicksearchbox:googleapp adj 910 305 MB (between)
+     com.google.android.apps.messaging adj 905 136 MB (between)
+     third-party app 1 adj 250 140 MB (m26b)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/paths/new-r1: battery 37->34 C, MemAvailable start 11.09 lowest 4518212 kB, engine pids [18141]
+  load-26b                 5.8s MemAvail low  4.88 end  5.11 | SwapFree low 11.46 | engine anon max 6.17 end 5.98, file max 1.60 min 0.10 end 0.74, swap 0.03 | majflt +79 | adj [0]
+  m26b:prompt             17.8s MemAvail low  4.52 end  5.17 | SwapFree low 10.92 | engine anon max 6.52 end 6.52, file max 0.74 min 0.73 end 0.74, swap 0.27 | majflt +68327 | adj [50]
+  m26b:reply               7.8s MemAvail low  5.16 end  5.23 | SwapFree low 11.53 | engine anon max 6.52 end 6.52, file max 0.74 min 0.74 end 0.74, swap 0.03 | majflt +0 | adj [50]
+  load-e4b-cpu             4.2s MemAvail low  9.27 end  9.27 | SwapFree low 11.61 | engine anon max 2.45 end 2.45, file max 5.13 min 0.09 end 5.11, swap 0.03 | majflt +6 | adj [0]
+  e4bcpu:prompt            4.1s MemAvail low  9.16 end  9.16 | SwapFree low 11.61 | engine anon max 2.54 end 2.54, file max 5.11 min 5.06 end 5.06, swap 0.03 | majflt +0 | adj [50]
+  e4bcpu:reply            10.7s MemAvail low  9.15 end  9.15 | SwapFree low 11.61 | engine anon max 2.54 end 2.54, file max 5.06 min 5.06 end 5.06, swap 0.03 | majflt +0 | adj [50]
+  tokens [m26b]: 60 pieces, first 17789 ms, gap median 126 p99 255 max 255 ms (at piece 56); gaps >150 ms: 10, >500 ms: 0
+  tokens [e4bcpu]: 128 pieces, first 4056 ms, gap median 85 p99 90 max 91 ms (at piece 89); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 40, 4222 MB; adj<=200: 0
+     com.google.android.calendar adj 985 93 MB (load-26b)
+     com.android.keychain adj 985 72 MB (load-26b)
+     android.process.media adj 985 71 MB (load-26b)
+     com.android.providers.calendar adj 985 71 MB (load-26b)
+     com.google.android.accessibility.switchaccess adj 975 78 MB (load-26b)
+     com.android.traceur adj 975 70 MB (load-26b)
+     com.android.angle adj 975 65 MB (load-26b)
+     com.google.android.apps.messaging adj 975 166 MB (load-26b)
+     com.google.android.apps.safetyhub adj 965 126 MB (load-26b)
+     com.google.android.euicc adj 965 94 MB (load-26b)
+     com.google.android.cellbroadcastreceiver adj 965 83 MB (load-26b)
+     com.google.android.healthconnect.controller adj 965 66 MB (load-26b)
+     com.nothing.weather adj 955 130 MB (load-26b)
+     com.nothing.hearthstone adj 955 120 MB (load-26b)
+     com.google.android.projection.gearhead:projection adj 955 101 MB (load-26b)
+     com.google.android.marvin.talkback adj 955 83 MB (load-26b)
+     com.google.android.projection.gearhead:shared adj 995 68 MB (m26b)
+     com.nothing.essentialintelligence adj 995 63 MB (m26b)
+     com.nothing.userguide adj 985 67 MB (m26b)
+     android.process.acore adj 975 73 MB (m26b)
+     com.google.android.odad adj 975 68 MB (m26b)
+     com.google.android.gms.ui adj 965 159 MB (m26b)
+     com.android.vending:quick_launch adj 965 103 MB (m26b)
+     com.google.android.permissioncontroller adj 955 77 MB (m26b)
+     com.android.settings adj 955 115 MB (m26b)
+     com.nothing.user.center adj 945 86 MB (m26b)
+     com.nothing.universal.search adj 945 84 MB (m26b)
+     com.android.settings.intelligence adj 935 203 MB (m26b)
+     com.google.android.deskclock adj 935 74 MB (m26b)
+     com.google.android.apps.wellbeing adj 925 220 MB (m26b)
+     com.android.vending adj 925 150 MB (m26b)
+     com.android.vending:background adj 915 118 MB (m26b)
+     com.google.android.verifier adj 915 78 MB (m26b)
+     com.google.android.googlequicksearchbox:search adj 905 153 MB (m26b)
+     com.google.android.gms.unstable adj 905 113 MB (m26b)
+     com.android.chrome adj 905 84 MB (m26b)
+     com.google.android.googlequicksearchbox:googleapp adj 900 172 MB (m26b)
+     com.google.android.apps.messaging adj 700 231 MB (m26b)
+     com.qualcomm.qti.workloadclassifier adj 500 70 MB (m26b)
+     third-party app 1 adj 250 100 MB (m26b)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/paths/new-r2: battery 35->37 C, MemAvailable start 11.08 lowest 4906020 kB, engine pids [23141]
+  load-26b                 6.3s MemAvail low  5.28 end  5.57 | SwapFree low 11.26 | engine anon max 6.07 end 5.98, file max 1.65 min 0.11 end 1.65, swap 0.03 | majflt +41 | adj [0]
+  m26b:prompt             16.8s MemAvail low  4.91 end  4.97 | SwapFree low 11.53 | engine anon max 6.53 end 6.53, file max 1.65 min 1.65 end 1.65, swap 0.03 | majflt +110 | adj [50]
+  m26b:reply               7.7s MemAvail low  4.95 end  4.95 | SwapFree low 11.53 | engine anon max 6.53 end 6.53, file max 1.65 min 1.65 end 1.65, swap 0.03 | majflt +0 | adj [50]
+  load-e4b-cpu             4.2s MemAvail low  9.03 end  9.03 | SwapFree low 11.52 | engine anon max 2.45 end 2.45, file max 5.14 min 0.11 end 4.66, swap 0.03 | majflt +10 | adj [0]
+  e4bcpu:prompt            4.4s MemAvail low  8.93 end  8.93 | SwapFree low 11.51 | engine anon max 2.54 end 2.54, file max 4.39 min 4.18 end 4.18, swap 0.03 | majflt +5 | adj [50]
+  e4bcpu:reply            11.6s MemAvail low  8.92 end  8.92 | SwapFree low 11.51 | engine anon max 2.55 end 2.55, file max 4.18 min 4.02 end 4.02, swap 0.03 | majflt +3 | adj [50]
+  tokens [m26b]: 60 pieces, first 16805 ms, gap median 125 p99 189 max 189 ms (at piece 1); gaps >150 ms: 9, >500 ms: 0
+  tokens [e4bcpu]: 128 pieces, first 4447 ms, gap median 91 p99 114 max 114 ms (at piece 36); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 30, 3197 MB; adj<=200: 0
+     com.android.vending:background adj 985 147 MB (load-26b)
+     com.google.android.verifier adj 985 116 MB (load-26b)
+     com.android.keychain adj 985 71 MB (load-26b)
+     com.android.angle adj 975 76 MB (load-26b)
+     com.android.settings adj 975 163 MB (load-26b)
+     com.nothing.weather adj 965 132 MB (load-26b)
+     com.nothing.hearthstone adj 965 120 MB (load-26b)
+     android.process.acore adj 965 103 MB (load-26b)
+     com.google.android.apps.safetyhub adj 955 133 MB (load-26b)
+     com.google.android.accessibility.switchaccess adj 955 91 MB (load-26b)
+     com.android.traceur adj 955 63 MB (load-26b)
+     com.google.android.euicc adj 945 79 MB (load-26b)
+     com.google.android.apps.wellbeing adj 945 77 MB (load-26b)
+     com.google.android.cellbroadcastreceiver adj 945 67 MB (load-26b)
+     com.google.android.googlequicksearchbox:search adj 935 114 MB (load-26b)
+     com.google.android.marvin.talkback adj 935 73 MB (load-26b)
+     com.google.android.healthconnect.controller adj 935 62 MB (load-26b)
+     com.google.android.projection.gearhead:projection adj 925 73 MB (load-26b)
+     com.nothing.userguide adj 925 69 MB (load-26b)
+     com.nothing.essentialintelligence adj 925 65 MB (load-26b)
+     com.google.android.gms.ui adj 915 144 MB (load-26b)
+     com.google.android.permissioncontroller adj 915 84 MB (load-26b)
+     com.google.android.odad adj 915 80 MB (load-26b)
+     com.android.vending adj 905 194 MB (load-26b)
+     com.android.settings.intelligence adj 905 157 MB (load-26b)
+     com.nothing.universal.search adj 905 104 MB (load-26b)
+     com.google.android.apps.messaging adj 905 163 MB (load-26b)
+     com.google.android.googlequicksearchbox:googleapp adj 900 210 MB (load-26b)
+     com.qualcomm.qti.workloadclassifier adj 500 69 MB (load-26b)
+     third-party app 1 adj 250 96 MB (load-26b)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/paths/new-r3: battery 35->36 C, MemAvailable start 11.30 lowest 4455640 kB, engine pids [32573]
+  load-26b                 6.3s MemAvail low  4.91 end  5.01 | SwapFree low 11.61 | engine anon max 6.09 end 5.98, file max 1.65 min 0.11 end 1.65, swap 0.03 | majflt +32 | adj [0]
+  m26b:prompt             17.3s MemAvail low  4.46 end  4.72 | SwapFree low 11.21 | engine anon max 6.52 end 6.52, file max 1.65 min 1.58 end 1.58, swap 0.04 | majflt +1336 | adj [50]
+  m26b:reply               7.7s MemAvail low  4.70 end  4.71 | SwapFree low 11.20 | engine anon max 6.52 end 6.52, file max 1.58 min 1.56 end 1.56, swap 0.04 | majflt +3 | adj [50]
+  load-e4b-cpu             3.5s MemAvail low  8.86 end  8.96 | SwapFree low 11.15 | engine anon max 2.44 end 2.44, file max 5.12 min 0.09 end 4.40, swap 0.04 | majflt +59 | adj [0]
+  e4bcpu:prompt            4.6s MemAvail low  8.98 end  9.17 | SwapFree low 11.32 | engine anon max 2.54 end 2.54, file max 4.40 min 4.07 end 4.07, swap 0.04 | majflt +14 | adj [50]
+  e4bcpu:reply            11.7s MemAvail low  9.17 end  9.21 | SwapFree low 11.45 | engine anon max 2.54 end 2.54, file max 4.07 min 4.07 end 4.07, swap 0.04 | majflt +3 | adj [50]
+  tokens [m26b]: 60 pieces, first 17345 ms, gap median 127 p99 189 max 189 ms (at piece 1); gaps >150 ms: 8, >500 ms: 0
+  tokens [e4bcpu]: 128 pieces, first 4606 ms, gap median 91 p99 115 max 120 ms (at piece 65); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 33, 3074 MB; adj<=200: 0
+     com.android.angle adj 975 69 MB (load-e4b-cpu)
+     com.android.keychain adj 975 63 MB (load-e4b-cpu)
+     com.android.settings adj 975 112 MB (load-e4b-cpu)
+     com.nothing.weather adj 965 90 MB (load-e4b-cpu)
+     com.nothing.hearthstone adj 965 87 MB (load-e4b-cpu)
+     android.process.acore adj 965 76 MB (load-e4b-cpu)
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 965 76 MB (load-e4b-cpu)
+     com.android.vending adj 955 172 MB (load-e4b-cpu)
+     com.android.vending:background adj 955 113 MB (load-e4b-cpu)
+     com.google.android.apps.safetyhub adj 945 103 MB (load-e4b-cpu)
+     com.google.android.apps.wellbeing adj 945 75 MB (load-e4b-cpu)
+     com.google.android.accessibility.switchaccess adj 945 70 MB (load-e4b-cpu)
+     com.android.traceur adj 945 61 MB (load-e4b-cpu)
+     com.google.android.googlequicksearchbox:search adj 935 115 MB (load-e4b-cpu)
+     com.google.android.euicc adj 935 80 MB (load-e4b-cpu)
+     com.google.android.cellbroadcastreceiver adj 935 76 MB (between)
+     com.google.android.odad adj 935 66 MB (between)
+     com.google.android.projection.gearhead:projection adj 925 83 MB (e4bcpu)
+     com.google.android.marvin.talkback adj 955 69 MB (e4bcpu)
+     com.google.android.healthconnect.controller adj 955 60 MB (e4bcpu)
+     com.nothing.userguide adj 945 66 MB (e4bcpu)
+     com.nothing.essentialintelligence adj 945 63 MB (e4bcpu)
+     com.google.android.gms.ui adj 935 159 MB (e4bcpu)
+     com.google.android.gms.unstable adj 935 117 MB (e4bcpu)
+     com.nothing.universal.search adj 925 80 MB (e4bcpu)
+     com.google.android.permissioncontroller adj 925 70 MB (e4bcpu)
+     com.android.settings.intelligence adj 915 83 MB (e4bcpu)
+     com.google.android.apps.messaging adj 915 176 MB (e4bcpu)
+     com.android.vending:quick_launch adj 905 96 MB (e4bcpu)
+     com.google.android.projection.gearhead:shared adj 905 92 MB (e4bcpu)
+     com.google.android.verifier adj 915 85 MB (e4bcpu)
+     com.google.android.googlequicksearchbox:googleapp adj 900 203 MB (e4bcpu)
+     com.qualcomm.qti.workloadclassifier adj 500 66 MB (e4bcpu)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0

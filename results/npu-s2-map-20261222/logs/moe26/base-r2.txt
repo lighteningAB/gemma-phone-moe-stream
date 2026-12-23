@@ -1,0 +1,13 @@
+installed base: bcb6dde692c8 (file bcb6dde692c8)
+start_battery=34000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3215 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf moe-flash pool=4096 k=8 threads=6 rss=7638408 kB memavail=5092504 kB; MoE model: CPU (and GPU prompt reading as set)
+ job 1 done: model=gemma-4-26B_q4_0-it reason=length prompt=517/517 tok 32.14 t/s, decode=64 tok (2 thought) 7.50 t/s, hit=0.851, rss=8182048 kB (anon 6519532, file 1645244, peak 8182100), memavail=4502004 kB, batt=37.0 C
+start_battery=34000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ job 2 done: model=gemma-4-26B_q4_0-it reason=length prompt=517/517 tok 36.64 t/s, decode=64 tok (2 thought) 7.97 t/s, hit=0.877, rss=8184204 kB (anon 6521676, file 1645244, peak 8184260), memavail=4530968 kB, batt=36.0 C
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 18.7 MB/s (83221 bytes in 0.004s)
+./scripts/app.sh: line 17: 92862 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

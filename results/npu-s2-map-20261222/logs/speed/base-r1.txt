@@ -1,0 +1,22 @@
+installed base: bcb6dde692c8 (file bcb6dde692c8)
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3137 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU, graph splits 2, skel /data/app/~~gdEokL64LMT-PnWaIIqvtA==/dev.moeflash.engine-EZ5IV8XPmhUD7kXEHeA25A==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3102688 kB memavail=4959304 kB; NPU (auto: 16 GB, V73, check passed 2026-12-22)
+ job 1 done: model=gemma-4-E4B_q4_0-it reason=length prompt=517/517 tok 73.07 t/s, decode=32 tok (0 thought) 14.82 t/s, hit=-1.000, rss=3109128 kB (anon 2982192, file 109544, peak 3653044), memavail=4757524 kB, batt=35.0 C
+start_battery=34000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ job 2 done: model=gemma-4-E4B_q4_0-it reason=length prompt=517/517 tok 73.19 t/s, decode=256 tok (0 thought) 14.80 t/s, hit=-1.000, rss=3111348 kB (anon 2984380, file 109568, peak 3653044), memavail=4870696 kB, batt=34.0 C
+Warning: Activity not started, its current task has been brought to the front
+1797982098273 page cache: tables 100.0% of 2.86 GB, rest 100.0% of 2.29 GB
+start_battery=34000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 2861 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU, graph splits 2, skel /data/app/~~gdEokL64LMT-PnWaIIqvtA==/dev.moeflash.engine-EZ5IV8XPmhUD7kXEHeA25A==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3122712 kB memavail=4974360 kB; NPU (auto: 16 GB, V73, check passed 2026-12-22)
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+1797982107127 page cache: tables 0.0% of 2.86 GB, rest 0.0% of 2.29 GB
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 4536 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU, graph splits 2, skel /data/app/~~gdEokL64LMT-PnWaIIqvtA==/dev.moeflash.engine-EZ5IV8XPmhUD7kXEHeA25A==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3118800 kB memavail=5545124 kB; NPU (auto: 16 GB, V73, check passed 2026-12-22)
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 7.5 MB/s (103410 bytes in 0.013s)
+./scripts/app.sh: line 17: 77567 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

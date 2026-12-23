@@ -1,0 +1,28 @@
+diff --git a/android/demo-chat/src/main/kotlin/dev/moeflash/demo/chat/ChatActivity.kt b/android/demo-chat/src/main/kotlin/dev/moeflash/demo/chat/ChatActivity.kt
+index cb5beeb4..fff28bec 100644
+--- a/android/demo-chat/src/main/kotlin/dev/moeflash/demo/chat/ChatActivity.kt
++++ b/android/demo-chat/src/main/kotlin/dev/moeflash/demo/chat/ChatActivity.kt
+@@ -114,6 +114,7 @@ open class ChatActivity : Activity() {
+             val thought = StringBuilder()
+             var tokens = 0
+             var startedAt = 0L
++            val at = StringBuilder() // ms since `started` of every piece as it reaches this app
+             try {
+                 client.generate(req).collect { ev ->
+                     when (ev) {
+@@ -127,6 +128,7 @@ open class ChatActivity : Activity() {
+                             Log.i(TAG, "[$tag] job ${ev.jobId} started")
+                         }
+                         is GenEvent.Token -> {
++                            at.append((System.nanoTime() - startedAt) / 1_000_000).append(',')
+                             if (tokens++ == 0) Log.i(TAG, "[$tag] first token")
+                             answer.append(ev.text)
+                             transcript.append(ev.text)
+@@ -156,6 +158,7 @@ open class ChatActivity : Activity() {
+                 info.text = "Error: ${e.message}"
+                 Log.e(TAG, "[$tag] error: ${e.message}")
+             } finally {
++                Log.i(TAG, "[$tag] token_ms=$at")
+                 transcript.append("\n\n")
+                 if (historyAt != null && history.size == historyAt) {
+                     if (answer.isNotEmpty()) history += "assistant" to answer.toString() else history.removeAt(history.size - 1)

@@ -1,0 +1,315 @@
+== logs/squeeze/base-f1200-s15-r1: battery 34->38 C, MemAvailable start 11.07 lowest 987692 kB, engine pids [7785, 32604]
+  load                    16.7s MemAvail low  5.48 end  5.69 | SwapFree low 11.28 | engine anon max 3.53 end 2.97, file max 5.15 min 0.09 end 0.09, swap 0.03 | majflt +47 | adj [0]
+  calm:prompt              7.5s MemAvail low  5.46 end  5.49 | SwapFree low 11.61 | engine anon max 2.99 end 2.99, file max 0.09 min 0.09 end 0.09, swap 0.03 | majflt +0 | adj [50]
+  calm:reply              17.4s MemAvail low  5.41 end  5.41 | SwapFree low 11.62 | engine anon max 2.99 end 2.99, file max 0.09 min 0.09 end 0.09, swap 0.03 | majflt +0 | adj [50]
+  squeezed:prompt          7.5s MemAvail low  5.40 end  5.40 | SwapFree low 11.63 | engine anon max 2.99 end 2.99, file max 0.09 min 0.09 end 0.09, swap 0.03 | majflt +0 | adj [100]
+  squeezed:reply          18.7s MemAvail low  0.99 end  5.27 | SwapFree low 11.40 | engine anon max 2.99 end 2.94, file max 0.09 min 0.08 end 0.08, swap 0.08 | majflt +0 | adj [100]
+  after:prompt             7.9s MemAvail low  5.26 end  5.27 | SwapFree low 11.40 | engine anon max 2.94 end 2.94, file max 0.08 min 0.08 end 0.08, swap 0.08 | majflt +0 | adj [100]
+  after:reply             17.8s MemAvail low  5.25 end  5.25 | SwapFree low 11.41 | engine anon max 2.94 end 2.94, file max 0.08 min 0.08 end 0.08, swap 0.08 | majflt +0 | adj [100]
+  idle-squeeze            14.9s MemAvail low  1.15 end 10.87 | SwapFree low 11.45 | engine anon max 2.94 end 2.94, file max 0.08 min 0.08 end 0.08, swap 0.08 | majflt +0 | adj [200]
+  after-idle:prompt        7.5s MemAvail low  5.38 end  5.39 | SwapFree low 11.51 | engine anon max 3.01 end 3.00, file max 0.08 min 0.08 end 0.08, swap 0.03 | majflt +3 | adj [100]
+  after-idle:reply         4.3s MemAvail low  5.40 end  5.40 | SwapFree low 11.51 | engine anon max 2.98 end 2.98, file max 0.08 min 0.08 end 0.08, swap 0.03 | majflt +0 | adj [100]
+  tokens [calm]: 256 pieces, first 7512 ms, gap median 68 p99 73 max 81 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  tokens [squeezed]: 256 pieces, first 7501 ms, gap median 72 p99 83 max 94 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  tokens [after]: 256 pieces, first 7936 ms, gap median 70 p99 75 max 83 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  tokens [after-idle]: 64 pieces, first 7493 ms, gap median 68 p99 82 max 82 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 62, 9625 MB; adj<=200: 2
+     android.process.acore adj 975 74 MB (load)
+     com.android.traceur adj 975 64 MB (load)
+     com.android.settings adj 975 141 MB (load)
+     com.google.android.apps.wellbeing adj 965 90 MB (load)
+     com.google.android.cellbroadcastreceiver adj 965 84 MB (load)
+     com.google.android.accessibility.switchaccess adj 965 78 MB (load)
+     com.google.android.euicc adj 955 71 MB (load)
+     com.google.android.marvin.talkback adj 955 66 MB (load)
+     com.google.android.healthconnect.controller adj 955 57 MB (load)
+     com.google.android.projection.gearhead:shared adj 945 76 MB (load)
+     com.google.android.projection.gearhead:projection adj 945 75 MB (load)
+     com.nothing.essentialintelligence adj 945 61 MB (load)
+     com.google.android.gms.ui adj 935 123 MB (load)
+     com.google.android.googlequicksearchbox:search adj 935 117 MB (load)
+     com.nothing.userguide adj 935 64 MB (load)
+     com.google.android.verifier adj 925 78 MB (load)
+     com.android.keychain adj 925 63 MB (load)
+     com.google.android.apps.messaging adj 925 95 MB (load)
+     com.android.vending:background adj 925 136 MB (load)
+     com.android.vending:quick_launch adj 915 125 MB (load)
+     com.android.vending adj 905 182 MB (load)
+     com.google.android.gms.unstable adj 905 108 MB (load)
+     com.google.android.permissioncontroller adj 905 69 MB (load)
+     com.google.android.odad adj 905 68 MB (load)
+     com.google.android.googlequicksearchbox:googleapp adj 900 215 MB (load)
+     com.nothing.hearthstone adj 700 97 MB (load)
+     com.nothing.weather adj 700 93 MB (load)
+     third-party app 1 adj 250 147 MB (load)
+     com.google.android.googlequicksearchbox:search adj 905 144 MB (squeezed)
+     com.android.settings.intelligence adj 905 141 MB (squeezed)
+     com.google.android.apps.safetyhub adj 905 139 MB (squeezed)
+     com.android.angle adj 955 67 MB (squeezed)
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 905 109 MB (idle-squeeze)
+     dev.moeflash.demo.chat adj 700 137 MB (idle-squeeze)
+     com.qualcomm.qti.workloadclassifier adj 500 67 MB (idle-squeeze)
+     third-party app 1 adj 250 127 MB (idle-squeeze)
+     com.google.android.apps.messaging:rcs adj 200 87 MB (idle-squeeze)
+     dev.moeflash.engine adj 200 3034 MB (idle-squeeze)
+     com.google.android.gms.unstable adj 700 174 MB (idle-squeeze)
+     com.android.angle adj 905 66 MB (idle-squeeze)
+     com.android.settings.intelligence adj 700 262 MB (idle-squeeze)
+     com.google.android.apps.safetyhub adj 999 118 MB (idle-squeeze)
+     com.google.android.apps.wellbeing adj 999 98 MB (idle-squeeze)
+     com.google.android.cellbroadcastreceiver adj 999 86 MB (idle-squeeze)
+     android.process.acore adj 999 85 MB (idle-squeeze)
+     com.google.android.accessibility.switchaccess adj 999 79 MB (idle-squeeze)
+     com.android.traceur adj 999 69 MB (idle-squeeze)
+     com.android.settings adj 999 180 MB (idle-squeeze)
+     com.google.android.euicc adj 995 95 MB (idle-squeeze)
+     com.google.android.healthconnect.controller adj 985 68 MB (idle-squeeze)
+     com.google.android.googlequicksearchbox:search adj 975 158 MB (idle-squeeze)
+     com.google.android.marvin.talkback adj 965 87 MB (idle-squeeze)
+     com.google.android.permissioncontroller adj 955 88 MB (idle-squeeze)
+     com.google.android.projection.gearhead:projection adj 945 103 MB (idle-squeeze)
+     com.nothing.essentialintelligence adj 935 72 MB (idle-squeeze)
+     com.google.android.apps.messaging adj 925 163 MB (idle-squeeze)
+     com.google.android.projection.gearhead:shared adj 905 97 MB (idle-squeeze)
+     com.nothing.userguide adj 905 83 MB (idle-squeeze)
+     com.google.android.gms.ui adj 800 242 MB (idle-squeeze)
+     com.nothing.weather adj 700 123 MB (idle-squeeze)
+     com.nothing.hearthstone adj 700 120 MB (idle-squeeze)
+     third-party app 1 adj 250 144 MB (idle-squeeze)
+  engine died: 1, chat died: 1, memory guard trips: 0, sampler stops: 0
+== logs/squeeze/base-f1200-s15-r2: battery 34->38 C, MemAvailable start 5.08 lowest 1199436 kB, engine pids [7785]
+  load                     5.2s MemAvail low  5.06 end  5.06 | SwapFree low 11.55 | engine anon max 3.36 end 2.98, file max 0.11 min 0.10 end 0.10, swap 0.03 | majflt +3 | adj [0]
+  calm:prompt              7.5s MemAvail low  4.95 end  5.18 | SwapFree low 11.18 | engine anon max 2.99 end 2.98, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  calm:reply              17.3s MemAvail low  5.18 end  5.18 | SwapFree low 11.18 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  squeezed:prompt          7.4s MemAvail low  5.17 end  5.17 | SwapFree low 11.18 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50, 100]
+  squeezed:reply          18.4s MemAvail low  1.20 end  5.23 | SwapFree low 11.18 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [100]
+  after:prompt             7.5s MemAvail low  5.21 end  5.21 | SwapFree low 11.27 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [100]
+  after:reply             17.6s MemAvail low  5.20 end  5.21 | SwapFree low 11.27 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [100]
+  idle-squeeze            11.7s MemAvail low  1.20 end  5.25 | SwapFree low 11.42 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [200]
+  after-idle:prompt        7.5s MemAvail low  5.17 end  5.17 | SwapFree low 11.53 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [100]
+  after-idle:reply         4.3s MemAvail low  5.16 end  5.16 | SwapFree low 11.53 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [100]
+  tokens [calm]: 256 pieces, first 7443 ms, gap median 68 p99 72 max 81 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  tokens [squeezed]: 256 pieces, first 7446 ms, gap median 72 p99 80 max 89 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  tokens [after]: 256 pieces, first 7477 ms, gap median 69 p99 74 max 85 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  tokens [after-idle]: 64 pieces, first 7455 ms, gap median 68 p99 82 max 82 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 13, 1444 MB; adj<=200: 0
+     com.nothing.weather adj 985 82 MB (squeezed)
+     com.nothing.user.center adj 975 119 MB (squeezed)
+     com.nothing.hearthstone adj 975 80 MB (squeezed)
+     com.nothing.universal.search adj 975 75 MB (squeezed)
+     com.google.android.gms.unstable adj 915 126 MB (idle-squeeze)
+     com.google.android.projection.gearhead:shared adj 905 103 MB (idle-squeeze)
+     dev.moeflash.demo.chat adj 700 131 MB (idle-squeeze)
+     android.process.acore adj 905 79 MB (idle-squeeze)
+     com.google.android.googlequicksearchbox:search adj 905 132 MB (idle-squeeze)
+     com.google.android.apps.safetyhub adj 905 112 MB (idle-squeeze)
+     com.google.android.projection.gearhead:projection adj 905 100 MB (idle-squeeze)
+     com.google.android.euicc adj 905 92 MB (idle-squeeze)
+     com.google.android.gms.ui adj 905 214 MB (idle-squeeze)
+  engine died: 0, chat died: 1, memory guard trips: 0, sampler stops: 0
+== logs/squeeze/new-f1200-s15-r1: battery 34->38 C, MemAvailable start 8.20 lowest 1184948 kB, engine pids [23332]
+  load                   141.8s MemAvail low  8.17 end  8.30 | SwapFree low 11.48 | engine anon max 0.21 end 0.20, file max 2.64 min 2.64 end 2.64, swap 0.04 | majflt +218 | adj [0]
+  calm:prompt              7.5s MemAvail low  8.21 end  8.21 | SwapFree low 11.49 | engine anon max 0.20 end 0.19, file max 2.64 min 2.64 end 2.64, swap 0.04 | majflt +1 | adj [50]
+  calm:reply              17.4s MemAvail low  8.19 end  8.19 | SwapFree low 11.49 | engine anon max 0.19 end 0.19, file max 2.64 min 2.64 end 2.64, swap 0.04 | majflt +0 | adj [50]
+  squeezed:prompt          7.5s MemAvail low  8.18 end  8.18 | SwapFree low 11.53 | engine anon max 0.20 end 0.20, file max 2.64 min 2.64 end 2.64, swap 0.04 | majflt +0 | adj [100]
+  squeezed:reply          18.9s MemAvail low  1.20 end  5.97 | SwapFree low 11.51 | engine anon max 0.20 end 0.19, file max 2.64 min 0.47 end 0.47, swap 0.04 | majflt +0 | adj [100]
+  after:prompt             7.5s MemAvail low  8.27 end  8.27 | SwapFree low 11.51 | engine anon max 0.19 end 0.19, file max 0.47 min 0.47 end 0.47, swap 0.04 | majflt +0 | adj [100]
+  after:reply             17.7s MemAvail low  8.27 end  8.27 | SwapFree low 11.51 | engine anon max 0.19 end 0.19, file max 0.47 min 0.47 end 0.47, swap 0.04 | majflt +0 | adj [100]
+  idle-squeeze            13.1s MemAvail low  1.18 end  7.73 | SwapFree low 11.33 | engine anon max 0.19 end 0.10, file max 0.47 min 0.10 end 0.10, swap 0.13 | majflt +34 | adj [200]
+  after-idle:prompt        7.6s MemAvail low  7.90 end  7.90 | SwapFree low 11.39 | engine anon max 0.10 end 0.10, file max 0.10 min 0.10 end 0.10, swap 0.13 | majflt +53 | adj [100]
+  after-idle:reply         4.3s MemAvail low  7.89 end  7.90 | SwapFree low 11.41 | engine anon max 0.11 end 0.11, file max 0.10 min 0.10 end 0.10, swap 0.13 | majflt +20 | adj [100]
+  tokens [calm]: 256 pieces, first 7452 ms, gap median 68 p99 74 max 81 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  tokens [squeezed]: 256 pieces, first 7506 ms, gap median 73 p99 82 max 85 ms (at piece 244); gaps >150 ms: 0, >500 ms: 0
+  tokens [after]: 256 pieces, first 7522 ms, gap median 69 p99 73 max 86 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  tokens [after-idle]: 64 pieces, first 7623 ms, gap median 69 p99 85 max 85 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 11, 1497 MB; adj<=200: 1
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 905 110 MB (idle-squeeze)
+     com.google.android.webview:webview_service adj 905 70 MB (idle-squeeze)
+     dev.moeflash.demo.chat adj 700 129 MB (idle-squeeze)
+     third-party app 1 adj 250 133 MB (idle-squeeze)
+     com.nothing.hearthstone adj 700 110 MB (idle-squeeze)
+     com.google.android.apps.messaging:rcs adj 200 113 MB (idle-squeeze)
+     com.google.android.gms.unstable adj 905 215 MB (idle-squeeze)
+     com.android.angle adj 905 63 MB (idle-squeeze)
+     com.android.settings.intelligence adj 700 270 MB (idle-squeeze)
+     com.google.android.googlequicksearchbox:search adj 700 154 MB (idle-squeeze)
+     com.google.android.apps.safetyhub adj 999 131 MB (idle-squeeze)
+  engine died: 0, chat died: 1, memory guard trips: 0, sampler stops: 0
+== logs/squeeze/new-f1200-s15-r2: battery 34->34 C, MemAvailable start 11.08 lowest 772316 kB, engine pids [12505, 18864, 26568]
+  load                     6.3s MemAvail low  7.76 end  7.84 | SwapFree low 11.50 | engine anon max 0.71 end 0.19, file max 5.10 min 0.11 end 2.91, swap 0.03 | majflt +6 | adj [0]
+  calm:prompt              7.4s MemAvail low  7.69 end  7.69 | SwapFree low 11.43 | engine anon max 0.19 end 0.19, file max 2.91 min 2.91 end 2.91, swap 0.03 | majflt +0 | adj [50]
+  calm:reply              17.4s MemAvail low  7.68 end  7.76 | SwapFree low 11.31 | engine anon max 0.20 end 0.20, file max 2.91 min 2.91 end 2.91, swap 0.03 | majflt +0 | adj [50]
+  squeezed               526.0s MemAvail low  0.85 end 11.33 | SwapFree low 10.98 | engine anon max 0.20 end 0.03, file max 2.91 min 0.06 end 0.06, swap 0.09 | majflt +591 | adj [0, 50, 100]
+  after:prompt             7.4s MemAvail low  8.08 end  8.25 | SwapFree low 11.38 | engine anon max 0.21 end 0.21, file max 2.87 min 2.87 end 2.87, swap 0.03 | majflt +0 | adj [100]
+  after:reply             17.4s MemAvail low  8.26 end  8.26 | SwapFree low 11.38 | engine anon max 0.19 end 0.19, file max 2.87 min 2.87 end 2.87, swap 0.03 | majflt +0 | adj [100]
+  idle-squeeze            14.5s MemAvail low  0.77 end 11.25 | SwapFree low 10.88 | engine anon max 0.19 end 0.18, file max 2.87 min 2.86 end 2.86, swap 0.03 | majflt +1 | adj [200]
+  after-idle:prompt        7.5s MemAvail low  8.16 end  8.16 | SwapFree low 11.28 | engine anon max 0.22 end 0.21, file max 2.89 min 2.89 end 2.89, swap 0.03 | majflt +2 | adj [100]
+  after-idle:reply         4.3s MemAvail low  8.17 end  8.17 | SwapFree low 11.31 | engine anon max 0.19 end 0.19, file max 2.89 min 2.89 end 2.89, swap 0.03 | majflt +0 | adj [100]
+  tokens [calm]: 256 pieces, first 7428 ms, gap median 68 p99 73 max 80 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  tokens [squeezed]: 35 pieces, first 7443 ms, gap median 73 p99 82 max 82 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  tokens [after]: 256 pieces, first 7425 ms, gap median 68 p99 72 max 85 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  tokens [after-idle]: 64 pieces, first 7455 ms, gap median 68 p99 84 max 84 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 162, 23902 MB; adj<=200: 41
+     com.android.settings.intelligence adj 985 186 MB (squeezed)
+     com.android.angle adj 975 63 MB (squeezed)
+     com.android.traceur adj 975 62 MB (squeezed)
+     com.android.settings adj 975 121 MB (squeezed)
+     com.google.android.cellbroadcastreceiver adj 965 77 MB (squeezed)
+     com.google.android.apps.wellbeing adj 965 71 MB (squeezed)
+     com.google.android.accessibility.switchaccess adj 965 67 MB (squeezed)
+     com.google.android.marvin.talkback adj 955 70 MB (squeezed)
+     com.nothing.essentialintelligence adj 955 63 MB (squeezed)
+     com.google.android.healthconnect.controller adj 955 63 MB (squeezed)
+     com.google.android.odad adj 945 70 MB (squeezed)
+     com.nothing.userguide adj 945 66 MB (squeezed)
+     com.android.keychain adj 945 64 MB (squeezed)
+     com.google.android.apps.safetyhub adj 935 124 MB (squeezed)
+     com.google.android.gms.unstable adj 935 106 MB (squeezed)
+     com.google.android.permissioncontroller adj 935 72 MB (squeezed)
+     com.google.android.partnersetup adj 925 79 MB (squeezed)
+     com.nothing.weather adj 925 77 MB (squeezed)
+     com.nothing.hearthstone adj 925 77 MB (squeezed)
+     com.android.vending:background adj 915 126 MB (squeezed)
+     com.google.android.apps.messaging adj 915 143 MB (squeezed)
+     com.android.chrome adj 915 103 MB (squeezed)
+     com.android.vending adj 905 157 MB (squeezed)
+     com.android.vending:quick_launch adj 905 97 MB (squeezed)
+     com.google.android.verifier adj 905 75 MB (squeezed)
+     com.google.android.googlequicksearchbox:googleapp adj 900 173 MB (squeezed)
+     com.qualcomm.qti.workloadclassifier adj 500 62 MB (squeezed)
+     third-party app 1 adj 250 95 MB (squeezed)
+     com.google.android.inputmethod.latin adj 200 109 MB (squeezed)
+     com.google.android.apps.messaging:rcs adj 200 89 MB (squeezed)
+     com.nothing.logkit adj 200 69 MB (squeezed)
+     com.google.android.rkpdapp adj 100 199 MB (squeezed)
+     com.google.android.gms adj 100 170 MB (squeezed)
+     com.nothing.aiwidget adj 905 89 MB (squeezed)
+     com.nothing.universal.search adj 905 82 MB (squeezed)
+     com.google.android.as adj 100 94 MB (squeezed)
+     com.google.android.googlequicksearchbox:interactor adj 100 75 MB (squeezed)
+     com.nothing.cardservice adj 100 62 MB (squeezed)
+     com.android.companiondevicemanager adj 100 62 MB (squeezed)
+     com.nothing.ntessentialrecorder adj 100 57 MB (squeezed)
+     com.google.android.ext.services adj 100 56 MB (squeezed)
+     com.google.android.rkpdapp adj 100 49 MB (squeezed)
+     dev.moeflash.engine adj 100 3007 MB (squeezed)
+     com.android.settings.intelligence adj 905 68 MB (squeezed)
+     com.nothing.cardservice adj 100 86 MB (squeezed)
+     com.google.android.apps.wellbeing adj 905 109 MB (squeezed)
+     com.nothing.launcher adj 100 268 MB (squeezed)
+     com.google.android.gms adj 100 314 MB (squeezed)
+     android.process.acore adj 905 98 MB (squeezed)
+     com.nothing.user.center adj 100 166 MB (squeezed)
+     com.google.android.googlequicksearchbox:googleapp adj 905 153 MB (squeezed)
+     com.android.settings.intelligence adj 935 267 MB (squeezed)
+     com.nothing.universal.search adj 925 135 MB (squeezed)
+     com.android.angle adj 915 70 MB (squeezed)
+     com.google.android.gms.unstable adj 905 133 MB (squeezed)
+     com.android.settings adj 905 144 MB (squeezed)
+     com.android.companiondevicemanager adj 100 107 MB (squeezed)
+     com.google.android.googlequicksearchbox:googleapp adj 905 130 MB (squeezed)
+     com.nothing.launcher adj 100 272 MB (squeezed)
+     com.google.android.apps.wellbeing adj 905 106 MB (squeezed)
+     com.nothing.universal.search adj 925 125 MB (squeezed)
+     com.android.settings.intelligence adj 915 192 MB (squeezed)
+     com.android.angle adj 915 67 MB (squeezed)
+     com.android.settings adj 905 138 MB (squeezed)
+     com.android.companiondevicemanager adj 100 100 MB (squeezed)
+     com.google.android.googlequicksearchbox:googleapp adj 905 132 MB (squeezed)
+     third-party app 1 adj 250 146 MB (squeezed)
+     com.google.android.gms.ui adj 100 303 MB (squeezed)
+     com.nothing.launcher adj 100 230 MB (squeezed)
+     com.nothing.aiwidget adj 700 129 MB (squeezed)
+     com.nothing.weather adj 700 97 MB (squeezed)
+     com.nothing.hearthstone adj 700 77 MB (squeezed)
+     com.google.android.as:captions adj 905 89 MB (squeezed)
+     com.google.android.apps.messaging:rcs adj 200 142 MB (squeezed)
+     com.nothing.launcher adj 100 240 MB (squeezed)
+     com.google.android.apps.safetyhub adj 999 97 MB (squeezed)
+     com.google.android.euicc adj 999 79 MB (squeezed)
+     com.google.android.apps.wellbeing adj 999 78 MB (squeezed)
+     com.google.android.cellbroadcastreceiver adj 999 77 MB (squeezed)
+     com.google.android.accessibility.switchaccess adj 999 63 MB (squeezed)
+     com.android.angle adj 999 60 MB (squeezed)
+     com.google.android.googlequicksearchbox:googleapp adj 905 131 MB (squeezed)
+     com.google.android.googlequicksearchbox:googleapp adj 905 140 MB (squeezed)
+     com.nothing.launcher adj 100 281 MB (squeezed)
+     com.google.android.gms adj 100 215 MB (squeezed)
+     com.google.android.healthconnect.controller adj 999 60 MB (squeezed)
+     com.android.settings adj 999 154 MB (squeezed)
+     com.google.android.googlequicksearchbox:googleapp adj 905 134 MB (squeezed)
+     com.nothing.launcher adj 100 277 MB (squeezed)
+     com.nothing.userguide adj 995 76 MB (squeezed)
+     com.google.android.projection.gearhead:shared adj 999 94 MB (squeezed)
+     com.google.android.projection.gearhead:projection adj 999 94 MB (squeezed)
+     com.google.android.marvin.talkback adj 999 88 MB (squeezed)
+     com.nothing.essentialintelligence adj 999 68 MB (squeezed)
+     com.android.traceur adj 985 62 MB (squeezed)
+     com.google.android.googlequicksearchbox:googleapp adj 905 128 MB (squeezed)
+     com.google.android.gms adj 100 360 MB (squeezed)
+     com.google.android.gms.unstable adj 905 112 MB (squeezed)
+     android.process.acore adj 700 71 MB (squeezed)
+     com.google.android.accessibility.switchaccess adj 700 68 MB (squeezed)
+     android.process.media adj 915 67 MB (idle-squeeze)
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 905 109 MB (idle-squeeze)
+     com.google.android.projection.gearhead:shared adj 905 95 MB (idle-squeeze)
+     com.google.android.apps.turbo:aab adj 905 93 MB (idle-squeeze)
+     dev.moeflash.demo.chat adj 700 100 MB (idle-squeeze)
+     third-party app 1 adj 250 157 MB (idle-squeeze)
+     com.google.android.apps.messaging:rcs adj 200 142 MB (idle-squeeze)
+     dev.moeflash.engine adj 200 3038 MB (idle-squeeze)
+     com.google.android.projection.gearhead:projection adj 700 82 MB (idle-squeeze)
+     com.google.android.gms.unstable adj 905 171 MB (idle-squeeze)
+     com.android.settings.intelligence adj 700 243 MB (idle-squeeze)
+     com.google.android.gms.ui adj 700 160 MB (idle-squeeze)
+     android.process.acore adj 999 75 MB (idle-squeeze)
+     com.google.android.accessibility.switchaccess adj 999 67 MB (idle-squeeze)
+     com.android.traceur adj 999 67 MB (idle-squeeze)
+     com.android.settings adj 999 154 MB (idle-squeeze)
+     com.google.android.apps.messaging adj 999 138 MB (idle-squeeze)
+     com.google.android.apps.safetyhub adj 995 76 MB (idle-squeeze)
+     com.google.android.apps.wellbeing adj 985 76 MB (idle-squeeze)
+     com.google.android.cellbroadcastreceiver adj 975 62 MB (idle-squeeze)
+     com.google.android.euicc adj 965 72 MB (idle-squeeze)
+     com.google.android.googlequicksearchbox:search adj 955 113 MB (idle-squeeze)
+     com.google.android.healthconnect.controller adj 945 59 MB (idle-squeeze)
+     com.google.android.marvin.talkback adj 935 71 MB (idle-squeeze)
+     com.google.android.permissioncontroller adj 925 67 MB (idle-squeeze)
+     com.nothing.essentialintelligence adj 915 64 MB (idle-squeeze)
+     com.nothing.userguide adj 905 73 MB (idle-squeeze)
+     com.android.angle adj 905 62 MB (idle-squeeze)
+     com.nothing.hearthstone adj 700 107 MB (idle-squeeze)
+     com.nothing.weather adj 700 105 MB (idle-squeeze)
+     com.google.android.inputmethod.latin adj 200 108 MB (idle-squeeze)
+     com.nothing.logkit adj 200 75 MB (idle-squeeze)
+     com.nothing.aiwidget adj 100 166 MB (idle-squeeze)
+     com.nothing.universal.search adj 100 99 MB (idle-squeeze)
+     com.google.android.googlequicksearchbox:interactor adj 100 97 MB (idle-squeeze)
+     com.google.android.as adj 100 87 MB (idle-squeeze)
+     com.nothing.cardservice adj 100 75 MB (idle-squeeze)
+     com.nothing.ntessentialrecorder adj 100 74 MB (idle-squeeze)
+     com.android.companiondevicemanager adj 100 72 MB (idle-squeeze)
+     com.google.android.rkpdapp adj 100 64 MB (idle-squeeze)
+     com.google.android.ext.services adj 100 62 MB (idle-squeeze)
+     com.android.angle adj 905 61 MB (idle-squeeze)
+     com.android.settings.intelligence adj 700 148 MB (idle-squeeze)
+     com.google.android.apps.safetyhub adj 999 126 MB (idle-squeeze)
+     com.google.android.apps.wellbeing adj 999 68 MB (idle-squeeze)
+     com.google.android.accessibility.switchaccess adj 999 67 MB (idle-squeeze)
+     com.android.settings adj 999 117 MB (idle-squeeze)
+     com.google.android.cellbroadcastreceiver adj 995 82 MB (idle-squeeze)
+     com.google.android.apps.messaging adj 985 156 MB (idle-squeeze)
+     com.google.android.euicc adj 975 84 MB (idle-squeeze)
+     com.google.android.healthconnect.controller adj 965 67 MB (idle-squeeze)
+     com.google.android.marvin.talkback adj 955 86 MB (idle-squeeze)
+     com.google.android.projection.gearhead:projection adj 945 98 MB (idle-squeeze)
+     com.nothing.essentialintelligence adj 935 69 MB (idle-squeeze)
+     com.nothing.userguide adj 915 79 MB (idle-squeeze)
+     com.google.android.projection.gearhead:shared adj 905 101 MB (idle-squeeze)
+     com.android.traceur adj 905 68 MB (idle-squeeze)
+     com.nothing.weather adj 700 87 MB (idle-squeeze)
+     com.nothing.user.center adj 700 83 MB (idle-squeeze)
+     com.nothing.hearthstone adj 700 83 MB (idle-squeeze)
+     com.google.android.gms.ui adj 500 302 MB (idle-squeeze)
+     third-party app 1 adj 250 151 MB (idle-squeeze)
+  engine died: 2, chat died: 1, memory guard trips: 0, sampler stops: 0

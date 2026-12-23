@@ -1,0 +1,45 @@
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+start_battery=35000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+new take 5 GiB run 1 (adj before 50): model still loaded | ramp: RESULT max held at 5120 MiB held, MemAvailable 2741 MB
+start_battery=36000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+new take 6 GiB run 1 (adj before 50): model still loaded | ramp: RESULT max held at 6144 MiB held, MemAvailable 2060 MB
+start_battery=36000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+new take 7 GiB run 1 (adj before 50): model still loaded | ramp: RESULT max held at 7168 MiB held, MemAvailable 1113 MB
+start_battery=36000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+new take 5 GiB run 2 (adj before 50): model still loaded | ramp: RESULT max held at 5120 MiB held, MemAvailable 2973 MB
+start_battery=36000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+new take 6 GiB run 2 (adj before 50): model still loaded | ramp: RESULT max held at 6144 MiB held, MemAvailable 1972 MB
+start_battery=37000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+new take 7 GiB run 2 (adj before 50): model still loaded | ramp: RESULT max held at 7168 MiB held, MemAvailable 1037 MB
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 13.3 MB/s (99757 bytes in 0.007s)
+./scripts/app.sh: line 17: 73634 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

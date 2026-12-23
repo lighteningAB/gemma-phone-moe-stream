@@ -1,0 +1,172 @@
+== logs/speed/base-r1: battery 35->35 C, MemAvailable start 11.03 lowest 4753296 kB, engine pids [28117]
+  load-warm                5.8s MemAvail low  4.96 end  4.97 | SwapFree low 11.43 | engine anon max 3.53 end 2.95, file max 0.12 min 0.11 end 0.11, swap 0.03 | majflt +8 | adj [0]
+  warmup:prompt            7.1s MemAvail low  4.76 end  4.76 | SwapFree low 11.48 | engine anon max 2.98 end 2.98, file max 0.11 min 0.11 end 0.11, swap 0.03 | majflt +0 | adj [50]
+  warmup:reply             2.1s MemAvail low  4.76 end  4.76 | SwapFree low 11.47 | engine anon max 2.98 end 2.98, file max 0.11 min 0.11 end 0.11, swap 0.03 | majflt +0 | adj [50]
+  timed:prompt             7.1s MemAvail low  4.80 end  4.80 | SwapFree low 11.48 | engine anon max 2.98 end 2.98, file max 0.11 min 0.11 end 0.11, swap 0.03 | majflt +0 | adj [100]
+  timed:reply             17.4s MemAvail low  4.79 end  4.87 | SwapFree low 11.48 | engine anon max 2.98 end 2.98, file max 0.11 min 0.11 end 0.11, swap 0.03 | majflt +0 | adj [100]
+  load-cached              4.1s MemAvail low  4.97 end  4.97 | SwapFree low 11.48 | engine anon max 3.54 end 3.00, file max 0.11 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [0]
+  load-dropped             5.8s MemAvail low  5.54 end  5.54 | SwapFree low 11.49 | engine anon max 3.48 end 3.00, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +3 | adj [0]
+  tokens [warmup]: 32 pieces, first 7081 ms, gap median 67 p99 81 max 81 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  tokens [timed]: 256 pieces, first 7071 ms, gap median 68 p99 75 max 81 ms (at piece 252); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 39, 4035 MB; adj<=200: 0
+     com.nothing.user.center adj 965 126 MB (load-warm)
+     com.google.android.as:captions adj 965 80 MB (load-warm)
+     com.google.android.gms.unstable adj 985 131 MB (load-cached)
+     com.android.providers.calendar adj 985 69 MB (load-cached)
+     com.google.android.apps.turbo:aab adj 975 92 MB (load-dropped)
+     com.google.android.partnersetup adj 975 72 MB (load-dropped)
+     android.process.media adj 975 70 MB (load-dropped)
+     com.android.chrome adj 975 95 MB (load-dropped)
+     com.android.vending adj 965 237 MB (load-dropped)
+     com.nothing.hearthstone adj 965 111 MB (load-dropped)
+     com.android.keychain adj 965 67 MB (load-dropped)
+     com.nothing.weather adj 955 106 MB (load-dropped)
+     android.process.acore adj 955 82 MB (load-dropped)
+     com.android.angle adj 955 64 MB (load-dropped)
+     com.android.settings adj 955 147 MB (load-dropped)
+     com.google.android.apps.safetyhub adj 945 122 MB (load-dropped)
+     com.google.android.accessibility.switchaccess adj 945 76 MB (load-dropped)
+     com.android.traceur adj 945 67 MB (load-dropped)
+     com.google.android.apps.messaging adj 945 155 MB (load-dropped)
+     com.google.android.googlequicksearchbox:search adj 935 145 MB (load-dropped)
+     com.google.android.apps.wellbeing adj 935 91 MB (load-dropped)
+     com.google.android.euicc adj 935 85 MB (load-dropped)
+     com.google.android.cellbroadcastreceiver adj 935 70 MB (load-dropped)
+     com.google.android.projection.gearhead:projection adj 925 91 MB (load-dropped)
+     com.google.android.marvin.talkback adj 925 78 MB (load-dropped)
+     com.nothing.essentialintelligence adj 925 68 MB (load-dropped)
+     com.google.android.healthconnect.controller adj 925 65 MB (load-dropped)
+     com.android.vending:background adj 915 112 MB (load-dropped)
+     com.google.android.projection.gearhead:shared adj 915 90 MB (load-dropped)
+     com.google.android.odad adj 915 82 MB (load-dropped)
+     com.nothing.userguide adj 915 72 MB (load-dropped)
+     com.google.android.gms.ui adj 905 197 MB (load-dropped)
+     com.nothing.universal.search adj 905 109 MB (load-dropped)
+     com.google.android.verifier adj 905 97 MB (load-dropped)
+     com.android.vending:quick_launch adj 905 94 MB (load-dropped)
+     com.google.android.permissioncontroller adj 905 81 MB (load-dropped)
+     com.google.android.googlequicksearchbox:googleapp adj 900 158 MB (load-dropped)
+     dev.moeflash.demo.chat adj 700 160 MB (load-dropped)
+     third-party app 1 adj 250 122 MB (load-dropped)
+  engine died: 0, chat died: 1, memory guard trips: 0, sampler stops: 0
+== logs/speed/base-r2: battery 35->35 C, MemAvailable start 11.06 lowest 4768868 kB, engine pids [7103]
+  load-warm                4.1s MemAvail low  4.77 end  4.91 | SwapFree low 11.64 | engine anon max 3.34 end 2.98, file max 0.11 min 0.10 end 0.10, swap 0.03 | majflt +21 | adj [0]
+  warmup:prompt            7.1s MemAvail low  5.21 end  5.21 | SwapFree low 11.64 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  warmup:reply             2.1s MemAvail low  5.20 end  5.20 | SwapFree low 11.64 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  timed:prompt             7.0s MemAvail low  4.90 end  4.90 | SwapFree low 11.66 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [100]
+  timed:reply             17.4s MemAvail low  4.87 end  4.87 | SwapFree low 11.66 | engine anon max 2.99 end 2.99, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [100]
+  load-cached              4.6s MemAvail low  5.25 end  5.25 | SwapFree low 11.62 | engine anon max 3.54 end 3.01, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [0]
+  load-dropped             5.8s MemAvail low  5.37 end  5.37 | SwapFree low 11.58 | engine anon max 3.53 end 2.99, file max 0.10 min 0.09 end 0.09, swap 0.03 | majflt +7 | adj [0]
+  tokens [warmup]: 32 pieces, first 7068 ms, gap median 68 p99 82 max 82 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  tokens [timed]: 256 pieces, first 7044 ms, gap median 68 p99 73 max 84 ms (at piece 252); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 44, 5292 MB; adj<=200: 0
+     com.android.keychain adj 965 72 MB (load-warm)
+     com.google.android.googlequicksearchbox:search adj 955 159 MB (load-warm)
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 945 108 MB (load-warm)
+     com.google.android.verifier adj 935 104 MB (load-warm)
+     com.android.vending:background adj 925 164 MB (load-warm)
+     com.android.vending:quick_launch adj 915 123 MB (load-warm)
+     com.android.vending adj 905 226 MB (load-warm)
+     com.google.android.odad adj 905 87 MB (load-warm)
+     com.android.angle adj 905 71 MB (load-warm)
+     com.google.android.googlequicksearchbox:googleapp adj 900 348 MB (load-warm)
+     com.android.settings.intelligence adj 700 288 MB (between)
+     com.google.android.gms.unstable adj 700 164 MB (between)
+     com.google.android.apps.safetyhub adj 999 137 MB (warmup)
+     com.android.settings adj 975 206 MB (warmup)
+     android.process.acore adj 965 98 MB (warmup)
+     com.android.traceur adj 965 74 MB (warmup)
+     com.google.android.accessibility.switchaccess adj 955 77 MB (warmup)
+     com.google.android.apps.wellbeing adj 945 95 MB (warmup)
+     com.google.android.cellbroadcastreceiver adj 945 91 MB (warmup)
+     com.google.android.googlequicksearchbox:search adj 935 161 MB (warmup)
+     com.google.android.euicc adj 935 100 MB (warmup)
+     com.google.android.marvin.talkback adj 925 97 MB (warmup)
+     com.google.android.healthconnect.controller adj 925 74 MB (warmup)
+     com.google.android.projection.gearhead:projection adj 915 102 MB (warmup)
+     com.nothing.weather adj 975 115 MB (load-cached)
+     com.nothing.hearthstone adj 975 108 MB (load-cached)
+     com.android.settings.intelligence adj 965 159 MB (load-cached)
+     com.nothing.universal.search adj 965 97 MB (load-cached)
+     com.android.angle adj 965 71 MB (load-cached)
+     android.process.acore adj 955 96 MB (load-cached)
+     com.android.traceur adj 955 71 MB (load-cached)
+     com.android.settings adj 955 186 MB (load-cached)
+     com.google.android.apps.safetyhub adj 945 133 MB (load-cached)
+     com.google.android.apps.wellbeing adj 945 99 MB (load-cached)
+     com.google.android.accessibility.switchaccess adj 945 87 MB (load-cached)
+     com.google.android.googlequicksearchbox:search adj 935 164 MB (load-cached)
+     com.google.android.euicc adj 935 96 MB (load-cached)
+     com.google.android.cellbroadcastreceiver adj 935 80 MB (load-cached)
+     com.google.android.marvin.talkback adj 925 91 MB (load-cached)
+     com.google.android.permissioncontroller adj 925 91 MB (load-cached)
+     com.google.android.healthconnect.controller adj 925 72 MB (load-cached)
+     com.google.android.projection.gearhead:projection adj 915 95 MB (load-cached)
+     com.nothing.essentialintelligence adj 945 74 MB (load-dropped)
+     com.nothing.userguide adj 935 79 MB (load-dropped)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/speed/base-r3: battery 35->35 C, MemAvailable start 10.79 lowest 4609936 kB, engine pids [19113]
+  load-warm                5.7s MemAvail low  4.79 end  4.81 | SwapFree low 11.52 | engine anon max 3.39 end 2.95, file max 0.11 min 0.10 end 0.10, swap 0.03 | majflt +26 | adj [0]
+  warmup:prompt            7.1s MemAvail low  4.61 end  4.64 | SwapFree low 11.53 | engine anon max 2.98 end 2.98, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  warmup:reply             2.1s MemAvail low  4.63 end  4.73 | SwapFree low 11.40 | engine anon max 2.98 end 2.98, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  timed:prompt             7.1s MemAvail low  4.72 end  4.72 | SwapFree low 11.39 | engine anon max 2.98 end 2.98, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  timed:reply             17.5s MemAvail low  4.72 end  4.87 | SwapFree low 11.16 | engine anon max 2.98 end 2.98, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  load-cached              4.6s MemAvail low  4.95 end  4.95 | SwapFree low 11.16 | engine anon max 3.51 end 2.98, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [0]
+  load-dropped             6.3s MemAvail low  5.18 end  5.19 | SwapFree low 11.10 | engine anon max 3.53 end 2.99, file max 0.10 min 0.09 end 0.09, swap 0.04 | majflt +36 | adj [0]
+  tokens [warmup]: 32 pieces, first 7094 ms, gap median 68 p99 82 max 82 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  tokens [timed]: 256 pieces, first 7065 ms, gap median 68 p99 71 max 81 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 15, 1347 MB; adj<=200: 0
+     com.google.android.gms.unstable adj 975 120 MB (load-warm)
+     com.google.android.projection.gearhead:shared adj 965 81 MB (load-warm)
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 995 114 MB (load-dropped)
+     com.android.vending:quick_launch adj 985 100 MB (load-dropped)
+     com.google.android.apps.turbo adj 985 92 MB (load-dropped)
+     com.google.android.verifier adj 975 81 MB (load-dropped)
+     com.android.keychain adj 975 68 MB (load-dropped)
+     com.android.angle adj 975 66 MB (load-dropped)
+     com.android.vending:background adj 965 111 MB (load-dropped)
+     com.android.settings adj 965 110 MB (load-dropped)
+     com.nothing.weather adj 955 87 MB (load-dropped)
+     com.nothing.hearthstone adj 955 84 MB (load-dropped)
+     android.process.acore adj 955 74 MB (between)
+     com.google.android.apps.safetyhub adj 945 90 MB (between)
+     com.google.android.accessibility.switchaccess adj 945 69 MB (between)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/speed/new-r1: battery 39->35 C, MemAvailable start 10.80 lowest 7425960 kB, engine pids [25423]
+  load-warm                6.3s MemAvail low  7.56 end  7.61 | SwapFree low 11.62 | engine anon max 0.74 end 0.15, file max 5.13 min 0.11 end 2.91, swap 0.04 | majflt +9 | adj [0]
+  warmup:prompt            7.0s MemAvail low  7.43 end  7.47 | SwapFree low 11.65 | engine anon max 0.18 end 0.18, file max 2.91 min 2.91 end 2.91, swap 0.03 | majflt +0 | adj [50]
+  warmup:reply             2.1s MemAvail low  7.47 end  7.47 | SwapFree low 11.67 | engine anon max 0.19 end 0.19, file max 2.91 min 2.91 end 2.91, swap 0.03 | majflt +0 | adj [50]
+  timed:prompt             7.0s MemAvail low  7.50 end  7.50 | SwapFree low 11.70 | engine anon max 0.19 end 0.19, file max 2.91 min 2.91 end 2.91, swap 0.03 | majflt +0 | adj [100]
+  timed:reply             17.4s MemAvail low  7.50 end  7.84 | SwapFree low 11.19 | engine anon max 0.20 end 0.20, file max 2.91 min 2.91 end 2.91, swap 0.03 | majflt +0 | adj [100]
+  load-cached              3.5s MemAvail low  7.91 end  7.91 | SwapFree low 11.19 | engine anon max 0.56 end 0.19, file max 5.15 min 0.12 end 2.91, swap 0.03 | majflt +0 | adj [0]
+  load-dropped             4.7s MemAvail low  7.89 end  7.89 | SwapFree low 11.19 | engine anon max 0.74 end 0.20, file max 5.15 min 0.12 end 2.91, swap 0.03 | majflt +0 | adj [0]
+  tokens [warmup]: 32 pieces, first 7048 ms, gap median 68 p99 80 max 80 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  tokens [timed]: 256 pieces, first 7024 ms, gap median 68 p99 71 max 81 ms (at piece 252); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 0, 0 MB; adj<=200: 0
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/speed/new-r2: battery 35->34 C, MemAvailable start 11.16 lowest 7226060 kB, engine pids [9755]
+  load-warm                4.6s MemAvail low  7.45 end  7.46 | SwapFree low 11.60 | engine anon max 0.72 end 0.19, file max 5.14 min 0.10 end 2.90, swap 0.03 | majflt +0 | adj [0]
+  warmup:prompt            7.1s MemAvail low  7.24 end  7.24 | SwapFree low 11.61 | engine anon max 0.19 end 0.19, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  warmup:reply             2.1s MemAvail low  7.24 end  7.24 | SwapFree low 11.62 | engine anon max 0.20 end 0.20, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  timed:prompt             7.0s MemAvail low  7.39 end  7.39 | SwapFree low 11.66 | engine anon max 0.19 end 0.19, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [100]
+  timed:reply             17.4s MemAvail low  7.39 end  7.39 | SwapFree low 11.66 | engine anon max 0.20 end 0.20, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [100]
+  load-cached              3.5s MemAvail low  7.52 end  7.52 | SwapFree low 11.66 | engine anon max 0.74 end 0.22, file max 5.14 min 0.11 end 2.73, swap 0.03 | majflt +3 | adj [0]
+  load-dropped             4.6s MemAvail low  7.52 end  7.52 | SwapFree low 11.64 | engine anon max 0.74 end 0.21, file max 5.14 min 0.11 end 2.90, swap 0.03 | majflt +4 | adj [0]
+  tokens [warmup]: 32 pieces, first 7051 ms, gap median 68 p99 81 max 81 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  tokens [timed]: 256 pieces, first 7030 ms, gap median 68 p99 73 max 81 ms (at piece 252); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 2, 150 MB; adj<=200: 0
+     com.android.angle adj 995 76 MB (load-cached)
+     com.android.keychain adj 995 74 MB (load-cached)
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
+== logs/speed/new-r3: battery 34->35 C, MemAvailable start 10.75 lowest 7236964 kB, engine pids [14540]
+  load-warm                4.1s MemAvail low  7.41 end  7.45 | SwapFree low 11.61 | engine anon max 0.75 end 0.15, file max 5.14 min 0.10 end 2.90, swap 0.03 | majflt +0 | adj [0]
+  warmup:prompt            7.1s MemAvail low  7.24 end  7.24 | SwapFree low 11.61 | engine anon max 0.18 end 0.18, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  warmup:reply             2.1s MemAvail low  7.24 end  7.24 | SwapFree low 11.61 | engine anon max 0.19 end 0.19, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  timed:prompt             7.0s MemAvail low  7.24 end  7.29 | SwapFree low 11.56 | engine anon max 0.19 end 0.19, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  timed:reply             17.4s MemAvail low  7.29 end  7.29 | SwapFree low 11.56 | engine anon max 0.19 end 0.19, file max 2.90 min 2.90 end 2.90, swap 0.03 | majflt +0 | adj [50]
+  load-cached              3.5s MemAvail low  7.38 end  7.38 | SwapFree low 11.56 | engine anon max 0.58 end 0.21, file max 5.14 min 0.11 end 2.90, swap 0.03 | majflt +7 | adj [0]
+  load-dropped             4.6s MemAvail low  7.37 end  7.37 | SwapFree low 11.56 | engine anon max 0.74 end 0.21, file max 5.14 min 0.11 end 2.90, swap 0.03 | majflt +0 | adj [0]
+  tokens [warmup]: 32 pieces, first 7054 ms, gap median 67 p99 78 max 78 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  tokens [timed]: 256 pieces, first 7036 ms, gap median 68 p99 73 max 81 ms (at piece 252); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 0, 0 MB; adj<=200: 0
+  engine died: 0, chat died: 0, memory guard trips: 0, sampler stops: 0
