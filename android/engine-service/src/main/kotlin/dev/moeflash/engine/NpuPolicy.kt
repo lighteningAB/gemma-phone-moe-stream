@@ -1,9 +1,10 @@
 package dev.moeflash.engine
 
+import android.app.ApplicationExitInfo
 import java.util.Locale
 import kotlin.math.max
 
-// Where a dense model runs, and the NPU first-load check. Pure Kotlin (no Android calls): JVM unit tests in src/test.
+// Where a dense model runs, and the NPU first-load check. Pure Kotlin (no Android calls, only constants): JVM unit tests in src/test.
 
 /** "Neural chip" setting for dense models: AUTO picks by tier ([NpuPolicy.tier]); CPU and NPU override the pick. */
 enum class NeuralChip {
@@ -38,33 +39,27 @@ class CheckPosition(val cpuId: Int, val logit: Float, val rank: Int, val ties: I
  *  of the CPU's id (0 when every position is the top choice, infinite if the NPU gave a NaN or inf). */
 data class CheckVerdict(val pass: Boolean, val maxGap: Float, val offTop: Int, val positions: Int, val reason: String)
 
-/** A remembered check result, one per device + model + app key (SharedPreferences "npu_check"). [pending]: written
- *  before the NPU part of the check starts and replaced by its result; still there at a later decision = the process
- *  died during the NPU part (a DSP fault aborts it), which counts as a failed check ("check crashed"). */
+/** A remembered check verdict, one per device + model + app key (SharedPreferences "npu_check"). A crash during the
+ *  check is not kept here but by [NpuRunGuard] (its marker covers the check, NPU loads and replies alike). */
 data class CheckRecord(
     val pass: Boolean, val date: String, val maxGap: Float, val offTop: Int, val positions: Int, val ms: Long, val reason: String,
-    val pending: Boolean = false,
 ) {
     fun encode(): String =
-        listOf(if (pending) "pending" else if (pass) "pass" else "fail", date, maxGap, offTop, positions, ms, reason.replace(Regex("[\t\n]"), " "))
-            .joinToString("\t")
+        listOf(if (pass) "pass" else "fail", date, maxGap, offTop, positions, ms, reason.replace(Regex("[\t\n]"), " ")).joinToString("\t")
 
     /** "passed 2026-12-21 in 9.8 s: CPU word = NPU top choice at 15 of 16 positions, max gap 0.31" */
     fun summary(): String =
-        if (pending) "crashed $date: the app stopped during the NPU part of the check (a DSP fault, or the app was killed); " +
-            "the NPU is not tried again until Re-run NPU check"
-        else "${if (pass) "passed" else "failed"} $date in %.1f s: CPU word = NPU top choice at %d of %d positions, max gap %.2f%s"
+        "${if (pass) "passed" else "failed"} $date in %.1f s: CPU word = NPU top choice at %d of %d positions, max gap %.2f%s"
             .format(Locale.ROOT, ms / 1000.0, positions - offTop, positions, maxGap, if (reason.isEmpty()) "" else "; $reason")
 
     companion object {
-        fun pending(date: String) = CheckRecord(false, date, 0f, 0, 0, 0, "", pending = true)
-
-        /** null for a missing or unreadable record (the check then runs again) */
+        /** null for a missing or unreadable record (the check then runs again). An older build's "pending" record (its
+         *  check's crash marker) is null too: the check runs again, now under [NpuRunGuard]. */
         fun decode(s: String?): CheckRecord? {
             val f = s?.split('\t') ?: return null
-            if (f.size != 7 || f[0] !in setOf("pass", "fail", "pending")) return null
+            if (f.size != 7 || f[0] !in setOf("pass", "fail")) return null
             return CheckRecord(f[0] == "pass", f[1], f[2].toFloatOrNull() ?: return null, f[3].toIntOrNull() ?: return null,
-                f[4].toIntOrNull() ?: return null, f[5].toLongOrNull() ?: return null, f[6], pending = f[0] == "pending")
+                f[4].toIntOrNull() ?: return null, f[5].toLongOrNull() ?: return null, f[6])
         }
     }
 }
@@ -85,7 +80,7 @@ object NpuPolicy {
     /** Part of every check record's key: bump it on any change to the check (how it runs or judges, MARGIN, TOP_K,
      *  CHECK_TOKENS, MIN_POSITIONS, the chat in EngineHost), so results of an older check are not reused.
      *  1: slice C (one batch). 2: prompt batch + one-token decode steps over a 189-token chat, ties fail, crash = fail.
-     *  3: no verdict when the decode steps would stay below MIN_CHECK_CONTEXT; no NPU part when the pending record is not saved. */
+     *  3: no verdict when the decode steps would stay below MIN_CHECK_CONTEXT; no NPU part when its crash marker is not saved. */
     const val CHECK_VERSION = 3
     /** greedy CPU tokens the check compares */
     const val CHECK_TOKENS = 16
@@ -101,6 +96,60 @@ object NpuPolicy {
     /** the last decode step must reach this context, so the check runs the NPU's split-KV flash attention (it starts at
      *  4 active 64-token blocks, context 193; flash-attn-ops.c). A model whose chat tokenizes shorter gets no verdict. */
     const val MIN_CHECK_CONTEXT = 196
+
+    /** ends in a row of a step that are not a clear crash before the NPU is off for that key ([NpuRunGuard]): stops (low
+     *  memory, the user) in a check or a load, and unclear ends in any step. A crash: at once. */
+    const val MAX_STOPS = 2
+    /** an exit record this much older than the marker still counts (the clock may be set back meanwhile, e.g. by network
+     *  time). Pids are reused, but the newest record wins, so an older process's record matters only when ours is missing. */
+    const val CLOCK_SLACK_MS = 60_000L
+    /** how a user gets the NPU back after a crash; the status line and the docs say it */
+    const val NPU_BACK = "To use the NPU again, tap Re-run NPU check."
+
+    /** What an ApplicationExitInfo reason and status say about the NPU step that was running:
+     *  - CRASH: a native crash (a DSP fault aborts the process: CRASH_NATIVE, or a signal other than 9);
+     *  - STOP: Android or the user ended it (low memory, a force stop, an update, a permission change; signal 9 is how a
+     *    low-memory kill looks where Android does not report it as LOW_MEMORY);
+     *  - UNCLEAR: anything else (a Java crash, an ANR, the app's own exit, unknown): maybe not the NPU at all. */
+    fun endKind(reason: Int, status: Int): EndKind = when (reason) {
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> EndKind.CRASH
+        ApplicationExitInfo.REASON_SIGNALED -> if (status == 9) EndKind.STOP else EndKind.CRASH
+        ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED,
+        ApplicationExitInfo.REASON_PERMISSION_CHANGE, ApplicationExitInfo.REASON_DEPENDENCY_DIED, ApplicationExitInfo.REASON_OTHER,
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE, ApplicationExitInfo.REASON_FREEZER, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE,
+        ApplicationExitInfo.REASON_PACKAGE_UPDATED -> EndKind.STOP
+        else -> EndKind.UNCLEAR
+    }
+
+    /** "low memory" for the status line; numbers only for reasons without a plain name */
+    fun reasonName(reason: Int, status: Int): String = when (reason) {
+        ApplicationExitInfo.REASON_CRASH_NATIVE -> "native crash, signal $status"
+        ApplicationExitInfo.REASON_SIGNALED -> if (status == 9) "killed (signal 9)" else "signal $status"
+        ApplicationExitInfo.REASON_LOW_MEMORY -> "low memory"
+        ApplicationExitInfo.REASON_CRASH -> "Java crash"
+        ApplicationExitInfo.REASON_ANR -> "not responding (ANR)"
+        ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> "stopped by the user"
+        ApplicationExitInfo.REASON_EXIT_SELF -> "the app exited"
+        ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "a permission changed"
+        ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "a process it depends on died"
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "too much resource use"
+        ApplicationExitInfo.REASON_FREEZER -> "stopped while frozen"
+        ApplicationExitInfo.REASON_PACKAGE_UPDATED, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "the app was updated or changed"
+        ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "failed to start"
+        ApplicationExitInfo.REASON_OTHER -> "ended by the system"
+        else -> "unknown end (reason $reason)"
+    }
+
+    /** How the process of a leftover [m] ended. [bootNow]: this boot's count (-1 = unknown). [ends]: Android's exit
+     *  records of m.pid (null = could not ask); they survive a restart. The newest record from after the marker (less
+     *  [CLOCK_SLACK_MS]) decides ([endKind]). None: UNCLEAR, "the phone restarted" if the boot changed (its battery ran out,
+     *  or an NPU fault took the phone down: so it counts in every step, a reply too). */
+    fun runEnd(m: RunMarker, bootNow: Int, ends: List<ProcessEnd>?): RunEnd {
+        val e = ends.orEmpty().filter { it.timestampMs >= m.startMs - CLOCK_SLACK_MS }.maxByOrNull { it.timestampMs }
+        if (e != null) return RunEnd(endKind(e.reason, e.status), reasonName(e.reason, e.status))
+        if (m.boot >= 0 && bootNow >= 0 && m.boot != bootNow) return RunEnd(EndKind.UNCLEAR, "the phone restarted")
+        return RunEnd(EndKind.UNCLEAR, if (ends == null) "Android's exit records could not be read" else "Android has no exit record of it")
+    }
 
     fun memClass(memTotalKb: Long): MemClass = when {
         memTotalKb <= 0 -> MemClass.UNKNOWN
@@ -135,8 +184,9 @@ object NpuPolicy {
 
     /** The setting over the tier pick; the NPU only after a passed check for this device + model + app ([record]).
      *  [sessionCpu]: why this process stays on the CPU for this key although no failed check is remembered (an NPU load
-     *  failed after a passed check, or the check ended without a verdict); null = no such reason. */
-    fun plan(setting: NeuralChip, tier: TierPick, arch: Int, skels: Set<Int>, record: CheckRecord?, sessionCpu: String? = null): DensePlan {
+     *  failed after a passed check, or the check ended without a verdict); null = no such reason. [off]: why the NPU is
+     *  off for this key after a crash or repeated stops ([NpuRunGuard.off]); null = it is not. */
+    fun plan(setting: NeuralChip, tier: TierPick, arch: Int, skels: Set<Int>, record: CheckRecord?, sessionCpu: String? = null, off: String? = null): DensePlan {
         val via = when (setting) {
             NeuralChip.CPU -> return DensePlan(DenseMode.CPU, false, "CPU (CPU setting)")
             NeuralChip.AUTO ->
@@ -146,7 +196,7 @@ object NpuPolicy {
         }
         val who = if (setting == NeuralChip.AUTO) "auto" else "NPU setting"
         return when {
-            record?.pending == true -> DensePlan(DenseMode.CPU, false, "CPU ($who: NPU check crashed ${record.date})")
+            off != null -> DensePlan(DenseMode.CPU, false, "CPU ($who: NPU off: $off)")
             record != null && !record.pass -> DensePlan(DenseMode.CPU, false, "CPU ($who: NPU check failed ${record.date})")
             sessionCpu != null -> DensePlan(DenseMode.CPU, false, "CPU ($who: $sessionCpu; NPU again after Load, a settings change or a restart)")
             record == null -> DensePlan(DenseMode.NPU, true, "NPU ($via, check pending)")

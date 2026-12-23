@@ -1,0 +1,30 @@
+--------- beginning of main
+12-23 20:45:45.055 11733 11956 I MoeEngine: NPU check results cleared
+12-23 20:45:45.300 11733 11956 I MoeEngine: model unloaded (switching gemma-4-E4B_q4_0-it to device 1) in 241 ms, rss=293776 kB memavail=10938464 kB
+12-23 20:45:50.820 11733 11956 I MoeEngine: NPU check: crash marker saved, NPU part starts after a debug delay of 20000 ms (CPU reference 5510 ms)
+12-23 20:45:51.322 17168 17168 I MARKERTEST: kill SIGKILL 11733 in the check, 1
+12-23 20:45:52.580 17180 17204 W MoeEngine: NPU crash marker: pid 11733 ended during the NPU check: killed (signal 9) (STOP) -> end 1 of 2 in a row, NPU tried again
+12-23 20:45:52.602 17180 17203 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+12-23 20:45:53.678 17217 17217 I MARKERTEST: restart
+--------- beginning of main
+12-23 20:46:00.729 17180 17204 I MoeEngine: NPU check results cleared
+12-23 20:47:09.694 17973 17973 I MARKERTEST: kill SIGKILL 17180 in the check, 2
+12-23 20:47:10.968 17989 18008 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+12-23 20:47:12.046 18023 18023 I MARKERTEST: restart
+--------- beginning of main
+12-23 20:47:56.885 17989 18009 I MoeEngine: NPU check results cleared
+12-23 20:47:57.108 17989 18009 I MoeEngine: model unloaded (switching gemma-4-E4B_q4_0-it to device 1) in 220 ms, rss=290420 kB memavail=10796892 kB
+12-23 20:48:02.994 17989 18009 I MoeEngine: NPU check: crash marker saved, NPU part starts after a debug delay of 20000 ms (CPU reference 5878 ms)
+12-23 20:48:03.653 19672 19672 I MARKERTEST: kill SIGKILL 17989 in the check, 1
+12-23 20:48:04.100 19705 19735 W MoeEngine: NPU crash marker: pid 17989 ended during the NPU check: killed (signal 9) (STOP) -> end 1 of 2 in a row, NPU tried again
+12-23 20:48:04.127 19705 19734 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+12-23 20:48:05.042 19705 19726 I MoeEngine: job 1 queued at position 0 (uid 10310, model gemma-4-E4B_q4_0-it)
+12-23 20:48:05.044  8187  8187 I MoeDemo : [c1] job 1 queued, position 0
+12-23 20:48:05.900 19754 19754 I MARKERTEST: restart
+--------- beginning of main
+12-23 20:48:10.738 19705 19735 I MoeEngine: NPU check: crash marker saved, NPU part starts after a debug delay of 20000 ms (CPU reference 5635 ms)
+12-23 20:48:11.279 19856 19856 I MARKERTEST: kill SIGKILL 19705 in the check, 2
+12-23 20:48:11.421  8187  8187 E MoeDemo : [c1] error: engine service died
+12-23 20:48:12.558 19868 19889 W MoeEngine: NPU crash marker: pid 19705 ended during the NPU check: killed (signal 9) (STOP) -> NPU off: the app ended during the NPU check 2 times in a row (last: killed (signal 9)), 2026-12-23
+12-23 20:48:12.573 19868 19888 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+12-23 20:48:13.572 19900 19900 I MARKERTEST: restart

@@ -100,12 +100,12 @@ class MainActivity : Activity() {
                 s.neuralChip = NeuralChip.entries[(s.neuralChip.ordinal + 1) % NeuralChip.entries.size]
                 EngineHost.settingsChanged()
                 text = chipLabel()
-                output.text = "${chipLabel()}. Applies at the next Load."
+                output.text = ScreenRules.chipNote(s.neuralChip.label)
             }
         })
         chip.addView(button("Re-run NPU check") {
             EngineHost.requestRecheck()
-            output.text = "NPU check results cleared; a loaded dense model reloads and checks again."
+            output.text = ScreenRules.RECHECK_NOTE
         })
         root.addView(chip)
         val more = LinearLayout(this)
@@ -127,7 +127,7 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // binding creates the service, which then keeps itself in the foreground
         scope.launch { runCatching { client.connect() } }
-        handleAction(intent)
+        if (ScreenRules.actOnCreate(savedInstanceState != null, intent?.flags ?: 0)) handleAction(intent)
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleAction(intent) }
@@ -136,37 +136,50 @@ class MainActivity : Activity() {
      *    --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu]
      *        (persisted settings, as the Save button; apply at the next load; an empty path = auto; dense_device is the
      *        Neural chip button, any case)
+     *  All of them debuggable builds only (the activity is exported, so in a release build other apps could send them).
      *    --es npu_check rerun|clear   (with or without an action) rerun = the Re-run NPU check button; clear = forget the
-     *        remembered check results (and this process's NPU fallbacks) only. Both run on the engine's worker thread,
-     *        after whatever it is doing (never in the middle of a check)
-     *  Debuggable builds only, to test the memory guard without starving the phone:
+     *        remembered check results and crash records (and this process's NPU fallbacks) only. Both run on the engine's
+     *        worker thread, after whatever it is doing (never in the middle of a check)
+     *  An intent's extras act once: not again when the activity is re-created (rotation) or opened from Recents.
+     *  To test the memory guard without starving the phone:
      *    --es action mem_guard --el floor_kb N [--ei samples M]   (0 = back to the constants; not persisted)
      *  and to show the NPU check's fallback: --es npu_check force_fail (the check compares <pad> in place of the CPU's
      *  words, so it fails; also re-runs it) | --es npu_check off (back to the real comparison; not persisted)
-     *  and to test a crash in the check's NPU part: --el npu_check_delay_ms N (the check waits N ms after writing its
-     *  pending record, before the NPU load; kill the process meanwhile; 0 = off; not persisted) */
+     *  and to test a stop in the check's NPU part: --el npu_check_delay_ms N (the check waits N ms after saving its crash
+     *  marker, before the NPU load; kill the process meanwhile; 0 = off; not persisted)
+     *  and to test a crash: --es npu_crash_in check|load|unload|reply|off (the next such NPU step aborts the process, SIGABRT,
+     *  as a DSP fault does; the step's crash marker is saved first; not persisted) */
     private fun handleAction(intent: Intent?) {
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        when (val c = intent?.getStringExtra("npu_check")?.lowercase()) {
+        if (intent?.extras?.isEmpty != false) return
+        if (!ScreenRules.hooksAllowed(debuggable)) {
+            Log.w(EngineHost.TAG, "adb hooks: ignored, debuggable builds only")
+            return
+        }
+        when (val c = intent.getStringExtra("npu_check")?.lowercase()) {
             null -> {}
             "rerun" -> EngineHost.requestRecheck()
             "clear" -> EngineHost.requestClearChecks()
-            "force_fail", "off" -> if (debuggable) {
+            "force_fail", "off" -> {
                 EngineHost.debugForceCheckFail = c == "force_fail"
                 Log.i(EngineHost.TAG, "NPU check: forced mismatch ${if (c == "off") "off" else "on (re-running the check)"}")
                 if (c == "force_fail") EngineHost.requestRecheck()
             }
             else -> Log.e(EngineHost.TAG, "npu_check: unknown value '$c' (rerun, clear, force_fail, off)")
         }
-        if (debuggable && intent?.hasExtra("npu_check_delay_ms") == true) {
+        intent.getStringExtra("npu_crash_in")?.lowercase()?.let { c ->
+            EngineHost.debugCrashIn = NpuPhase.entries.firstOrNull { it.name.equals(c, ignoreCase = true) }
+            Log.i(EngineHost.TAG, "NPU crash test: the next ${EngineHost.debugCrashIn?.label ?: "(off)"} aborts the process")
+        }
+        if (intent.hasExtra("npu_check_delay_ms")) {
             EngineHost.debugCheckNpuDelayMs = intent.getLongExtra("npu_check_delay_ms", 0)
             Log.i(EngineHost.TAG, "NPU check: debug delay before the NPU part ${EngineHost.debugCheckNpuDelayMs} ms")
         }
-        when (intent?.getStringExtra("action")) {
+        when (intent.getStringExtra("action")) {
             "models" -> thread { EngineHost.listModels().forEach {
                 Log.i(EngineHost.TAG, "model ${it.name} moeFlash=${it.moeFlash} default=${it.isDefault} loaded=${it.loaded} ${it.sizeBytes} bytes ${it.path}")
             } }
-            "mem_guard" -> if (debuggable) {
+            "mem_guard" -> {
                 EngineHost.debugMemFloorKb = intent.getLongExtra("floor_kb", 0)
                 EngineHost.debugMemSamples = intent.getIntExtra("samples", 0)
                 Log.i(EngineHost.TAG, "memory guard test override: floor ${EngineHost.debugMemFloorKb} kB, samples ${EngineHost.debugMemSamples} (0 = default)")

@@ -235,12 +235,14 @@ adb push MODEL.gguf /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf
 adb shell "run-as dev.moeflash.engine sh -c 'mkdir -p files/models && cp /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf files/models/gemma-4-26B_q4_0-it.gguf.tmp && mv files/models/gemma-4-26B_q4_0-it.gguf.tmp files/models/gemma-4-26B_q4_0-it.gguf'"
 ```
 
-adb hooks used for the measurements below (the phone must be awake and unlocked):
+adb hooks used for the measurements below (debuggable builds only: the activity is exported, so a release build
+ignores them; the phone must be awake and unlocked):
 
 ```
 adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
 adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu]
-adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_check rerun|clear      # debug builds also: force_fail | off, --el npu_check_delay_ms N
+adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_check rerun|clear      # also force_fail | off, --el npu_check_delay_ms N
+adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_crash_in check|load|unload|reply|off   # debug builds: the next such NPU step aborts the app (SIGABRT)
 adb shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < bench/prompts/prose-turn.txt | tr -d '\n')" \
     --ez raw true --ei max_tokens 128 --ef temperature 0 --es tag run1
 # more ChatActivity extras: --es model NAME, --es schema_b64 / grammar_b64 / stop_b64 (one stop string per line) /
@@ -260,11 +262,28 @@ model file, native libraries, app build, check version), the load runs a check: 
 189-token chat, then the NPU's scores for them, teacher forced as a reply is written (the chat in one batch, then one
 decode step per word, so the decode path and its split-KV attention run too). Each CPU word must be the NPU's clear
 top choice (no tie), or in its top 3 and at most 1.0 logit below the top. A pass keeps the NPU model; a fail is
-remembered until the key changes or "Re-run NPU check". A crash during the NPU part of the check (a DSP fault aborts
-the process) leaves a "pending" record that the next load reads as a failed check ("check crashed"). That record
-covers only the check: if the NPU crashes the app later, during a normal NPU load or a reply after a passed check, no
-record is left and the next request loads the model on the NPU again (a follow-up will mark NPU loads and replies the
-same way and use the CPU after an unclean exit). An NPU error
+remembered until the key changes or "Re-run NPU check".
+
+Crashes on the NPU: a DSP fault aborts the whole app. So before every NPU step (the check's NPU part, an ordinary NPU
+load, an NPU reply, the unload of an NPU model) the app saves a marker (SharedPreferences `npu_run`) and clears it when
+the step ends. A marker that is still there at the next start means the app died in that step, and Android's exit record
+of that process says how (`ApplicationExitInfo`, read on the engine's worker thread before any NPU step; records from
+more than a minute before the marker belong to an earlier process with the same pid):
+- a native crash (how a DSP fault ends the app; or a signal other than 9): the NPU is off for that key at once. The
+  status line says "NPU off: the app crashed during an NPU reply (native crash, signal 6), <date>" and
+  "To use the NPU again, tap Re-run NPU check." **To get the NPU back:** tap "Re-run NPU check" (it clears the check
+  results and the crash records; a loaded dense model that the setting puts on the NPU reloads and checks at once,
+  otherwise at the next load), or install a new app build or model file (a new key);
+- a stop (low memory, signal 9, the user, an update): says nothing about the chip, so the NPU is tried again. In the
+  check or a load, 2 stops in a row turn the NPU off too (a load that always runs out of memory must not repeat
+  forever). A stop during a reply or an unload never turns it off (the memory guard unloads when memory is short);
+- an unclear end (a Java crash, an ANR, no exit record at all, also a phone restart without one, as an NPU fault that
+  takes the phone down would leave): maybe not the NPU, so 2 in a row in any step turn it off.
+A step that ends normally resets its count. If the marker cannot be saved, the check ends without a verdict, a load
+or a reply goes to the CPU for the rest of the process, and an unload frees the model anyway. Code: `NpuRunGuard.kt`,
+`NpuPolicy.endKind` and `NpuPolicy.runEnd` (tests: `NpuRunGuardTest`). A check result from an older build that was
+still "pending" is dropped, so that check runs again, now under the marker. Not covered: the DSP version query at
+start (`nativeNpuArch`) has no marker. An NPU error
 without a verdict, a short CPU reference, or an NPU load that fails after a passed check sends this process to the CPU
 until the next Load, a settings change or a restart. Code: `NpuPolicy.kt` (tests in `src/test`),
 `EngineHost.loadChecked`; margins and app runs: `results/npu-s1c-20261221/` and its `fix-round/`.
@@ -273,9 +292,8 @@ Memory on the NPU: the layer weights are copied into NPU memory. The embedding t
 and are mapped from the model file (`--load-mode mmap`), not copied, so Android can drop their pages and read them back;
 a token reads one row of each table. On Phone 3 this leaves about 2.5 GB more MemAvailable than the private copy did.
 MemAvailable counts those pages, but Android kills when *free* memory runs out, so it can kill the engine while several GB still
-count as available, before the memory guard trips; the next use then loads the model again, except when the kill hits
-the first-load check: its leftover "pending" record counts as a crashed check, so later loads use the CPU until
-"Re-run NPU check" or the check's key changes. Measured: another process taking
+count as available, before the memory guard trips; the next use then loads the model again, on the NPU: a kill for
+memory is a stop, not a crash (see Crashes on the NPU above; only 2 kills in a row in the check or a load turn the NPU off). Measured: another process taking
 2.5 or 4 GiB within 1.0 or 2.5 s cost this load its model in 0 of 64 runs (private copy: 11 of 64, 10 by the memory guard and
 1 killed). Bigger grabs (7 to 10 GiB) did get the engine killed, 9 times, once during a reply.
 Replace a model file only after unloading, or copy the new one to another name and rename it: overwriting a mapped file in

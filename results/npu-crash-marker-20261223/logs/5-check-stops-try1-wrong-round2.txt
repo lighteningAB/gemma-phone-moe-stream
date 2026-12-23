@@ -1,0 +1,39 @@
+case 5-check-stops 2026-12-23T20:45:40Z apk=19f98d48d9d7 battery=39000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+== kill SIGKILL 11733 in the check, 1
+ApplicationExitInfo #0:
+timestamp=2026-12-23 20:45:51.438 pid=11733
+process=dev.moeflash.engine reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+  description=null
+ApplicationExitInfo #1:
+timestamp=2026-12-23 20:44:49.081 pid=1594
+/data/local/tmp/gemma/npu-s2-map/out/marker.csv: 1 file pulled, 0 skipped. 2.0 MB/s (5605 bytes in 0.003s)
+== restart
+12-23 20:45:51.322 17168 17168 I MARKERTEST: kill SIGKILL 11733 in the check, 1
+12-23 20:45:52.580 17180 17204 W MoeEngine: NPU crash marker: pid 11733 ended during the NPU check: killed (signal 9) (STOP) -> end 1 of 2 in a row, NPU tried again
+12-23 20:45:52.602 17180 17203 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+12-23 20:45:53.678 17217 17217 I MARKERTEST: restart
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+TIMEOUT waiting for crash marker saved
+== kill SIGKILL 17180 in the check, 2
+ApplicationExitInfo #0:
+timestamp=2026-12-23 20:47:09.796 pid=17180
+process=dev.moeflash.engine reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+  description=null
+ApplicationExitInfo #1:
+timestamp=2026-12-23 20:45:51.438 pid=11733
+/data/local/tmp/gemma/npu-s2-map/out/marker.csv: 1 file pulled, 0 skipped. 7.4 MB/s (34100 bytes in 0.004s)
+== restart
+12-23 20:47:09.694 17973 17973 I MARKERTEST: kill SIGKILL 17180 in the check, 2
+12-23 20:47:10.968 17989 18008 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+12-23 20:47:12.046 18023 18023 I MARKERTEST: restart
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto; Neural chip: Auto (auto here: NPU, 16 GB, V73)
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+case 5-check-stops done battery=38000
