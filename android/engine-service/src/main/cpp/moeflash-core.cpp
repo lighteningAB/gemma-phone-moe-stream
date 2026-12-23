@@ -498,7 +498,26 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
         if (a.cache_prompt) {
             while (n_keep < e->cached.size() && n_keep + 1 < prompt.size() && e->cached[n_keep] == prompt[n_keep]) { n_keep++; }
         }
-        if (n_keep == 0 || !llama_memory_seq_rm(mem, 0, (llama_pos) n_keep, -1)) {
+        // The sliding-window layers may NOT hold every cell their window needs: their cache (about n_swa + ubatch cells) has
+        // already overwritten old positions, so removing a tail (an edited message, or a new chat that shares only the
+        // template's first tokens) moves the window back onto cells that are gone, and seq_rm still returns true. The
+        // prompt is then read again in full.
+        bool mem_ok = n_keep > 0 && llama_memory_seq_rm(mem, 0, (llama_pos) n_keep, -1);
+        const int32_t n_swa = llama_model_n_swa(e->model);
+        if (mem_ok && n_swa > 0) {
+            // oldest position the next token looks at (the cache drops the oldest first, so all above pos_min are there).
+            // The far 4 of a full window may be missing: a GPU prompt read leaves exactly one window, and the next message
+            // of a 26B chat starts 4 tokens before its end (the template's empty thought block is not in the history)
+            llama_pos lo = std::max(0, (llama_pos) n_keep + 1 - n_swa);
+            if (lo > 0) { lo += 4; }
+            const llama_pos pos_min = llama_memory_seq_pos_min(mem, 0);
+            if (pos_min < 0 || pos_min > lo) {
+                fprintf(stderr, "moeflash-core: context memory: sliding window needs position %d, oldest cell %d: reading the prompt again\n",
+                        (int) lo, (int) pos_min);
+                mem_ok = false;
+            }
+        }
+        if (!mem_ok) {
             llama_memory_clear(mem, true);
             n_keep = 0;
         }
