@@ -1,10 +1,16 @@
 # E4B on the NPU: map the embedding tables from the file instead of copying them
 
-**Answer: no regression in the test that decides it. Keep the change, and know its limit.**
-Another process suddenly took 2.5 or 4 GiB in 2.5 s, 32 times per build. The new build kept its model in 32 of 32 runs. Base lost it in 7 of 32, each time through its own memory guard. Android killed neither build's engine.
+**Answer: no regression in either of the two tests that decide it. Keep the change.**
+Another process suddenly took 2.5 or 4 GiB, over 2.5 s in the first test and over 1.0 s in the second. Each test had 32 runs per build.
 
-**The limit:** faster grabs, about 2 to 3 GiB in one second, did kill the new build's engine in earlier runs. That was in 5 of 6 idle runs, with 3.5 to 6.3 GB still "available". One more kill came in the middle of a reply. Base had only 2 comparable idle runs and was killed in 1.
-So nobody has shown which build is safer against such fast grabs.
+| Engine lost its model | Base | New |
+|---|---|---|
+| Slow grab (2.5 s) | 7 of 32: 7 unloads by its own memory guard, 0 kills by Android | **0 of 32** |
+| Fast grab (1.0 s) | 4 of 32: 3 unloads by its own memory guard, 1 kill by Android | **0 of 32** |
+
+All of base's losses came with the engine idle and 4 GiB taken. No reply was lost in either build.
+
+**What stays unexplained:** in the first round Android killed the new build's engine 9 times: 6 times under grabs that ran on to about 10 GiB, and 3 times in the background when another app held about 7 GiB. The fast test did not reproduce that. So nothing here speaks against the new build up to 4 GiB. Bigger grabs were not compared fairly between the builds.
 
 **The gain:** about **2.5 GB more memory available** while Gemma 4 E4B is loaded on the phone's neural chip. Loads take about 1.2 s less. Speed did not change, and all completed replies are byte-identical in both builds. The feared slow case ("1 word in 80 s") did not occur in any run.
 
@@ -25,9 +31,11 @@ GB = 1,000,000 kB and GiB = 1,048,576 kB, both from the phone's kB counters.
 | lmkd, adj | Android's low-memory killer, and its priority number. A higher adj is killed sooner. | Engine on screen 0, behind the chat app 50 to 100, behind another app 200 |
 | Memory guard | The engine's own rule: under 1.0 GB MemAvailable it stops the job and unloads. | "memory guard: MemAvailable ..." in the log |
 
-## The deciding test: a sudden grab of a fixed amount
+## The two deciding tests: a sudden grab of a fixed amount
 
 **Question:** when another app suddenly takes memory, does the new build lose its model more often than base?
+
+### Test 1: spread over 2.5 s
 
 The rules were committed before the first run: [burst-plan.md](scripts/burst-plan.md). 64 runs, 8 per build and case, builds in alternating blocks with a balanced order.
 Every run started fresh: both apps stopped, at least 10.0 GB available, battery at most 38.0 C (runs began at 34 to 38 C), model loaded again.
@@ -64,19 +72,70 @@ Killed by Android alone: 0 of 32 in both builds. A true kill rate of up to 11 % 
 
 - All 32 replies finished with the same text.
 - **Other apps, all cases:** base 223 / 17 killed, new 227 / 16. No gain there.
-- **Worse in the new build:** with 2.5 GiB it lost more idle background apps, 83 against 19. Most came from a few runs (25, 16, 15 and 13 in one run each). I did not test this difference, as it was not in the plan.
+- **Worse in the new build here, but not in test 2:** with 2.5 GiB it lost more idle background apps, 83 against 19. Most came from a few runs (25, 16, 15 and 13 in one run each). I did not test this difference, as it was not in the plan.
 
 Every run: [burst-table.txt](logs/burst-table.txt).
 
-### What this test does not cover
+### Test 2: spread over 1.0 s, replies at adj 100
 
-- **Faster grabs.** It took 2.5 to 4 GiB in 2.5 s (1.0 to 1.6 GiB/s). The earlier kills came at an estimated 1.7 to 2.8 GiB/s. The mid-reply kill was the slowest of them, close to the speed of the 4 GiB case here.
-- **An engine at adj 100 during a reply.** The engine had adj 50 when the grab began, because the model had just been loaded. In a longer chat it is 100, and that is where the one mid-reply kill happened. In one reply run per build, Android killed apps at adj 100. At 100 the engine could have been one of them, in either build.
-- **A real app.** The filler has adj -1000, so Android cannot kill it instead.
+Same rules, committed before its first run: [burst-fast-plan.md](scripts/burst-fast-plan.md). Two things changed, to match the state of the earlier kills:
 
-### The earlier engine kills, from squeeze and burst10g
+- **Speed:** the same amounts in 1.0 s, so 2.5 to 4 GiB/s. The time really needed was 1.00 to 1.15 s idle and 1.00 to 1.51 s during replies.
+- **Replies at adj 100:** Android ranks the engine at 50 for 15 s after its own screen was in front, then at 100. So the grab came during the **second** message of a chat. Nothing was forced.
 
-These runs were set aside in the first version of this page. They matter, although base never ran burst10g.
+**Main result: engine lost its model**, with the exact 95 % range:
+
+| Case | Base | New | Fisher p |
+|---|---|---|---|
+| Idle, 2.5 GiB | 0 of 8 (0 to 37 %) | 0 of 8 (0 to 37 %) | 1 |
+| Idle, 4 GiB | **4 of 8** (16 to 84 %): 3 guard unloads, 1 kill by Android | 0 of 8 (0 to 37 %) | 0.077 |
+| Reply, 2.5 GiB | 0 of 8 (0 to 37 %) | 0 of 8 (0 to 37 %) | 1 |
+| Reply, 4 GiB | 0 of 8 (0 to 37 %) | 0 of 8 (0 to 37 %) | 1 |
+| **All** | **4 of 32** (4 to 29 %) | **0 of 32** (0 to 11 %) | 0.11 |
+
+New minus base, all runs: -12 points (95 % range -28 to +1). By the fixed rule this is **no regression**. It is not proof that the new build is better at this speed.
+
+**Killed by Android alone:** base 1 of 32 (0 to 16 %), new 0 of 32 (0 to 11 %), p = 1. In the 2.5 GiB cells: 0 of 16 in both builds.
+Base's kill came 0.61 s after the grab began, with 2,080 MiB taken, 3.28 GB available and 0.01 GB free. The reason was the same as in the earlier kills.
+
+**The rest, 8 runs per cell:**
+
+| Case | Build | Available / free at the start, mean (GB) | Lowest available / free (GB) | Other apps killed: adj over 200 / 200 or lower | Longest wait between two tokens (ms) |
+|---|---|---|---|---|---|
+| Idle, 2.5 GiB | base | 5.00 / 0.33 | 1.87 / 0.01 | 20 / 0 | |
+| | new | 7.72 / 1.13 | 4.80 / 0.01 | 33 / 1 | |
+| Idle, 4 GiB | base | 4.95 / 0.30 | 0.82 / 0.01 | 88 / 5 | |
+| | new | 7.70 / 1.11 | 3.34 / 0.01 | 78 / 3 | |
+| Reply, 2.5 GiB | base | 5.10 / 0.37 | 2.30 / 0.01 | 85 / 15 | 94 |
+| | new | 7.64 / 0.87 | 4.99 / 0.01 | 60 / 0 | 110 |
+| Reply, 4 GiB | base | 5.08 / 0.43 | 1.14 / 0.01 | 90 / 5 | 87 |
+| | new | 7.78 / 1.33 | 3.57 / 0.01 | 136 / 42 | 158 |
+
+- All 32 replies finished with the same text.
+- **Other apps, all cases:** base 283 / 25 killed, new 307 / 46. No gain there either. Most of the new build's 46 came from two reply runs with 4 GiB (19 and 22). In those runs Android killed apps at adj 100 but left the engine, which was also at 100.
+- **3 more runs were invalid and repeated** (2 base, 1 new, all replies). The phone's log had lost one "job started" line in each, so the check could not prove that a reply was running. All three kept the model and finished the reply. Counting them changes no conclusion.
+- **Second source:** because the log can lose lines, I also checked the engine's process in the memory samples. The new build's process never changed in either test. Base's losses are the same runs in both sources: [burst-pids.txt](logs/burst-pids.txt).
+- No safety stop fired. All runs started at 37 to 38 C.
+
+Every run: [burst-fast-table.txt](logs/burst-fast-table.txt).
+
+### Both tests together
+
+New: 0 of 64 runs lost the model, so a true loss rate of up to 5.6 % would still fit. Base: 11 of 64, of which 10 were guard unloads and 1 was a kill by Android.
+I added the two tests up afterwards. That sum was not in the plans.
+
+### What neither test covers
+
+- **More than 4 GiB.** The kills in the table below came under grabs that ran on to about 10 GiB. Android killed after an estimated 1,900 to 4,300 MiB, but the grab was still going on. The 3 background kills (4d) came at about 7 GiB.
+- **An engine that worked before it went idle.** The idle engines here had never answered anything. The ones in the table below had.
+- **A second grab soon after the first.** Each run here began with both apps freshly started and at least 10.0 GB available.
+- **A real app.** The filler has adj -1000, so Android cannot kill it instead of the engine.
+- **Other phones,** above all with 12 GB or less.
+- **Rare kills.** With 8 runs per cell, a kill rate of up to 37 % in one cell could be missed.
+
+### The earlier engine kills, from squeeze and burst10g: not reproduced
+
+Test 2 was built to reproduce these and did not, for the new build. Which of the differences listed above made these runs deadly is not known. Base never ran burst10g.
 
 | Run | State | Seconds after the grab began | Available: before, at the kill (GB) | Free at the kill (GB) | Taken by then, estimated (MiB) |
 |---|---|---|---|---|---|
@@ -94,12 +153,12 @@ Tables: [engine-kills.txt](logs/engine-kills.txt), [squeeze-table.txt](logs/sque
 
 ### Why Android picks the engine with gigabytes "available"
 
-- **It looks at free memory, not available memory.** lmkd's own reason at all 7 kills above was `min watermark is breached even after kill`. Free memory was 0.01 to 0.06 GB.
+- **It looks at free memory, not available memory.** lmkd's own reason at all 7 kills above, and at base's kill in test 2, was `min watermark is breached even after kill`. Free memory was 0.01 to 0.06 GB.
 - **"Available" was file cache not yet given back.** At those kills, 4 to 7 GB of the new build's memory was file cache. The grab was faster than the kernel could empty it.
 - **It then kills from the highest adj down.** One example: 905, 905, 700, 250, 200, then the engine at 200, all within 0.1 s. With few idle apps left, the engine is next.
 - **File pages count in the engine's size.** For the mid-reply kill lmkd wrote "to free 3007236kB rss". Only 0.14 GB of that was private. 2.87 GB were mapped pages that Android could have dropped without a kill.
 
-I did not find out whether that size changes who is killed first. The order above follows adj.
+That size does not put the engine first in line: in 3 reply runs of test 2 (one of them invalid), Android killed other apps at adj 100 and left the new build's engine at 100.
 
 **Two possible follow-ups, neither built nor tested:**
 
@@ -164,7 +223,7 @@ Next-token test from slice S1, new code, 64 positions per S1 prompt. Run from a 
 
 The three S1 prompts give the same counts S1 recorded with the private copy. Where they differ, the CPU's word was the NPU's 2nd choice. The pass margin is 1.0. Log: [core-new-summary.txt](logs/agree/core-new-summary.txt).
 
-In the app, every completed reply to the same request is byte-identical between base and new. That covers 8 kinds of request in the first round (E4B on NPU and CPU, 26B) and the 32 replies of the burst test.
+In the app, every completed reply to the same request is byte-identical between base and new. That covers 8 kinds of request in the first round (E4B on NPU and CPU, 26B) and the replies of both burst tests.
 
 ## 3. Speed: same replies, faster loads
 
@@ -201,7 +260,7 @@ In the new build no app was killed after the load. Its kills came while the fill
 
 A major fault is not always a read from flash. Base's 3,714 are mostly swapped memory coming back: 2.46 GB of its engine was in swap.
 This filler mostly did **not** push the tables out: 83 % and 93 % were still in memory after the reply. So 4a says little about dropped tables.
-Tables really were pushed out during a reply in 4c (new run 3: engine file memory 2.88 to 0.21 GB, 592 major faults, 13.38 tokens per second) and in the burst test (2.91 to 0.76 GB in the lowest run, 13.55).
+Tables really were pushed out during a reply in 4c (new run 3: engine file memory 2.88 to 0.21 GB, 592 major faults, 13.38 tokens per second) and in burst test 1 (2.91 to 0.76 GB in the lowest run, 13.55).
 
 ### 4b. Tables out of memory at the start: 5 to 9 % slower replies, no crawl
 
@@ -240,7 +299,7 @@ The runs started at up to 38 C, not at a fixed 34 C. Table: [ramp-table.txt](log
 
 ### 4d. The engine in the background, first round: not a like-for-like comparison
 
-Use the idle rows of the deciding test instead. These runs were unfair to the new build:
+Use the idle rows of the two deciding tests instead. These runs were unfair to the new build:
 
 - demo-chat resends its last request when Android restarts it. So the new build had a chat job running when the grab began in **4 of 5** growing-app runs and 5 of 6 same-amount runs. Base had none.
 - The kill priority was not fixed: adj 50 or 200 when the grab began.
@@ -297,6 +356,7 @@ Tables: [moe26-table.txt](logs/moe26-table.txt), [paths-table.txt](logs/paths-ta
 | [2-engine-npu-after-check.png](screens/2-engine-npu-after-check.png) | E4B on the NPU, `2730 mapped from the file`, check passed in 13.2 s, 7.36 GB available |
 | [3-demo-chat-reply.png](screens/3-demo-chat-reply.png) | A normal reply in demo-chat: 110 tokens at 15.60 tokens per second |
 | [5-engine-after-burst-round.png](screens/5-engine-after-burst-round.png), [6-demo-chat-after-burst-round.png](screens/6-demo-chat-after-burst-round.png) | The same after the 64 bursts: check passed in 11.0 s, normal reply at 15.71 tokens per second |
+| [7-engine-after-fast-burst-round.png](screens/7-engine-after-fast-burst-round.png), [8-demo-chat-after-fast-burst-round.png](screens/8-demo-chat-after-fast-burst-round.png) | The same after test 2: check passed in 12.0 s, normal reply at 15.52 tokens per second |
 | [4-engine-after-reply.png](screens/4-engine-after-reply.png) | Engine after the reply, 7.14 GB available |
 
 ## Decisions
@@ -308,12 +368,12 @@ Tables: [moe26-table.txt](logs/moe26-table.txt), [paths-table.txt](logs/paths-ta
 | Do the layers' file pages stay mapped after the copy to the NPU? | No. llama.cpp already unmaps them. 2,730 MiB stay mapped: the tables only. | Nothing to add |
 | Does the first-load check ever hold both copies? | No. Between the CPU half and the NPU half the engine is down to 0.19 GB private. It passed every time: new 11.0 to 13.9 s, base 13.5 to 16.8 s. The slow end is with the 4 GiB filler. | Unchanged |
 | Load rule: file size + 1.5 GB (6.65 GB) free | About 2 GB stricter than the NPU load now needs. It refuses too early, never too late, and the check's CPU half still needs private memory. | Unchanged. Possible follow-up |
-| Memory guard: stop under 1.0 GB MemAvailable | It watches available memory, but Android kills on free memory. So Android can act first, even at 3.5 to 6.3 GB available, also mid-reply. A higher limit would not have caught those kills. | Unchanged. See the two options in the deciding test |
+| Memory guard: stop under 1.0 GB MemAvailable | It watches available memory, but Android kills on free memory. So Android can act first. It did so at 3.5 to 6.3 GB available in the first round, once mid-reply. A higher limit would not have caught those kills. | Unchanged. See the two options under the deciding tests |
 | 12 GB phones | Not tested. No such phone here. | Still opt-in |
 
 ## Limits
 
-- One phone. 8 runs per cell in the deciding test, two to six elsewhere.
+- One phone. 8 runs per cell in the deciding tests, two to six elsewhere.
 - A process that only takes memory stood in for "another app".
 - If someone overwrites or shortens the model file while it is mapped, the engine can crash or give wrong text. CPU and 26B loads already had this risk. Unload first, or copy to a new name and rename.
 - The text test ran from a shell and did not wait for a fixed start temperature.
@@ -323,11 +383,11 @@ Tables: [moe26-table.txt](logs/moe26-table.txt), [paths-table.txt](logs/paths-ta
 ## Safety
 
 A sampler on the phone stops everything at 45.0 C battery, or when MemAvailable stays under 500 MB for 1 s. The heat stop never fired.
-The memory stop fired 6 times, all in the base half of "same amount taken" (4d). Neither stop fired in the 64 bursts.
+The memory stop fired 6 times, all in the base half of "same amount taken" (4d). Neither stop fired in the two burst tests.
 
 ## Repeat it
 
-0. The deciding test: `FULL=folder scripts/burst.sh prep`, then `scripts/burst.sh all` (about an hour), then `scripts/burst-table.py` on the runs in `logs/burst/`.
+0. The deciding tests: `FULL=folder scripts/burst.sh prep`, then `scripts/burst.sh all` (about an hour). For test 2 set `FAST=1` too. Then `scripts/burst-table.py` and `scripts/burst-pids.py` on the runs in `logs/burst/` or `logs/burst-fast/`.
 1. Build the engine app from `d1e5cb47` (`base.apk`) and from this branch (`new.apk`), and demo-chat with the patch (`chat.apk`). Put them in one folder.
 2. `export APKS=that folder ANDROID_SERIAL=your phone`, then `scripts/build-tools.sh`.
 3. Memory `scripts/mem.sh new 1`, 4 GiB `scripts/pressure.sh`, dropped tables `scripts/cold.sh new 1`, growing app `scripts/ramp.sh new 1`, background `scripts/background.sh new`, speed `scripts/speed.sh`, other models `scripts/paths.sh`. Each script's first lines give its arguments.
