@@ -16,6 +16,8 @@
 //   --release-after: release_gpu() after each job (onTrimMemory).
 //   --device npu: a dense model (--pool 0) on the Hexagon NPU (nativeLoad device 1); the DSP library libggml-htp-v*.so
 //       must be next to this binary or in GGML_HEXAGON_LIBHTP_DIR. Prints `metric: svc_device=` and `svc_npu_arch=`.
+//   --expect-mapped MIB: right after the load, fail (exit 1) unless at least MIB MiB of the model file are mapped in this
+//       process (/proc/self/smaps). Always prints `metric: svc_load_file_mapped_mib=`, `svc_load_anon_mib=` (private memory).
 //   --npu-arch: prints the DSP's Hexagon version (73) or 0, loads nothing, exits.
 //   --check N: the app's NPU first-load check (EngineHost.loadChecked) with the -f text as the user message: CPU load,
 //       N greedy ids, CPU scores for them, unload; NPU load, NPU scores (teacher forced: the prompt in one batch, then
@@ -46,6 +48,21 @@
 
 static double ms_since(std::chrono::steady_clock::time_point t) {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
+}
+
+// KiB of `path` mapped in this process now, and *anon_kb = its private (anonymous) resident memory. Linux only, else 0
+static long mapped_kb(const std::string & path, long * anon_kb) {
+    long kb = 0;
+    bool in = false;
+    std::ifstream f("/proc/self/smaps");
+    for (std::string l; std::getline(f, l);) {
+        if (l.compare(0, 5, "Size:") == 0) { kb += in ? atol(l.c_str() + 5) : 0; }
+        else if (l.size() > path.size() && l.compare(l.size() - path.size(), path.size(), path) == 0) { in = true; }
+        else if (l.compare(0, 8, "VmFlags:") == 0) { in = false; } // the last line of each mapping
+    }
+    std::ifstream st("/proc/self/status");
+    for (std::string l; std::getline(st, l);) { if (l.compare(0, 8, "RssAnon:") == 0) { *anon_kb = atol(l.c_str() + 8); } }
+    return kb;
 }
 
 static int run_check(moeflash_load_args la, const std::string & text, int n) {
@@ -99,7 +116,7 @@ int main(int argc, char ** argv) {
     la.gpu = MOE_HYBRID_GPU_AUTO;
     std::string prompt_file;
     bool chat = false, release_after = false, cache = false, trim_nl = false, npu_arch_only = false;
-    int  n_predict = 64, jobs = 1, cancel_ms = -1, check_n = 0;
+    int  n_predict = 64, jobs = 1, cancel_ms = -1, check_n = 0, expect_mapped = 0;
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
         const bool has = i + 1 < argc;
@@ -125,6 +142,7 @@ int main(int argc, char ** argv) {
         else if (a == "--cancel-ms" && has)       { cancel_ms = atoi(argv[++i]); }
         else if (a == "--test-guard-mem" && has)  { la.test_guard_mem_kb = atoll(argv[++i]); }
         else if (a == "--check" && has)           { check_n = atoi(argv[++i]); }
+        else if (a == "--expect-mapped" && has)   { expect_mapped = atoi(argv[++i]); }
         else if (a == "--test-allow-hmx")         { la.test_allow_hmx = true; }
         else { fprintf(stderr, "error: unknown argument %s\n", a.c_str()); return 2; }
     }
@@ -159,6 +177,13 @@ int main(int argc, char ** argv) {
         return 1;
     }
     const double load_ms = ms_since(t_load);
+    long anon_kb = 0;
+    const long file_mib = mapped_kb(la.path, &anon_kb) / 1024;
+    fprintf(stderr, "metric: svc_load_file_mapped_mib=%ld\nmetric: svc_load_anon_mib=%ld\n", file_mib, anon_kb / 1024);
+    if (file_mib < expect_mapped) {
+        fprintf(stderr, "error: only %ld MiB of the model file are mapped after the load, expected at least %d\n", file_mib, expect_mapped);
+        return 1;
+    }
     fprintf(stderr, "moeflash-core-test: GPU prompt: %s\n", moeflash_gpu_status(e.get()).c_str());
     fprintf(stderr, "metric: svc_device=%s\n", e->device_desc.c_str());
     fprintf(stderr, "metric: svc_npu_arch=%d\n", moeflash_npu_arch());

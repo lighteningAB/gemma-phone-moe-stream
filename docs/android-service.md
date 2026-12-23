@@ -268,6 +268,14 @@ without a verdict, a short CPU reference, or an NPU load that fails after a pass
 until the next Load, a settings change or a restart. Code: `NpuPolicy.kt` (tests in `src/test`),
 `EngineHost.loadChecked`; margins and app runs: `results/npu-s1c-20261221/` and its `fix-round/`.
 
+Memory on the NPU: the layer weights are copied into NPU memory. The embedding tables stay on the CPU side (E4B: 2.7 GiB)
+and are mapped from the model file (`--load-mode mmap`), not copied, so Android can drop their pages and read them back;
+a token reads one row of each table. On Phone 3 this leaves about 2.5 GB more MemAvailable than the private copy did.
+MemAvailable counts those pages as free: a much larger app can still get an engine that sits in the background killed
+before the memory guard trips. The status line and log say how much is mapped; anything not mapped logs a warning.
+Numbers: `results/npu-s2-map-20261222/`. Check from a shell: `moeflash-core-test -m E4B.gguf --pool 0 --device npu
+--expect-mapped 2700 -f PROMPT` (exit 1 if fewer MiB of the file are mapped after the load).
+
 GPU prompt path in the app: `bench/service-gpu-test.sh` (check, install, setup, long, short, trim, off, restore,
 report) is the adb procedure with the expected log lines. The same native code runs from a shell without installing
 the app: `moeflash-core-test` (pushed to `/data/local/tmp/gemma/svc-core/` with `libomp.so`), config

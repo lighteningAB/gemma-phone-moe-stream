@@ -306,7 +306,9 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
     } else if (npu) {
         // every layer on the NPU (n_gpu_layers below, -fit off so nothing moves them back to the CPU); no host buffer
         // type: mapping a host buffer for the DSP fails (llama.cpp issue 33277)
-        for (const char * s : {"-dev", "HTP0", "--no-host", "-fit", "off"}) { args.push_back(s); }
+        // mmap: the embedding tables that stay on the CPU side (E4B: 2.7 GiB) are mapped from the file, so Android can
+        // drop and re-read them. By default llama.cpp copies them into private memory when a device cannot map (HTP0)
+        for (const char * s : {"-dev", "HTP0", "--no-host", "-fit", "off", "--load-mode", "mmap"}) { args.push_back(s); }
     } else {
         // no device: with an OpenCL build llama.cpp would otherwise offload large prompt batches of a dense
         // model to the GPU even at -ngl 0
@@ -380,13 +382,14 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
             // proof that the weights went to the NPU, not quietly to the CPU: every layer weight and the output head
             // (tied or not) in HTP0's own buffer type; only the input embeddings stay on the CPU
             ggml_backend_buffer_type_t htp_buft = ggml_backend_dev_buffer_type(ggml_backend_dev_by_name("HTP0"));
-            size_t on_npu = 0, other = 0, layer_bytes = 0;
+            size_t on_npu = 0, other = 0, mapped = 0, layer_bytes = 0; // mapped: the part of `other` backed by the file
             int    n_layer_w = 0;
             std::string rest; // the weights outside the layers, and where they are
             for (const auto & [name, t] : e->model->tensors_by_name) {
                 const size_t sz  = ggml_nbytes(t);
                 const bool   htp = t->buffer && ggml_backend_buffer_get_type(t->buffer) == htp_buft;
                 (htp ? on_npu : other) += sz;
+                if (t->buffer && !strcmp(ggml_backend_buffer_name(t->buffer), "CPU_Mapped")) { mapped += sz; }
                 if (name.rfind("blk.", 0) == 0 || name == "output.weight") {
                     if (!htp) {
                         throw std::runtime_error("NPU load left " + name + " in " +
@@ -410,8 +413,12 @@ std::unique_ptr<moeflash_engine> moeflash_load(const moeflash_load_args & a) {
             fprintf(stderr, "moeflash: NPU load: %d layer weights (%zu MiB) in %s, graph splits %d; other weights:%s\n", n_layer_w,
                     layer_bytes >> 20, ggml_backend_buft_name(htp_buft), n_splits, rest.c_str());
             if (n_splits > 4) { throw std::runtime_error("NPU graph has " + std::to_string(n_splits) + " splits (> 4): ops fell back to the CPU"); }
+            // not mapped = the text is right and only memory is lost (the memory guard still watches it): a warning, not a failure
+            if (mapped != other) {
+                fprintf(stderr, "moeflash: WARNING: NPU load: only %zu of %zu MiB on the CPU side are mapped from the file, the rest is private memory\n", mapped >> 20, other >> 20);
+            }
             e->device_desc = "NPU (HTP0 v" + std::to_string(moeflash_npu_arch()) + ", " + std::to_string(on_npu >> 20) + " MiB on the NPU, " +
-                             std::to_string(other >> 20) + " MiB on the CPU, graph splits " + std::to_string(n_splits) + ", skel " + skel + ")";
+                             std::to_string(other >> 20) + " MiB on the CPU (" + std::to_string(mapped >> 20) + " mapped from the file), graph splits " + std::to_string(n_splits) + ", skel " + skel + ")";
         }
     }
     e->vocab = llama_model_get_vocab(e->model);
