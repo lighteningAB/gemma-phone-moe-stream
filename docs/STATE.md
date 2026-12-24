@@ -16,8 +16,8 @@ Working notes for whoever picks this up next (human or agent). Updated
 | Routing analysis | `docs/notebook/01-routing-analysis.md`, `tools/trace/` | done for the original model |
 | GPU prompt path (hybrid session) | `engine/moe-flash/moe-hybrid.*`, `moe-hybrid-policy.*`, `tools/moe-hybrid/` (`llama-moe-session`), `tools/moe-gpupack/`, patches `0015`-`0022` | default in the CLI session tool and the service since the `gpu-experts` merge (2026-12-16); last CPU-only build: tag `cpu-only-v1` |
 | Android service | `android/` | GPU prompt path on by default (setting Auto / Off); Hexagon NPU for dense models (PRs #19, #20, #22) |
-| Hexagon NPU path (dense models) | `patches/0023`-`0024`, `scripts/build-hexagon-skel.sh`, `NpuPolicy.kt`, `NpuRunGuard.kt`, `moeflash-core.cpp` | merged (PRs #19, #20, #22); tested on V73 Phone 3 only; V75/V79/V81 skels built, not tested |
-| E4B unplugged battery test | `results/npu-battery-20261223/` | done (12 of 12 runs good, standalone `split-gate`, Phone 3) |
+| Hexagon NPU path (dense models) | `patches/0023`-`0025`, `scripts/build-hexagon-skel.sh`, `NpuPolicy.kt`, `NpuRunGuard.kt`, `moeflash-core.cpp` | merged (PRs #19, #20, #22) + idle-power fix (`0025`, `GGML_HEXAGON_IDLE_MS=1000` default in app); tested on V73 Phone 3 only; V75/V79/V81 skels built, not tested |
+| E4B unplugged battery tests | `results/npu-battery-20261223/`, `results/npu-idle-20261224/` | done (12/12 runs good each, standalone `split-gate`, Phone 3) |
 
 ## Decisions
 
@@ -245,14 +245,21 @@ was tested; V75, V79, and V81 skels are built (`scripts/build-hexagon-skel.sh`) 
 - **Crash marker (PR #22, `b1a7bfa9`):** `NpuRunGuard.kt` writes a marker around check, load, unload, and reply and
   reads `ApplicationExitInfo` at next start (`results/npu-crash-marker-20261223/README.md`, 61/61 unit tests pass).
   Native crashes disable NPU until "Re-run NPU check"; low-memory kills during replies do not disable it.
-- **Unplugged battery test (`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`, 12/12 runs good):**
+- **Unplugged battery test before idle fix (`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`, 12/12 runs good):**
   standalone `split-gate` test program (not the app), screen on, 553-token prompt / 150-token reply batches, Phone 3.
   Net energy for 500 + 150 tokens: NPU **105.0 J** (121.2 gross), `split-cpu` (CPU reads + NPU writes, test program
-  only) **115.4 J** (129.2 gross), GPU **131.3 J** (140.4 gross), CPU **161.4 J** (172.3 gross). Loaded idle draw: NPU
-  **1.00 W** vs CPU **0.63 W** (+0.37 W), so sitting idle for ~2.5 min per message uses up the 56.4 J net saving
-  (computed estimate). Long prompts: GPU's cheaper prompt read (0.0416 vs 0.0609 J/tok net) equals NPU around 1,863
-  prompt tokens (at 1,900 + 150 tokens: GPU 189.5 J vs NPU 190.3 J net, computed estimate). Charge-counter check ratio:
-  0.981.
+  only) **115.4 J** (129.2 gross), GPU **131.3 J** (140.4 gross), CPU **161.4 J** (172.3 gross). Before patch `0025`,
+  loaded idle draw was NPU **1.00 W** vs CPU **0.63 W** (+0.37 W), so sitting idle for ~2.5 min per message used up the
+  56.4 J net saving (computed estimate). Long prompts: GPU's cheaper prompt read (0.0416 vs 0.0609 J/tok net) equals NPU
+  around 1,863 prompt tokens (at 1,900 + 150 tokens: GPU 189.5 J vs NPU 190.3 J net, computed estimate). Charge-counter
+  check ratio: 0.981.
+- **Unplugged idle-power fix (`patches/0025`, `results/npu-idle-20261224/README.md`, `REAL-20261224-181756`, 12/12 runs good):**
+  withdrawing DSP power votes after 1 s without work (`GGML_HEXAGON_IDLE_MS=1000`, now the app's default in
+  `moeflash-core.cpp`) passed all four pre-registered checks on Phone 3 (`split-gate`, screen on, 60 s idle pause,
+  ratio 0.970; raw logs kept private). Loaded idle medians: NPU with fix **0.666 W** (0.67, 0.66, 0.67) vs CPU
+  **0.664 W** (0.70, 0.66, 0.64), NPU before fix **0.96 W** (0.97, 0.96, 0.96), `npu-lowclock` **0.68 W** (7.13 tok/s),
+  bare phone **0.67-0.69 W**. Wake first token **816.1 ms** vs 817.8 ms, reply **16.72** vs 16.67 tok/s, reply tokens
+  identical. Kept separate from the 500 + 150 job test above.
 - **Open:** V75/V79/V81 hardware tests; integer-HMX test (upstream llama.cpp PR #29740, `docs/research/npu-custom-kernels.md`);
   FastRPC hang during one-time ggml backend init; `split-cpu` is not in the app; 26B MoE energy is still unmeasured.
   Source index: `results/npu-options-20261224/README.md`.

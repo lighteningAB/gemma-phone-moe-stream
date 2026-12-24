@@ -1,41 +1,60 @@
 # NPU idle-power test: withdrawing DSP power votes while idle (ticket NPU-S4)
 
-**Status: ready to run on phone (not yet run).** No power or speed result is claimed here.
+**Status: done. All four pre-registered checks passed.**
 
-## Question
+Unplugged test `REAL-20261224-181756` on Nothing Phone (3) (Hexagon V73, 16 GB): **12 of 12 runs good** (3 per mode), battery 70% to 67%, every run started at 25-26 C, 25 minutes or less unplugged, charge-counter / `current x time` ratio **0.970**.
 
-With Gemma 4 E4B Q4_0 loaded on the NPU and nothing being asked, Phone 3 drew **1.00 W** vs **0.63 W** on the CPU ([`results/npu-battery-20261223/README.md`](../npu-battery-20261223/README.md)). Does withdrawing the Hexagon DSP's `HAP_power_set` votes (DCVS on, sleep enabled, corners disabled, HVX and HMX powered down) after 1 s of idle via `GGML_HEXAGON_IDLE_MS=1000` (patch `0025`) bring the loaded NPU idle draw down to CPU idle without altering the reply or slowing decode?
+## Result (`REAL-20261224-181756`)
 
-## Pre-registered pass rule (written before any phone data exists)
+Standalone `split-gate` test program (not the Android app), Gemma 4 E4B Q4_0, 60 s measured idle window (first 3 s and last 1 s cut) followed by a short fixed reply (`prompts/p40.txt`, 40 tokens):
 
-On a valid unplugged `REAL` run (all 12 runs good, 3 rounds x 4 modes, charge-counter ratio within 7% of `current x time`):
+| Mode | Median idle W | Idle W (each run) | First token ms | Reply tok/s | Reply tokens vs `npu` |
+| --- | --- | --- | --- | --- | --- |
+| `cpu` | **0.664** | 0.70, 0.66, 0.64 | 467.1 | 15.66 | identical |
+| `npu` | **0.96** | 0.97, 0.96, 0.96 | 817.8 | 16.67 | reference |
+| `npu-lowclock` | **0.68** | 0.73, 0.67, 0.68 | 2322.5 | 7.13 | identical |
+| `npu-idle` | **0.666** | 0.67, 0.66, 0.67 | 816.1 | 16.72 | identical |
 
-1. **Idle power:** `npu-idle` median loaded idle draw (60 s window, first 3 s and last 1 s cut) is **within 0.10 W of `cpu`** (`|idle_W(npu-idle) - idle_W(cpu)| <= 0.10 W`).
-2. **Identical reply:** every valid `npu-idle` run produces the **exact same reply token sequence** as `npu` (saved per run in `*-run-NN-<mode>.tokens` and `*-run-NN-<mode>.log`, compared token-for-token by `scripts/collect.py`).
-3. **Decode throughput:** `npu-idle` median reply tokens/s is **within 3% of `npu`**.
-4. **Wake latency:** `npu-idle` median time to first token after the 60 s idle is **at most 100 ms later than `npu`**.
+Bare phone before load (nothing loaded, same runs): **0.67 to 0.69 W**. With the patch (`npu-idle`), a loaded and idle neural chip costs nothing measurable over the bare phone or the CPU.
+
+Lowering clocks alone (`npu-lowclock`, `low_power_saver`) also cut idle power to 0.68 W, but slowed first token to 2322.5 ms and reply speed to 7.13 tok/s. Withdrawing votes on idle (`npu-idle`, `GGML_HEXAGON_IDLE_MS=1000`) dropped idle power to 0.666 W while keeping full burst speed.
+
+## Pass-rule results (pre-registered before any phone data)
+
+1. **Idle power** (`npu-idle` median within 0.10 W of `cpu`): **PASS** — 0.666 W vs 0.664 W (+0.002 W).
+2. **Identical reply** (every `npu-idle` run matches `npu` token-for-token): **PASS** — identical in all 3 runs.
+3. **Decode speed** (`npu-idle` median reply tok/s within 3% of `npu`): **PASS** — 16.72 vs 16.67 tok/s (+0.3%).
+4. **Wake latency** (`npu-idle` median first token at most 100 ms later than `npu`): **PASS** — 816.1 vs 817.8 ms (-1.7 ms).
+
+## Limits
+
+- **One phone:** measured on one Nothing Phone (3) only.
+- **Hexagon V73 only:** nothing was run on V75, V79, or V81.
+- **One pause length:** measured over a single fixed 60 s idle pause per run.
+- **Screen on:** the display stayed on (showing the test page) throughout the test.
+- **Test program, not the app:** measured in standalone `split-gate`, not inside the Android engine service app.
+- **Raw logs not published:** the raw `REAL-20261224-181756` logs are kept out of this public repo because they include private phone-state logs.
 
 ## Modes (`phone/run.conf`)
 
 | Mode | Environment | Purpose |
 | --- | --- | --- |
-| `cpu` | `GGML_HEXAGON_NHMX=0` | Control (no DSP session) |
-| `npu` | `GGML_HEXAGON_NHMX=0` (default `burst`, `GGML_HEXAGON_IDLE_MS=0`) | Baseline as today |
-| `npu-lowclock` | `GGML_HEXAGON_NHMX=0`, `GGML_HEXAGON_POWER_MODE=low_power_saver`, `GGML_HEXAGON_IDLE_MS=0` | Separates the cost of MAX clocks from the cost of `sleep_disable=TRUE` + HVX/HMX powered up |
-| `npu-idle` | `GGML_HEXAGON_NHMX=0`, `GGML_HEXAGON_IDLE_MS=1000` | Patch 0025: withdraws power votes after 1 s idle, restores `burst` on wake |
+| `cpu` | `GGML_HEXAGON_NHMX=0`, `GGML_HEXAGON_IDLE_MS=0` | Control (no DSP session) |
+| `npu` | `GGML_HEXAGON_NHMX=0`, `GGML_HEXAGON_IDLE_MS=0` (default `burst`) | Baseline before fix |
+| `npu-lowclock` | `GGML_HEXAGON_NHMX=0`, `GGML_HEXAGON_POWER_MODE=low_power_saver`, `GGML_HEXAGON_IDLE_MS=0` | Separates high clocks from sleep-disable + HVX/HMX power |
+| `npu-idle` | `GGML_HEXAGON_NHMX=0`, `GGML_HEXAGON_IDLE_MS=1000` | Patch 0025: withdraws votes after 1 s idle, restores `burst` on wake |
 
-## Per-run protocol and time budget
+## Per-run protocol and safety stops
 
 Reuses `battery-run`, `split-gate`, `order.h`, `settings.sh`, `status.sh`, `stop.sh`, `restore.sh`, and `collect.py` primitives from [`results/npu-battery-20261223`](../npu-battery-20261223) without copying the kit.
 
-- **Per run:** 15 s bare idle (nothing loaded) -> load model -> warm-up reply (64-token prompt + 4 decode steps) -> 10 s settle -> **60 s idle measured** -> one short fixed reply (`prompts/p40.txt`, 40 decoded tokens), recording `first_token_ms`, `reply_tps`, and the exact reply token IDs (`*-run-NN-<mode>.tokens`).
-- **Order:** 3 rounds x 4 modes = 12 runs, interleaved via `order.h` (`cpu, npu, npu-lowclock, npu-idle, ...`).
-- **Unplugged time budget:** ~93 s per run x 12 runs = **~19 minutes** expected (minimal heating because active compute is ~4 s per run; hard `total_limit_s` cap = **30 minutes / 1800 s**).
-- **Preflight (cable in):** runs every mode with a 2 s idle pause + wake reply before asking to unplug, so the 1 s idle power-down and wake path are checked before the cable comes out.
-- **Safety stops:** all existing stops from `battery-run` remain active (45.0 C battery hard stop, 30% battery floor, < 500 MB free memory for 1 s, cable/power returned, > 6 W idle leak, screen off / phone slept, watchdog timeout, automatic screen-settings restore).
+- **Per run:** 15 s bare idle -> load model -> warm-up reply (64-token prompt + 4 decode steps) -> 10 s settle -> **60 s idle measured** -> one short fixed reply (`prompts/p40.txt`, 40 decoded tokens), saving `first_token_ms`, `reply_tps`, and the exact reply token IDs (`*-run-NN-<mode>.tokens`).
+- **Order:** 3 rounds x 4 modes = 12 runs, interleaved via `order.h`. Hard time cap: 30 minutes (1800 s).
+- **Preflight (cable in):** runs every mode with a 2 s idle pause + wake reply before asking to unplug.
+- **Safety stops:** all stops from `battery-run` stay active (45.0 C battery limit, 30% battery floor, < 500 MB free memory for 1 s, cable/power returned, > 6 W idle leak, screen off / phone slept, watchdog timeout, automatic screen-settings restore).
 - **Log separation:** `scripts/collect.py` refuses to mix `TEST`, `REHEARSAL`, and `REAL` logs (including `.tokens` files) and never prints power numbers for `TEST` or `REHEARSAL` data.
 
-## Commands (for the lead)
+## Commands
 
 ### 1. Push to phone (cable in, after building v73 skel + `split-gate` + `battery-run`)
 
@@ -43,14 +62,14 @@ Reuses `battery-run`, `split-gate`, `order.h`, `settings.sh`, `status.sh`, `stop
 results/npu-idle-20261224/scripts/push.sh
 ```
 
-### 2. 2-minute cable-in smoke test (exercises all 4 modes, idle drop, wake, and token capture; writes `TEST-*`)
+### 2. 2-minute cable-in smoke test (`TEST-*`)
 
 ```bash
 adb shell sh /data/local/tmp/gemma/npu-idle/start-test.sh --rounds 1 --phases 2,4 --no-preflight
 adb shell sh /data/local/tmp/gemma/npu-idle/status.sh 20
 ```
 
-Wait until `status.sh` shows `exit rc=0` (`good=4 wanted=4 reason=finished`), then inspect speeds and token identity (no power numbers printed):
+Once `status.sh` shows `exit rc=0` (`good=4 wanted=4 reason=finished`), pull and check speeds and token identity (no power numbers printed):
 
 ```bash
 adb pull "$(adb shell ls -td /data/local/tmp/gemma/npu-idle/logs/TEST-* | head -1 | tr -d '\r')" results/npu-idle-20261224/logs/
@@ -66,9 +85,9 @@ adb shell sh /data/local/tmp/gemma/npu-idle/start.sh
 adb shell sh /data/local/tmp/gemma/npu-idle/status.sh
 ```
 
-When the screen turns **yellow ("Ready: unplug the cable now")**, unplug the cable and lay the phone down. When the screen turns **green ("Finished")**, plug the cable back in.
+Unplug when the screen turns **yellow ("Ready: unplug the cable now")**. Plug back in when it turns **green ("Finished")**.
 
-### 4. Collect and evaluate pass rule
+### 4. Collect and check pass rule
 
 ```bash
 adb shell sh /data/local/tmp/gemma/npu-idle/status.sh 20
