@@ -394,7 +394,8 @@ object EngineHost {
             if (stage != null && !stageOk) Log.i(TAG, "GPU prompt reading: no expert file ${stage.path}; prompts stay on the CPU")
             // the engine's cache files (the 8 GB profile's head screen) go in the app's files directory
             android.system.Os.setenv("MOEFLASH_CACHE_DIR", app.filesDir.absolutePath, true)
-            val cpuCfg = NpuPolicy.chatStateForLoad(forNpu = false, s.chatState8bit, s.explicitContextTokens)
+            val cpuCfg = if (m.moeFlash) NpuPolicy.moeChatState(s.chatState8bitChoice, s.explicitContextTokens, stageOk, s.poolMib)
+                else NpuPolicy.chatStateForLoad(forNpu = false, s.chatState8bit, s.explicitContextTokens)
             val npuCfg = NpuPolicy.chatStateForLoad(forNpu = true, s.chatState8bit, s.explicitContextTokens)
             fun setNoRepack(dev: Int) {
                 val nr = !m.moeFlash && NpuPolicy.denseNoRepack(dev == NativeEngine.DEVICE_NPU, s.poolMib)

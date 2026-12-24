@@ -48,6 +48,10 @@ class Settings(private val ctx: Context) {
     var chatState8bit: Boolean
         get() = p.getBoolean("kvQ8", true)
         set(v) = p.edit().putBoolean("kvQ8", v).apply()
+    /** what the user chose for [chatState8bit]; null = auto ([NpuPolicy.moeChatState]) */
+    var chatState8bitChoice: Boolean?
+        get() = if (p.contains("kvQ8")) chatState8bit else null
+        set(v) { if (v == null) p.edit().remove("kvQ8").apply() else chatState8bit = v }
     /** 0 = never unload */
     var idleUnloadMinutes: Int
         get() = p.getInt("idleUnloadMin", 0).coerceAtLeast(0)

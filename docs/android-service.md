@@ -130,12 +130,17 @@ demo-chat / any app          engine-service process
 
 The chat state (llama.cpp's KV cache: what the model remembers of the tokens read so far) is stored as 8-bit
 numbers (`q8_0`, with flash attention) by default for CPU and MoE loads (setting `chatState8bit`, `kvQ8` in
-the preferences; toggle over adb with `--es action set --es chat_state 8bit|16bit`). For Gemma 4 26B that is
+the preferences; toggle over adb with `--es action set --es chat_state auto|8bit|16bit`). For Gemma 4 26B that is
 about half the memory per token of 16-bit storage, and next-token choices barely change (Mac, teacher-forced
 chat KL 0.0083 vs 16-bit). The default context is therefore 16,384 tokens (about 0.33 GB of chat state,
 less than 4,096 tokens took at 16 bits), the maximum 32,768 (about 0.5 GB). With the 8-bit state off the default
 stays 4,096. The GPU prompt path's context uses the same 8-bit storage, because the chat state is handed between
 the GPU and the CPU context as it is.
+
+**A 16 GB phone that reads long prompts on the GPU keeps the 16-bit state by default** (4,096 MiB pool and an expert file
+for the GPU), also with 16,384 tokens (about 0.62 GB). The answers are the same, but the GPU reads slower with the 8-bit
+state (26B, Phone 3, 2,740-token prompt, two questions: 38.1 and 38.1 tok/s with 8 bits at a 16,384-token context, 59.9 and
+59.3 with 16 bits at 4,096). `--es chat_state 8bit` chooses the smaller one, `auto` goes back.
 
 **Neural chip (NPU) loads keep 16-bit chat state and the 4,096-token default context**, even when `chatState8bit`
 is on. An explicit user context size still applies up to 8,192 tokens on the NPU. The first-load check's CPU
@@ -293,7 +298,7 @@ ignores them; the phone must be awake and unlocked):
 
 ```
 adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
-adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es profile auto|16|12|8|custom] [--ei pool_mib N] [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu] [--es chat_state 8bit|16bit]
+adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es profile auto|16|12|8|custom] [--ei pool_mib N] [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu] [--es chat_state auto|8bit|16bit]
 adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_check rerun|clear      # also force_fail | off, --el npu_check_delay_ms N
 adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_crash_in check|load|unload|reply|off   # debug builds: the next such NPU step aborts the app (SIGABRT)
 adb shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < bench/prompts/prose-turn.txt | tr -d '\n')" \

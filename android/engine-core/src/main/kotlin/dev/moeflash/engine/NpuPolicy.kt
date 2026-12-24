@@ -142,6 +142,19 @@ object NpuPolicy {
             ChatStateConfig(ctx, chatState8bit)
         }
 
+    /** pools from this size mean a phone with memory to spare (the 16 GB profile) */
+    const val FULL_POOL_MIB = 4096
+
+    /** Chat state of a MoE load. With nothing chosen, a phone with memory to spare that reads long prompts on the GPU
+     *  keeps the 16-bit state, with the 16k context: with the 8-bit one the GPU read a 2,740-token prompt at 38 instead
+     *  of 59 tok/s (Phone 3, 26B). Otherwise, or when the user chose, the normal CPU rule. */
+    fun moeChatState(choice8bit: Boolean?, explicitContextTokens: Int?, gpuPromptReady: Boolean, poolMib: Int): ChatStateConfig =
+        if (choice8bit == null && gpuPromptReady && poolMib >= FULL_POOL_MIB) {
+            ChatStateConfig((explicitContextTokens ?: CPU_DEFAULT_CONTEXT_8BIT).coerceIn(MIN_CONTEXT_TOKENS, CPU_MAX_CONTEXT_TOKENS), false)
+        } else {
+            chatStateForLoad(forNpu = false, choice8bit ?: true, explicitContextTokens)
+        }
+
     /** Whether a dense model loads without weight repacking (MOEFLASH_DENSE_NO_REPACK / -nr; Rule 3).
      *  Applies only to CPU loads in the 8 GB profile ([poolMib] <= [SMALL_POOL_MIB]); never to an NPU load. */
     fun denseNoRepack(forNpu: Boolean, poolMib: Int): Boolean = !forNpu && poolMib <= SMALL_POOL_MIB
