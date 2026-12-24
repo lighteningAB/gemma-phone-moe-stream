@@ -353,7 +353,10 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
             if (mem_ok && n_swa > 0) {
                 // first kept position inside the newest kept token's window; the sliding-window cache must reach it
                 // (it drops the oldest positions first, so every kept position above it is then there too)
-                const llama_pos lo = e->cached_pos[tail - 1] + 1 - n_swa;
+                // the cache keeps cells down to newest + 2 - n_swa; 4 more tokens of slack, as in #23, so that a normal
+                // follow-up is not read again from the start
+                llama_pos lo = e->cached_pos[tail - 1] + 2 - n_swa;
+                if (lo > 0) { lo += 4; }
                 size_t i = std::lower_bound(e->cached_pos.begin(), e->cached_pos.begin() + tail, lo) - e->cached_pos.begin();
                 if (i >= plan.n_prefix && i < plan.n_prefix + plan.n_removed) { i = plan.n_prefix + plan.n_removed; }
                 const llama_pos pos_min = llama_memory_seq_pos_min(mem, 0);
