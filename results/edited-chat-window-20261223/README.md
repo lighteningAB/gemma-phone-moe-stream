@@ -13,7 +13,7 @@ with the oldest one the next token looks at. If it is gone, the whole prompt is 
 `moeflash-core: context memory: sliding window needs position N, oldest cell M: reading the prompt again`.
 The check comes from PR #14. New here: up to 4 tokens at the far end of a full window may be missing (see "The 4-token allowance").
 
-All runs are on a Mac. "Main" is d3f5c964, and #14 was merged with it. Main has since moved to b1a7bfa9 (PR #22), which changes no C++ file, patch or engine source. Nothing was run on a phone, a GPU or an NPU. On the 26B
+All runs but one are on a Mac; the one in the app on a phone is under "Phone run". "Main" is d3f5c964, and #14 was merged with it. Main has since moved to b1a7bfa9 (PR #22), which changes no C++ file, patch or engine source. Nothing was run on a GPU. On the 26B
 "staged" is the GPU prompt route with the Mac's CPU standing in for the GPU.
 
 **How replies are judged.** Each reply is compared with a fresh read of the same tokens. "Changed": words where the first choice is
@@ -83,11 +83,15 @@ The first 26B CPU run of the fix failed on "edit 0.83 of a window back", with a 
 for E4B, whose memory holds 2 windows, and wrong for the 26B, whose memory holds 1.5. The test now accepts either there, and the second run passes.
 
 **What the fix costs.** Two 26B rows are read again in full although main's reply was fine there. In both, part of the window is really gone
-(positions 671 to 891, and 274 to 639), so the check is right to refuse, but the user waits longer. After a GPU prompt read, every
+(positions 667 to 891, and 270 to 639), so the check is right to refuse, but the user waits longer. After a GPU prompt read, every
 edit of the last message is such a case, because only one window comes back from the GPU.
+A reply longer than about 514 tokens (the app stops at 512) has the same effect: the next message then reads the whole chat again, which a correct reply needs.
+
+The logs here are from before a wording fix: with a full window before the cut, their "needs position N" is 4 too high (671 for 667). The condition is the same.
 
 **Chats that only grow** (`run-mac.sh growing`, E4B): 10 replies, 5 with thinking, are byte-identical on main and with the fix
-([main](logs/mac/growing-main-0.txt), [fix](logs/mac/growing-fix-0.txt)).
+([main](logs/mac/growing-main-0.txt), [fix](logs/mac/growing-fix-0.txt)). With thinking on, the 60 tokens ran out inside the thought on all
+5 turns, and that chat never passed 1,024 cells. So the thinking case covers neither answers nor a memory that has started to overwrite itself.
 
 ## The 4-token allowance
 
@@ -102,6 +106,9 @@ read. A strict check then finds 2 tokens missing and reads the whole chat again 
 | PR #14 | **2,767 of 2,767** | 34.2 s | 0.103 |
 | fix | 85 of 2,767 | 2.3 s | 0.217 |
 | PR #14 with this limit | 85 of 2,767 | 2.1 s | 0.133 |
+
+A second, separate run read 85, 2,767, 85 and 84 of 2,766 (2.2, 33.6, 2.1, 2.0 s): [main](logs/mac/follow-up-26b-main-again.txt), [#14](logs/mac/follow-up-26b-pr14-again.txt),
+[fix](logs/mac/follow-up-26b-fix-again.txt), [#14 with this limit](logs/mac/follow-up-26b-pr14-merged-again.txt).
 
 So up to 4 of the window's tokens may be missing, only when a whole window lies before the cut. A new chat never gets this allowance.
 
@@ -141,7 +148,7 @@ Only raw prompts (`rawRequest`) are safe: they leave `cachePrompt` off.
 | E4B on the CPU | yes | run |
 | 26B, CPU route | yes | run |
 | 26B, GPU prompt read | yes | run with the CPU standing in for the GPU (staged); not on a GPU |
-| E4B, NPU only (in main since PR #19 and PR #20) | yes: it goes through the same `moeflash_generate`, so this change covers it too | **read only. Not run on an NPU**, neither the bug nor the fix |
+| E4B, NPU only (in main since PR #19 and PR #20) | yes: it goes through the same `moeflash_generate`, so this change covers it too | run in the app on a phone, new chat and follow-up: see "Phone run" |
 | CPU reads, NPU writes (`t3/npu-cpu-reads-npu-writes`) | its two-copy mode checks this itself; its one-copy modes do not | read; its own test was run on the Mac with this change merged in, see below |
 | Android library | | compiled and linked with the NPU part on; not run |
 
@@ -163,13 +170,29 @@ The two-copy branch's own test (`--mode-test`, E4B, a second CPU copy standing i
 The branch alone (at 6df0c195): the same 57 pass and the same 3 fail; they are about dropping the CPU copy when memory is low. On an earlier version of the
 branch (01fba17f), one more check failed without the edit ("the CPU went on from what it had read") and none with it. Logs: [merged](logs/mac/npu-merged.txt), [branch alone](logs/mac/npu-branch.txt).
 
-## Phone run (queued, not done)
+## Phone run
+
+2026-12-24, Nothing Phone (3) (Snapdragon 8s Gen 4, 16 GB), E4B on Auto = NPU, one run per build, greedy replies, chat app started with the adb extras below. "Main" is b1a7bfa9.
+Battery 34 to 39 C. Tokens read / tokens in the prompt, from the app's log:
+
+| step | main | fix |
+| --- | --- | --- |
+| long chat (`long-research.txt`) | 2682 / 2682 | 2682 / 2682 |
+| follow-up `Say that in one sentence.` | 17 / 2898 | 17 / 2898, same reply |
+| same long chat again | 1 / 2682 | 1 / 2682 |
+| app closed and opened, new chat `Write a short poem about the sea.` | **13 / 17** | 17 / 17, and the log line `needs position 0, oldest cell -1` (-1: no cell left) |
+| control: the same question on a freshly loaded engine | 17 / 17 | 17 / 17, same reply as main |
+
+After the long chat the fix writes the control's poem, byte for byte. Main writes another one, from its second line on. Both read as normal text: a user
+cannot see on E4B that the memory had a hole. Not run on the phone: an edited chat, and the 26B with its real GPU.
+
+### Steps
 
 Build and install, from this branch: `scripts/apply-patches.sh`, `android/build-native.sh`, then in `android/`
 `./gradlew :engine-service:assembleDebug :demo-chat:assembleDebug`, and `adb install -r` for both APKs
 (`docs/android-service.md`, "Build and install"). For the "before" run use the same steps on `origin/main`.
 
-Set the model to E4B on the CPU, clear the log (`adb logcat -c`), then in the chat app:
+Set the model to E4B, clear the log (`adb logcat -c`), then in the chat app:
 
 1. **Long chat.** Paste the whole of `bench/prompts/long-research.txt` as the first message. Wait for the reply.
 2. **New chat.** Close the app, open it again, and send `Write a short poem about the sea.`

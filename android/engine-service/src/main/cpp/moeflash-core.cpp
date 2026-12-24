@@ -508,12 +508,12 @@ void moeflash_generate(moeflash_engine * e, const moeflash_gen_args & a, const m
             // oldest position the next token looks at (the cache drops the oldest first, so all above pos_min are there).
             // The far 4 of a full window may be missing: a GPU prompt read leaves exactly one window, and the next message
             // of a 26B chat starts 4 tokens before its end (the template's empty thought block is not in the history)
-            llama_pos lo = std::max(0, (llama_pos) n_keep + 1 - n_swa);
-            if (lo > 0) { lo += 4; }
+            const llama_pos first = std::max(0, (llama_pos) n_keep + 1 - n_swa);
+            const llama_pos lo    = first > 0 ? first + 4 : 0;
             const llama_pos pos_min = llama_memory_seq_pos_min(mem, 0);
             if (pos_min < 0 || pos_min > lo) {
                 fprintf(stderr, "moeflash-core: context memory: sliding window needs position %d, oldest cell %d: reading the prompt again\n",
-                        (int) lo, (int) pos_min);
+                        (int) first, (int) pos_min);
                 mem_ok = false;
             }
         }
