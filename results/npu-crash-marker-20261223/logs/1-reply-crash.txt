@@ -1,0 +1,30 @@
+case 1-reply-crash 2026-12-23T20:37:16Z apk=19f98d48d9d7 battery=37000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+TIMEOUT waiting for model loaded in|control failed|memory guard
+== crash hook: reply
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+died pid=10745
+ApplicationExitInfo #0:
+timestamp=2026-12-23 20:39:07.575 pid=10745
+process=dev.moeflash.engine reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6
+  description=crash
+ApplicationExitInfo #1:
+timestamp=2026-12-23 03:33:59.126 pid=8709
+process=dev.moeflash.engine reason=16 (PACKAGE UPDATED) subreason=0 (UNKNOWN) status=0
+  description=stop dev.moeflash.engine due to installPackageLI
+ApplicationExitInfo #2:
+timestamp=2026-12-23 03:32:23.332 pid=6766
+process=dev.moeflash.engine reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+  description=stop dev.moeflash.engine due to from pid 9980
+/data/local/tmp/gemma/npu-s2-map/out/marker.csv: 1 file pulled, 0 skipped. 16.3 MB/s (52405 bytes in 0.003s)
+== restart
+12-23 20:39:10.301 15712 15744 W MoeEngine: NPU crash marker: pid 10745 ended during an NPU reply: native crash, signal 6 (CRASH) -> NPU off: the app crashed during an NPU reply (native crash, signal 6), 2026-12-23
+12-23 20:39:10.378 15712 15743 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto; Neural chip: Auto (auto here: NPU, 16 GB, V73); NPU off: the app crashed during an NPU reply (native crash, signal 6), 2026-12-23. To use the NPU again, tap Re-run NPU check.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-23 20:39:18.922 15712 15744 I MoeEngine: model loaded in 3654 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on CPU threads=6 rss=7972280 kB memavail=8358104 kB; CPU (auto: NPU off: the app crashed during an NPU reply (native crash, signal 6), 2026-12-23)
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto (loaded model: dense model, CPU); Neural chip: Auto (auto here: NPU, 16 GB, V73); loaded model: CPU (auto: NPU off: the app crashed during an NPU reply (native crash, signal 6), 2026-12-23); To use the NPU again, tap Re-run NPU check.
+case 1-reply-crash done battery=37000

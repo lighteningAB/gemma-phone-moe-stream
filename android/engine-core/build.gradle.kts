@@ -13,7 +13,9 @@ android {
         ndk { abiFilters += "arm64-v8a" }
         consumerProguardFiles("consumer-rules.pro")
     }
-    // libmoeflash_jni.so and libomp.so come prebuilt from ../build-native.sh (src/main/jniLibs)
+    // libmoeflash_jni.so, libomp.so and the NPU-side libggml-htp-v*.so come prebuilt from ../build-native.sh
+    // (src/main/jniLibs). Keep Hexagon ELF libraries unstripped when packaging the AAR.
+    packaging { jniLibs { keepDebugSymbols += "**/libggml-htp-*.so" } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -22,6 +24,7 @@ android {
 kotlin { jvmToolchain(17) }
 dependencies {
     api(project(":client"))
+    testImplementation("junit:junit:4.13.2") // JVM unit tests of pure policy / guard code (NpuPolicyTest, NpuRunGuardTest)
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
     doFirst {

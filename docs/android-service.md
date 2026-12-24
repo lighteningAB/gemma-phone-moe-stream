@@ -8,7 +8,8 @@ clients go into one FIFO queue and run one at a time.
 
 | Module | Package | What it is |
 | --- | --- | --- |
-| `engine-service` | `dev.moeflash.engine` | App with the native engine, the foreground service and a status/settings screen |
+| `engine-core` | `dev.moeflash.engine` (namespace `dev.moeflash.engine.core`) | Android library with the native engine, NPU libraries/policy/guard, `EngineHost`, `Settings` and private `EngineService` |
+| `engine-service` | `dev.moeflash.engine` | Thin wrapper app over `engine-core`: status/settings screen and exported service |
 | `client` | `dev.moeflash.client` | Android library: AIDL files and a coroutine wrapper. Other apps depend on this |
 | `demo-chat` | `dev.moeflash.demo.chat` | Small multi-turn chat on top of `client` (plain views); also the adb test harness |
 | `demo-kit` | `dev.moeflash.demokit` | Android library for demo apps: `Engine` abstraction (service or fake), Compose building blocks |
@@ -41,11 +42,15 @@ demo-chat / any app          engine-service process
   the script gives one Release tree (about 0.8 GB) for every APK variant.
   The OpenCL backend is on, but ggml-opencl is linked against `opencl-loader.c` instead of `libOpenCL.so`: 36
   trampolines that `JNI_OnLoad` points at the vendor library (`dlopen("libOpenCL.so")`, all functions or none). The
-  library has no `DT_NEEDED` entry for OpenCL (the script fails if it gets one), so it loads on a phone without it;
-  there `clGetPlatformIDs` reports no platform and ggml registers no OpenCL device (every prompt then stays on the
-  CPU). The manifest declares
-  `<uses-native-library android:name="libOpenCL.so" android:required="false"/>` (API 31+: needed to open a public
-  vendor library). The decode model never offloads (`n_gpu_layers` 0); a dense model is loaded with `-dev none`.
+  Hexagon NPU backend is also on by default (`HEXAGON=1`, `HEXAGON=0` to omit it): `libggml-htp-v73/v75/v79/v81.so`
+  (built by `scripts/build-hexagon-skel.sh`) are copied into `jniLibs/arm64-v8a/`, and FastRPC (`libcdsprpc.so`) is
+  opened at run time. The library has no `DT_NEEDED` entry for OpenCL or FastRPC (the script fails if it gets one), so
+  it loads on a phone without them; without OpenCL, `clGetPlatformIDs` reports no platform and ggml registers no OpenCL
+  device (every MoE prompt then stays on the CPU). The manifest declares `<uses-native-library android:name="libOpenCL.so"
+  android:required="false"/>` and `<uses-native-library android:name="libcdsprpc.so" android:required="false"/>`
+  (API 31+: needed to open public vendor libraries). The MoE decode model never offloads (`n_gpu_layers` 0); a dense
+  model loads with `-dev none` on the CPU or with `-dev HTP0 --no-host -fit off --load-mode mmap` (`n_gpu_layers` 999)
+  on the NPU.
   The script also builds `moeflash-core-test`, a shell driver of the same native code (below).
 - **JNI layer** (`moeflash_jni.cpp` over `moeflash-core.cpp`). `nativeLoad` builds the same flags the shell runs use
   (`-c 4096 -t N --moe-flash-mib N --moe-flash-policy lfu --moe-flash-direct
@@ -53,8 +58,10 @@ demo-chat / any app          engine-service process
   and passes them through llama.cpp's own argument parser and `common_init_from_params`, so the
   configuration path is the one the command-line tools use. A MoE model is then loaded through
   `moe_hybrid_session::create()` (`engine/moe-flash/moe-hybrid.h`), the same session as `llama-moe-session`; it refuses
-  to continue if the decode context came up without the engine. A dense model (pool size 0) is loaded with `-m -c -t -ngl 0` only,
-  and the load is refused if the engine came up anyway. `nativeModelInfo` reads a file's GGUF
+  to continue if the decode context came up without the engine. A dense model (pool size 0) loads with `-m -c -t -ngl 0
+  -dev none` on the CPU, or `-dev HTP0 --no-host -fit off --load-mode mmap` (`n_gpu_layers` 999) on the NPU (layer
+  weights and output head on HTP0, input embeddings mapped on the CPU), and the load is refused if the moe-flash engine
+  came up anyway. `nativeModelInfo` reads a file's GGUF
   metadata without loading it; a model with `<architecture>.expert_count` above 0 is a MoE model.
   Other entry points: tokenise, apply the model's chat template, generate with per-piece callbacks
   for answer text and thought text, a cancel flag checked before every token, a load-abort flag
@@ -94,8 +101,19 @@ demo-chat / any app          engine-service process
   memory, `MemAvailable` is read once a second (`MEM_GUARD_INTERVAL_MS`). Four consecutive samples
   (`MEM_GUARD_SAMPLES`) under 1 GB (`MEM_GUARD_FLOOR_KB`) stop the running job, abort a load in
   progress and unload the model. The stopped job ends with `onError("memory guard: ...")`, not with
-  `onDone`. A dense model is refused before loading if its file size plus 1.5 GB
-  (`DENSE_HEADROOM_KB`) exceeds `MemAvailable`.
+  `onDone`. Before a dense model loads, `NpuPolicy.denseMemoryCheck` subtracts `per_layer_token_embd`
+  (mapped from the file on both CPU and NPU; 2.3 GB on E4B) once from the file size and requires headroom:
+  1.5 GB for an NPU load, 1.0 GB for a repacked CPU load, or 0 for a CPU load in the 8 GB profile
+  (pool <= 1,536 MiB, where weights are not repacked and stay file-backed; NPU loads never use `-nr`).
+- **Memory profiles** (`Settings`). Auto picks a preset from `MemTotal`: `>= 13 GiB` gives 16 GB
+  (4,096 MiB pool, `k = 8`), `>= 9.5 GiB` gives 12 GB (2,048 MiB, `k = 6`), below gives 8 GB (1,024 MiB,
+  `k = 6`). Installs that already saved a pool or `k` stay on Custom. Editing pool or `k` switches to Custom.
+  This rule is separate from `NpuPolicy`'s RAM tiers (10.5 / 13.5 GiB). In the 8 GB profile (pool <= 1,536 MiB),
+  MoE models use a Q2_K output head screen with 2,048 candidates cached in app storage (169 MB less memory,
+  about 3.5% lower decode speed on Phone 3), and CPU dense loads pass `-nr` (`MOEFLASH_DENSE_NO_REPACK=1`).
+  Prompt experts stream through a 16-slot ring (54 MB instead of the old 428 MB copy; ~375 MB less RAM).
+  A real 8 GB phone has not been tested; in a Phone 3 memory-filler simulation, 26B ran at about 8.2 GB
+  effective memory and was killed by `lmkd` at about 7.4 GB effective memory.
 - **EngineService.** Exported, guarded by the permission
   `dev.moeflash.engine.permission.BIND_ENGINE`. On creation it starts itself as a foreground
   service of type `specialUse` with an ongoing notification, so the model outlives client
@@ -103,19 +121,27 @@ demo-chat / any app          engine-service process
   is acceptable for a demo only; a real deployment would use `signature` or check caller
   signatures.
 - **Activity.** Status (loaded, queue, last tok/s, pool hit rate, RSS, MemAvailable, battery
-  temperature, thermal status), settings (pool MiB up to 4096, experts per token, threads, idle
-  unload, model path), load/unload, a storage test and a test prompt that goes through the same
-  AIDL client as other apps.
+  temperature, thermal status, GPU prompt state, neural chip state and NPU check result), settings
+  (memory profile Auto/16/12/8 GB/Custom, pool MiB up to 4096, experts per token, threads, idle unload,
+  model path, GPU prompt reading Auto/Off, Neural chip Auto/CPU/NPU), load/unload, "Re-run NPU check",
+  a storage test and a test prompt that goes through the same AIDL client as other apps.
 
 ## Long chats: 8-bit chat state and in-place trimming
 
 The chat state (llama.cpp's KV cache: what the model remembers of the tokens read so far) is stored as 8-bit
-numbers (`q8_0`, with flash attention) by default (setting "chatState8bit", `kvQ8` in the preferences). For Gemma 4
-26B that is about half the memory per token of 16-bit storage, and next-token choices barely change (Mac, KL
-divergence about 0.007 vs 16-bit). The default context is therefore 16,384 tokens (about 0.33 GB of chat state,
+numbers (`q8_0`, with flash attention) by default for CPU and MoE loads (setting `chatState8bit`, `kvQ8` in
+the preferences; toggle over adb with `--es action set --es chat_state 8bit|16bit`). For Gemma 4 26B that is
+about half the memory per token of 16-bit storage, and next-token choices barely change (Mac, teacher-forced
+chat KL 0.0083 vs 16-bit). The default context is therefore 16,384 tokens (about 0.33 GB of chat state,
 less than 4,096 tokens took at 16 bits), the maximum 32,768 (about 0.5 GB). With the 8-bit state off the default
 stays 4,096. The GPU prompt path's context uses the same 8-bit storage, because the chat state is handed between
 the GPU and the CPU context as it is.
+
+**Neural chip (NPU) loads keep 16-bit chat state and the 4,096-token default context**, even when `chatState8bit`
+is on. An explicit user context size still applies up to 8,192 tokens on the NPU. The first-load check's CPU
+reference uses the same 16-bit state and context as the NPU side. If the NPU is refused, fails its check, or
+falls back to the CPU, the CPU load uses the normal CPU settings (8-bit, 16k). `EngineStatus.contextTokens` and
+`EngineStatus.chatState8bit` report what the loaded model actually uses.
 
 When an app drops old messages to stay inside the context, the new prompt is the old one with a run of tokens cut
 out, for example:
@@ -238,6 +264,7 @@ Requirements: JDK 17, Android SDK (platform 36, build-tools) and NDK 27.1.122970
 
 ```
 export ANDROID_HOME=...                      # SDK location
+scripts/build-hexagon-skel.sh                # NPU skels (Docker; `colima start` on a Mac), or skip it and use HEXAGON=0 below
 android/build-native.sh                      # -> engine-core/src/main/jniLibs/arm64-v8a/
 cd android && ./gradlew :engine-service:assembleDebug :demo-chat:assembleDebug :demo-template:assembleDebug
 adb install -r engine-service/build/outputs/apk/debug/engine-service-debug.apk   # first: it defines the permission
@@ -256,15 +283,19 @@ order, unless a path is set in the settings:
 ```
 adb push MODEL.gguf /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf
 # option A, no second copy: stop here, the service reads the file in place
-# option B, internal storage (debuggable build; 13 s on this phone), then remove the pushed file:
-adb shell "run-as dev.moeflash.engine sh -c 'mkdir -p files/models && cp /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf files/models/'"
+# option B, internal storage (debuggable build; 13 s on this phone), then remove the pushed file; copy to a temporary
+# name and rename, so a loaded (mapped) copy is never overwritten in place:
+adb shell "run-as dev.moeflash.engine sh -c 'mkdir -p files/models && cp /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf files/models/gemma-4-26B_q4_0-it.gguf.tmp && mv files/models/gemma-4-26B_q4_0-it.gguf.tmp files/models/gemma-4-26B_q4_0-it.gguf'"
 ```
 
-adb hooks used for the measurements below (the phone must be awake and unlocked):
+adb hooks used for the measurements below (debuggable builds only: the activity is exported, so a release build
+ignores them; the phone must be awake and unlocked):
 
 ```
 adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
-adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P]
+adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es profile auto|16|12|8|custom] [--ei pool_mib N] [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu] [--es chat_state 8bit|16bit]
+adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_check rerun|clear      # also force_fail | off, --el npu_check_delay_ms N
+adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_crash_in check|load|unload|reply|off   # debug builds: the next such NPU step aborts the app (SIGABRT)
 adb shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < bench/prompts/prose-turn.txt | tr -d '\n')" \
     --ez raw true --ei max_tokens 128 --ef temperature 0 --es tag run1
 # more ChatActivity extras: --es model NAME, --es schema_b64 / grammar_b64 / stop_b64 (one stop string per line) /
@@ -275,6 +306,54 @@ adb shell am start -n dev.moeflash.engine/.MainActivity --es action mem_guard --
 adb shell am start -n dev.moeflash.demo.chat/.SecondClientActivity --es prompt_b64 ... --es tag B   # second client process
 adb logcat -s 'MoeEngine:*' 'MoeDemo:*' 'moeflash-jni:*' 'moeflash-native:*' 'llama:*'
 ```
+
+Neural chip (dense models, the button of the same name): Auto picks the NPU on a 16 GB class phone (MemTotal 13.5 GiB
+or more) with a Hexagon V73+ DSP and an NPU library for it in the APK (`v73`, `v75`, `v79`, `v81` are packaged; only
+V73 on Nothing Phone (3) has been tested), else the CPU. On a 12 GB class phone (MemTotal
+10.5 to 13.5 GiB) the NPU is opt-in because memory is tight: Auto picks the CPU and the screen says so. CPU and NPU
+override the pick. Before the first NPU use per check key (device and DSP version, system and vendor fingerprints,
+model file, native libraries, app build, check version), the load runs a check: the CPU's 16 greedy words for a fixed
+189-token chat, then the NPU's scores for them, teacher forced as a reply is written (the chat in one batch, then one
+decode step per word, so the decode path and its split-KV attention run too). Each CPU word must be the NPU's clear
+top choice (no tie), or in its top 3 and at most 1.0 logit below the top. A pass keeps the NPU model; a fail is
+remembered until the key changes or "Re-run NPU check".
+
+Crashes on the NPU: a DSP fault aborts the whole app. So before every NPU step (the check's NPU part, an ordinary NPU
+load, an NPU reply, the unload of an NPU model) the app saves a marker (SharedPreferences `npu_run`) and clears it when
+the step ends. A marker that is still there at the next start means the app died in that step, and Android's exit record
+of that process says how (`ApplicationExitInfo`, read on the engine's worker thread before any NPU step; records from
+more than a minute before the marker belong to an earlier process with the same pid):
+- a native crash (how a DSP fault ends the app; or a signal other than 9): the NPU is off for that key at once. The
+  status line says "NPU off: the app crashed during an NPU reply (native crash, signal 6), <date>" and
+  "To use the NPU again, tap Re-run NPU check." **To get the NPU back:** tap "Re-run NPU check" (it clears the check
+  results and the crash records; a loaded dense model that the setting puts on the NPU reloads and checks at once,
+  otherwise at the next load), or install a new app build or model file (a new key);
+- a stop (low memory, signal 9, the user, an update): says nothing about the chip, so the NPU is tried again. In the
+  check or a load, 2 stops in a row turn the NPU off too (a load that always runs out of memory must not repeat
+  forever). A stop during a reply or an unload never turns it off (the memory guard unloads when memory is short);
+- an unclear end (a Java crash, an ANR, no exit record at all, also a phone restart without one, as an NPU fault that
+  takes the phone down would leave): maybe not the NPU, so 2 in a row in any step turn it off.
+A step that ends normally resets its count. If the marker cannot be saved, the check ends without a verdict, a load
+or a reply goes to the CPU for the rest of the process, and an unload frees the model anyway. Code: `NpuRunGuard.kt`,
+`NpuPolicy.endKind` and `NpuPolicy.runEnd` (tests: `NpuRunGuardTest`). A check result from an older build that was
+still "pending" is dropped, so that check runs again, now under the marker. Not covered: the DSP version query at
+start (`nativeNpuArch`) has no marker. An NPU error
+without a verdict, a short CPU reference, or an NPU load that fails after a passed check sends this process to the CPU
+until the next Load, a settings change or a restart. Code: `NpuPolicy.kt` (tests in `src/test`),
+`EngineHost.loadChecked`; margins and app runs: `results/npu-s1c-20261221/` and its `fix-round/`.
+
+Memory on the NPU: the layer weights are copied into NPU memory. The embedding tables stay on the CPU side (E4B: 2.7 GiB)
+and are mapped from the model file (`--load-mode mmap`), not copied, so Android can drop their pages and read them back;
+a token reads one row of each table. On Phone 3 this leaves about 2.5 GB more MemAvailable than the private copy did.
+MemAvailable counts those pages, but Android kills when *free* memory runs out, so it can kill the engine while several GB still
+count as available, before the memory guard trips; the next use then loads the model again, on the NPU: a kill for
+memory is a stop, not a crash (see Crashes on the NPU above; only 2 kills in a row in the check or a load turn the NPU off). Measured: another process taking
+2.5 or 4 GiB within 1.0 or 2.5 s cost this load its model in 0 of 64 runs (private copy: 11 of 64, 10 by the memory guard and
+1 killed). Bigger grabs (7 to 10 GiB) did get the engine killed, 9 times, once during a reply.
+Replace a model file only after unloading, or copy the new one to another name and rename it: overwriting a mapped file in
+place can crash the engine or give wrong text. The status line and log say how much is mapped; anything not mapped logs a warning.
+Numbers: `results/npu-s2-map-20261222/`. Check from a shell: `moeflash-core-test -m E4B.gguf --pool 0 --device npu
+--expect-mapped 2700 -f PROMPT` (exit 1 if fewer MiB of the file are mapped after the load).
 
 GPU prompt path in the app: `bench/service-gpu-test.sh` (check, install, setup, long, short, trim, off, restore,
 report) is the adb procedure with the expected log lines. The same native code runs from a shell without installing
@@ -290,9 +369,10 @@ service other apps can bind to.
 Build the two libraries:
 
 ```bash
+scripts/build-hexagon-skel.sh                # NPU skels (Docker), or HEXAGON=0 below
 android/build-native.sh
 cd android && ./gradlew :engine-core:assembleRelease :client:assembleRelease
-# -> engine-core/build/outputs/aar/engine-core-release.aar  (engine, native libraries, EngineService)
+# -> engine-core/build/outputs/aar/engine-core-release.aar  (engine, native + NPU libraries, EngineService)
 # -> client/build/outputs/aar/client-release.aar            (the AIDL types and the Kotlin client)
 ```
 
@@ -300,21 +380,28 @@ In the app:
 
 1. Add both AAR files, `org.jetbrains.kotlin:kotlin-stdlib` and `org.jetbrains.kotlinx:kotlinx-coroutines-android`.
    Remove any copied `dev.moeflash.engine` AIDL files: `client` provides them.
-2. Give the service its own process, so a low-memory kill of the model leaves the app's screen open:
+2. In the app's `build.gradle.kts`, keep native libraries extracted at install and leave the Hexagon ELF libraries
+   unstripped so FastRPC can load `libggml-htp-v*.so` from `nativeLibraryDir`:
+
+   ```kotlin
+   packaging { jniLibs { useLegacyPackaging = true; keepDebugSymbols += "**/libggml-htp-*.so" } }
+   ```
+3. Give the service its own process, so a low-memory kill of the model leaves the app's screen open:
 
    ```xml
    <service android:name="dev.moeflash.engine.EngineService"
             android:process=":engine"
             tools:replace="android:process" tools:node="merge" />
    ```
-3. Bind with an explicit intent to your own package:
+4. Bind with an explicit intent to your own package:
    `Intent().setClassName(context.packageName, "dev.moeflash.engine.EngineService")`. The same
    `IEngineService` calls work as with the separate app.
-4. Settings (profile, pool size, model path) are stored per app. With `EngineHost` in the `:engine` process, change
+5. Settings (profile, pool size, model path) are stored per app. With `EngineHost` in the `:engine` process, change
    them there: through a call on the service, or by starting the service with the values.
 
-The memory guard, the in-place chat trim, the head screen cache (written to the app's files folder) and the
-8 GB profile behave the same as in the separate app.
+The memory guard, the in-place chat trim, the head screen cache (written to the app's files folder), the
+8 GB profile, and the Hexagon NPU path (including `libcdsprpc.so` in the library manifest, first-load check,
+crash guard, and 16-bit / 4k NPU chat state) behave the same as in the separate app.
 
 ## Measurements (Nothing Phone (3), Android 16, 2026-12-04)
 
@@ -529,9 +616,11 @@ TTFT = demo-chat `job started` to first token. Notes: `results/service-gate9-app
 ## Limitations
 
 - One phone, phone on USB with the screen on. The 2026-12-04 sessions were cool and short; the GPU sessions of
-  2026-12-16 added 18 long-prompt jobs at k 6 and k 8, including warm starts and back-to-back jobs, but no
-  sustained hot steady state, no runs with the screen off or in doze, and none with other heavy apps competing
-  for memory.
+  2026-12-16 added 18 long-prompt jobs at k 6 and k 8, including warm starts and back-to-back jobs; the NPU sessions of
+  2026-12-21..23 tested Gemma 4 E4B on V73 (`results/npu-s1d-20261221/`, `results/npu-s2-map-20261222/`,
+  `results/npu-crash-marker-20261223/`), still on USB. The unplugged battery test (`results/npu-battery-20261223/`) ran
+  in the standalone `split-gate` test program, not the app. No sustained hot steady state, no runs with the screen off
+  or in doze, and none with other real user apps competing for memory.
 - Heat: the GPU route does not cool the CPU. The CPU zone reached 105-109 C on both routes. A warm start loses most
   of the GPU gain when the heat stop fires (TTFT 59-75 s instead of 41 s).
 - The cancel flag is checked between tokens, for dense models between prompt batches, and during a MoE prompt read
@@ -541,10 +630,13 @@ TTFT = demo-chat `job started` to first token. Notes: `results/service-gate9-app
 - A kernel build failure in ggml-opencl calls `exit(1)` and ends the service process (about 300 call sites; not
   patched). `JNI_OnLoad` opens `libOpenCL.so` also when the setting is Off: ggml-opencl probes its devices once per
   process, so loading it later would leave the GPU off until the process restarts.
-- Implemented but not exercised on the phone: the idle-unload timeout, the memory guard under real
-  memory pressure (only the override test), the session's GPU memory guard (MemAvailable < 2.5 GB during a GPU
-  read; never triggered), the dense-model size check, the unload button and the
-  activity's own prompt box (load and unload through the adb hook and the storage test were run).
+- Implemented but not exercised on the phone: the idle-unload timeout, the memory guard against real
+  competing user apps (exercised with an override test and with a synthetic memory filler in
+  `results/npu-s2-map-20261222/`), the session's GPU memory guard (MemAvailable < 2.5 GB during a GPU
+  read; never triggered), the unload button and the
+  activity's own prompt box (the dense-model size check was exercised at 5 GiB held in
+  `results/npu-s1d-20261221/`, and load, unload and storage test were run through the adb hooks).
+- NPU libraries for V75, V79, and V81 are packaged in the APK, but nothing has been run on those chips.
 - Not exercised: `seed` and sampling at temperature above 0 with a grammar, grammars that allow
   special tokens, more than one stop string matching, `thinking` on the E4B, long conversations
   near the 4096-token context, a model switch while several jobs for different models are queued
@@ -567,5 +659,6 @@ TTFT = demo-chat `job started` to first token. Notes: `results/service-gate9-app
   the test).
 - Activities do not start while the phone is asleep or locked, so the adb hooks need an awake
   phone. Both activities keep the screen on while visible.
-- No unit or instrumented tests in the Gradle project; verification was the on-phone procedure
-  above.
+- 66 JVM unit tests: 63 in `android/engine-core/src/test/` (`NpuPolicyTest`, `NpuRunGuardTest`) and 3 in
+  `android/engine-service/src/test/` (`ScreenRulesTest`), run with
+  `./gradlew :engine-core:testDebugUnitTest :engine-service:testDebugUnitTest`; no instrumented tests in the Gradle project.

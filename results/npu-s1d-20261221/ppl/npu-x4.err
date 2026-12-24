@@ -1,0 +1,13 @@
+0.00.030.521 W ggml-hex: forcing ndev to 1 for SoCs archs lower than v75.
+0.00.507.356 W common_get_device_memory_data_impl: device HTP0 did not report memory; --fit will not use it
+0.00.589.816 W common_fit_params: failed to fit params to free device memory: n_gpu_layers already set by user to 99, abort
+0.00.933.007 W load: control-looking token:    212 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.933.080 W load: control-looking token:     50 '<|tool_response>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.946.107 W load: '</s>' is a normal token here, removing it from EOG list
+0.04.297.150 I cmn          init: llama threadpool init, n_threads = 6
+0.04.412.849 I 
+0.04.412.928 I system_info: n_threads = 6 (n_threads_batch = 6) / 8 | CPU : NEON = 1 | ARM_FMA = 1 | FP16_VA = 1 | MATMUL_INT8 = 1 | DOTPROD = 1 | OPENMP = 1 | REPACK = 1 | 
+0.04.412.931 I perplexity: tokenizing the input ..
+0.04.982.929 I perplexity: tokenization took 569.991 ms
+0.04.983.416 I perplexity: calculating perplexity over 48 chunks, n_ctx=512, batch_size=2048, n_seq=4
+0.53.302.292 I perplexity: 48.32 seconds per pass - ETA 9.45.374.783 I Final estimate: PPL = 28.7418 +/- 0.97934

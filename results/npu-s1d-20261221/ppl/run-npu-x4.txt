@@ -1,0 +1,1 @@
+npu-x4 rc=0 ppl/npu-x4.err:0.53.302.292 I perplexity: 48.32 seconds per pass - ETA 9.45.374.783 I Final estimate: PPL = 28.7418 +/- 0.97934

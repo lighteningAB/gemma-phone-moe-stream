@@ -1,0 +1,30 @@
+case 3-reply-kill9 2026-12-23T20:40:51Z apk=19f98d48d9d7 battery=37000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+already loaded on the NPU
+Warning: Activity not started, its current task has been brought to the front
+log: Unknown option '9' (see "log --help")
+== kill -9 17622
+ApplicationExitInfo #0:
+timestamp=2026-12-23 20:40:59.395 pid=17622
+process=dev.moeflash.engine reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+  description=null
+ApplicationExitInfo #1:
+timestamp=2026-12-23 20:40:08.013 pid=15712
+process=dev.moeflash.engine reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+  description=null
+ApplicationExitInfo #2:
+timestamp=2026-12-23 20:39:07.575 pid=10745
+process=dev.moeflash.engine reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6
+  description=crash
+/data/local/tmp/gemma/npu-s2-map/out/marker.csv: 1 file pulled, 0 skipped. 1.4 MB/s (4182 bytes in 0.003s)
+== restart
+Warning: Activity not started, its current task has been brought to the front
+12-23 20:41:01.853 11162 19216 W MoeEngine: NPU crash marker: pid 17622 ended during an NPU reply: killed (signal 9) (STOP) -> NPU tried again
+12-23 20:41:01.871 11162 19215 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-23 20:41:08.533 11162 19216 I MoeEngine: model loaded in 2119 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/app/~~CkXqdxgZ3LSm7TE6Dib-6w==/dev.moeflash.engine-XY5Fcc2YP9VOWcZgwdtLgA==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3127776 kB me
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto (loaded model: dense model, NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/app/~~CkXqdxgZ3LSm7TE6Dib-6w==/dev.moeflash.engine-XY5Fcc2YP9VOWcZgwdtLgA==/lib/arm64/libggml-htp-v73.so)); Neural chip: Auto (auto here: NPU, 16 GB, V73); loaded model: NPU (auto: 16 GB, V73, check passed 2026-12-23); NPU check: passed 2026-12-23 in 11.5 s: CPU word = NPU top choice at 16 of 16 positions, max gap 0.00
+case 3-reply-kill9 done battery=37000

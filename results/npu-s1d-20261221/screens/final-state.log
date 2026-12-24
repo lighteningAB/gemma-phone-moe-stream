@@ -1,0 +1,4 @@
+--------- beginning of main
+12-21 23:17:21.857 29158 29333 I MoeEngine: NPU check results cleared
+12-21 23:17:26.969 29158  8309 I MoeEngine: status: GPU prompt reading: Auto; Neural chip: NPU (auto here: NPU, 16 GB, V73)
+12-21 23:17:39.966 29158 29158 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '', expert file '', neural chip Auto (apply at the next load)

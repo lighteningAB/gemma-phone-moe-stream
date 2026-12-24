@@ -17,7 +17,6 @@
         android:label="moe-flash engine"
         android:theme="@android:style/Theme.DeviceDefault.Light">
 
-
         <activity
             android:name=".MainActivity"
             android:exported="true"

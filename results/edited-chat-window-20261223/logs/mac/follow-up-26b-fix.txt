@@ -1,0 +1,6 @@
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.5 s; reply: This research report and technical log provide a comprehensive "prior art" survey and a successful baseline smoke test for running **Gemma 4 26B A4B** (specifically the 4B active-parameter variant) on mobile hardware.
+
+Below is a summary of the technical status, the "state of
+follow-up: prompt 2767 tokens, read 85 (cpu) in 2.3 s; reply: This report establishes that while expert streaming for Gemma 4 26B A4B has been demonstrated on desktop and Mac/iPhone hardware, no prior work has yet published energy or thermal data for its use on an Android phone, where this initial smoke test successfully demonstrated coherent output using the Adreno 825 GPU via OpenCL.
+follow-up: ok first choice differs from a fresh read's at 2 of 70 words, worst gap 0.217
+requests with a wrong reply: 0

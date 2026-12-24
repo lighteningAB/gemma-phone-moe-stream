@@ -1,0 +1,8 @@
+--------- beginning of main
+12-21 19:09:43.385 16467 16467 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '', expert file '', dense device 1 (apply at the next load)
+12-21 19:09:43.427 16467 18463 I MoeEngine: settings: DSP Hexagon version v73
+12-21 19:09:45.500 16467 16467 E MoeEngine: settings: unknown dense_device 'gpu' (cpu or npu); dense device left at 1
+12-21 19:09:45.500 16467 16467 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '', expert file '', dense device 1 (apply at the next load)
+12-21 19:09:45.504 16467 18491 I MoeEngine: settings: DSP Hexagon version v73
+12-21 19:09:47.611 16467 16467 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '', expert file '', dense device 0 (apply at the next load)
+12-21 19:09:47.616 16467 18505 I MoeEngine: settings: DSP Hexagon version v73

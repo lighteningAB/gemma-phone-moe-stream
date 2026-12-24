@@ -1,0 +1,13 @@
+Read the note below and answer the question after it.
+
+# Field note: tides at a small harbour
+
+The harbour dries at low water. A boat that draws 1.4 m can enter or leave only when the tide gauge at the pier head reads at least 1.9 m, because the sill at the entrance sits 0.5 m above chart datum and the harbour master asks for no less than that under the keel in calm weather. In a swell of more than 1 m he asks for 2.4 m on the gauge.
+
+Tides here are semidiurnal: two high waters and two low waters each lunar day, about 12 hours 25 minutes from one high water to the next. So each day the times move later by roughly 50 minutes. The range changes over a cycle of about 14.8 days. At springs, one to two days after new and full moon, high water reaches 4.6 m and low water falls to 0.4 m. At neaps, one to two days after the quarter moons, high water is only 3.3 m and low water 1.7 m.
+
+A common estimate of the height between high and low water is the rule of twelfths. The tide is taken to rise or fall over six equal parts of the interval: one twelfth of the range in the first part, two twelfths in the second, three in the third, three in the fourth, two in the fifth and one in the sixth. The rule is rough. It ignores wind, pressure and the shape of the bay: a pressure 10 hPa below average raises the sea level by about 0.1 m, and a strong onshore wind can add 0.3 m or more.
+
+On the day of the visit it was a spring tide. Low water was at 09:10 with 0.4 m and high water at 15:20 with 4.6 m. The fishing boats left in a group at 11:30. The ferry, which draws 2.1 m, did not move until early afternoon.
+
+Question: Using the rule of twelfths and the figures in the note, work out the gauge reading at 11:15 on the day of the visit, and say whether the 1.4 m boat could have left at that time in calm weather. Then explain, in several paragraphs, why the ferry waited until early afternoon, what the rule of twelfths leaves out, and what you would tell a visiting skipper to check before entering the harbour.

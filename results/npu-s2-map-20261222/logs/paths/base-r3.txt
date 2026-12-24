@@ -1,0 +1,511 @@
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+start_battery=34000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3029 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf moe-flash pool=4096 k=8 threads=6 rss=7638300 kB memavail=5529348 kB; MoE model: CPU (and GPU prompt reading as set)
+model mapping 647fea8000-64a55ef000 file offset 00f17000
+    Size: 599 MiB
+    Rss: 599 MiB
+    Referenced: 549 MiB
+model mapping 64a55ef000-64ade10000 file offset 2665e000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 64ade10000-64ae2a2000 file offset 2ee7f000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 64ae2a2000-64bf2e3000 file offset 2f311000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 64bf2e3000-64c0be8000 file offset 40352000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 0 MiB
+model mapping 64c0be8000-64c9409000 file offset 41c57000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 64c9409000-64c989b000 file offset 4a478000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 64c989b000-64da8dc000 file offset 4a90a000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 64da8dc000-64dc1e1000 file offset 5b94b000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 0 MiB
+model mapping 64dc1e1000-64e4a02000 file offset 5d250000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 64e4a02000-64e4e94000 file offset 65a71000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 64e4e94000-64f5ed5000 file offset 65f03000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 64f5ed5000-64f77da000 file offset 76f44000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 0 MiB
+model mapping 64f77da000-64ffffb000 file offset 78849000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 64ffffb000-650048d000 file offset 8106a000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 650048d000-65114ce000 file offset 814fc000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65114ce000-6512dd2000 file offset 9253d000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 0 MiB
+model mapping 6512dd2000-651b5f3000 file offset 93e41000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 651b5f3000-651ba86000 file offset 9c662000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 651ba86000-652cac7000 file offset 9caf5000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 652cac7000-652eb88000 file offset adb36000
+    Size: 32 MiB
+    Rss: 32 MiB
+    Referenced: 0 MiB
+model mapping 652eb88000-65373a9000 file offset afbf7000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65373a9000-653783b000 file offset b8418000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 653783b000-654887c000 file offset b88aa000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 654887c000-654a181000 file offset c98eb000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 0 MiB
+model mapping 654a181000-65529a2000 file offset cb1f0000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65529a2000-6552e34000 file offset d3a11000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 6552e34000-6563e75000 file offset d3ea3000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6563e75000-656577a000 file offset e4ee4000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 0 MiB
+model mapping 656577a000-656df9b000 file offset e67e9000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 656df9b000-656e42d000 file offset ef00a000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 656e42d000-657f46e000 file offset ef49c000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 657f46e000-6580d72000 file offset 1004dd000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 0 MiB
+model mapping 6580d72000-6589593000 file offset 101de1000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6589593000-6589a26000 file offset 10a602000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 6589a26000-659aa67000 file offset 10aa95000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 659aa67000-659c36b000 file offset 11bad6000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 0 MiB
+model mapping 659c36b000-65a4b8c000 file offset 11d3da000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65a4b8c000-65a501f000 file offset 125bfb000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 65a501f000-65b6060000 file offset 12608e000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65b6060000-65b7964000 file offset 1370cf000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 0 MiB
+model mapping 65b7964000-65c0185000 file offset 1389d3000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65c0185000-65c0618000 file offset 1411f4000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 0 MiB
+model mapping 65c0618000-65d1659000 file offset 141687000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65d1659000-65d371a000 file offset 1526c8000
+    Size: 32 MiB
+    Rss: 32 MiB
+    Referenced: 0 MiB
+model mapping 65d371a000-65dbf3b000 file offset 154789000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65dbf3b000-65dc3cd000 file offset 15cfaa000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 65dc3cd000-65ed40e000 file offset 15d43c000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65ed40e000-65eed12000 file offset 16e47d000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 24 MiB
+model mapping 65eed12000-65f7533000 file offset 16fd81000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 65f7533000-65f79c6000 file offset 1785a2000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 65f79c6000-6608a07000 file offset 178a35000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6608a07000-660a30b000 file offset 189a76000
+    Size: 25 MiB
+    Rss: 24 MiB
+    Referenced: 24 MiB
+model mapping 660a30b000-6612b2c000 file offset 18b37a000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6612b2c000-6612fbf000 file offset 193b9b000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 6612fbf000-6624000000 file offset 19402e000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6624000000-6625904000 file offset 1a506f000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 6625904000-662e125000 file offset 1a6973000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 662e125000-662e5b8000 file offset 1af194000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 662e5b8000-663f5f9000 file offset 1af627000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 663f5f9000-6640efd000 file offset 1c0668000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 6640efd000-664971e000 file offset 1c1f6c000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 664971e000-6649bb1000 file offset 1ca78d000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 6649bb1000-665abf2000 file offset 1cac20000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 665abf2000-665c4f6000 file offset 1dbc61000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 665c4f6000-6664d17000 file offset 1dd565000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6664d17000-66651aa000 file offset 1e5d86000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 66651aa000-66761eb000 file offset 1e6219000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 66761eb000-66782ab000 file offset 1f725a000
+    Size: 32 MiB
+    Rss: 32 MiB
+    Referenced: 32 MiB
+model mapping 66782ab000-6680acc000 file offset 1f931a000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6680acc000-6680f5f000 file offset 201b3b000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 6680f5f000-6691fa0000 file offset 201fce000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6691fa0000-66938a4000 file offset 21300f000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 66938a4000-669c0c5000 file offset 214913000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 669c0c5000-669c558000 file offset 21d134000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 669c558000-66ad599000 file offset 21d5c7000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 66ad599000-66aee9d000 file offset 22e608000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 66aee9d000-66b76be000 file offset 22ff0c000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 66b76be000-66b7b51000 file offset 23872d000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 66b7b51000-66c8b92000 file offset 238bc0000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 66c8b92000-66ca496000 file offset 249c01000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 66ca496000-66d2cb7000 file offset 24b505000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 66d2cb7000-66d314a000 file offset 253d26000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 66d314a000-66e418b000 file offset 2541b9000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 66e418b000-66e5a8f000 file offset 2651fa000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 66e5a8f000-66ee2b0000 file offset 266afe000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 66ee2b0000-66ee742000 file offset 26f31f000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 66ee742000-66ff783000 file offset 26f7b1000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 66ff783000-6701088000 file offset 2807f2000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 6701088000-67098a9000 file offset 2820f7000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 67098a9000-6709d3b000 file offset 28a918000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 6709d3b000-671ad7c000 file offset 28adaa000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 671ad7c000-671ce3d000 file offset 29bdeb000
+    Size: 32 MiB
+    Rss: 32 MiB
+    Referenced: 32 MiB
+model mapping 671ce3d000-672565e000 file offset 29deac000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 672565e000-6725af1000 file offset 2a66cd000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 6725af1000-6736b32000 file offset 2a6b60000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6736b32000-6738436000 file offset 2b7ba1000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 6738436000-6740c57000 file offset 2b94a5000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6740c57000-67410ea000 file offset 2c1cc6000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 67410ea000-675212b000 file offset 2c2159000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 675212b000-6753a2f000 file offset 2d319a000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 6753a2f000-675c250000 file offset 2d4a9e000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 675c250000-675c6e2000 file offset 2dd2bf000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 675c6e2000-676d723000 file offset 2dd751000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 676d723000-676f028000 file offset 2ee792000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 676f028000-6777849000 file offset 2f0097000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6777849000-6777cdb000 file offset 2f88b8000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 6777cdb000-6788d1c000 file offset 2f8d4a000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6788d1c000-678a621000 file offset 309d8b000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 678a621000-6792e42000 file offset 30b690000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 6792e42000-67932d4000 file offset 313eb1000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 67932d4000-67a4315000 file offset 314343000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 67a4315000-67a5c1a000 file offset 325384000
+    Size: 25 MiB
+    Rss: 25 MiB
+    Referenced: 25 MiB
+model mapping 67a5c1a000-67ae43b000 file offset 326c89000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 67ae43b000-67ae8cd000 file offset 32f4aa000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 67ae8cd000-67bf90e000 file offset 32f93c000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 67bf90e000-67c19cf000 file offset 34097d000
+    Size: 32 MiB
+    Rss: 32 MiB
+    Referenced: 32 MiB
+model mapping 67c19cf000-67ca1f0000 file offset 342a3e000
+    Size: 136 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 67ca1f0000-67ca682000 file offset 34b25f000
+    Size: 4 MiB
+    Rss: 4 MiB
+    Referenced: 4 MiB
+model mapping 67ca682000-67db6c3000 file offset 34b6f1000
+    Size: 272 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+model mapping 67db6c3000-67dba05000 file offset 35c732000
+    Size: 3 MiB
+    Rss: 3 MiB
+    Referenced: 3 MiB
+Warning: Activity not started, its current task has been brought to the front
+ job 3 done: model=gemma-4-26B_q4_0-it reason=length prompt=517/517 tok 31.97 t/s, decode=64 tok (2 thought) 7.72 t/s, hit=0.851, rss=8174032 kB (anon 6524404, file 1632284, peak 8189408), memavail=5116604 kB, batt=34.0 C
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+start_battery=34000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 2419 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on CPU threads=6 rss=7106516 kB memavail=9232916 kB; CPU (CPU setting)
+model mapping 6bcdaf4000-6cfffa6000 file offset 00f17000
+    Size: 4900 MiB
+    Rss: 4448 MiB
+    Referenced: 4376 MiB
+model mapping 6cfffff000-6d00000000 file offset 133422000
+    Size: 0 MiB
+    Rss: 0 MiB
+    Referenced: 0 MiB
+Warning: Activity not started, its current task has been brought to the front
+ job 4 done: model=gemma-4-E4B_q4_0-it reason=length prompt=517/517 tok 117.90 t/s, decode=128 tok (0 thought) 11.10 t/s, hit=-1.000, rss=6737788 kB (anon 2544020, file 4176416, peak 8189408), memavail=9139212 kB, batt=35.0 C
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 6.5 MB/s (79099 bytes in 0.012s)
+./scripts/app.sh: line 17: 88056 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

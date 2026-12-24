@@ -1,0 +1,11 @@
+case 2-rerun 2026-12-23T20:39:28Z apk=19f98d48d9d7 battery=37000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-23 20:39:33.113 15712 15744 I MoeEngine: NPU check results cleared
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto; Neural chip: Auto (auto here: NPU, 16 GB, V73); loaded model: NPU (auto: 16 GB, V73, check pending); NPU check running: CPU reference
+Warning: Activity not started, its current task has been brought to the front
+12-23 20:39:49.461 15712 15744 I MoeEngine: job 1 done: model=gemma-4-E4B_q4_0-it reason=length prompt=26/26 tok 67.65 t/s, decode=64 tok (0 thought) 15.68 t/s, hit=-1.000, rss=3125840 kB (anon 197744, file 2909432, peak 8207504), memavail=8058724 kB, batt=36.0 C
+/data/local/tmp/gemma/npu-s2-map/out/marker.csv: 1 file pulled, 0 skipped. 1.7 MB/s (9535 bytes in 0.005s)
+case 2-rerun done battery=36000

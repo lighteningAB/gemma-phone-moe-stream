@@ -1,0 +1,32 @@
+start_battery=34000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3535 ms (including any unload): /data/local
+ramp: RESULT engine survived to MemAvailable 1100 MB at 7680 MiB held, MemAvailable 746 MB
+ramp: RESULT engine survived to MemAvailable 1100 MB at 7168 MiB held, MemAvailable 1109 MB
+1797978068982 page cache: tables 0.0% of 2.86 GB, rest 0.0% of 2.29 GB
+Warning: Activity not started, its current task has been brought to the front
+ job 2 done: model=gemma-4-E4B_q4_0-it reason=length prompt=517/517 tok 68.09 t/s, decode=256 tok (0 thought) 13.59 t/s, hit=-1.000, rss=198304 kB (anon 84916, file 100364, peak 5368816), memavail=8234320 kB, batt=36.0 C
+1797978096652 page cache: tables 0.9% of 2.86 GB, rest 0.0% of 2.29 GB
+./scripts/cold.sh: line 8: 63827 Terminated: 15          adb shell "for i in \$(seq 150); do $D/mapkit pc $M drop > /dev/null; sleep 0.3; done"
+same engine process: yes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ job 3 done: model=gemma-4-E4B_q4_0-it reason=length prompt=517/517 tok 73.31 t/s, decode=256 tok (0 thought) 14.59 t/s, hit=-1.000, rss=199292 kB (anon 85816, file 100452, peak 5368816), memavail=8204568 kB, batt=36.0 C
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3439 ms (including any unload): /data/local
+ramp: RESULT engine survived to MemAvailable 1100 MB at 7424 MiB held, MemAvailable 798 MB
+ramp: RESULT engine survived to MemAvailable 1100 MB at 7424 MiB held, MemAvailable 924 MB
+1797978162029 page cache: tables 0.0% of 2.86 GB, rest 0.0% of 2.29 GB
+Warning: Activity not started, its current task has been brought to the front
+ job 4 done: model=gemma-4-E4B_q4_0-it reason=length prompt=1864/1864 tok 60.25 t/s, decode=160 tok (0 thought) 12.74 t/s, hit=-1.000, rss=264456 kB (anon 112572, file 139792, peak 5368816), memavail=8046660 kB, batt=39.0 C
+1797978207189 page cache: tables 2.4% of 2.86 GB, rest 0.0% of 2.29 GB
+./scripts/cold.sh: line 8: 64211 Terminated: 15          adb shell "for i in \$(seq 150); do $D/mapkit pc $M drop > /dev/null; sleep 0.3; done"
+same engine process: yes
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ job 5 done: model=gemma-4-E4B_q4_0-it reason=length prompt=1864/1864 tok 63.57 t/s, decode=160 tok (0 thought) 14.01 t/s, hit=-1.000, rss=266008 kB (anon 113660, file 140248, peak 5368816), memavail=7750144 kB, batt=40.0 C
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 10.3 MB/s (108746 bytes in 0.010s)
+./scripts/app.sh: line 17: 63753 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

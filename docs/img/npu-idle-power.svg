@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 820 368" width="820" height="368" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="npu-idle-power-title npu-idle-power-desc" id="npu-idle-power-root">
+        <title id="npu-idle-power-title">Power with the model loaded and nothing asked</title>
+        <desc id="npu-idle-power-desc">Horizontal bar chart comparing idle power draw on Nothing Phone (3), unplugged, screen on, 60 s pause, middle of 3 runs: NPU before the fix 0.96 W, NPU with the fix 0.67 W, CPU 0.66 W, and nothing loaded 0.67 to 0.69 W.</desc>
+        <defs>
+      <style>#npu-idle-power-root { --color-paper: #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-soft:   #5a6580;
+      --color-accent: #bf4520;
+      --font-sans:    'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      --font-serif:   'Instrument Serif', Georgia, 'Times New Roman', serif;
+      --font-mono:    'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      #npu-idle-power-root { font-family: var(--font-sans); color: var(--color-ink); }</style>
+        </defs>
+
+        <!-- Clean paper background so SVG stays legible on dark GitHub pages -->
+        <rect width="820" height="368" rx="8" fill="#f5f5f5"/>
+
+        <!-- Header -->
+        <text x="40" y="32" fill="#5a6580" font-size="11" font-weight="500" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.10em">GEMMA 4 E4B (5.15 GB) · LOADED IDLE POWER</text>
+        <text x="40" y="64" fill="#2d3142" font-size="26" font-weight="400" font-family="'Instrument Serif', Georgia, 'Times New Roman', serif">Power with the model loaded and nothing asked</text>
+
+        <!-- Plot area: x=212..692 (480 px = 1.00 W -> 480 px/W), y=92..294 -->
+        <!-- Vertical gridlines from 0.0 to 1.0 W -->
+        <line x1="212" y1="92" x2="212" y2="294" stroke="#2d3142" stroke-width="1" stroke-opacity="0.32"/>
+        <line x1="308" y1="92" x2="308" y2="294" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10" stroke-dasharray="3,3"/>
+        <line x1="404" y1="92" x2="404" y2="294" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10" stroke-dasharray="3,3"/>
+        <line x1="500" y1="92" x2="500" y2="294" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10" stroke-dasharray="3,3"/>
+        <line x1="596" y1="92" x2="596" y2="294" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10" stroke-dasharray="3,3"/>
+        <line x1="692" y1="92" x2="692" y2="294" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.10" stroke-dasharray="3,3"/>
+
+        <!-- X-axis tick labels -->
+        <text x="212" y="314" fill="#5a6580" font-size="11" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">0.0 W</text>
+        <text x="308" y="314" fill="#5a6580" font-size="11" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">0.2 W</text>
+        <text x="404" y="314" fill="#5a6580" font-size="11" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">0.4 W</text>
+        <text x="500" y="314" fill="#5a6580" font-size="11" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">0.6 W</text>
+        <text x="596" y="314" fill="#5a6580" font-size="11" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">0.8 W</text>
+        <text x="692" y="314" fill="#5a6580" font-size="11" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">1.0 W</text>
+
+        <!-- Bar 1: NPU before the fix — 0.96 W (460.8 px) -->
+        <text x="198" y="122" fill="#2d3142" font-size="13" font-weight="500" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="end">NPU before the fix</text>
+        <rect x="212" y="102" width="461" height="30" rx="4" fill="#4f5d75" fill-opacity="0.55" stroke="#4f5d75" stroke-width="1"/>
+        <text x="685" y="122" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0.96 W</text>
+
+        <!-- Bar 2: NPU with the fix — 0.67 W (0.666 * 480 = 319.7 px) -->
+        <text x="198" y="172" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="end">NPU with the fix</text>
+        <rect x="212" y="152" width="320" height="30" rx="4" fill="#bf4520" fill-opacity="0.82" stroke="#bf4520" stroke-width="1.2"/>
+        <text x="544" y="172" fill="#bf4520" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0.67 W</text>
+
+        <!-- Bar 3: CPU — 0.66 W (0.664 * 480 = 318.7 px) -->
+        <text x="198" y="222" fill="#2d3142" font-size="13" font-weight="500" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="end">CPU</text>
+        <rect x="212" y="202" width="319" height="30" rx="4" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
+        <text x="543" y="222" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0.66 W</text>
+
+        <!-- Bar 4: Nothing loaded — drawn at 0.68 W (326.4 px), range 0.67 to 0.69 W -->
+        <text x="198" y="272" fill="#4f5d75" font-size="13" font-weight="500" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="end">Nothing loaded</text>
+        <rect x="212" y="252" width="326" height="30" rx="4" fill="#2d3142" fill-opacity="0.08" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3"/>
+        <line x1="534" y1="267" x2="543" y2="267" stroke="#2d3142" stroke-width="1.5"/>
+        <line x1="534" y1="262" x2="534" y2="272" stroke="#2d3142" stroke-width="1.5"/>
+        <line x1="543" y1="262" x2="543" y2="272" stroke="#2d3142" stroke-width="1.5"/>
+        <text x="554" y="272" fill="#4f5d75" font-size="13" font-weight="500" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">0.67 to 0.69 W</text>
+
+        <!-- Caption -->
+        <text x="40" y="346" fill="#4f5d75" font-size="11" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Nothing Phone (3), unplugged, screen on, 60 s pause, middle of 3 runs.</text>
+      </svg>

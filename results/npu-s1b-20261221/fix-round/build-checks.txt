@@ -1,0 +1,10 @@
+$ mv v81 stamp away; android/build-native.sh
+error: android/build/hexagon-skel/v81/libggml-htp-v81.so or its .stamp is missing. Run scripts/build-hexagon-skel.sh (needs Docker: colima start), or build without the NPU: HEXAGON=0 android/build-native.sh
+$ v81 stamp with another htp hash; android/build-native.sh
+error: android/build/hexagon-skel/v81/libggml-htp-v81.so was built from other sources than the current tree (stamp differs). Run scripts/build-hexagon-skel.sh (needs Docker: colima start), or HEXAGON=0 android/build-native.sh
+$ current stamp:
+htp c36fa8e21780e83bc7c646d673c17ecbbfa9e2b1ed32df617d9ff6b46ad74d4b
+base 111f429748689473e3c7250278cb1e45e2b44892
+patches 3ac1c06a4351cffc2e877af1f7eef998d7263daac26dd1e34c842e941c58f8ee
+image ghcr.io/snapdragon-toolchain/arm64-android:v0.8
+exit status with missing stamp: 1

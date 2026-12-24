@@ -1,0 +1,48 @@
+long chat: prompt 2682 tokens, read 2682 (cpu) in 12.2 s; reply: Here is a summary and analysis of the provided prior art survey and the initial Android
+new chat "Write a short poem about the sea.": prompt 17 tokens, read 13 (cpu) in 0.1 s; reply: A canvas of endless blue,
+Where whitecaps dance, a foamy hue.
+The waves crash in a rhythmic might,
+Whispering secrets to the night.
+
+The salty spray, a keen embrace,
+Where gulls cry out in lofty space.
+Beneath the surface, green and deep,
+Where silent wonders softly sleep.
+
+The tide rolls in, the tide rolls out,
+Washing away every doubt.
+An ancient song, a constant sound,
+Where the sea's vast myst
+new chat "Write a short poem about the sea.": WRONG first choice differs from a fresh read's at 27 of 108 words, worst gap 3.983
+long chat: prompt 2682 tokens, read 2682 (cpu) in 12.3 s; reply: Here is a structured summary and analysis of the provided research notes.
+
+---
+
+
+new chat "What is the capital of France?": prompt 16 tokens, read 12 (cpu) in 0.1 s; reply: The capital of France is **Paris**.
+new chat "What is the capital of France?": ok first choice differs from a fresh read's at 0 of 9 words, worst gap 0.000
+long chat: prompt 2682 tokens, read 2682 (cpu) in 12.4 s; reply: Here is a structured summary and analysis of the provided prior art survey and the initial
+new chat "Give me three tips for a better night's sleep.": prompt 21 tokens, read 17 (cpu) in 0.1 s; reply: Here are three effective tips for achieving better sleep:
+
+**1. Maintain a Consistent Sleep Schedule (Even on Weekends):**
+Your body thrives on routine. Go to bed and wake up around the same time every single day, even on weekends. This helps regulate your body's internal clock (circadian rhythm), making it significantly easier to fall asleep when you need to and wake up feeling refreshed.
+
+**2. O
+new chat "Give me three tips for a better night's sleep.": WRONG first choice differs from a fresh read's at 21 of 340 words, worst gap 2.245
+long chat: prompt 2682 tokens, read 2682 (cpu) in 12.6 s; reply: This is a detailed technical report synthesizing prior art and documenting initial benchmark results for running
+new chat "Explain what a black hole is in two sentences.": prompt 19 tokens, read 15 (cpu) in 0.1 s; reply: A black hole is a region in space where gravity is so strong that nothing, not even light, can escape. They form when massive stars collapse into extremely dense points known as singularities.
+new chat "Explain what a black hole is in two sentences.": WRONG first choice differs from a fresh read's at 4 of 38 words, worst gap 2.192
+long chat: prompt 2682 tokens, read 2682 (cpu) in 12.5 s; reply: This is a technical report detailing a preliminary investigation into running Gemma 4 on a
+new chat "Write a polite message to cancel a dentist appointment.": prompt 19 tokens, read 15 (cpu) in 0.1 s; reply: Here are a few options, depending on how formal you want to be:
+
+**Option 1: Standard & Polite (Most common)**
+
+> "Hello, I'm writing to cancel my dentist appointment scheduled for [Date] at [Time]. I apologize for any inconvenience this may cause."
+
+**Option 2: Brief & Direct (Good for text/quick email)**
+
+> "Hi, I need to cancel my appointment on [Date] at [Time]. Thank you."
+
+**Option 3: More F
+new chat "Write a polite message to cancel a dentist appointment.": WRONG first choice differs from a fresh read's at 20 of 257 words, worst gap 2.586
+requests with a wrong reply: 4

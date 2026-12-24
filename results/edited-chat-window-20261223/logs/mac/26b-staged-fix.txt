@@ -1,0 +1,26 @@
+moe-hybrid: chunk 1461 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 1460 tokens in 16318 ms (to-gpu 23, model G 295, context 73, hand-off 355, kept 0), cpu 1 tokens in 214 ms, total 17279 ms
+moe-hybrid: chunk 460 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 459 tokens in 5653 ms (to-gpu 21, model G 300, context 82, hand-off 343, kept 0), cpu 1 tokens in 214 ms, total 6613 ms
+moe-hybrid: chunk 1 tokens: CPU (short), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 1 tokens in 133 ms, total 133 ms
+moeflash-core: context memory: sliding window needs position 671, oldest cell 892: reading the prompt again
+moe-hybrid: chunk 1714 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 1713 tokens in 20463 ms (to-gpu 15, model G 292, context 76, hand-off 330, kept 0), cpu 1 tokens in 212 ms, total 21388 ms
+moe-hybrid: chunk 3699 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 3698 tokens in 44369 ms (to-gpu 15, model G 290, context 76, hand-off 375, kept 0), cpu 1 tokens in 222 ms, total 45347 ms
+moeflash-core: context memory: sliding window needs position 418, oldest cell -1: reading the prompt again
+moe-hybrid: chunk 1461 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 1460 tokens in 17029 ms (to-gpu 15, model G 291, context 78, hand-off 357, kept 0), cpu 1 tokens in 216 ms, total 17986 ms
+moe-hybrid: chunk 2777 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 2776 tokens in 32928 ms (to-gpu 16, model G 304, context 76, hand-off 380, kept 0), cpu 1 tokens in 216 ms, total 33920 ms
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moe-hybrid: chunk 21 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 20 tokens in 1193 ms (to-gpu 15, model G 286, context 74, hand-off 339, kept 0), cpu 1 tokens in 204 ms, total 2112 ms
+moe-hybrid: chunk 2153 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 2152 tokens in 25803 ms (to-gpu 16, model G 295, context 75, hand-off 390, kept 0), cpu 1 tokens in 217 ms, total 26796 ms
+moeflash-core: context memory: sliding window needs position 274, oldest cell 1128: reading the prompt again
+moe-hybrid: chunk 4158 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 4157 tokens in 50619 ms (to-gpu 15, model G 292, context 79, hand-off 381, kept 0), cpu 1 tokens in 216 ms, total 51603 ms
+moeflash-core: context memory: sliding window needs position 1748, oldest cell -1: reading the prompt again
+moe-hybrid: chunk 2791 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 2790 tokens in 33557 ms (to-gpu 15, model G 299, context 78, hand-off 370, kept 0), cpu 1 tokens in 221 ms, total 34539 ms
+edits: first message    ok     read 1461 of 1461 (must read all),  0 of 24 words not a fresh read's first choice, worst gap 0.000
+edits: follow-up        ok     read  460 of 1917 (must reuse),  0 of 24 words not a fresh read's first choice, worst gap 0.000
+edits: same again       ok     read    1 of 1917 (must reuse),  0 of 24 words not a fresh read's first choice, worst gap 0.000
+edits: edit in window   ok     read 1714 of 1714 (either),  1 of 24 words not a fresh read's first choice, worst gap 0.022
+edits: cut far back     ok     read 1461 of 1461 (must read all),  0 of 24 words not a fresh read's first choice, worst gap 0.000
+edits: new chat         ok     read   21 of   21 (must read all),  2 of 24 words not a fresh read's first choice, worst gap 0.055
+edits: edit in window 2 ok     read 4158 of 4158 (either),  0 of 24 words not a fresh read's first choice, worst gap 0.000
+edits: cut after edit   ok     read 2791 of 2791 (either),  0 of 24 words not a fresh read's first choice, worst gap 0.000
+metric: edits_failed=0
+exit 0

@@ -1,0 +1,48 @@
+Warning: Activity not started, its current task has been brought to the front
+start_battery=40000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 1977 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+adj [burst-1]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT ENGINE KILLED at 7168 MiB held, MemAvailable 1244 MB
+start_battery=40000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 2098 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+adj [slow-1]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT engine survived to MemAvailable 1100 MB at 7168 MiB held, MemAvailable 4021 MB
+start_battery=40000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 2097 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+adj [burst-2]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT ENGINE KILLED at 7424 MiB held, MemAvailable 1109 MB
+start_battery=40000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 2236 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+adj [slow-2]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT ENGINE KILLED at 6912 MiB held, MemAvailable 4645 MB
+start_battery=40000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 2052 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+adj [burst-3]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT engine survived to MemAvailable 1100 MB at 7168 MiB held, MemAvailable 1011 MB
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 14.0 MB/s (146013 bytes in 0.010s)
+./scripts/app.sh: line 17: 61355 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

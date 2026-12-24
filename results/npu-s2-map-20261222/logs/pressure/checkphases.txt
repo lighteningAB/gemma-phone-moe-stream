@@ -1,0 +1,4 @@
+base-4g-r1: CPU part 9.1s, 32 kills, MemAvailable low 4.59, engine anon max 3.02 | between the copies anon 0.18 file 0.09 | NPU part 8.9s, 24 kills, MemAvailable low 1.45, engine anon max 3.52
+base-4g-r2: CPU part 7.7s, 28 kills, MemAvailable low 4.49, engine anon max 3.04 | between the copies anon 0.17 file 0.10 | NPU part 7.7s, 4 kills, MemAvailable low 1.65, engine anon max 3.53
+new-4g-r1: CPU part 8.5s, 36 kills, MemAvailable low 4.47, engine anon max 3.05 | between the copies anon 0.17 file 0.09 | NPU part 6.5s, 0 kills, MemAvailable low 4.58, engine anon max 0.73
+new-4g-r2: CPU part 7.3s, 14 kills, MemAvailable low 4.57, engine anon max 3.04 | between the copies anon 0.20 file 0.10 | NPU part 6.2s, 2 kills, MemAvailable low 4.54, engine anon max 0.73

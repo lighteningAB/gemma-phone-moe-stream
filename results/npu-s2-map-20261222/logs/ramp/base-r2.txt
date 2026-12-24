@@ -1,0 +1,111 @@
+Warning: Activity not started, its current task has been brought to the front
+start_battery=38000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3246 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU, graph splits 2, skel /data/app/~~3WCh2aJMgiqbMF8L1XtI9Q==/dev.moeflash.engine-awKFjRj6PD-Paw6WsDL0kg==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3070108 kB memavail=5677944 kB; NPU (auto: 16 GB, V73, check passed 2026-12-22)
+adj [ramp idle]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+1797976502710 ramp: +0.0 s held 0 MiB avail 5355 MB free 164 MB engine alive file 83 MB
+1797976503112 ramp: +0.4 s held 256 MiB avail 5103 MB free 188 MB engine alive file 83 MB
+1797976503514 ramp: +0.8 s held 512 MiB avail 4838 MB free 184 MB engine alive file 83 MB
+1797976503915 ramp: +1.2 s held 768 MiB avail 4577 MB free 189 MB engine alive file 83 MB
+1797976504315 ramp: +1.6 s held 1024 MiB avail 4314 MB free 190 MB engine alive file 83 MB
+1797976504716 ramp: +2.0 s held 1280 MiB avail 4050 MB free 190 MB engine alive file 83 MB
+1797976505117 ramp: +2.4 s held 1536 MiB avail 3779 MB free 189 MB engine alive file 83 MB
+1797976505517 ramp: +2.8 s held 1792 MiB avail 3516 MB free 184 MB engine alive file 83 MB
+1797976505919 ramp: +3.2 s held 2048 MiB avail 3259 MB free 195 MB engine alive file 81 MB
+1797976506319 ramp: +3.6 s held 2304 MiB avail 3015 MB free 190 MB engine alive file 81 MB
+1797976506719 ramp: +4.0 s held 2560 MiB avail 2760 MB free 195 MB engine alive file 81 MB
+1797976507121 ramp: +4.4 s held 2816 MiB avail 2523 MB free 191 MB engine alive file 81 MB
+1797976507523 ramp: +4.8 s held 3072 MiB avail 2267 MB free 195 MB engine alive file 81 MB
+1797976507924 ramp: +5.2 s held 3328 MiB avail 2011 MB free 193 MB engine alive file 81 MB
+1797976508325 ramp: +5.6 s held 3584 MiB avail 1749 MB free 194 MB engine alive file 81 MB
+1797976508727 ramp: +6.0 s held 3840 MiB avail 1542 MB free 232 MB engine alive file 81 MB
+1797976509129 ramp: +6.4 s held 4096 MiB avail 1308 MB free 226 MB engine alive file 81 MB
+1797976509529 ramp: +6.8 s held 4352 MiB avail 1083 MB free 218 MB engine alive file 81 MB
+1797976509930 ramp: +7.2 s held 4352 MiB avail 1082 MB free 214 MB engine alive file 81 MB
+1797976510031 ramp: +7.3 s held 4352 MiB avail 1098 MB free 230 MB engine alive file 81 MB
+1797976510131 ramp: +7.4 s held 4352 MiB avail 1098 MB free 230 MB engine alive file 81 MB
+1797976510232 ramp: +7.5 s held 4352 MiB avail 1098 MB free 230 MB engine alive file 81 MB
+1797976510333 ramp: +7.6 s held 4352 MiB avail 1098 MB free 230 MB engine alive file 81 MB
+1797976510434 ramp: +7.7 s held 4352 MiB avail 1098 MB free 230 MB engine alive file 81 MB
+1797976510535 ramp: +7.8 s held 4352 MiB avail 1098 MB free 225 MB engine alive file 81 MB
+1797976510636 ramp: +7.9 s held 4352 MiB avail 1098 MB free 225 MB engine alive file 81 MB
+1797976510737 ramp: +8.0 s held 4352 MiB avail 1099 MB free 224 MB engine alive file 81 MB
+1797976510838 ramp: +8.1 s held 4352 MiB avail 1099 MB free 224 MB engine alive file 81 MB
+1797976510939 ramp: +8.2 s held 4352 MiB avail 1098 MB free 224 MB engine alive file 81 MB
+1797976511041 ramp: +8.3 s held 4352 MiB avail 1098 MB free 224 MB engine alive file 81 MB
+1797976511141 ramp: +8.4 s held 4352 MiB avail 1098 MB free 224 MB engine alive file 81 MB
+1797976511241 ramp: +8.5 s held 4352 MiB avail 1098 MB free 224 MB engine alive file 81 MB
+1797976511341 ramp: +8.6 s held 4352 MiB avail 1098 MB free 224 MB engine alive file 81 MB
+1797976511441 ramp: +8.7 s held 4352 MiB avail 1098 MB free 224 MB engine alive file 81 MB
+1797976511542 ramp: +8.8 s held 4352 MiB avail 1098 MB free 224 MB engine alive file 81 MB
+1797976511643 ramp: +8.9 s held 4352 MiB avail 1098 MB free 224 MB engine alive file 81 MB
+1797976511744 ramp: +9.0 s held 4352 MiB avail 1098 MB free 223 MB engine alive file 81 MB
+1797976511845 ramp: +9.1 s held 4352 MiB avail 1098 MB free 222 MB engine alive file 81 MB
+1797976511946 ramp: +9.2 s held 4352 MiB avail 1098 MB free 222 MB engine alive file 81 MB
+1797976512047 ramp: +9.3 s held 4352 MiB avail 1098 MB free 222 MB engine alive file 81 MB
+1797976512148 ramp: +9.4 s held 4352 MiB avail 1098 MB free 222 MB engine alive file 81 MB
+1797976512249 ramp: +9.5 s held 4352 MiB avail 1098 MB free 222 MB engine alive file 81 MB
+1797976512349 ramp: +9.6 s held 4352 MiB avail 1098 MB free 222 MB engine alive file 81 MB
+1797976512450 ramp: +9.7 s held 4352 MiB avail 1097 MB free 222 MB engine alive file 81 MB
+1797976512550 ramp: +9.8 s held 4352 MiB avail 1097 MB free 222 MB engine alive file 81 MB
+ramp: RESULT engine survived to MemAvailable 1100 MB at 4352 MiB held, MemAvailable 1097 MB
+start_battery=38000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3241 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU, graph splits 2, skel /data/app/~~3WCh2aJMgiqbMF8L1XtI9Q==/dev.moeflash.engine-awKFjRj6PD-Paw6WsDL0kg==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3084896 kB memavail=5713996 kB; NPU (auto: 16 GB, V73, check passed 2026-12-22)
+Warning: Activity not started, its current task has been brought to the front
+adj [ramp reply]: engine=50 front=dev.moeflash.demo.chat/dev.moeflash.demo.chat.ChatActivity
+1797976532517 ramp: +0.0 s held 0 MiB avail 5614 MB free 319 MB engine alive file 80 MB
+1797976532918 ramp: +0.4 s held 256 MiB avail 5366 MB free 233 MB engine alive file 80 MB
+1797976533318 ramp: +0.8 s held 512 MiB avail 5105 MB free 227 MB engine alive file 80 MB
+1797976533719 ramp: +1.2 s held 768 MiB avail 4843 MB free 229 MB engine alive file 80 MB
+1797976534120 ramp: +1.6 s held 1024 MiB avail 4583 MB free 230 MB engine alive file 79 MB
+1797976534520 ramp: +2.0 s held 1280 MiB avail 4325 MB free 231 MB engine alive file 79 MB
+1797976534921 ramp: +2.4 s held 1536 MiB avail 4062 MB free 232 MB engine alive file 79 MB
+1797976535322 ramp: +2.8 s held 1792 MiB avail 3800 MB free 232 MB engine alive file 79 MB
+1797976535723 ramp: +3.2 s held 2048 MiB avail 3537 MB free 234 MB engine alive file 79 MB
+1797976536124 ramp: +3.6 s held 2304 MiB avail 3276 MB free 235 MB engine alive file 79 MB
+1797976536525 ramp: +4.0 s held 2560 MiB avail 3035 MB free 200 MB engine alive file 78 MB
+1797976536925 ramp: +4.4 s held 2816 MiB avail 2776 MB free 202 MB engine alive file 77 MB
+1797976537326 ramp: +4.8 s held 3072 MiB avail 2517 MB free 201 MB engine alive file 77 MB
+1797976537726 ramp: +5.2 s held 3328 MiB avail 2256 MB free 203 MB engine alive file 77 MB
+1797976538127 ramp: +5.6 s held 3584 MiB avail 1996 MB free 204 MB engine alive file 77 MB
+1797976538528 ramp: +6.0 s held 3840 MiB avail 1740 MB free 205 MB engine alive file 77 MB
+1797976538928 ramp: +6.4 s held 4096 MiB avail 1479 MB free 207 MB engine alive file 77 MB
+1797976539329 ramp: +6.8 s held 4352 MiB avail 1219 MB free 207 MB engine alive file 77 MB
+1797976539730 ramp: +7.2 s held 4608 MiB avail 964 MB free 208 MB engine alive file 77 MB
+1797976540131 ramp: +7.6 s held 4608 MiB avail 963 MB free 207 MB engine alive file 77 MB
+1797976540232 ramp: +7.7 s held 4608 MiB avail 963 MB free 207 MB engine alive file 77 MB
+1797976540332 ramp: +7.8 s held 4608 MiB avail 963 MB free 205 MB engine alive file 77 MB
+1797976540433 ramp: +7.9 s held 4608 MiB avail 963 MB free 205 MB engine alive file 77 MB
+1797976540534 ramp: +8.0 s held 4608 MiB avail 962 MB free 205 MB engine alive file 77 MB
+1797976540635 ramp: +8.1 s held 4608 MiB avail 962 MB free 205 MB engine alive file 77 MB
+1797976540736 ramp: +8.2 s held 4608 MiB avail 962 MB free 204 MB engine alive file 77 MB
+1797976540837 ramp: +8.3 s held 4608 MiB avail 962 MB free 204 MB engine alive file 77 MB
+1797976540937 ramp: +8.4 s held 4608 MiB avail 962 MB free 204 MB engine alive file 77 MB
+1797976541037 ramp: +8.5 s held 4608 MiB avail 961 MB free 204 MB engine alive file 77 MB
+1797976541138 ramp: +8.6 s held 4608 MiB avail 961 MB free 204 MB engine alive file 77 MB
+1797976541239 ramp: +8.7 s held 4608 MiB avail 961 MB free 204 MB engine alive file 77 MB
+1797976541339 ramp: +8.8 s held 4608 MiB avail 961 MB free 204 MB engine alive file 77 MB
+1797976541439 ramp: +8.9 s held 4608 MiB avail 961 MB free 204 MB engine alive file 77 MB
+1797976541540 ramp: +9.0 s held 4608 MiB avail 961 MB free 203 MB engine alive file 77 MB
+1797976541640 ramp: +9.1 s held 4608 MiB avail 961 MB free 203 MB engine alive file 77 MB
+1797976541740 ramp: +9.2 s held 4608 MiB avail 960 MB free 202 MB engine alive file 77 MB
+1797976541840 ramp: +9.3 s held 4608 MiB avail 960 MB free 202 MB engine alive file 77 MB
+1797976541940 ramp: +9.4 s held 4608 MiB avail 960 MB free 202 MB engine alive file 77 MB
+1797976542040 ramp: +9.5 s held 4608 MiB avail 960 MB free 202 MB engine alive file 77 MB
+1797976542140 ramp: +9.6 s held 4608 MiB avail 960 MB free 199 MB engine alive file 77 MB
+1797976542241 ramp: +9.7 s held 4608 MiB avail 960 MB free 198 MB engine alive file 77 MB
+1797976542341 ramp: +9.8 s held 4608 MiB avail 959 MB free 198 MB engine alive file 77 MB
+1797976542441 ramp: +9.9 s held 4608 MiB avail 959 MB free 198 MB engine alive file 77 MB
+1797976542541 ramp: +10.0 s held 4608 MiB avail 959 MB free 198 MB engine alive file 77 MB
+1797976542641 ramp: +10.1 s held 4608 MiB avail 959 MB free 198 MB engine alive file 77 MB
+1797976542741 ramp: +10.2 s held 4608 MiB avail 958 MB free 195 MB engine alive file 77 MB
+ramp: RESULT engine survived to MemAvailable 1100 MB at 4608 MiB held, MemAvailable 958 MB
+ job 2 done: model=gemma-4-E4B_q4_0-it reason=length prompt=545/545 tok 73.15 t/s, decode=256 tok (0 thought) 14.42 t/s, hit=-1.000, rss=3068772 kB (anon 2975132, file 77628, peak 3658352), memavail=5633432 kB, batt=41.0 C
+ [reply] token_ms=7458,7541,7612,7681,7750,7820,7890,7962,8033,8103,8172,8242,8313,8385,8454,8523,8592,8660,8731,8803,8872,8943,9011,9081,9153,9224,9293,9362,9430,9500,9576,9644,9713,9782,9851,9923,9995,10065,10133,10204,10274,10347,10417,10486,10556,10625,10694,10767,10839,10908,10977,11045,11117,1
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 4.2 MB/s (33004 bytes in 0.008s)
+./scripts/app.sh: line 17: 60249 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

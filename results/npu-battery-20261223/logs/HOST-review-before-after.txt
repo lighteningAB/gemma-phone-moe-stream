@@ -1,0 +1,193 @@
+BEFORE: scripts/test_runner.py --old 17db88cb
+FAIL  one_bad_battery
+    not seen in 400 s: end good=1 wanted=1 reason=finished
+      page "Battery test running"
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      stop reason=power_returned battery_mc=33000 level=-1 memavail_kb=12000000 plugged=-1 status=3
+      run_end n=1 mode=npu valid=0 why=power_returned end_mc=33000 level=-1 slept_ms=-0
+      settings restore rc=0
+      end good=0 wanted=1 reason=power_returned settings_restored=1
+      page "Stopped early"
+FAIL  one_bad_temperature
+    not seen in 400 s: end good=1 wanted=1 reason=finished
+      page "Battery test running"
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      stop reason=battery_temperature_unreadable battery_mc=-1 level=80 memavail_kb=12000000 plugged=0 status=3
+      run_end n=1 mode=npu valid=0 why=battery_temperature_unreadable end_mc=33000 level=80 slept_ms=-0
+      settings restore rc=0
+      end good=0 wanted=1 reason=battery_temperature_unreadable settings_restored=1
+      page "Stopped early"
+FAIL  one_bad_while_waiting
+    not seen in 400 s: end good=2 wanted=2 reason=finished
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      run_end n=1 mode=npu valid=1 why=- end_mc=33000 level=80 slept_ms=0
+      page "Battery test running"
+      stop reason=battery_temperature_unreadable battery_mc=-1 level=80 memavail_kb=12000000 plugged=0 status=3
+      settings restore rc=0
+      end good=1 wanted=2 reason=battery_temperature_unreadable settings_restored=1
+      page "Stopped early"
+FAIL  three_bad_battery
+    not seen in 10 s: run_end n=1 .*valid=0 why=battery_service_silent
+      page "Battery test running"
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      stop reason=power_returned battery_mc=33000 level=-1 memavail_kb=12000000 plugged=-1 status=3
+      run_end n=1 mode=npu valid=0 why=power_returned end_mc=33000 level=-1 slept_ms=0
+      settings restore rc=0
+      end good=0 wanted=1 reason=power_returned settings_restored=1
+      page "Stopped early"
+pass  three_bad_temperature
+pass  cable_back
+FAIL  heat_while_program_hangs
+    not seen in 6 s: watchdog_heat_stop
+      preflight mode=npu ok=1 why=
+      page "Ready: unplug the cable now"
+      waiting_for_unplug level=80 battery_mc=33000
+      unplugged level=80 battery_mc=33000 charge_uah=3000000
+      order runs=npu
+      page "Battery test running"
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+FAIL  sleep_90s_cooling
+    not seen in 60 s: screen_back
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      run_end n=1 mode=npu valid=1 why=- end_mc=33000 level=80 slept_ms=-0
+      page "Battery test running"
+      watchdog supervisor_hung status=9
+      settings restore rc=0
+      end good=-1 wanted=2 reason=watchdog settings_restored=1
+      page "Stopped early"
+FAIL  sleep_90s_in_run
+    not seen in 10 s: run_end n=1 .*valid=0 why=phone_slept
+      order runs=npu
+      page "Battery test running"
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      watchdog supervisor_hung status=9
+      settings restore rc=0
+      end good=-1 wanted=1 reason=watchdog settings_restored=1
+      page "Stopped early"
+FAIL  button_before_unplug
+    not seen in 30 s: screen_back
+      begin kind=REAL modes=npu rounds=1 phases=15,45,45,15,45,30 start_max_mc=35000 total_limit_s=10800 level=80 battery_mc=33000 prompt=prompts/p600.txt r
+      page "Checking the phone"
+      settings save rc=0
+      settings apply rc=0
+      preflight mode=npu ok=1 why=
+      page "Ready: unplug the cable now"
+      waiting_for_unplug level=80 battery_mc=33000
+FAIL  locked_with_pin
+    not seen in 60 s: screen_back
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      run_end n=1 mode=npu valid=1 why=- end_mc=33000 level=80 slept_ms=0
+      page "Battery test running"
+      run_start n=2 mode=npu start_mc=37000 in_band=0 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      run_end n=2 mode=npu valid=0 why=screen_off end_mc=37000 level=80 slept_ms=-0
+      screen_lost
+      page "Battery test running"
+FAIL  stuck_program
+    not seen in 60 s: model_program_stuck
+      page "Ready: unplug the cable now"
+      waiting_for_unplug level=80 battery_mc=33000
+      unplugged level=80 battery_mc=33000 charge_uah=3000000
+      order runs=npu
+      page "Battery test running"
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      stop reason=battery_45C battery_mc=45000 level=80 memavail_kb=12000000 plugged=0 status=3
+FAIL  stop_on_final_page
+    the test is still running: stop.sh first
+
+FAIL  stop_on_watchdog_page
+    not seen in 40 s: watchdog_exit
+      order runs=npu
+      page "Battery test running"
+      run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=17 level=80 charge_uah=3000000 memavail_kb=12000000 plugged=0
+      watchdog supervisor_died status=9
+      settings restore rc=0
+      end good=-1 wanted=1 reason=watchdog settings_restored=1
+      page "Stopped early"
+FAIL  stop_in_run
+    asked it to stop
+
+FAIL  page_covered
+    REAL 1277313 2026-12-23T19:15:17 run_end n=1 mode=npu valid=1 why=- end_mc=33000 level=80 slept_ms=0
+FAIL  page_not_covered
+    assertion failed at line 136
+FAIL  rehearsal
+    sh: start-rehearsal.sh: No such file or directory
+
+battery-run (17db88cb): 2 of 18 cases pass
+
+BEFORE: collect.py of 17db88cb, scripts/test_collect.py --faults
+FAIL  odd_line_ends 
+      AssertionError: ('TEST', [], [])
+FAIL  one_no_answer_keeps_the_run 
+      AssertionError: [(2, 'gpu', 'power was connected during the run')]
+FAIL  missing_current_is_not_zero 
+      AssertionError: idle with 6 readings missing: got 0.9476656310679612, expected 1.0043820194174757
+FAIL  long_silence_drops_the_run 
+      AssertionError: []
+FAIL  do_not_use_is_not_used 
+      AssertionError: Test: REAL. 12 good runs of 12 wanted. Ended: finished.
+      Order of the runs: cpu, gpu, npu, split-cpu, gpu, split-cpu, npu, cpu, split-cpu, cpu, npu, gpu
+      Joules per token. 'net' = idle draw subtracted, 'gross' = everything the battery gave.
+FAIL  covered_page_is_marked 
+      AssertionError: Test: REAL. 12 good runs of 12 wanted. Ended: finished.
+      Order of the runs: cpu, gpu, npu, split-cpu, gpu, split-cpu, npu, cpu, split-cpu, cpu, npu, gpu
+      Joules per token. 'net' = idle draw subtracted, 'gross' = everything the battery gave.
+FAIL  rehearsal_has_no_energy 
+collect.py, reviewed faults: 0 of 7 pass
+
+AFTER: scripts/test_host.sh
+settings.sh: the owner's values came back in all 320 cases (killed at each of 11 steps, second start, killed while restoring)
+collect.py: ALL PASSED
+order 4 modes x 3 rounds: cpu gpu npu split-cpu gpu split-cpu npu cpu split-cpu cpu npu gpu | mean places differ by 0.67 at most
+order 4 modes x 4 rounds: cpu gpu npu split-cpu gpu split-cpu cpu npu split-cpu npu gpu cpu npu cpu split-cpu gpu | mean places differ by 0.00 at most
+order 3 modes x 3 rounds: cpu gpu npu cpu npu gpu npu gpu cpu | mean places differ by 0.67 at most
+shell scripts: no syntax errors
+---- rehearsal, what the collector says
+Test: REHEARSAL. 0 good runs of 3 wanted. Ended: power_returned.
+  not used: run 1 (split-cpu): power_returned
+  INCOMPLETE: split-cpu has 0 of 3 runs
+REHEARSAL data: no energy numbers are given. Speeds only:
+mode       phase   runs   tok/s  each run
+
+Rehearsal, step by step:
+  ok     the test saw the cable go
+  ok     every reading says 'not plugged' until the cable came back (383 readings)
+  ok     current is negative (the battery gives) in every reading (383 readings, 0 without an answer)
+  ok     no gap in the readings over 1.5 s (longest 0.4 s, 155 s with the cable out)
+  ok     the power button turned the screen off and the test lit it again (after 1.5 s)
+  ok     the model read the prompt and wrote with the cable out
+  ok     the test page was in front at every check (4 checks)
+  ok     the cable coming back ended the test at once
+  ok     the screen settings are back
+REHEARSAL PASSED
+
+pass  one_bad_battery
+pass  one_bad_temperature
+pass  one_bad_while_waiting
+pass  three_bad_battery
+pass  three_bad_temperature
+pass  cable_back
+pass  heat_while_program_hangs
+pass  sleep_90s_cooling
+pass  sleep_90s_in_run
+pass  button_before_unplug
+pass  locked_with_pin
+pass  stuck_program
+pass  stop_on_final_page
+pass  stop_on_watchdog_page
+pass  stop_in_run
+pass  page_covered
+pass  page_not_covered
+pass  rehearsal
+battery-run (now): 18 of 18 cases pass
+HOST TESTS PASSED
+
+AFTER: scripts/test_collect.py --faults
+pass  odd_line_ends
+pass  one_no_answer_keeps_the_run
+pass  missing_current_is_not_zero
+pass  long_silence_drops_the_run
+pass  do_not_use_is_not_used
+pass  covered_page_is_marked
+pass  rehearsal_has_no_energy
+collect.py, reviewed faults: 7 of 7 pass

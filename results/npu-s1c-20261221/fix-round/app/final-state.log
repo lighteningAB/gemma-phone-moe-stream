@@ -1,0 +1,12 @@
+--------- beginning of main
+12-21 20:52:59.610 32269  6886 I MoeEngine: NPU check results cleared
+12-21 20:53:04.044 32269  6886 I MoeEngine: model unloaded (requested) in 315 ms, rss=283644 kB memavail=11178512 kB
+12-21 20:53:07.838 32269 32269 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '', expert file '', neural chip Auto (apply at the next load)
+--- shared_prefs
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="modelPath"></string>
+    <string name="neuralChip">auto</string>
+</map>
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map />

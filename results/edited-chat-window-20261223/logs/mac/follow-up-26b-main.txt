@@ -1,0 +1,4 @@
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.5 s; reply: This is a high-quality, professionally structured research log. Based on the technical depth of your **Prior Art Survey** and the **Android Build/Smoke Test** report, I have synthesized a summary of your current standing, identified your "critical path" (the missing pieces needed for a paper or production-ready implementation
+follow-up: prompt 2767 tokens, read 85 (cpu) in 2.2 s; reply: You have successfully established a high-performance baseline on Snapdragon 8s Gen 4 using OpenCL, but your path to a breakthrough lies in implementing a specialized, prediction-driven expert-streaming cache on Android that overcomes the memory-bandwidth/latency bottleneck currently limiting your decode speed.
+follow-up: ok first choice differs from a fresh read's at 1 of 58 words, worst gap 0.110
+requests with a wrong reply: 0

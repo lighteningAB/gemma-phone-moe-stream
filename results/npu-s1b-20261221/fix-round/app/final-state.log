@@ -1,0 +1,3 @@
+12-21 19:21:14.678 24298 32258 I MoeEngine: model unloaded (requested) in 308 ms, rss=268324 kB memavail=11362924 kB
+12-21 19:21:17.477 24298 24298 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '', expert file '', dense device 0 (apply at the next load)
+12-21 19:21:17.483 24298  5897 I MoeEngine: settings: DSP Hexagon version v73

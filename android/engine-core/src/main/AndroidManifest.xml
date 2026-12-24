@@ -11,6 +11,10 @@
         <uses-native-library
             android:name="libOpenCL.so"
             android:required="false" />
+        <!-- the FastRPC library for the Hexagon NPU (dense models on the NPU); opened at run time by the engine -->
+        <uses-native-library
+            android:name="libcdsprpc.so"
+            android:required="false" />
 
         <!-- Private by default. The engine-service app makes it exported with a permission; an app that embeds the
              engine should give it its own process (android:process=":engine") so a low-memory kill of the model

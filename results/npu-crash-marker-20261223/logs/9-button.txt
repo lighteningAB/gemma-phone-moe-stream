@@ -1,0 +1,6 @@
+case 9-button 2026-12-23T20:52:10Z apk=d0676094c4cf battery=38000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+/sdcard/ui.xml: 1 file pulled, 0 skipped. 3.6 MB/s (16891 bytes in 0.005s)
+button at 242 2275
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+case 9-button done battery=38000

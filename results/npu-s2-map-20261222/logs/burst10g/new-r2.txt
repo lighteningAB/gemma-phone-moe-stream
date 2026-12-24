@@ -1,0 +1,26 @@
+start_battery=34000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 2449 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/app/~~KJ6_5NEKzYT4AB2qE6mXFQ==/dev.moeflash.engine-yaoe3DsoZsRnGyXhwzeFng==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3121736 kB memavail=7866356 kB; NPU (auto: 16 GB, V73, check passed 2026-12-
+Warning: Activity not started, its current task has been brought to the front
+ job 2 done: model=gemma-4-E4B_q4_0-it reason=length prompt=517/517 tok 73.33 t/s, decode=256 tok (0 thought) 14.82 t/s, hit=-1.000, rss=3127484 kB (anon 201456, file 2908564, peak 5353644), memavail=7952876 kB, batt=35.0 C
+1797975750763 squeeze: 1163 MiB available after 11.7 s, holding 10912 MiB
+1797975761972 squeeze: done, held 10912 MiB
+1797975763066 page cache: tables 0.0% of 2.86 GB, rest 0.0% of 2.29 GB
+engine alive: 
+Warning: Activity not started, its current task has been brought to the front
+ job 1 done: model=gemma-4-E4B_q4_0-it reason=length prompt=517/517 tok 70.50 t/s, decode=256 tok (0 thought) 14.11 t/s, hit=-1.000, rss=3071608 kB (anon 177832, file 2887020, peak 5328500), memavail=7717124 kB, batt=37.0 C
+1797975795826 page cache: tables 100.0% of 2.86 GB, rest 0.0% of 2.29 GB
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ job 2 done: model=gemma-4-E4B_q4_0-it reason=length prompt=1864/1864 tok 67.22 t/s, decode=160 tok (0 thought) 14.11 t/s, hit=-1.000, rss=3075008 kB (anon 181212, file 2887032, peak 5328500), memavail=7723244 kB, batt=38.0 C
+1797975870724 squeeze: 1186 MiB available after 5.5 s, holding 10976 MiB
+1797975888341 squeeze: done, held 10976 MiB
+1797975889401 page cache: tables 0.0% of 2.86 GB, rest 0.0% of 2.29 GB
+engine alive: 
+Warning: Activity not started, its current task has been brought to the front
+ job 1 done: model=gemma-4-E4B_q4_0-it reason=length prompt=1864/1864 tok 60.39 t/s, decode=160 tok (0 thought) 13.70 t/s, hit=-1.000, rss=3070324 kB (anon 179452, file 2884084, peak 5325092), memavail=7756820 kB, batt=40.0 C
+1797975939531 page cache: tables 100.0% of 2.86 GB, rest 0.0% of 2.29 GB
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 9.5 MB/s (114051 bytes in 0.011s)
+./scripts/app.sh: line 17: 56414 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

@@ -1,0 +1,4 @@
+case 8-rotation 2026-12-23T20:50:34Z apk=d0676094c4cf battery=38000
+checks started: 0  results cleared: 1
+12-23 20:50:37.752 23893 25496 I MoeEngine: NPU check results cleared
+case 8-rotation done battery=38000

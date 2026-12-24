@@ -1,0 +1,25 @@
+Test: REAL. 12 good runs of 12 wanted. Ended: finished.
+Order of the runs: cpu, gpu, npu, split-cpu, gpu, split-cpu, npu, cpu, split-cpu, cpu, npu, gpu
+
+Joules per token. 'net' = idle draw subtracted, 'gross' = everything the battery gave.
+mode       phase   runs  net J/tok   gross  idle W  load W   tok/s  net, each run              start C        battery %
+cpu        prompt     3     0.0758  0.0809    0.63    9.73   120.3  0.0758, 0.0759, 0.0757     34, 35, 35     85, 74, 71
+cpu        reply      3     0.8231  0.8789    0.63   10.24    11.7  0.8231, 0.8271, 0.8207     34, 35, 35     85, 74, 71
+gpu        prompt     3     0.0416  0.0444    0.66   10.88   245.4  0.0417, 0.0413, 0.0416     35, 35, 35     83, 78, 68
+gpu        reply      3     0.7367  0.7883    0.66    9.87    12.5  0.7367, 0.7338, 0.7370     35, 35, 35     83, 78, 68
+npu        prompt     3     0.0609  0.0743    1.00    5.50    73.9  0.0609, 0.0596, 0.0625     35, 35, 35     81, 75, 69
+npu        reply      3     0.4970  0.5602    1.00    8.80    15.7  0.4983, 0.4962, 0.4970     35, 35, 35     81, 75, 69
+split-cpu  prompt     3     0.0745  0.0830    1.01    9.88   119.0  0.0734, 0.0754, 0.0745     35, 35, 35     79, 76, 72
+split-cpu  reply      3     0.5208  0.5848    1.01    9.03    15.4  0.5167, 0.5208, 0.5231     35, 35, 35     79, 76, 72
+
+One job (500 prompt tokens, 150-token reply), from the medians. Model load is separate.
+mode         net J  gross J  net mWh  load J  load s  idle W loaded  idle W before load
+cpu          161.4    172.3    44.83     9.8     3.2           0.63                0.67
+gpu          131.3    140.4    36.48    51.8    17.8           0.66                0.65
+npu          105.0    121.2    29.17     9.6     3.0           1.00                0.66
+split-cpu    115.4    129.2    32.05    19.6     5.7           1.01                0.64
+  split modes: the reply phase includes one handover of the chat state per reply. Two copies of the model are loaded;
+  what the second copy draws while idle is in 'idle W loaded' and in the gross figures, not in the net ones.
+
+Check against the battery's charge counter (1.00 = both agree):
+  whole unplugged time: counter 914 mAh, current x time 932 mAh, ratio 0.981

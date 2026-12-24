@@ -16,7 +16,7 @@ BUILD="${BUILD:-$ROOT/build/core-mac}"
 MODEL="${MODEL:-$ROOT/models/granite-3.1-1b-a400m/granite-3.1-1b-a400m-instruct-Q4_0.gguf}"
 [ -f "$MODEL" ] || { echo "test-core: model not found: $MODEL (set MODEL=.../granite-3.1-1b-a400m-instruct-Q4_0.gguf)" >&2; exit 1; }
 [ -f "$BUILD/build.ninja" ] || cmake -S "$ROOT/android/engine-core/src/main/cpp" -B "$BUILD" -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release -DMOEFLASH_OPENCL=OFF -DGGML_METAL=OFF > /dev/null
+  -DCMAKE_BUILD_TYPE=Release -DMOEFLASH_OPENCL=OFF -DMOEFLASH_HEXAGON=OFF -DGGML_METAL=OFF > /dev/null
 cmake --build "$BUILD" -j "${JOBS:-$(sysctl -n hw.ncpu)}" --target moeflash-core-test > /dev/null
 T="$BUILD/moeflash-core-test"
 OUT="$BUILD/test-core"
