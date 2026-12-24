@@ -13,7 +13,7 @@ https://github.com/user-attachments/assets/3f0bf529-153b-4f49-8221-7192718cbf59
 | **Decode** | **14.11 tok/s** prose, **11.94 tok/s** code (stock llama.cpp: 4.54 / 3.45) |
 | **Long prompt** | First token after a 2,722-token prompt in **40.9 s** in the app (CPU only: 98-105 s) |
 | **Memory** | 6.9 GB peak RSS (stock: ~11.4 GB) |
-| **Engine** | 27 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
+| **Engine** | 36 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
 
 Full write-up: [docs/writeup.md](docs/writeup.md).
 
@@ -96,6 +96,9 @@ started from a cool phone (skin 38 C or lower). The output text is the same at e
 - **Sustained:** run back to back on the charger, it falls to 0.81-0.83 of the cool speed, because every
   CPU cluster gets clock-capped.
 - **Stock with default settings** hung the phone and needed a reboot.
+- **Another model, Qwen3.6 35B A3B** (19.9 GB file, shell program, CPU only, one run each): 10.5 tok/s in 6.8 GB with a
+  4 GB pool, 8.1 tok/s in 4.8 GB with a 2 GB pool ([`results/qwen36-smoke-20261224-main`](results/qwen36-smoke-20261224-main/)).
+  Before patch 0028 it was loaded whole and the run stopped at 12 GB. Not tried in the engine app.
 
 ### Long prompts: GPU reads, CPU decodes
 
