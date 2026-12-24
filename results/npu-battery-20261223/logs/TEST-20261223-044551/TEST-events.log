@@ -1,0 +1,23 @@
+TEST 1339318441 2026-12-23T04:45:51 begin kind=TEST modes=cpu,gpu,npu rounds=1 phases=15,45,45,15,45,30 start_max_mc=35000 total_limit_s=3000 level=70 battery_mc=35000 prompt=prompts/p600.txt reply=150
+TEST 1339318548 2026-12-23T04:45:51 page "Checking the phone"
+TEST 1339318755 2026-12-23T04:45:51 settings save rc=0
+TEST 1339320012 2026-12-23T04:45:53 settings apply rc=0
+TEST 1339320223 2026-12-23T04:45:53 page "Ready: unplug the cable now"
+TEST 1339320226 2026-12-23T04:45:53 waiting_for_unplug level=70 battery_mc=35000
+TEST 1339326543 2026-12-23T04:45:59 unplugged level=70 battery_mc=35000 charge_uah=3478000
+TEST 1339328417 2026-12-23T04:46:01 page "Battery test running"
+TEST 1339331113 2026-12-23T04:46:04 run_start n=1 mode=cpu start_mc=35000 in_band=1 waited_s=3 level=70 charge_uah=3478000 memavail_kb=11207808 plugged=1
+TEST 1339555713 2026-12-23T04:49:48 run_end n=1 mode=cpu valid=1 why=- end_mc=42000 level=69 slept_ms=-0
+TEST 1339555964 2026-12-23T04:49:49 page "Battery test running"
+TEST 1340456929 2026-12-23T05:04:50 run_start n=2 mode=gpu start_mc=36000 in_band=0 waited_s=901 level=54 charge_uah=2709000 memavail_kb=11233224 plugged=0
+TEST 1340690941 2026-12-23T05:08:44 run_end n=2 mode=gpu valid=1 why=- end_mc=43000 level=48 slept_ms=-0
+TEST 1340691154 2026-12-23T05:08:44 page "Battery test running"
+TEST 1341592293 2026-12-23T05:23:45 run_start n=3 mode=npu start_mc=37000 in_band=0 waited_s=901 level=31 charge_uah=1564000 memavail_kb=11198632 plugged=0
+TEST 1341685502 2026-12-23T05:25:18 stop reason=battery_below_30_percent battery_mc=39000 level=29 memavail_kb=7877260 plugged=0 status=3
+TEST 1341685688 2026-12-23T05:25:18 run_end n=3 mode=npu valid=0 why=battery_below_30_percent end_mc=39000 level=29 slept_ms=-0
+TEST 1341686035 2026-12-23T05:25:19 settings restore rc=0
+TEST 1341686036 2026-12-23T05:25:19 end good=2 wanted=3 reason=battery_below_30_percent settings_restored=1
+TEST 1341686120 2026-12-23T05:25:19 page "Stopped early"
+TEST 1341746640 2026-12-23T05:26:19 sign_end
+TEST 1341746642 2026-12-23T05:26:19 exit rc=1
+TEST 1341747121 2026-12-23T05:26:20 watchdog_exit

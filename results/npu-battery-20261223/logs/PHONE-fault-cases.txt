@@ -1,0 +1,232 @@
+Fault cases on Phone 3, 23 December 2026, build a6e2d533, cable in (TEST mode).
+
+##### 1. First try, 19:50: 'power' and 'heat' failed. The faults had no effect on the run. The computer was saturated by model runs; the likely cause is a late fault, not proven. Both pass below.
+== unplug (19:50:14)
+TEST 594205 2026-12-23T19:50:17 waiting_for_unplug level=99 battery_mc=25000
+  waited 6 s with power in, no run started
+TEST 608771 2026-12-23T19:50:31 run_start n=1 mode=npu start_mc=25000 in_band=1 waited_s=3 level=99 charge_uah=4862000 memavail_kb=10686060 plugged=0
+TEST 639149 2026-12-23T19:51:02 end good=1 wanted=1 reason=finished settings_restored=1
+438c438
+< system charging_slowly_counts=41
+---
+> system charging_slowly_counts=42
+  FAILED: settings differ
+== power (19:51:12)
+TEST 664671 2026-12-23T19:51:27 run_start n=1 mode=npu start_mc=27000 in_band=1 waited_s=3 level=99 charge_uah=4847000 memavail_kb=10952468 plugged=0
+NOT SEEN: run_end .*valid=0 why=power_returned
+  FAILED: seen run_end .*valid=0 why=power_returned
+NOT SEEN: end good=0 .*power_returned settings_restored=1
+  FAILED: seen end good=0 .*power_returned settings_restored=1 100
+193,194c193,194
+< global shutdown_battery_level=99
+< global shutdown_battery_voltage=4415
+---
+> global shutdown_battery_level=98
+> global shutdown_battery_voltage=4406
+438c438
+< system charging_slowly_counts=41
+---
+> system charging_slowly_counts=44
+  FAILED: settings differ
+== heat (19:54:04)
+TEST 836489 2026-12-23T19:54:19 run_start n=1 mode=npu start_mc=27000 in_band=1 waited_s=3 level=98 charge_uah=4834000 memavail_kb=10868976 plugged=0
+
+##### 2. Second try, 19:58: unplug to total pass. Then the cable to the computer was pulled during 'screen'; the run on the phone ended by itself and put the settings back.
+== unplug (19:58:28)
+  fault power=in: written at 19:58:28
+TEST 1088272 2026-12-23T19:58:31 waiting_for_unplug level=97 battery_mc=29000
+  waited 6 s with power in, no run started
+  fault power=out: written at 19:58:38
+TEST 1103175 2026-12-23T19:58:46 run_start n=1 mode=npu start_mc=29000 in_band=1 waited_s=3 level=97 charge_uah=4818000 memavail_kb=10840692 plugged=1
+TEST 1131130 2026-12-23T19:59:14 end good=1 wanted=1 reason=finished settings_restored=1
+  settings: identical to before (all 505 of them)
+== power (19:59:18)
+TEST 1149996 2026-12-23T19:59:33 run_start n=1 mode=npu start_mc=29000 in_band=1 waited_s=3 level=97 charge_uah=4814000 memavail_kb=10781976 plugged=1
+  fault power=in: written at 19:59:38
+TEST 1155602 2026-12-23T19:59:38 run_end n=1 mode=npu valid=0 why=power_returned end_mc=29000 level=97 slept_ms=-0 covered=0
+TEST 1155930 2026-12-23T19:59:39 end good=0 wanted=1 reason=power_returned settings_restored=1
+  settings: identical to before (all 505 of them)
+== heat (19:59:46)
+TEST 1177774 2026-12-23T20:00:00 run_start n=1 mode=npu start_mc=29000 in_band=1 waited_s=3 level=97 charge_uah=4814000 memavail_kb=10814980 plugged=1
+  fault temp=45000: written at 20:00:06
+TEST 1183589 2026-12-23T20:00:06 run_end n=1 mode=npu valid=0 why=battery_45C end_mc=45000 level=97 slept_ms=0 covered=0
+TEST 1183956 2026-12-23T20:00:07 end good=0 wanted=1 reason=battery_45C settings_restored=1
+  settings: identical to before (all 505 of them)
+== memory (20:00:14)
+TEST 1206214 2026-12-23T20:00:29 run_start n=1 mode=npu start_mc=29000 in_band=1 waited_s=3 level=96 charge_uah=4813000 memavail_kb=10748320 plugged=1
+  fault mem=400000: written at 20:00:34
+TEST 1212827 2026-12-23T20:00:35 run_end n=1 mode=npu valid=0 why=memory_below_500MB end_mc=29000 level=96 slept_ms=-0 covered=0
+TEST 1213172 2026-12-23T20:00:36 end good=0 wanted=1 reason=memory_below_500MB settings_restored=1
+  settings: identical to before (all 505 of them)
+== level (20:00:43)
+TEST 1235510 2026-12-23T20:00:58 run_start n=1 mode=npu start_mc=29000 in_band=1 waited_s=3 level=96 charge_uah=4813000 memavail_kb=10810324 plugged=1
+  fault level=29: written at 20:01:03
+TEST 1241116 2026-12-23T20:01:04 run_end n=1 mode=npu valid=0 why=battery_below_30_percent end_mc=29000 level=29 slept_ms=-0 covered=0
+TEST 1241442 2026-12-23T20:01:04 end good=0 wanted=1 reason=battery_below_30_percent settings_restored=1
+  settings: identical to before (all 505 of them)
+== total (20:01:12)
+TEST 1291527 2026-12-23T20:01:54 run_end n=1 mode=npu valid=1 why=- end_mc=30000 level=96 slept_ms=-0 covered=0
+TEST 1306577 2026-12-23T20:02:09 end good=1 wanted=3 reason=total_time_limit settings_restored=1
+  settings: identical to before (all 505 of them)
+== screen (20:02:17)
+NOT SEEN: run_start
+  FAILED: seen run_start
+adb: device 'SERIAL' not found
+adb: device 'SERIAL' not found
+
+##### 3. The remaining 17 cases, 20:05. 'stuck' failed because of the case itself: its program ended before the 30 s wait was over.
+== screen (20:05:40)
+TEST 1531671 2026-12-23T20:05:54 run_start n=1 mode=npu start_mc=30000 in_band=1 waited_s=3 level=96 charge_uah=4792000 memavail_kb=10622564 plugged=1
+  fault screen=off: written at 20:06:00
+TEST 1537484 2026-12-23T20:06:00 run_end n=1 mode=npu valid=0 why=screen_off end_mc=30000 level=96 slept_ms=-0 covered=0
+TEST 1568327 2026-12-23T20:06:31 run_end n=2 mode=npu valid=1 why=- end_mc=30000 level=96 slept_ms=-0 covered=0
+TEST 1568656 2026-12-23T20:06:31 end good=1 wanted=1 reason=finished settings_restored=1
+  settings: identical to before (all 505 of them)
+== stop (20:06:35)
+TEST 1587133 2026-12-23T20:06:50 run_start n=1 mode=npu start_mc=31000 in_band=1 waited_s=3 level=96 charge_uah=4788000 memavail_kb=10658264 plugged=1
+stopped, the settings are back; the result page shows for up to 20 minutes (stop.sh again closes it)
+TEST 1592739 2026-12-23T20:06:55 run_end n=1 mode=npu valid=0 why=stopped_by_command end_mc=31000 level=95 slept_ms=-0 covered=0
+TEST 1593044 2026-12-23T20:06:56 end good=0 wanted=1 reason=stopped_by_command settings_restored=1
+  settings: identical to before (all 505 of them)
+== crash (20:07:03)
+TEST 1615482 2026-12-23T20:07:18 run_start n=1 mode=npu start_mc=31000 in_band=1 waited_s=3 level=95 charge_uah=4788000 memavail_kb=10746432 plugged=1
+TEST 1620821 2026-12-23T20:07:23 watchdog supervisor_died status=9
+TEST 1621128 2026-12-23T20:07:24 end good=-1 wanted=1 reason=watchdog settings_restored=1
+  settings: identical to before (all 505 of them)
+== hang (20:07:31)
+TEST 1642685 2026-12-23T20:07:45 run_start n=1 mode=npu start_mc=31000 in_band=1 waited_s=3 level=95 charge_uah=4787000 memavail_kb=10708516 plugged=1
+  fault hang=1: written at 20:07:51
+TEST 1708502 2026-12-23T20:08:51 watchdog supervisor_hung status=9
+TEST 1708893 2026-12-23T20:08:52 end good=-1 wanted=1 reason=watchdog settings_restored=1
+  settings: identical to before (all 505 of them)
+== bothdead (20:08:59)
+TEST 1731073 2026-12-23T20:09:14 run_start n=1 mode=npu start_mc=32000 in_band=1 waited_s=3 level=95 charge_uah=4782000 memavail_kb=10668888 plugged=1
+  after killing both: phone settings are CHANGED (restore.sh puts them back)
+  restored
+  system/screen_off_timeout 30000
+  system/screen_brightness 30
+  system/screen_brightness_mode 1
+  global/stay_on_while_plugged_in 15
+  settings: identical to before
+== restart (20:09:21)
+TEST 1753069 2026-12-23T20:09:36 run_start n=1 mode=npu start_mc=32000 in_band=1 waited_s=3 level=95 charge_uah=4782000 memavail_kb=10715836 plugged=1
+  both killed, saved values: system/screen_off_timeout 30000 system/screen_brightness 30 system/screen_brightness_mode 1 global/stay_on_while_plugged_in 15 
+TEST 1774472 2026-12-23T20:09:57 run_start n=1 mode=npu start_mc=31000 in_band=1 waited_s=3 level=95 charge_uah=4781000 memavail_kb=10693588 plugged=1
+TEST 1802585 2026-12-23T20:10:25 end good=1 wanted=1 reason=finished settings_restored=1
+  settings: identical to before (all 505 of them)
+== dogdead (20:10:29)
+TEST 1820787 2026-12-23T20:10:43 run_start n=1 mode=npu start_mc=32000 in_band=1 waited_s=3 level=95 charge_uah=4777000 memavail_kb=10778440 plugged=1
+TEST 1850221 2026-12-23T20:11:13 watchdog_lost
+TEST 1879402 2026-12-23T20:11:42 end good=2 wanted=2 reason=finished settings_restored=1
+TEST 1882335 2026-12-23T20:11:45 exit rc=0
+  settings: identical to before
+== leak (20:11:45)
+  fault ua=-3000000: written at 20:11:46
+TEST 1892930 2026-12-23T20:11:56 no_start mean_ua=-3000000: power leaves the phone, cable still in?
+  fault temp=42000: written at 20:11:56
+TEST 1897959 2026-12-23T20:12:01 order runs=npu
+  fault temp=42000 ua=-3000000: written at 20:12:01
+TEST 1940405 2026-12-23T20:12:43 end good=0 wanted=1 reason=power_leaves_the_phone settings_restored=1
+  settings: identical to before (all 505 of them)
+== split (20:12:50)
+TEST 1989234 2026-12-23T20:13:32 run_end n=1 mode=split-cpu valid=1 why=- end_mc=33000 level=95 slept_ms=-0 covered=0
+TEST E rep phase=reply i=1 ms=10057.5 tokens=150 handover_ms=12.9 same_words=150 max_score_change=0.0000 hash=eb6474781966350e
+TEST 1989522 2026-12-23T20:13:32 end good=1 wanted=1 reason=finished settings_restored=1
+  settings: identical to before (all 505 of them)
+== refuse (20:13:36)
+start.sh takes no options. For a cable-in dry run use start-test.sh
+battery-run: this option needs --test
+battery-run: this option needs --test
+  fault power=out: written at 20:13:36
+battery-run: TEST-inject is still there: delete it before a real run
+  fault level=29: written at 20:13:37
+battery-run: refused: battery_below_30_percent
+== badread (20:13:38)
+TEST 2010552 2026-12-23T20:13:53 run_start n=1 mode=npu start_mc=33000 in_band=1 waited_s=3 level=95 charge_uah=4762000 memavail_kb=11302852 plugged=1
+  fault bad_battery=1 bad_temp=1: written at 20:13:58
+TEST 2015959 2026-12-23T20:13:59 no_answer what=battery_service in_a_row=1
+TEST 2015753 2026-12-23T20:13:58 no_answer what=temperature in_a_row=1
+TEST 2038906 2026-12-23T20:14:22 end good=1 wanted=1 reason=finished settings_restored=1
+  settings: identical to before (all 505 of them)
+== silent (20:14:25)
+TEST 2057318 2026-12-23T20:14:40 run_start n=1 mode=npu start_mc=34000 in_band=1 waited_s=3 level=95 charge_uah=4759000 memavail_kb=11268632 plugged=1
+  fault bad_battery=3: written at 20:14:45
+TEST 2063724 2026-12-23T20:14:46 run_end n=1 mode=npu valid=0 why=battery_service_silent end_mc=34000 level=95 slept_ms=-0 covered=0
+TEST 2064051 2026-12-23T20:14:47 end good=0 wanted=1 reason=battery_service_silent settings_restored=1
+  settings: identical to before (all 505 of them)
+== notemp (20:14:54)
+TEST 2086184 2026-12-23T20:15:09 run_start n=1 mode=npu start_mc=34000 in_band=1 waited_s=3 level=95 charge_uah=4759000 memavail_kb=11229388 plugged=1
+  fault bad_temp=3: written at 20:15:14
+TEST 2091997 2026-12-23T20:15:15 run_end n=1 mode=npu valid=0 why=battery_temperature_unreadable end_mc=34000 level=95 slept_ms=-0 covered=0
+TEST 2092387 2026-12-23T20:15:15 end good=0 wanted=1 reason=battery_temperature_unreadable settings_restored=1
+  settings: identical to before (all 505 of them)
+== stuck (20:15:22)
+TEST 2114380 2026-12-23T20:15:37 run_start n=1 mode=npu start_mc=34000 in_band=1 waited_s=3 level=95 charge_uah=4759000 memavail_kb=11195000 plugged=1
+  fault stuck=1 temp=45000: written at 20:15:43
+NOT SEEN: model_program_stuck
+  FAILED: seen model_program_stuck 200
+NOT SEEN: end good=0 .*model_program_stuck_after_battery_45C settings_restored=1
+  FAILED: seen end good=0 .*model_program_stuck_after_battery_45C settings_restored=1 100
+  settings: identical to before (all 505 of them)
+== button (20:18:33)
+TEST 2332888 2026-12-23T20:19:16 run_end n=1 mode=npu valid=1 why=- end_mc=33000 level=95 slept_ms=-0 covered=0
+  fault temp=42000: written at 20:19:16
+TEST 2338172 2026-12-23T20:19:21 screen_lost slept_ms=66930
+TEST 2339480 2026-12-23T20:19:22 screen_back slept_ms=66930
+TEST 2369036 2026-12-23T20:19:52 end good=2 wanted=2 reason=finished settings_restored=1
+  settings: identical to before (all 505 of them)
+== front (20:19:55)
+TEST 2387489 2026-12-23T20:20:10 run_start n=1 mode=npu start_mc=34000 in_band=1 waited_s=3 level=95 charge_uah=4748000 memavail_kb=11219064 plugged=1
+TEST 2393089 2026-12-23T20:20:16 front run=1 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 2395090 2026-12-23T20:20:18 front run=1 at=idle:end+prompt:start screen=on window=NotificationShade page=covered
+TEST 2415493 2026-12-23T20:20:38 run_end n=1 mode=npu valid=1 why=- end_mc=34000 level=95 slept_ms=-0 covered=1
+TEST 2415839 2026-12-23T20:20:39 end good=1 wanted=1 reason=finished settings_restored=1
+  settings: identical to before (all 505 of them)
+== page (20:20:42)
+TEST 2462955 2026-12-23T20:21:26 page "Finished"
+nothing to restore
+cat: pid: No such file or directory
+the result page is closed
+TEST 2466190 2026-12-23T20:21:29 sign_end closed_by_command
+TEST 2462873 2026-12-23T20:21:26 end good=1 wanted=1 reason=finished settings_restored=1
+  settings: identical to before (all 505 of them)
+
+2 CHECKS FAILED
+
+##### 4. 'stuck' again with a longer reply phase
+== stuck (20:21:45)
+TEST 2497324 2026-12-23T20:22:00 run_start n=1 mode=npu start_mc=35000 in_band=1 waited_s=3 level=95 charge_uah=4743000 memavail_kb=11199412 plugged=1
+  fault stuck=1 temp=45000: written at 20:22:05
+TEST 2532730 2026-12-23T20:22:35 model_program_stuck pid=12600 first_reason=battery_45C
+TEST 2532733 2026-12-23T20:22:35 run_end n=1 mode=npu valid=0 why=model_program_stuck_after_battery_45C end_mc=45000 level=95 slept_ms=-0 covered=0
+TEST 2533016 2026-12-23T20:22:36 end good=0 wanted=1 reason=model_program_stuck_after_battery_45C settings_restored=1
+  settings: identical to before (all 505 of them)
+
+ALL CASES PASSED
+
+##### 5. One true restart in the middle of a run. All four settings came back. The three differences are Android's own: its restart counter, a sleep counter and a vendor notification value.
+== reboot (20:33:37)
+TEST 3209239 2026-12-23T20:33:52 run_start n=1 mode=npu start_mc=38000 in_band=1 waited_s=3 level=94 charge_uah=4703000 memavail_kb=11403400 plugged=1
+not running
+phone settings are CHANGED (restore.sh puts them back)
+logs/TEST-20261223-203338/
+TEST 3216233 2026-12-23T20:33:59 run_end n=1 mode=npu valid=0 why=battery_service_silent end_mc=38000 level=94 slept_ms=-0 covered=0
+  restored
+  system/screen_off_timeout 30000
+  system/screen_brightness 30
+  system/screen_brightness_mode 1
+  global/stay_on_while_plugged_in 15
+60c60
+< global boot_count=12
+---
+> global boot_count=13
+109c109
+< global essential_notification_rules=18510
+---
+> global essential_notification_rules=9917
+382c382
+< secure restart_nap_after_start=0
+---
+> secure restart_nap_after_start=1
+
+1 CHECKS FAILED

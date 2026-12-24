@@ -1,0 +1,69 @@
+== unplug (03:55:42)
+TEST 1336312753 2026-12-23T03:55:45 waiting_for_unplug level=70 battery_mc=37000
+  waited 6 s with power in, no run started
+TEST 1336325845 2026-12-23T03:55:58 run_start n=1 mode=npu start_mc=37000 in_band=1 waited_s=2 level=70 charge_uah=3473000 memavail_kb=10867804 plugged=1
+TEST 1336354627 2026-12-23T03:56:27 end good=1 wanted=1 reason=finished settings_restored=1
+  settings: identical to before (all 508 of them)
+== power (03:56:30)
+TEST 1336371089 2026-12-23T03:56:44 run_start n=1 mode=npu start_mc=36000 in_band=1 waited_s=2 level=70 charge_uah=3473000 memavail_kb=10855068 plugged=1
+TEST 1336376884 2026-12-23T03:56:50 run_end n=1 mode=npu valid=0 why=power_returned end_mc=36000 level=70 slept_ms=-0
+TEST 1336377212 2026-12-23T03:56:50 end good=0 wanted=1 reason=power_returned settings_restored=1
+  settings: identical to before (all 508 of them)
+== heat (03:56:57)
+TEST 1336397627 2026-12-23T03:57:10 run_start n=1 mode=npu start_mc=36000 in_band=1 waited_s=2 level=70 charge_uah=3473000 memavail_kb=10878208 plugged=1
+TEST 1336403227 2026-12-23T03:57:16 run_end n=1 mode=npu valid=0 why=battery_45C end_mc=45000 level=70 slept_ms=0
+TEST 1336403595 2026-12-23T03:57:16 end good=0 wanted=1 reason=battery_45C settings_restored=1
+  settings: identical to before (all 508 of them)
+== memory (03:57:23)
+TEST 1336423376 2026-12-23T03:57:36 run_start n=1 mode=npu start_mc=36000 in_band=1 waited_s=2 level=70 charge_uah=3473000 memavail_kb=10889352 plugged=1
+TEST 1336429968 2026-12-23T03:57:43 run_end n=1 mode=npu valid=0 why=memory_below_500MB end_mc=36000 level=70 slept_ms=0
+TEST 1336430277 2026-12-23T03:57:43 end good=0 wanted=1 reason=memory_below_500MB settings_restored=1
+  settings: identical to before (all 508 of them)
+== level (03:57:50)
+TEST 1336450205 2026-12-23T03:58:03 run_start n=1 mode=npu start_mc=36000 in_band=1 waited_s=2 level=70 charge_uah=3473000 memavail_kb=10816208 plugged=1
+TEST 1336456000 2026-12-23T03:58:09 run_end n=1 mode=npu valid=0 why=battery_below_30_percent end_mc=36000 level=29 slept_ms=0
+TEST 1336456327 2026-12-23T03:58:09 end good=0 wanted=1 reason=battery_below_30_percent settings_restored=1
+  settings: identical to before (all 508 of them)
+== total (03:58:15)
+TEST 1336504524 2026-12-23T03:58:57 run_end n=1 mode=npu valid=1 why=- end_mc=36000 level=70 slept_ms=0
+TEST 1336519717 2026-12-23T03:59:12 end good=1 wanted=3 reason=total_time_limit settings_restored=1
+  settings: identical to before (all 508 of them)
+== screen (03:59:19)
+TEST 1336539244 2026-12-23T03:59:32 run_start n=1 mode=npu start_mc=36000 in_band=1 waited_s=2 level=70 charge_uah=3473000 memavail_kb=10956168 plugged=1
+TEST 1336544848 2026-12-23T03:59:37 run_end n=1 mode=npu valid=0 why=screen_off end_mc=36000 level=70 slept_ms=0
+TEST 1336575536 2026-12-23T04:00:08 run_end n=2 mode=npu valid=1 why=- end_mc=37000 level=70 slept_ms=-0
+TEST 1336575903 2026-12-23T04:00:09 end good=1 wanted=1 reason=finished settings_restored=1
+  settings: identical to before (all 508 of them)
+== stop (04:00:12)
+TEST 1336592742 2026-12-23T04:00:25 run_start n=1 mode=npu start_mc=37000 in_band=1 waited_s=2 level=70 charge_uah=3472000 memavail_kb=10846792 plugged=1
+asked it to stop
+TEST 1336598536 2026-12-23T04:00:31 run_end n=1 mode=npu valid=0 why=stopped_by_command end_mc=37000 level=70 slept_ms=-0
+TEST 1336598864 2026-12-23T04:00:32 end good=0 wanted=1 reason=stopped_by_command settings_restored=1
+  settings: identical to before (all 508 of them)
+== crash (04:00:38)
+TEST 1336618834 2026-12-23T04:00:51 run_start n=1 mode=npu start_mc=37000 in_band=1 waited_s=2 level=70 charge_uah=3472000 memavail_kb=10889444 plugged=1
+TEST 1336624668 2026-12-23T04:00:57 watchdog supervisor_died status=9
+TEST 1336624965 2026-12-23T04:00:58 end good=-1 wanted=1 reason=watchdog settings_restored=1
+  settings: identical to before (all 508 of them)
+== hang (04:01:04)
+TEST 1336644638 2026-12-23T04:01:17 run_start n=1 mode=npu start_mc=37000 in_band=1 waited_s=2 level=70 charge_uah=3472000 memavail_kb=10898600 plugged=1
+TEST 1336710526 2026-12-23T04:02:23 watchdog supervisor_hung status=9
+TEST 1336710921 2026-12-23T04:02:24 end good=-1 wanted=1 reason=watchdog settings_restored=1
+  settings: identical to before (all 508 of them)
+== bothdead (04:02:30)
+TEST 1336730868 2026-12-23T04:02:44 run_start n=1 mode=npu start_mc=36000 in_band=1 waited_s=2 level=70 charge_uah=3472000 memavail_kb=10839708 plugged=1
+  after killing both: phone settings are CHANGED (restore.sh puts them back)
+  restored
+  system/screen_off_timeout 30000
+  system/screen_brightness 30
+  system/screen_brightness_mode 1
+  global/stay_on_while_plugged_in 15
+  settings: identical to before
+== refuse (04:02:51)
+start.sh takes no options. For a cable-in dry run use start-test.sh
+battery-run: this option needs --test
+battery-run: this option needs --test
+battery-run: TEST-inject is still there: delete it before a real run
+battery-run: refused: battery_below_30_percent
+
+ALL CASES PASSED

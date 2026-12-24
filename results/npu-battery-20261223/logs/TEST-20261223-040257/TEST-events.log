@@ -1,0 +1,27 @@
+TEST 1336744620 2026-12-23T04:02:57 begin kind=TEST modes=cpu,gpu,npu rounds=1 phases=20,60,75,10,75,30 start_max_mc=35000 total_limit_s=3000 level=70 battery_mc=36000 prompt=prompts/p600.txt reply=150
+TEST 1336744731 2026-12-23T04:02:57 page "Checking the phone"
+TEST 1336744959 2026-12-23T04:02:58 settings save rc=0
+TEST 1336746239 2026-12-23T04:02:59 settings apply rc=0
+TEST 1336767271 2026-12-23T04:03:20 preflight mode=cpu ok=1 why=
+TEST 1336800655 2026-12-23T04:03:53 preflight mode=gpu ok=1 why=
+TEST 1336823456 2026-12-23T04:04:16 preflight mode=npu ok=1 why=
+TEST 1337048317 2026-12-23T04:08:01 page "Ready: unplug the cable now"
+TEST 1337048320 2026-12-23T04:08:01 waiting_for_unplug level=70 battery_mc=35000
+TEST 1337054838 2026-12-23T04:08:07 unplugged level=70 battery_mc=35000 charge_uah=3465000
+TEST 1337056698 2026-12-23T04:08:09 page "Battery test running"
+TEST 1337059440 2026-12-23T04:08:12 run_start n=1 mode=cpu start_mc=35000 in_band=1 waited_s=3 level=70 charge_uah=3465000 memavail_kb=10920168 plugged=1
+TEST 1337356439 2026-12-23T04:13:09 run_end n=1 mode=cpu valid=1 why=- end_mc=41000 level=70 slept_ms=0
+TEST 1337356671 2026-12-23T04:13:09 page "Battery test running"
+TEST 1337664457 2026-12-23T04:18:17 run_start n=2 mode=gpu start_mc=35000 in_band=1 waited_s=308 level=70 charge_uah=3454000 memavail_kb=11120400 plugged=1
+TEST 1337978060 2026-12-23T04:23:31 run_end n=2 mode=gpu valid=1 why=- end_mc=40000 level=69 slept_ms=-0
+TEST 1337978313 2026-12-23T04:23:31 page "Battery test running"
+TEST 1338196268 2026-12-23T04:27:09 run_start n=3 mode=npu start_mc=35000 in_band=1 waited_s=218 level=70 charge_uah=3492000 memavail_kb=11388876 plugged=1
+TEST 1338387261 2026-12-23T04:30:20 run_end n=3 mode=npu valid=0 why=program_failed_status_256 end_mc=38000 level=70 slept_ms=0
+TEST 1338387450 2026-12-23T04:30:20 page "Battery test running"
+TEST 1338586302 2026-12-23T04:33:39 stop reason=stopped_by_command battery_mc=36000 level=70 memavail_kb=11380524 plugged=1 status=2
+TEST 1338586627 2026-12-23T04:33:39 settings restore rc=0
+TEST 1338586628 2026-12-23T04:33:39 end good=2 wanted=3 reason=stopped_by_command settings_restored=1
+TEST 1338586689 2026-12-23T04:33:39 page "Stopped early"
+TEST 1338627969 2026-12-23T04:34:21 sign_end
+TEST 1338627973 2026-12-23T04:34:21 exit rc=1
+TEST 1338628022 2026-12-23T04:34:21 watchdog_exit

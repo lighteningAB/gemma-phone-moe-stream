@@ -1,7 +1,7 @@
 # Project state
 
 Working notes for whoever picks this up next (human or agent). Updated
-2026-12-16.
+2026-12-24.
 
 ## What exists
 
@@ -15,7 +15,9 @@ Working notes for whoever picks this up next (human or agent). Updated
 | Engine (M1–M6) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging buffer for prompts, direct I/O |
 | Routing analysis | `docs/notebook/01-routing-analysis.md`, `tools/trace/` | done for the original model |
 | GPU prompt path (hybrid session) | `engine/moe-flash/moe-hybrid.*`, `moe-hybrid-policy.*`, `tools/moe-hybrid/` (`llama-moe-session`), `tools/moe-gpupack/`, patches `0015`-`0022` | default in the CLI session tool and the service since the `gpu-experts` merge (2026-12-16); last CPU-only build: tag `cpu-only-v1` |
-| Android service | `android/` | GPU prompt path on by default (setting Auto / Off) |
+| Android service | `android/` | GPU prompt path on by default (setting Auto / Off); Hexagon NPU for dense models (PRs #19, #20, #22) |
+| Hexagon NPU path (dense models) | `patches/0023`-`0024`, `scripts/build-hexagon-skel.sh`, `NpuPolicy.kt`, `NpuRunGuard.kt`, `moeflash-core.cpp` | merged (PRs #19, #20, #22); tested on V73 Phone 3 only; V75/V79/V81 skels built, not tested |
+| E4B unplugged battery test | `results/npu-battery-20261223/` | done (12 of 12 runs good, standalone `split-gate`, Phone 3) |
 
 ## Decisions
 
@@ -206,7 +208,7 @@ context. Used by `llama-moe-session` and the service, on by default. Notes: `res
   the phone. The CLI GPU read at k 8 (75 rows/s) is slower than the app's (84) and the CLI's at k 6; cause not
   checked. A second 12.85 GB file on flash per model.
 
-## Android service app (2026-12-04, updated 2026-12-16)
+## Android service app (2026-12-04, updated 2026-12-24)
 
 `android/`: `engine-service` (foreground service, AIDL, one FIFO queue), `client` library, `demo-chat`.
 First gate (2026-12-04, CPU-only build with the old flags), prose prompt, 128 tokens, 4 GB pool, 8 experts, cool:
@@ -215,10 +217,45 @@ client-death handling work. Model must sit in app-internal storage or `/data/loc
 storage goes through FUSE and `O_DIRECT` reads come from the page cache there.
 Since 2026-12-16 the service is built with the dotprod/i8mm flags and the OpenCL backend (loaded from the vendor at
 runtime: `uses-native-library libOpenCL.so required=false`, dlopen trampolines, no link dependency) and reads long
-prompts on the GPU by default (above). Settings: GPU prompt reading Auto / Off; `release_gpu()` from
+prompts on the GPU by default (above). Since 2026-12-23 (PRs #19, #20, #22) it also ships the Hexagon NPU backend
+(`libcdsprpc.so required=false`, `libggml-htp-v73/v75/v79/v81.so`) for dense models, with `NpuPolicy` tiering,
+first-load verification, mapped embeddings (`--load-mode mmap`), and the `NpuRunGuard` crash marker (61 JVM unit
+tests). Settings: GPU prompt reading Auto / Off, Neural chip Auto / CPU / NPU, Re-run NPU check; `release_gpu()` from
 `onTrimMemory`; stage file next to the model. The GPU zone is read from sysfs inside the app process (about one
-reading per 102 ms, 0 unknown). Not exercised: sustained hot steady state, idle unload, the memory guards under
-real pressure. Details in `docs/android-service.md`.
+reading per 102 ms, 0 unknown). Not exercised: sustained hot steady state, idle unload, the GPU session memory guard
+under real pressure, or any V75/V79/V81 phone. Details in `docs/android-service.md`.
+
+## Dense model on the Hexagon NPU (2026-12-21/24, PRs #19, #20, #22 and battery test)
+
+Gemma 4 E4B (5.15 GB) runs on the Hexagon NPU (HVX only, `GGML_HEXAGON_NHMX=0`; fp16 HMX produces garbled text on V73,
+see `docs/upstream-drafts/hexagon-hmx-v73-wrong-text-issue.md`). Only Nothing Phone (3) (SM8735, Hexagon V73, 16 GB)
+was tested; V75, V79, and V81 skels are built (`scripts/build-hexagon-skel.sh`) but untested.
+
+- **Policy and first-load check (PR #19, `867766cb`):** `NpuPolicy.kt` picks CPU for V69 or older, DSP
+  versions without a packaged library, or MemTotal under 10.5 GiB; CPU on Auto with NPU opt-in for 10.5-13.5 GiB ("12 GB" class); NPU on Auto for
+  13.5 GiB+ ("16 GB" class, Phone 3 reports 14.83 GiB) after a 16-word teacher-forced first-load check passes (top-3,
+  1.0 logit margin, 189-token chat covering split-KV attention). App on Phone 3 (517-token prompt, 256-token reply, mean
+  of 3, `results/npu-s1d-20261221/README.md`): CPU **126.8** prompt / **11.4** reply tok/s; NPU **73.8** prompt /
+  **15.6** reply tok/s; wikitext-2 perplexity 28.74 vs 28.81 (-0.25%). Patch `0023` (4-row HVX kernel) is 7% slower on
+  this tree and kept opt-in; patch `0024` closes idle DSP sessions on unload.
+- **Mapped embeddings (PR #20, `d3f5c964`):** `--load-mode mmap` maps the 2,730 MiB CPU-side embedding tables instead
+  of copying them (`results/npu-s2-map-20261222/README.md`). Leaves ~2.5 GB more MemAvailable, cuts warm load from
+  2.9-3.1 s to 1.9 s, and reduced model loss under 2.5-4 GiB sudden grabs from 11/64 to **0/64** (no reply speed change
+  in the matched A/B: 14.77 vs 14.79 tok/s).
+- **Crash marker (PR #22, `b1a7bfa9`):** `NpuRunGuard.kt` writes a marker around check, load, unload, and reply and
+  reads `ApplicationExitInfo` at next start (`results/npu-crash-marker-20261223/README.md`, 61/61 unit tests pass).
+  Native crashes disable NPU until "Re-run NPU check"; low-memory kills during replies do not disable it.
+- **Unplugged battery test (`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`, 12/12 runs good):**
+  standalone `split-gate` test program (not the app), screen on, 553-token prompt / 150-token reply batches, Phone 3.
+  Net energy for 500 + 150 tokens: NPU **105.0 J** (121.2 gross), `split-cpu` (CPU reads + NPU writes, test program
+  only) **115.4 J** (129.2 gross), GPU **131.3 J** (140.4 gross), CPU **161.4 J** (172.3 gross). Loaded idle draw: NPU
+  **1.00 W** vs CPU **0.63 W** (+0.37 W), so sitting idle for ~2.5 min per message uses up the 56.4 J net saving
+  (computed estimate). Long prompts: GPU's cheaper prompt read (0.0416 vs 0.0609 J/tok net) equals NPU around 1,863
+  prompt tokens (at 1,900 + 150 tokens: GPU 189.5 J vs NPU 190.3 J net, computed estimate). Charge-counter check ratio:
+  0.981.
+- **Open:** V75/V79/V81 hardware tests; integer-HMX test (upstream llama.cpp PR #29740, `docs/research/npu-custom-kernels.md`);
+  FastRPC hang during one-time ggml backend init; `split-cpu` is not in the app; 26B MoE energy is still unmeasured.
+  Source index: `results/npu-options-20261224/README.md`.
 
 ## Demo apps and small-vs-big study (2026-12-04)
 
@@ -250,7 +287,8 @@ confirmation; JSON-schema grammar lets models indent (20-40% more tokens); Home 
 
 - At 4 GB the join still waits ~5 s per run for reads; the overlap window (shared expert) hides under 1 s.
 - ThreadSanitizer not run (Apple clang 17 TSan crashes on this Mac). `scripts/test-engine.sh` passes in CPU and `GPU=1` mode after M6 (2026-12-04).
-- Energy cannot be measured while charging over USB; needs adb over Wi-Fi.
+- Energy for 26B MoE cannot be measured while charging over USB and is still unmeasured; Gemma 4 E4B now has an
+  unplugged adb-free battery test (`results/npu-battery-20261223/`).
 - GPU core (M5): pool was being copied to the GPU every graph (4.18 GB per token); fixed, now 3.1 MB.
   On the Mac it is still a loss: 20.5-21.4 tok/s with Metal core + 4 GB pool vs 30-31.5 CPU-only.
   The earlier "divergence" was float noise from GPU vs CPU matmuls, not a bug.
@@ -267,7 +305,7 @@ confirmation; JSON-schema grammar lets models indent (20-40% more tokens); Home 
 
 1. Done: M4; abliterated routing comparison (`results/analysis/compare-q4_0-qat-vs-abl-q4_k.json`).
 2. Longer steady-state stock baseline (the same-prompt run still drifts, n=2).
-3. Wi-Fi adb, then unplugged energy and 10-minute thermal runs.
+3. Unplugged energy for E4B is done (adb-free, `results/npu-battery-20261223/`); 26B MoE energy and 10-minute thermal runs are still open.
 4. Done: GPU core on Adreno, negative for decode (M5, M6). Done: experts per token (`docs/notebook/02-experts-per-token.md`).
 5. Done: quality evidence for k=6 / k=4 (`docs/notebook/02-experts-per-token.md`). Trim M6 patches (metrics optional, drop concurrent mode).
 6. Done: write-up (`docs/writeup.md`) and README.

@@ -1,0 +1,17 @@
+Test: REHEARSAL. 3 good runs of 3 wanted. Ended: finished.
+REHEARSAL data: no energy numbers are given. Speeds only:
+mode       phase   runs   tok/s  each run
+split-cpu  prompt     3   118.4  120.9, 117.5, 118.4
+split-cpu  reply      3    15.4  15.4, 15.3, 15.5
+
+Rehearsal, step by step:
+  ok     the test saw the cable go
+  ok     every reading says 'not plugged' until the cable came back (2276 readings)
+  ok     current is negative (the battery gives) in every reading (2276 readings, 0 without an answer)
+  ok     no gap in the readings over 1.5 s (longest 0.4 s, 910 s with the cable out)
+  ok     the power button turned the screen off and the test lit it again (after 1.2 s)
+  ok     the model read the prompt and wrote with the cable out
+  ok     the test page was in front at every check (21 checks)
+  NOT TRIED the cable coming back ended the test at once
+  ok     the screen settings are back
+REHEARSAL PASSED, cable-back step not tried

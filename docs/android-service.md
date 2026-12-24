@@ -41,11 +41,15 @@ demo-chat / any app          engine-service process
   the script gives one Release tree (about 0.8 GB) for every APK variant.
   The OpenCL backend is on, but ggml-opencl is linked against `opencl-loader.c` instead of `libOpenCL.so`: 36
   trampolines that `JNI_OnLoad` points at the vendor library (`dlopen("libOpenCL.so")`, all functions or none). The
-  library has no `DT_NEEDED` entry for OpenCL (the script fails if it gets one), so it loads on a phone without it;
-  there `clGetPlatformIDs` reports no platform and ggml registers no OpenCL device (every prompt then stays on the
-  CPU). The manifest declares
-  `<uses-native-library android:name="libOpenCL.so" android:required="false"/>` (API 31+: needed to open a public
-  vendor library). The decode model never offloads (`n_gpu_layers` 0); a dense model is loaded with `-dev none`.
+  Hexagon NPU backend is also on by default (`HEXAGON=1`, `HEXAGON=0` to omit it): `libggml-htp-v73/v75/v79/v81.so`
+  (built by `scripts/build-hexagon-skel.sh`) are copied into `jniLibs/arm64-v8a/`, and FastRPC (`libcdsprpc.so`) is
+  opened at run time. The library has no `DT_NEEDED` entry for OpenCL or FastRPC (the script fails if it gets one), so
+  it loads on a phone without them; without OpenCL, `clGetPlatformIDs` reports no platform and ggml registers no OpenCL
+  device (every MoE prompt then stays on the CPU). The manifest declares `<uses-native-library android:name="libOpenCL.so"
+  android:required="false"/>` and `<uses-native-library android:name="libcdsprpc.so" android:required="false"/>`
+  (API 31+: needed to open public vendor libraries). The MoE decode model never offloads (`n_gpu_layers` 0); a dense
+  model loads with `-dev none` on the CPU or with `-dev HTP0 --no-host -fit off --load-mode mmap` (`n_gpu_layers` 999)
+  on the NPU.
   The script also builds `moeflash-core-test`, a shell driver of the same native code (below).
 - **JNI layer** (`moeflash_jni.cpp` over `moeflash-core.cpp`). `nativeLoad` builds the same flags the shell runs use
   (`-c 4096 -t N --moe-flash-mib N --moe-flash-policy lfu --moe-flash-direct
@@ -53,8 +57,10 @@ demo-chat / any app          engine-service process
   and passes them through llama.cpp's own argument parser and `common_init_from_params`, so the
   configuration path is the one the command-line tools use. A MoE model is then loaded through
   `moe_hybrid_session::create()` (`engine/moe-flash/moe-hybrid.h`), the same session as `llama-moe-session`; it refuses
-  to continue if the decode context came up without the engine. A dense model (pool size 0) is loaded with `-m -c -t -ngl 0` only,
-  and the load is refused if the engine came up anyway. `nativeModelInfo` reads a file's GGUF
+  to continue if the decode context came up without the engine. A dense model (pool size 0) loads with `-m -c -t -ngl 0
+  -dev none` on the CPU, or `-dev HTP0 --no-host -fit off --load-mode mmap` (`n_gpu_layers` 999) on the NPU (layer
+  weights and output head on HTP0, input embeddings mapped on the CPU), and the load is refused if the moe-flash engine
+  came up anyway. `nativeModelInfo` reads a file's GGUF
   metadata without loading it; a model with `<architecture>.expert_count` above 0 is a MoE model.
   Other entry points: tokenise, apply the model's chat template, generate with per-piece callbacks
   for answer text and thought text, a cancel flag checked before every token, a load-abort flag
@@ -103,9 +109,10 @@ demo-chat / any app          engine-service process
   is acceptable for a demo only; a real deployment would use `signature` or check caller
   signatures.
 - **Activity.** Status (loaded, queue, last tok/s, pool hit rate, RSS, MemAvailable, battery
-  temperature, thermal status), settings (pool MiB up to 4096, experts per token, threads, idle
-  unload, model path), load/unload, a storage test and a test prompt that goes through the same
-  AIDL client as other apps.
+  temperature, thermal status, GPU prompt state, neural chip state and NPU check result), settings
+  (pool MiB up to 4096, experts per token, threads, idle unload, model path, GPU prompt reading
+  Auto/Off, Neural chip Auto/CPU/NPU), load/unload, "Re-run NPU check", a storage test and a test
+  prompt that goes through the same AIDL client as other apps.
 
 ## AIDL contract
 
@@ -255,7 +262,8 @@ adb logcat -s 'MoeEngine:*' 'MoeDemo:*' 'moeflash-jni:*' 'moeflash-native:*' 'll
 ```
 
 Neural chip (dense models, the button of the same name): Auto picks the NPU on a 16 GB class phone (MemTotal 13.5 GiB
-or more) with a Hexagon V73+ DSP and an NPU library for it in the APK, else the CPU. On a 12 GB class phone (MemTotal
+or more) with a Hexagon V73+ DSP and an NPU library for it in the APK (`v73`, `v75`, `v79`, `v81` are packaged; only
+V73 on Nothing Phone (3) has been tested), else the CPU. On a 12 GB class phone (MemTotal
 10.5 to 13.5 GiB) the NPU is opt-in because memory is tight: Auto picks the CPU and the screen says so. CPU and NPU
 override the pick. Before the first NPU use per check key (device and DSP version, system and vendor fingerprints,
 model file, native libraries, app build, check version), the load runs a check: the CPU's 16 greedy words for a fixed
@@ -519,9 +527,11 @@ TTFT = demo-chat `job started` to first token. Notes: `results/service-gate9-app
 ## Limitations
 
 - One phone, phone on USB with the screen on. The 2026-12-04 sessions were cool and short; the GPU sessions of
-  2026-12-16 added 18 long-prompt jobs at k 6 and k 8, including warm starts and back-to-back jobs, but no
-  sustained hot steady state, no runs with the screen off or in doze, and none with other heavy apps competing
-  for memory.
+  2026-12-16 added 18 long-prompt jobs at k 6 and k 8, including warm starts and back-to-back jobs; the NPU sessions of
+  2026-12-21..23 tested Gemma 4 E4B on V73 (`results/npu-s1d-20261221/`, `results/npu-s2-map-20261222/`,
+  `results/npu-crash-marker-20261223/`), still on USB. The unplugged battery test (`results/npu-battery-20261223/`) ran
+  in the standalone `split-gate` test program, not the app. No sustained hot steady state, no runs with the screen off
+  or in doze, and none with other real user apps competing for memory.
 - Heat: the GPU route does not cool the CPU. The CPU zone reached 105-109 C on both routes. A warm start loses most
   of the GPU gain when the heat stop fires (TTFT 59-75 s instead of 41 s).
 - The cancel flag is checked between tokens, for dense models between prompt batches, and during a MoE prompt read
@@ -531,10 +541,13 @@ TTFT = demo-chat `job started` to first token. Notes: `results/service-gate9-app
 - A kernel build failure in ggml-opencl calls `exit(1)` and ends the service process (about 300 call sites; not
   patched). `JNI_OnLoad` opens `libOpenCL.so` also when the setting is Off: ggml-opencl probes its devices once per
   process, so loading it later would leave the GPU off until the process restarts.
-- Implemented but not exercised on the phone: the idle-unload timeout, the memory guard under real
-  memory pressure (only the override test), the session's GPU memory guard (MemAvailable < 2.5 GB during a GPU
-  read; never triggered), the dense-model size check, the unload button and the
-  activity's own prompt box (load and unload through the adb hook and the storage test were run).
+- Implemented but not exercised on the phone: the idle-unload timeout, the memory guard against real
+  competing user apps (exercised with an override test and with a synthetic memory filler in
+  `results/npu-s2-map-20261222/`), the session's GPU memory guard (MemAvailable < 2.5 GB during a GPU
+  read; never triggered), the unload button and the
+  activity's own prompt box (the dense-model size check was exercised at 5 GiB held in
+  `results/npu-s1d-20261221/`, and load, unload and storage test were run through the adb hooks).
+- NPU libraries for V75, V79, and V81 are packaged in the APK, but nothing has been run on those chips.
 - Not exercised: `seed` and sampling at temperature above 0 with a grammar, grammars that allow
   special tokens, more than one stop string matching, `thinking` on the E4B, long conversations
   near the 4096-token context, a model switch while several jobs for different models are queued
@@ -555,5 +568,6 @@ TTFT = demo-chat `job started` to first token. Notes: `results/service-gate9-app
   the test).
 - Activities do not start while the phone is asleep or locked, so the adb hooks need an awake
   phone. Both activities keep the screen on while visible.
-- No unit or instrumented tests in the Gradle project; verification was the on-phone procedure
-  above.
+- 61 JVM unit tests in `android/engine-service/src/test/` (`NpuPolicyTest`, `NpuRunGuardTest`;
+  `./gradlew :engine-service:testDebugUnitTest`, verified in `results/npu-crash-marker-20261223/test-after.txt`); no
+  instrumented tests in the Gradle project.

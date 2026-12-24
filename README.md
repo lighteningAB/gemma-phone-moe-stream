@@ -13,7 +13,7 @@ https://github.com/user-attachments/assets/3f0bf529-153b-4f49-8221-7192718cbf59
 | **Decode** | **14.11 tok/s** prose, **11.94 tok/s** code (stock llama.cpp: 4.54 / 3.45) |
 | **Long prompt** | First token after a 2,722-token prompt in **40.9 s** in the app (CPU only: 98-105 s) |
 | **Memory** | 6.9 GB peak RSS (stock: ~11.4 GB) |
-| **Engine** | 22 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
+| **Engine** | 24 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
 
 Full write-up: [docs/writeup.md](docs/writeup.md).
 
@@ -122,6 +122,69 @@ Conditions: phone only, one job at a time, each run started at battery 38 C or l
 route, a GPU zone of 45 C or lower; 64-token answers, greedy. Details: [results/service-gate10-app](results/service-gate10-app/README.md),
 [results/gpu-moe-session-g10](results/gpu-moe-session-g10/README.md),
 [results/quality-session-k8](results/quality-session-k8/report.md).
+
+### Small model (Gemma 4 E4B) on the NPU
+
+On a 16 GB phone with a Hexagon V73 or newer DSP (13.5 GiB or more reported RAM), the app runs Gemma 4 E4B (5.15 GB)
+on the NPU automatically after a first-load check passes; 12 GB phones (10.5 to 13.5 GiB) use the CPU by default with
+the NPU as opt-in, and phones under 10.5 GiB or with V69 or older stay on the CPU. Only Hexagon V73 on Nothing Phone (3)
+has been tested; V75, V79, and V81 libraries are built but **not tested**. On Phone (3), the NPU writes replies faster
+(15.6 vs 11.4 tok/s in the app) and cuts net energy for a 500-token prompt + 150-token reply from 161.4 J (CPU) to
+**105.0 J** in the unplugged test program, **but** a loaded NPU session idles at 1.00 W against 0.63 W on the CPU, so
+sitting loaded and idle for roughly **2.5 minutes** per message uses up that saving (computed estimate, not directly
+measured).
+
+Here **prompt** means the text the model reads, and **reply** means the text the model writes. The app's pick is
+implemented in [`NpuPolicy.kt`](android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt) and tested in
+[`NpuPolicyTest.kt`](android/engine-service/src/test/kotlin/dev/moeflash/engine/NpuPolicyTest.kt):
+
+- **Hexagon V69 or older** (example: Nothing Phone (2)): main processor (CPU). The NPU mode needs V73 or newer.
+- **Hexagon V73** (example: Nothing Phone (3), Snapdragon 8s Gen 4, 16 GB): the only chip tested on hardware.
+- **Hexagon V75, V79, and V81 (not tested):** the DSP libraries are built and packaged
+  ([`scripts/build-hexagon-skel.sh`](scripts/build-hexagon-skel.sh)), but nothing was run on those chips. No speeds
+  exist for them. Other DSP versions without a packaged library stay on the CPU.
+
+The **Neural chip** setting (`Auto` / `CPU` / `NPU`) overrides the RAM rule, but it still requires a V73+ library, a
+passed first-load check, and no recorded NPU crash. On the CPU, the loader maps the embedding tables (2.7 GiB) from the
+model file and keeps a rearranged copy of the layers and head (2.6 GiB) in RAM. On the NPU, the embedding tables
+(2.7 GiB) stay mapped from the file (`--load-mode mmap`) while the layers and head (2.7 GiB) are copied into NPU
+memory, leaving about 2.5 GB more `MemAvailable` than a private copy. A crash marker watches every NPU load, reply,
+check, and unload: a native crash turns the NPU off until the user taps "Re-run NPU check", while low-memory kills do
+not count as a chip fault during replies.
+
+![Which setup a phone gets for Gemma 4 E4B by Hexagon chip generation and RAM](docs/img/npu-setup-decision.svg)
+
+![Which processor reads the prompt and which writes the reply in each Gemma 4 E4B setup, with memory copies](docs/img/npu-modes-processors.svg)
+
+App runs (on USB) and test-program battery runs (unplugged) use different binaries and prompt lengths, so the table
+keeps them separate:
+
+| Setup | Chip / status | Where measured | Prompt (tok/s) | Reply (tok/s) | 500 + 150 net energy | Loaded idle |
+| --- | --- | --- | --- | --- | --- | --- |
+| **CPU** | V73, Phone (3) | App (on USB, 517 in / 256 out, mean of 3) | 126.8 | 11.4 | — | — |
+| **NPU** | V73, Phone (3) | App (on USB, 517 in / 256 out, mean of 3) | 73.8 | 15.6 | — | — |
+| **NPU (mapped embeddings)** | V73, Phone (3) | App (on USB, 517 in / 256 out, 3 runs) | 73.5–73.7 | 14.7–14.8 | — | — |
+| **CPU** | V73, Phone (3) | Test program `split-gate` (unplugged, 12-run test) | 120.3 | 11.7 | **161.4 J** (172.3 gross) | 0.63 W |
+| **GPU** | V73, Phone (3) | Test program `split-gate` (unplugged; not in app for E4B) | 245.4 | 12.5 | **131.3 J** (140.4 gross) | 0.66 W |
+| **NPU** | V73, Phone (3) | Test program `split-gate` (unplugged) | 73.9 | 15.7 | **105.0 J** (121.2 gross) | 1.00 W |
+| **CPU reads, NPU writes** (`split-cpu`) | V73, Phone (3) | Test program `split-gate` only (**not in the app**) | 119.0 | 15.4 | **115.4 J** (129.2 gross) | 1.01 W |
+| **NPU** | **V75 / V79 / V81** | **Not tested** (libraries built, nothing run) | — | — | — | — |
+
+Battery details (12 of 12 runs good):
+
+- **Energy per 500-token prompt + 150-token reply (net of idle):** NPU **105.0 J**, CPU reads + NPU writes (test program
+  only) **115.4 J**, GPU **131.3 J**, CPU **161.4 J**.
+- **Idle draw vs saving (computed estimate):** at 1.00 W vs 0.63 W (+0.37 W), leaving the NPU session loaded and idle
+  for roughly **2.5 minutes** per message uses up the 56.4 J net saving (`56.4 / 0.37 = 152 s`).
+- **Long prompts (computed estimate):** the GPU reads prompts more cheaply than the NPU (0.0416 vs 0.0609 J/tok net), so
+  for a 150-token reply they break even around 1,863 prompt tokens. At **1,900 prompt + 150 reply tokens**, GPU is
+  **189.5 J** net against **190.3 J** net on the NPU (computed linearly from the 553-token prompt medians).
+- **Splits:** "CPU reads, NPU writes" (`split-cpu`) exists only in the test program, not in the app. The "GPU reads, NPU
+  writes" split was dropped because holding both copies made Android close other apps.
+- **Battery test limits:** one phone (Nothing Phone (3)), a standalone test program (`split-gate`) rather than the app,
+  screen kept on, aeroplane mode on with Wi-Fi left on, and repeated 553-token prompt / 150-token reply batches.
+
+Every source file, line number, and calculation for this section: [`results/npu-options-20261224/README.md`](results/npu-options-20261224/README.md).
 
 ### How close to the hardware limit
 
@@ -271,7 +334,11 @@ Other switches in `engine/moe-flash/` are experiments that did not pay; notebook
   one 2,722-token prompt (plus the 40-item quality set), 64-token answers.
 - **Heat and context:** speed falls about 30% at the hot steady state, and per-token time rises from
   126 to 196 ms between about 170 and 2,700 tokens of context.
-- **No energy numbers:** every run was on USB power with the screen on.
+- **Energy numbers:** every 26B MoE run was on USB power with the screen on and has no energy measurement. For Gemma 4
+  E4B, one unplugged battery test ran on Phone (3) in the standalone test program (`split-gate`), screen on, aeroplane
+  mode on with Wi-Fi left on ([`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt)).
+- **NPU hardware coverage:** only Hexagon V73 on Nothing Phone (3) (16 GB) was tested. Libraries for V75, V79, and V81
+  are built and packaged but not tested on any phone.
 - **Not a like-for-like build:** stock ran on the CPU build with `-c 2048`; the engine ran on the OpenCL
   build with `-ngl 0 -c 4096`. Stock on the OpenCL build loads into anonymous memory and the watchdog kills it.
 - **Memory ceiling:** the watchdog kills an 8 GB pool with a 2,674-token prompt.
