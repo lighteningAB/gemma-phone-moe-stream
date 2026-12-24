@@ -34,6 +34,7 @@ std::atomic<bool> g_moeflash_abort_load{false};
 void moeflash_process_init() {
     setenv("GGML_HEXAGON_NHMX", "0", 0);
     setenv("GGML_HEXAGON_HOSTBUF", "0", 0); // no HTP0-HOST buffer type at all (output and compute buffers included)
+    setenv("GGML_HEXAGON_IDLE_MS", "1000", 0); // withdraw DSP power votes after 1 s idle; 0 turns it off
 }
 
 moeflash_npu_guard::~moeflash_npu_guard() {

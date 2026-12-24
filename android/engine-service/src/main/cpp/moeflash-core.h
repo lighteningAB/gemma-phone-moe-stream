@@ -104,7 +104,8 @@ struct moeflash_engine {
 };
 
 // Call once at process start, before any other llama/ggml call: sets what the Hexagon backend reads when the backend
-// registry is first built (GGML_HEXAGON_NHMX=0: HVX only; HMX gives wrong text on v73). A value already set is kept.
+// registry is first built (GGML_HEXAGON_NHMX=0: HVX only, HMX gives wrong text on v73; GGML_HEXAGON_HOSTBUF=0;
+// GGML_HEXAGON_IDLE_MS=1000: drop DSP power votes after 1 s idle, 0 turns it off). A value already set is kept.
 void moeflash_process_init();
 // Hexagon arch the compute DSP reports (73 = V73), without loading a model: the real one, not capped to the oldest
 // supported (73) as the backend does. 0 if unknown: no Qualcomm DSP, libcdsprpc.so not loadable, a build without

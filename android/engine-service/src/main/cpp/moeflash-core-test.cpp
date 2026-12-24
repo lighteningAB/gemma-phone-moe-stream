@@ -178,7 +178,9 @@ static int run_check(moeflash_load_args la, const std::string & text, int n) {
         t = std::chrono::steady_clock::now();
         la.device = MOEFLASH_DEVICE_NPU;
         auto e = moeflash_load(la);
-        fprintf(stderr, "metric: chk_npu_load_ms=%.0f\nmetric: svc_device=%s\n", ms_since(t), e->device_desc.c_str());
+        const char * idle_ms_env = getenv("GGML_HEXAGON_IDLE_MS");
+        fprintf(stderr, "metric: chk_npu_load_ms=%.0f\nmetric: svc_device=%s\nmetric: svc_npu_idle_ms=%s\n",
+                ms_since(t), e->device_desc.c_str(), idle_ms_env ? idle_ms_env : "");
         t = std::chrono::steady_clock::now();
         npu = moeflash_score(e.get(), all, (int) ref.size(), K);
         fprintf(stderr, "metric: chk_score_ms=%.0f\n", ms_since(t));
@@ -285,6 +287,8 @@ int main(int argc, char ** argv) {
     fprintf(stderr, "moeflash-core-test: GPU prompt: %s\n", moeflash_gpu_status(e.get()).c_str());
     fprintf(stderr, "metric: svc_device=%s\n", e->device_desc.c_str());
     fprintf(stderr, "metric: svc_npu_arch=%d\n", moeflash_npu_arch());
+    const char * idle_ms_env = getenv("GGML_HEXAGON_IDLE_MS");
+    fprintf(stderr, "metric: svc_npu_idle_ms=%s\n", idle_ms_env ? idle_ms_env : "");
 
     moeflash_gen_args ga;
     if (chat) {
