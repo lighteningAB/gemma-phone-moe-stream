@@ -395,6 +395,21 @@ class NpuPolicyTest {
         assertEquals(ChatStateConfig(32768, true), NpuPolicy.chatStateForLoad(forNpu = false, chatState8bit = true, explicitContextTokens = 65536))
     }
 
+    // ---- MoE: a 16 GB phone that reads prompts on the GPU keeps 16-bit (the 8-bit state slows the GPU read) ----
+
+    @Test fun moeAutoKeeps16BitOnlyWithGpuPromptAndFullPool() {
+        assertEquals(ChatStateConfig(16384, false), NpuPolicy.moeChatState(null, null, gpuPromptReady = true, poolMib = 4096))
+        assertEquals(ChatStateConfig(8192, false), NpuPolicy.moeChatState(null, 8192, gpuPromptReady = true, poolMib = 4096))
+        assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(null, null, gpuPromptReady = false, poolMib = 4096))
+        assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(null, null, gpuPromptReady = true, poolMib = 2048))
+        assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(null, null, gpuPromptReady = true, poolMib = 1024))
+    }
+
+    @Test fun moeUserChoiceWins() {
+        assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(true, null, gpuPromptReady = true, poolMib = 4096))
+        assertEquals(ChatStateConfig(4096, false), NpuPolicy.moeChatState(false, null, gpuPromptReady = true, poolMib = 4096))
+    }
+
     // ---- Rule 3: dense no-repack applies only to CPU in 8 GB profile; combined dense memory check ----
 
     @Test fun denseNoRepackAppliesOnlyToCpuIn8GbProfileNeverNpu() {

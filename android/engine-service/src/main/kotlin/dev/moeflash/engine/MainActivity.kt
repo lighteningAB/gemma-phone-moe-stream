@@ -155,7 +155,7 @@ class MainActivity : Activity() {
 
     /** adb hooks: am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
      *    --es action set [--es profile auto|16|12|8|custom] [--ei pool_mib N] [--es gpu_prompt auto|off] [--ei k K]
-     *        [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu] [--es chat_state 8bit|16bit]
+     *        [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu] [--es chat_state auto|8bit|16bit]
      *        (persisted settings, as the Save button; apply at the next load; an empty path = auto; pool_mib or k
      *        switch the profile to Custom, keeping the other value; dense_device is the Neural chip button, any case;
      *        chat_state toggles 8-bit vs 16-bit chat state for CPU/MoE loads)
@@ -223,16 +223,17 @@ class MainActivity : Activity() {
                 }
                 intent.getStringExtra("chat_state")?.lowercase()?.let { cs ->
                     when (cs) {
+                        "auto" -> chatState8bitChoice = null
                         "8bit" -> chatState8bit = true
                         "16bit" -> chatState8bit = false
-                        else -> Log.e(EngineHost.TAG, "settings: unknown chat_state '$cs' (8bit or 16bit); chat state left at ${if (chatState8bit) "8bit" else "16bit"}")
+                        else -> Log.e(EngineHost.TAG, "settings: unknown chat_state '$cs' (auto, 8bit or 16bit); chat state left at ${if (chatState8bit) "8bit" else "16bit"}")
                     }
                 }
                 EngineHost.settingsChanged()
                 Log.i(EngineHost.TAG, "settings: profile $profile (MemTotal ${Settings.memTotalKb()} kB), pool $poolMib MiB, " +
                     "GPU prompt reading ${if (gpuPrompt) "Auto" else "Off"}, k=$expertsPerToken, " +
                     "model path '$modelPath', expert file '$stagePath', neural chip ${neuralChip.label}, " +
-                    "chat state ${if (chatState8bit) "8bit" else "16bit"} (apply at the next load)")
+                    "chat state ${when (chatState8bitChoice) { null -> "auto"; true -> "8bit"; false -> "16bit" }} (apply at the next load)")
             }
             "status" -> thread { Log.i(EngineHost.TAG, "status: ${(EngineHost.gpuStatus() + "\n" + EngineHost.neuralChipStatus()).replace("\n", "; ")}") }
             "load" -> EngineHost.requestLoad()

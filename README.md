@@ -138,7 +138,8 @@ The engine app now adjusts its memory use for smaller phones and longer chats:
   by default and raise the default context from 4,096 to 16,384 tokens (max 32,768). On the Mac (26B), 16,384
   tokens at 8-bit takes 329 MiB, less than 4,096 at 16-bit (380 MiB), with chat KL 0.0083. **NPU loads keep
   16-bit chat state and the 4,096-token default context** (up to 8,192 if set explicitly), even when 8-bit
-  chat state is on.
+  chat state is on. A 16 GB phone that reads prompts on the GPU also keeps 16-bit, with the 16,384-token
+  context, because the 8-bit state slows that read (26B, Phone 3, 2,740 tokens: 38 vs 59 tok/s, same answers).
 - **Trimmed chats:** when an app drops old messages, the service cuts that run from the chat state in place
   and reads only the new text instead of re-reading the rest of the chat. If the sliding window has already
   overwritten needed cells (as in an edited or new chat after a long one), the service reads the prompt again.
