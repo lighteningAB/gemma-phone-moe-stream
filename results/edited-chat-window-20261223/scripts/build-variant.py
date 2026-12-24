@@ -1,7 +1,7 @@
 # builds a shell driver from another core source with the llama.cpp libraries of build/core-mac (run from the repository root):
 # build-variant.py DIR_WITH_CORE_CPP_AND_H OUT_BINARY DRIVER_CPP   (env EXTRA_CXX, EXTRA_LD: more flags)
 import json,subprocess,sys,re,os
-root=os.getcwd(); d,out,test=sys.argv[1:4]; B=root+'/build/core-mac'; S=root+'/android/engine-service/src/main/cpp'
+root=os.getcwd(); d,out,test=sys.argv[1:4]; B=root+'/build/core-mac'; S=root+'/android/engine-core/src/main/cpp'
 cc=[c for c in json.load(open(B+'/compile_commands.json')) if c['file'].endswith('/moeflash-core.cpp')][0]['command']
 def comp(src,o):
     c=cc.replace('-I'+S,os.environ.get('EXTRA_CXX','')+' -I'+d+' -I'+S); c=re.sub(r' -o \S+ ',' -o '+o+' ',c); c=re.sub(r' -c \S+$',' -c '+src,c)

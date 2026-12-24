@@ -15,7 +15,7 @@ Working notes for whoever picks this up next (human or agent). Updated
 | Engine (M1–M6) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging ring for prompts (`patches/0026`, 16 slots, 54 MB; was 428 MB copy, `MOE_FLASH_STAGE_RING=0`), adaptive lookahead on small pools, Q2_K/Q3_K head screen option, direct I/O |
 | Routing analysis | `docs/notebook/01-routing-analysis.md`, `tools/trace/` | done for the original model |
 | GPU prompt path (hybrid session) | `engine/moe-flash/moe-hybrid.*`, `moe-hybrid-policy.*`, `tools/moe-hybrid/` (`llama-moe-session`), `tools/moe-gpupack/`, patches `0015`-`0022` | default in the CLI session tool and the service since the `gpu-experts` merge (2026-12-16); last CPU-only build: tag `cpu-only-v1` |
-| Android service | `android/` | GPU prompt path on by default (Auto / Off); memory profiles (Auto / 16 / 12 / 8 GB / Custom); 8-bit chat state + 16k default context + in-place trim for CPU/MoE; Hexagon NPU for dense models (16-bit / 4k default, PRs #19, #20, #22, #25) |
+| Android service | `android/` | `engine-core` embeddable library + `engine-service` wrapper app; GPU prompt path on by default (Auto / Off); memory profiles (Auto / 16 / 12 / 8 GB / Custom); 8-bit chat state + 16k default context + in-place trim for CPU/MoE; Hexagon NPU for dense models (16-bit / 4k default, PRs #18, #19, #20, #22, #25) |
 | Hexagon NPU path (dense models) | `patches/0023`-`0025`, `0027`, `scripts/build-hexagon-skel.sh`, `NpuPolicy.kt`, `NpuRunGuard.kt`, `moeflash-core.cpp` | merged (PRs #19, #20, #22) + idle-power fix (`0025`, `GGML_HEXAGON_IDLE_MS=1000` default in app); tested on V73 Phone 3 only; V75/V79/V81 skels built, not tested |
 | E4B unplugged battery tests | `results/npu-battery-20261223/`, `results/npu-idle-20261224/` | done (12/12 runs good each, standalone `split-gate`, Phone 3) |
 
@@ -214,17 +214,18 @@ context. Used by `llama-moe-session` and the service, on by default. Notes: `res
 
 ## Android service app (2026-12-04, updated 2026-12-24)
 
-`android/`: `engine-service` (foreground service, AIDL, one FIFO queue), `client` library, `demo-chat`.
+`android/`: `engine-core` (embeddable library with native engine, `EngineHost`, `Settings`, `EngineService`, `NpuPolicy`, `NpuRunGuard`), `engine-service` (thin wrapper app exporting the foreground service, AIDL, one FIFO queue), `client` library, `demo-chat`.
 First gate (2026-12-04, CPU-only build with the old flags), prose prompt, 128 tokens, 4 GB pool, 8 experts, cool:
 decode 7.80 / 8.03 / 7.75 tok/s, RSS 7.66 GB (shell: 6.48 GB), no kills of the service. Queue, cancel and
 client-death handling work. Model must sit in app-internal storage or `/data/local/tmp`; app-specific external
 storage goes through FUSE and `O_DIRECT` reads come from the page cache there.
 Since 2026-12-16 the service is built with the dotprod/i8mm flags and the OpenCL backend (loaded from the vendor at
 runtime: `uses-native-library libOpenCL.so required=false`, dlopen trampolines, no link dependency) and reads long
-prompts on the GPU by default (above). Since 2026-12-23 (PRs #19, #20, #22) it also ships the Hexagon NPU backend
-(`libcdsprpc.so required=false`, `libggml-htp-v73/v75/v79/v81.so`) for dense models, with `NpuPolicy` tiering,
-first-load verification, mapped embeddings (`--load-mode mmap`), and the `NpuRunGuard` crash marker (66 JVM unit
-tests, including pure-function tests for NPU chat-state and dense memory rules). Memory profiles (#15, #17: Auto by
+prompts on the GPU by default (above). Since 2026-12-23 (PRs #18, #19, #20, #22) the engine lives in `:engine-core` (so an app can embed it without a
+separate service app) and ships the Hexagon NPU backend (`libcdsprpc.so required=false`,
+`libggml-htp-v73/v75/v79/v81.so`) for dense models, with `NpuPolicy` tiering, first-load verification, mapped
+embeddings (`--load-mode mmap`), and the `NpuRunGuard` crash marker (66 JVM unit tests across `:engine-core` and
+`:engine-service`, including pure-function tests for NPU chat-state and dense memory rules). Memory profiles (#15, #17: Auto by
 MemTotal >= 13 GiB / 9.5 GiB, or 16 / 12 / 8 GB / Custom), 8-bit chat state with 16k default context and in-place
 trimming (#14, CPU/MoE only; NPU keeps 16-bit / 4k default, max 8,192 explicit), staging ring (`patches/0026`, #13),
 and Q2_K cached head screen + file-backed CPU dense loads in the 8 GB profile (#16, #17) are merged. A real 8 GB

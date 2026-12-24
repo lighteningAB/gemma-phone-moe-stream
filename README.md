@@ -148,6 +148,10 @@ The engine app now adjusts its memory use for smaller phones and longer chats:
   (169 MB less memory, about 3.5% slower decode on Phone 3). CPU dense loads skip weight repacking so weights
   stay file-backed (E4B on Phone 3: anonymous memory 0.43 vs 2.64 GB; prompt 36 vs 86 tok/s, decode 8.9 vs
   10.5 tok/s). NPU loads never skip repacking.
+- **Embeddable engine library (`engine-core`):** the native engine, `EngineHost`, `Settings`, `EngineService`,
+  NPU policy/guard and Hexagon DSP libraries now live in the `:engine-core` Android library, so an app can
+  run the engine itself without installing a second app. The separate `engine-service` app wraps `:engine-core`.
+  See [docs/android-service.md](docs/android-service.md).
 - **8 GB phones are not tested yet:** no real 8 GB phone has been run. In a memory-filler simulation on
   Nothing Phone (3), 26B ran at about 8.2 GB effective memory (4.96 tok/s decode, 26.8 tok/s prompt). At
   about 7.4 GB effective memory, 26B was killed by Android's low-memory killer (`lmkd`) and E4B without
@@ -168,8 +172,8 @@ identical reply tokens and no wake or decode slowdown. Before that fix, a loaded
 estimate, not directly measured).
 
 Here **prompt** means the text the model reads, and **reply** means the text the model writes. The app's pick is
-implemented in [`NpuPolicy.kt`](android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt) and tested in
-[`NpuPolicyTest.kt`](android/engine-service/src/test/kotlin/dev/moeflash/engine/NpuPolicyTest.kt):
+implemented in [`NpuPolicy.kt`](android/engine-core/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt) and tested in
+[`NpuPolicyTest.kt`](android/engine-core/src/test/kotlin/dev/moeflash/engine/NpuPolicyTest.kt):
 
 - **Hexagon V69 or older** (example: Nothing Phone (2)): main processor (CPU). The NPU mode needs V73 or newer.
 - **Hexagon V73** (example: Nothing Phone (3), Snapdragon 8s Gen 4, 16 GB): the only chip tested on hardware.
@@ -367,7 +371,7 @@ Other switches in `engine/moe-flash/` are experiments that did not pay; notebook
 | `patches/` | Patch series for llama.cpp at the commit in `patches/BASE` |
 | `scripts/` | Patches, host and Android builds, push, engine tests |
 | `bench/` | Phone benchmark harness, configs, prompts ([bench/README.md](bench/README.md)) |
-| `android/` | Engine service app and the four demo apps ([docs/android-service.md](docs/android-service.md)) |
+| `android/` | `engine-core` library, `engine-service` wrapper app, `client` library, and demo apps ([docs/android-service.md](docs/android-service.md)) |
 | `tools/` | Flash micro-benchmark, routing traces, quality experiments, `moe-gpupack` (GPU expert file), `llama-moe-session` (`tools/moe-hybrid/`) |
 | `results/` | Raw CSVs and logs from every run cited in the docs |
 | `docs/` | Write-up, engine design, notebooks, demo videos |

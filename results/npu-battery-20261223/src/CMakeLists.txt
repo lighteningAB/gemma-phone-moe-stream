@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.22)
 project(npu_battery C CXX)
 get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
-add_subdirectory("${ROOT}/android/engine-service/src/main/cpp" core EXCLUDE_FROM_ALL)
+add_subdirectory("${ROOT}/android/engine-core/src/main/cpp" core EXCLUDE_FROM_ALL)
 add_executable(split-gate split-gate.cpp)
 set_target_properties(split-gate PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_link_libraries(split-gate PRIVATE moeflash_core)

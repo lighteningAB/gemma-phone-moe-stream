@@ -142,7 +142,17 @@ object EngineHost {
     fun init(context: Context) {
         if (::app.isInitialized) return
         app = context.applicationContext
+        // compiled OpenCL programs are cached here (ggml-opencl reads it when the GPU side starts); an app has no
+        // usable default temp directory, without this the cache would be off
+        runCatching { android.system.Os.setenv("GGML_OPENCL_KERNEL_CACHE_DIR", File(app.cacheDir, "opencl-kernels").absolutePath, true) }
         settings = Settings(app)
+        // memory pressure: the GPU-side model goes. Registered here so it works in whichever app and process hosts
+        // the engine (the engine-service app, or an app's own ":engine" process)
+        app.registerComponentCallbacks(object : android.content.ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) = this@EngineHost.onTrimMemory(level)
+            override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {}
+            @Deprecated("Deprecated in Java") override fun onLowMemory() {}
+        })
         checks = app.getSharedPreferences("npu_check", Context.MODE_PRIVATE)
         val runs = app.getSharedPreferences("npu_run", Context.MODE_PRIVATE)
         guard = NpuRunGuard(object : RunStore {

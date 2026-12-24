@@ -5,7 +5,7 @@
 # and t3/npu-cpu-reads-npu-writes in the repository. One model runs at a time, on THREADS threads (default 4).
 set -euo pipefail
 R="$(cd "$(dirname "$0")/.." && pwd)"; ROOT="$(cd "$R/../.." && pwd)"; cd "$ROOT"
-W=build/edited-chat; mkdir -p $W/out; W="$ROOT/$W"; C=android/engine-service/src/main/cpp; T="$ROOT/$C/moeflash-core-test.cpp"
+W=build/edited-chat; mkdir -p $W/out; W="$ROOT/$W"; C=android/engine-core/src/main/cpp; T="$ROOT/$C/moeflash-core-test.cpp"
 DOCS=(bench/prompts/long-research.txt bench/prompts/chat-doc.txt bench/prompts/sk3-ferry-q.txt docs/notebook/0[1-7]-*.md docs/writeup.md docs/design.md docs/STATE.md)
 PR14=origin/t3/chat-state-q8-trim; NPU=t3/npu-cpu-reads-npu-writes; TEXT=bench/prompts/long-research.txt
 N=${THREADS:-4}; [ ! -f $W/max-threads ] || [ "$N" -le "$(cat $W/max-threads)" ] || N=$(cat $W/max-threads) # a limit that can be set while a chain of steps runs

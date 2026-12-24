@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Demo only: "normal" means any app that declares the permission gets it at install time.
          A real deployment would use "signature" or an allow-list of caller signatures. -->
@@ -8,10 +9,6 @@
         android:label="Use the moe-flash inference engine"
         android:protectionLevel="normal" />
 
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
     <application
         android:name=".EngineApp"
         android:allowBackup="false"
@@ -19,16 +16,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="moe-flash engine"
         android:theme="@android:style/Theme.DeviceDefault.Light">
-
-        <!-- the vendor OpenCL library for the GPU prompt path (API 31+: an app may load a public vendor library only
-             when it declares it). Not required: without it the engine runs on the CPU. -->
-        <uses-native-library
-            android:name="libOpenCL.so"
-            android:required="false" />
-        <!-- the FastRPC library for the Hexagon NPU (dense models on the NPU); opened at run time by the engine -->
-        <uses-native-library
-            android:name="libcdsprpc.so"
-            android:required="false" />
 
         <activity
             android:name=".MainActivity"
@@ -41,14 +28,16 @@
             </intent-filter>
         </activity>
 
+        <!-- the service itself is declared in :engine-core; here it is shared with other apps -->
         <service
             android:name=".EngineService"
             android:exported="true"
-            android:foregroundServiceType="specialUse"
-            android:permission="dev.moeflash.engine.permission.BIND_ENGINE">
+            android:permission="dev.moeflash.engine.permission.BIND_ENGINE"
+            tools:replace="android:exported">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="On-device language model inference shared with other apps over a bound interface" />
+                android:value="On-device language model inference shared with other apps over a bound interface"
+                tools:replace="android:value" />
             <intent-filter>
                 <action android:name="dev.moeflash.engine.BIND" />
             </intent-filter>

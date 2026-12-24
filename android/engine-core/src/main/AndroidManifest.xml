@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- the vendor OpenCL library for the GPU prompt path (API 31+: an app may load a public vendor library only
+             when it declares it). Not required: without it the engine runs on the CPU. -->
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false" />
+        <!-- the FastRPC library for the Hexagon NPU (dense models on the NPU); opened at run time by the engine -->
+        <uses-native-library
+            android:name="libcdsprpc.so"
+            android:required="false" />
+
+        <!-- Private by default. The engine-service app makes it exported with a permission; an app that embeds the
+             engine should give it its own process (android:process=":engine") so a low-memory kill of the model
+             does not take the app's screen with it. -->
+        <service
+            android:name="dev.moeflash.engine.EngineService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="On-device language model inference" />
+        </service>
+    </application>
+</manifest>

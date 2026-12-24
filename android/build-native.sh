@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Builds libmoeflash_jni.so (arm64-v8a, Release, OpenCL backend loaded at run time) and copies it into
-# engine-service/src/main/jniLibs so Gradle packages it. Run before ./gradlew assembleDebug.
+# engine-core/src/main/jniLibs so Gradle packages it. Run before ./gradlew assembleDebug.
 # Also builds the shell test driver moeflash-core-test (same native code, not packaged) into $BUILD.
 # Env: ANDROID_HOME or ANDROID_SDK (default ~/Library/Android/sdk), NDK_VERSION, ANDROID_NDK, JOBS
 #      OPENCL=0: CPU-only library (no OpenCL backend at all). Default 1.
 #      HEXAGON=0: no Hexagon NPU backend and no DSP libraries in the APK. Default 1: needs the output of
 #                 scripts/build-hexagon-skel.sh (android/build/hexagon-sdk-min and hexagon-skel/<ver>/); the
 #                 skels libggml-htp-v73/v75/v79/v81.so are copied into jniLibs next to libmoeflash_jni.so (the
-#                 app extracts native libraries at install, see engine-service/build.gradle.kts). All four must be
+#                 app extracts native libraries at install, see engine-core/build.gradle.kts and engine-service/build.gradle.kts). All four must be
 #                 there, each with a .stamp matching the current tree (scripts/hexagon-skel-stamp.sh), or the build stops.
 #      ARM_ARCH: -march for the ggml CPU backend (default armv8.6-a+dotprod+i8mm+fp16, as the prod shell builds;
 #                ARM_ARCH= (empty) for the NDK default)
@@ -57,8 +57,8 @@ else
 fi
 
 BUILD="$HERE/build/native-arm64-v8a"
-OUT="$HERE/engine-service/src/main/jniLibs/arm64-v8a"
-cmake -S "$HERE/engine-service/src/main/cpp" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+OUT="$HERE/engine-core/src/main/jniLibs/arm64-v8a"
+cmake -S "$HERE/engine-core/src/main/cpp" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_TOOLCHAIN_FILE="$TC" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-34 \
   -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON "${EXTRA[@]}"
 cmake --build "$BUILD" -j "${JOBS:-$(getconf _NPROCESSORS_ONLN)}" --target moeflash_jni moeflash-core-test
