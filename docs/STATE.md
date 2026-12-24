@@ -171,9 +171,10 @@ Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`
     in the per-slot gate wait (`MOE_FLASH_GATE_SPIN_US`, default spin; -3% cool, -2% hot, l22); X4 excluded
     or 5 threads when hot (inside run-to-run spread, l23).
   - Sustained, on the charger, 25 back-to-back prose runs: hot / cool 0.81-0.83; every CPU cluster is capped
-    (X4 3.21 -> 1.92 GHz). Charging lowers cool decode too (about 11.9 against 13.6-14.1 on battery).
-  - `bench/run.py` stops before a repeat below `min_battery_pct` (20) on battery: a run set at 18% -> 4% shut
-    the phone down.
+    (X4 3.21 -> 1.92 GHz). Cool decode in these sets is about 11.9 against 14.0-14.1 in l14 and l19 (same
+    settings, also on the charger); the cause is not isolated (later build, no cooldown between repeats).
+  - `bench/run.py` stops before a repeat below `min_battery_pct` (20) when the phone reports no power source:
+    a run set whose recorded level fell 18% -> 4% ended with the phone shut down.
   - Remaining limits: flash read wait for misses lookahead cannot predict, heat. Not measured: J / token for
     l22-l23 (on the charger), 4 threads hot (Mac slept during the arm).
 

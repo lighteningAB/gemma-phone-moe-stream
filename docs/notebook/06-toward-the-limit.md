@@ -441,8 +441,8 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 - Phone, 1 round each, warm (cooldown to 38 C reached only before the first run): FLASH_ATTN_EXT at long
   context 36.28 -> 39.67 ms per token (other ops within 0.2 ms), decode 8.53 -> 8.26 tok/s; short 13.63 ->
   13.58. The two barriers and the scratch round trip cost more than the idle threads. Code not committed.
-- The run set drained the battery from 18% to 4% at 10-16 W (no charging); the phone shut down
-  (`shutdown,battery`), not a crash. The last run (long, 9% -> 4%) gave 5.49 tok/s: not used.
+- For this run set the harness recorded no power source (as from l19c at 11:08; see `bench/README.md`) and
+  the battery level falling 18% -> 4% at 10-16 W; the phone shut down (`shutdown,battery`), not a crash. The last run (long, 9% -> 4%) gave 5.49 tok/s: not used.
 
 ## 20. Sustained decode and sleeping in the gate wait (l22)
 
@@ -461,8 +461,9 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 - Sleeping cut the spinning by 77% but every wait got longer (wake-up latency: +1.7 ms per token on thread 0)
   and tok/s fell 3.3% cool, 2.4% hot; end temperature and big-core frequency cap (1.92 GHz hot) unchanged.
   Bar was hot +3% or J/token -5% with cool >= -0.5%: not met on speed; J/token not measured. 0 us not run.
-- Sustained: 25 short runs back to back lose 19% (12.07 -> 9.2 tok/s) on the charger. On the charger cool is
-  11.6 against 13.6 on battery (l21): charging heat lowers the start too. Thermal is the next limit.
+- Sustained: 25 short runs back to back lose 19% (12.07 -> 9.2 tok/s) on the charger. Cool here (11.6) is below
+  the 14.0-14.1 of l14 and l19 with the same settings, also on the charger. Not isolated: l22 runs a later build,
+  has no cooldown between repeats and started about 50 min after a reboot. Thermal is the next limit.
 
 ## 21. Thread count and cores when hot (l23)
 
