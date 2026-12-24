@@ -1,6 +1,6 @@
 #!/system/bin/sh
 # stop.sh : ends a running test cleanly; finished runs are kept, settings are put back. While the green or red page shows: closes that.
-cd /data/local/tmp/gemma/npu-battery || exit 1
+cd "$(dirname "$0")" || exit 1
 alive() { [ -f pid ] && grep -q battery-run "/proc/$(cat pid)/cmdline" 2>/dev/null; } # a pid file left by a reboot may name another program
 alive || { echo "no test is running"; exit 0; }
 [ -f result-page ] && over=1 || over=

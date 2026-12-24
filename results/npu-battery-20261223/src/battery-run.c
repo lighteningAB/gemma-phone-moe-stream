@@ -55,9 +55,13 @@ typedef struct {
 } conf_t;
 static const conf_t REAL = {{15, 45, 45, 15, 45, 30}, 35000, 3000, 600, 900, 7200, 600, 10800, 10, 65, 1200};
 static const conf_t TEST = {{3, 5, 8, 2, 8, 3}, 40000, 3000, 60, 1, 120, 240, 1200, 3, 30, 20};
+static const conf_t REAL_IDLE = {{10, 60, 0, 0, 0, 0}, 35000, 3000, 180, 300, 7200, 300, 1800, 10, 45, 1200};
+static const conf_t TEST_IDLE = {{2, 4, 0, 0, 0, 0}, 40000, 3000, 60, 1, 120, 180, 1200, 3, 30, 20};
 
-static conf_t C; static bool test, rehearse, no_preflight; static const char * K = "REAL"; // K: first word of every line
+static conf_t C; static bool test, rehearse, no_preflight, idle_wake; static const char * K = "REAL"; // K: first word of every line
+static char base_dir[256] = BASE; static const char * prompt_path = NULL; static int reply_n = 0;
 static char dir[256]; static FILE * ev, * smp;
+static char * bpath(char * dst, size_t n, const char * rel) { snprintf(dst, n, "%s/%s", base_dir, rel); return dst; }
 static volatile sig_atomic_t got_sig;
 typedef struct { volatile double beat; volatile int child; volatile int clean; } shared_t;
 static shared_t * sh;
@@ -151,7 +155,7 @@ static sample_t S; static int bad_bat, bad_temp; static bool need_out; static in
 static const char * stop_why; static char stop_buf[128];
 static void stop(const char * w) { if (!stop_why) { snprintf(stop_buf, sizeof stop_buf, "%s", w); stop_why = stop_buf; event("stop reason=%s battery_mc=%ld level=%d memavail_kb=%ld plugged=%d status=%lld", w, S.bat, S.f.level, S.mem, S.f.plugged, (long long) S.st); } }
 static bool inject(const char * key, char * v, int n) {
-    char b[512], k[32]; if (!test || slurp(BASE "/TEST-inject", b, sizeof b) <= 0) return false;
+    char b[512], k[32], p[320]; if (!test || slurp(bpath(p, sizeof p, "TEST-inject"), b, sizeof b) <= 0) return false;
     snprintf(k, sizeof k, "%s=", key); const char * s = strstr(b, k); if (!s || (s != b && s[-1] != '\n')) return false;
     s += strlen(k); int l = (int) strcspn(s, "\n"); if (l >= n) l = n - 1; memcpy(v, s, l); v[l] = 0; return true;
 }
@@ -219,7 +223,7 @@ static bool wait_s(double s) { for (double e = mono() + s * 1e3; mono() < e && !
 static char pg[3][1024]; // the page on show, to put it back in front
 static void page(const char * color, const char * title, const char * body) {
     if (color != pg[0]) { snprintf(pg[0], sizeof pg[0], "%s", color); snprintf(pg[1], sizeof pg[1], "%s", title); snprintf(pg[2], sizeof pg[2], "%s", body); }
-    char p[320]; snprintf(p, sizeof p, BASE "/page.html");
+    char p[320]; bpath(p, sizeof p, "page.html");
     FILE * f = fopen(p, "w"); if (!f) return;
     fprintf(f, "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><title>%sBattery test</title>"
                "<body style='margin:0;background:%s;color:%s;font:20px/1.45 sans-serif;padding:28px 22px'><div style='font-size:38px;font-weight:700;line-height:1.15;margin-bottom:18px'>%s</div>%s%s</body>\n",
@@ -244,9 +248,10 @@ static bool screen_back(void) { // the screen went dark (power button) or got lo
     }
     event("screen_back slept_ms=%.0f", boot() - mono()); page(pg[0], pg[1], pg[2]); return true;
 }
-static int settings(const char * what) { const int r = cmd(30, "sh " BASE "/settings.sh %s%s", what, test ? " test" : ""); event("settings %s rc=%d", what, r); return r; }
+static int settings(const char * what) { const int r = cmd(30, "NPB_DIR=%s sh %s/settings.sh %s%s", base_dir, base_dir, what, test ? " test" : ""); event("settings %s rc=%d", what, r); return r; }
 static void final_sign(bool ok, const char * title, const char * body) { // settings are already back; an empty key press every 10 s keeps the page lit
-    got_sig = 0; close(open(BASE "/result-page", O_WRONLY | O_CREAT | O_CLOEXEC, 0644)); // tells stop.sh and restore.sh: the test is over, only the page is left
+    char rp[320]; bpath(rp, sizeof rp, "result-page");
+    got_sig = 0; close(open(rp, O_WRONLY | O_CREAT | O_CLOEXEC, 0644)); // tells stop.sh and restore.sh: the test is over, only the page is left
     page(ok ? "#3fdc6a" : "#ff6b5e", title, body);
     const double t0 = boot(); int k = 0;
     while (boot() - t0 < C.sign_s * 1e3 && !got_sig) {
@@ -255,7 +260,7 @@ static void final_sign(bool ok, const char * title, const char * body) { // sett
         if (k % 30 == 0) buzz(ok ? 1 : 3);
         k++; usleep(1000000);
     }
-    unlink(BASE "/result-page"); event("sign_end%s", got_sig ? " closed_by_command" : "");
+    unlink(rp); event("sign_end%s", got_sig ? " closed_by_command" : "");
 }
 
 static const char * plain(const char * w) {
@@ -273,43 +278,63 @@ static const char * plain(const char * w) {
 // phase are not used anyway, and an end mark lies in the pause after the phase.
 static pid_t fr_pid; static double fr_t; static char fr_at[160], fr_next[160]; static int fr_on, covered;
 static void front_want(const char * line) { // "E phase=prompt start=123" -> "prompt:start"
-    char ph[16], ed[8]; if (sscanf(line, "E phase=%15s %5[a-z]", ph, ed) != 2 || (strcmp(ph, "idle") && strcmp(ph, "prompt") && strcmp(ph, "reply") && strcmp(ph, "idle2"))) return;
+    char ph[16], ed[8]; if (sscanf(line, "E phase=%15s %5[a-z]", ph, ed) != 2 || (strcmp(ph, "idle") && strcmp(ph, "prompt") && strcmp(ph, "reply") && strcmp(ph, "idle2") && strcmp(ph, "wake"))) return;
     snprintf(fr_next + strlen(fr_next), sizeof fr_next - strlen(fr_next), "%s%s:%s", fr_next[0] ? "+" : "", ph, ed);
 }
 static void front_poll(void) {
+    char fp[320]; bpath(fp, sizeof fp, "front.txt");
     if (fr_pid) {
         int st; char w[160] = ""; if (waitpid(fr_pid, &st, WNOHANG) == 0) { if (mono() - fr_t < 5000) return; kill(-fr_pid, SIGKILL); reap(fr_pid, &st, 500); }
-        slurp(BASE "/front.txt", w, sizeof w); w[strcspn(w, "\n")] = 0; const char * r = !fr_on ? "screen_off" : !w[0] ? "unknown" : strstr(w, "com.android.htmlviewer") ? "ok" : "covered";
+        slurp(fp, w, sizeof w); w[strcspn(w, "\n")] = 0; const char * r = !fr_on ? "screen_off" : !w[0] ? "unknown" : strstr(w, "com.android.htmlviewer") ? "ok" : "covered";
         if (!strcmp(r, "covered") || !fr_on) covered = 1;
         event("front run=%d at=%s screen=%s window=%s page=%s", run_no, fr_at, fr_on ? "on" : "off", w[0] ? w : "?", r); fr_pid = 0;
     }
     if (!fr_next[0]) return;
-    strcpy(fr_at, fr_next); fr_next[0] = 0; fr_on = screen_on() && !S.screen_off; fr_t = mono(); unlink(BASE "/front.txt"); fr_pid = fork();
+    strcpy(fr_at, fr_next); fr_next[0] = 0; fr_on = screen_on() && !S.screen_off; fr_t = mono(); unlink(fp); fr_pid = fork();
     if (!fr_pid) { setpgid(0, 0); int n = open("/dev/null", O_RDWR); dup2(n, 0); dup2(n, 1); dup2(n, 2);
-        execl("/system/bin/sh", "sh", "-c", "dumpsys window | sed -n 's/.*mCurrentFocus=Window{[^ ]* [^ ]* \\([^}]*\\)}.*/\\1/p' | head -n 1 | tr ' ' _ > " BASE "/front.txt", (char *) NULL); _exit(127); }
+        char c[512]; snprintf(c, sizeof c, "dumpsys window | sed -n 's/.*mCurrentFocus=Window{[^ ]* [^ ]* \\([^}]*\\)}.*/\\1/p' | head -n 1 | tr ' ' _ > %s", fp);
+        execl("/system/bin/sh", "sh", "-c", c, (char *) NULL); _exit(127); }
     if (fr_pid < 0) fr_pid = 0;
 }
 
 // ---- one run of split-gate
 static bool run(int no, const char * mode, const double * ph, const char * tag, char * why, size_t nwhy) {
-    char out[320], en[128], line[8192]; int ln = 0; snprintf(out, sizeof out, "%s/%s-%s-%02d-%s.log", dir, K, tag, no, mode);
-    snprintf(en, sizeof en, "%g,%g,%g,%g,%g,%g", ph[0], ph[1], ph[2], ph[3], ph[4], ph[5]);
+    char out[320], tok_out[320], en[128], nbuf[32], line[8192]; int ln = 0;
+    snprintf(out, sizeof out, "%s/%s-%s-%02d-%s.log", dir, K, tag, no, mode);
+    snprintf(tok_out, sizeof tok_out, "%s/%s-%s-%02d-%s.tokens", dir, K, tag, no, mode);
+    if (idle_wake) snprintf(en, sizeof en, "%g,%g", ph[0], ph[1]);
+    else snprintf(en, sizeof en, "%g,%g,%g,%g,%g,%g", ph[0], ph[1], ph[2], ph[3], ph[4], ph[5]);
+    snprintf(nbuf, sizeof nbuf, "%d", reply_n);
     FILE * o = fopen(out, "w"); int p[2]; if (!o || pipe2(p, O_CLOEXEC)) { snprintf(why, nwhy, "cannot_write_log"); if (o) fclose(o); return false; }
     fcntl(p[1], F_SETPIPE_SZ, 1 << 20); fcntl(p[0], F_SETFL, O_NONBLOCK);
     const pid_t me = getpid(), c = fork();
     if (c == 0) {
         prctl(PR_SET_PDEATHSIG, SIGKILL); if (getppid() != me) _exit(98);
-        int n = open("/dev/null", O_RDONLY); dup2(n, 0); dup2(p[1], 1); dup2(p[1], 2); chdir(BASE);
-        setenv("LD_LIBRARY_PATH", BASE, 1); setenv("GGML_HEXAGON_NHMX", "0", 1);          // matrix unit off, always
-        if (strcmp(mode, "cpu") && strcmp(mode, "npu")) setenv("LLAMA_ARG_LOAD_MODE", "mmap", 1); else unsetenv("LLAMA_ARG_LOAD_MODE"); // cpu, npu: as the app (PR #20)
-        execl("./split-gate", "split-gate", "--mode", mode, "-m", MODEL, "-f", "prompts/p600.txt", "-n", "150", "--energy", en, (char *) NULL); _exit(127);
+        int n = open("/dev/null", O_RDONLY); dup2(n, 0); dup2(p[1], 1); dup2(p[1], 2); chdir(base_dir);
+        setenv("LD_LIBRARY_PATH", base_dir, 1); setenv("GGML_HEXAGON_NHMX", "0", 1);          // matrix unit off, always
+        unsetenv("GGML_HEXAGON_POWER_MODE"); unsetenv("GGML_HEXAGON_IDLE_MS");
+        if (!strcmp(mode, "npu-lowclock")) { setenv("GGML_HEXAGON_POWER_MODE", "low_power_saver", 1); setenv("GGML_HEXAGON_IDLE_MS", "0", 1); }
+        else if (!strcmp(mode, "npu-idle")) { setenv("GGML_HEXAGON_IDLE_MS", "1000", 1); }
+        if (strcmp(mode, "cpu") && strcmp(mode, "npu") && strcmp(mode, "npu-lowclock") && strcmp(mode, "npu-idle")) setenv("LLAMA_ARG_LOAD_MODE", "mmap", 1); else unsetenv("LLAMA_ARG_LOAD_MODE"); // cpu, npu*: as the app (PR #20)
+        execl("./split-gate", "split-gate", "--mode", mode, "-m", MODEL, "-f", prompt_path, "-n", nbuf, idle_wake ? "--idle-wake" : "--energy", en, (char *) NULL); _exit(127);
     }
     close(p[1]); sh->child = c; const double t0 = mono(), off0 = boot() - mono(); int st = 0; double t_kill = 0; bool stuck = false; const bool measured = strcmp(tag, "preflight"); covered = 0; fr_next[0] = 0; bool done = false, end = false, killed = false; why[0] = 0; bool dead = false; double t_dead = 0;
     while (!end) {
         tick();
         for (;;) { // every line gets the KIND in front
             char b[4096]; const int r = (int) read(p[0], b, sizeof b); if (r == 0) { end = true; break; } if (r < 0) break;
-            for (int i = 0; i < r; i++) { if (b[i] == '\n' || ln == (int) sizeof line - 1) { line[ln] = 0; fprintf(o, "%s %s\n", K, line); if (!strncmp(line, "E done ", 7)) done = true; if (measured) front_want(line); ln = 0; if (b[i] != '\n') line[ln++] = b[i]; } else line[ln++] = b[i]; }
+            for (int i = 0; i < r; i++) {
+                if (b[i] == '\n' || ln == (int) sizeof line - 1) {
+                    line[ln] = 0; fprintf(o, "%s %s\n", K, line);
+                    if (!strncmp(line, "E done ", 7)) done = true;
+                    if (!strncmp(line, "E reply_tokens ", 15)) {
+                        FILE * tf = fopen(tok_out, "w");
+                        if (tf) { fprintf(tf, "%s %s\n", K, line + 15); fflush(tf); fsync(fileno(tf)); fclose(tf); }
+                    }
+                    if (measured) front_want(line);
+                    ln = 0; if (b[i] != '\n') line[ln++] = b[i];
+                } else line[ln++] = b[i];
+            }
             fflush(o);
         }
         front_poll();
@@ -346,7 +371,9 @@ static int supervise(char modes[][16], int nm, int rounds) {
     // 1. cable in: does every mode still work today? (not measured)
     page("#000", "Checking the phone", "<p>Leave the cable <b>in</b>. This takes 4 to 15 minutes.</p>");
     if (settings("save") || settings("apply")) { snprintf(why, sizeof why, "settings_failed"); ok = false; goto fail_before; }
-    const double pre[6] = {0, 1, 8, 1, 13, 0}; // two repetitions or more of each
+    const double pre_energy[6] = {0, 1, 8, 1, 13, 0}; // two repetitions or more of each
+    const double pre_idle[6]   = {0, 2, 0, 0, 0, 0};  // 2 s idle exercises idle drop (>1 s) + wake
+    const double * pre = idle_wake ? pre_idle : pre_energy;
     for (int i = 0; i < nm && ok && !no_preflight; i++) { ok = run(i + 1, modes[i], pre, "preflight", why, sizeof why); event("preflight mode=%s ok=%d why=%s", modes[i], ok, why); }
     if (!ok) goto fail_before;
     if (!screen_ok()) { snprintf(why, sizeof why, "screen_off_or_locked"); goto fail_before; }
@@ -419,7 +446,7 @@ static int probe(double s, double hz) {
         printf("%.0f,%lld,%lld,%ld,%lld,%d,%d,%d,%d,%ld,%.1f\n", t, (long long) a, (long long) q, v, (long long) st, f.plugged, f.level, f.mv, f.counter, num(zbat), boot() - t); fflush(stdout); }
     return 0;
 }
-static int usage(const char * w) { fprintf(stderr, "battery-run: %s\nREAL: battery-run --modes cpu,gpu,npu [--rounds N]\nREHEARSAL: battery-run --rehearsal --modes ...\nTEST: battery-run --test --modes ... [--rounds N] [--phases settle,idle,prompt,gap,reply,idle2] [--total S] [--sign S] [--band MILLI_C] [--full (real lengths, still TEST)] [--no-preflight]\nprobe: battery-run --probe S HZ\n", w); return 2; }
+static int usage(const char * w) { fprintf(stderr, "battery-run: %s\nREAL: battery-run [--dir DIR] [--idle-wake] --modes cpu,gpu,npu,npu-lowclock,npu-idle [--rounds N]\nREHEARSAL: battery-run --rehearsal --modes ...\nTEST: battery-run --test [--dir DIR] [--idle-wake] --modes ... [--rounds N] [--phases ...] [--total S] [--sign S] [--band MILLI_C] [--full] [--no-preflight]\nprobe: battery-run --probe S HZ\n", w); return 2; }
 
 int main(int argc, char ** argv) {
     char modes[8][16]; int nm = 0, rounds = 0; bool full = false; const char * phases = NULL, * total = NULL, * sign = NULL, * band = NULL;
@@ -432,25 +459,35 @@ int main(int argc, char ** argv) {
         if (!strcmp(argv[i], "--rehearsal")) { rehearse = true; K = "REHEARSAL"; continue; }
         if (!strcmp(argv[i], "--full")) { full = true; continue; }
         if (!strcmp(argv[i], "--no-preflight")) { no_preflight = true; continue; }
+        if (!strcmp(argv[i], "--idle-wake")) { idle_wake = true; continue; }
         if (i + 1 >= argc) return usage(argv[i]);
         const char * a = argv[i], * v = argv[++i];
         if (!strcmp(a, "--modes")) { char t[128]; snprintf(t, sizeof t, "%s", v); for (char * s = strtok(t, ", "); s; s = strtok(NULL, ", ")) {
-            if (strcmp(s, "cpu") && strcmp(s, "gpu") && strcmp(s, "npu") && strcmp(s, "split-cpu") && strcmp(s, "split-gpu")) return usage("unknown mode"); if (nm == 8) return usage("too many modes"); snprintf(modes[nm++], 16, "%s", s); } }
+            if (strcmp(s, "cpu") && strcmp(s, "gpu") && strcmp(s, "npu") && strcmp(s, "npu-lowclock") && strcmp(s, "npu-idle") && strcmp(s, "split-cpu") && strcmp(s, "split-gpu")) return usage("unknown mode"); if (nm == 8) return usage("too many modes"); snprintf(modes[nm++], 16, "%s", s); } }
+        else if (!strcmp(a, "--dir")) snprintf(base_dir, sizeof base_dir, "%s", v);
+        else if (!strcmp(a, "--prompt")) prompt_path = v;
+        else if (!strcmp(a, "--reply")) reply_n = atoi(v);
         else if (!strcmp(a, "--rounds")) rounds = atoi(v); else if (!strcmp(a, "--phases")) phases = v; else if (!strcmp(a, "--total")) total = v; else if (!strcmp(a, "--sign")) sign = v; else if (!strcmp(a, "--band")) band = v;
         else return usage(a);
     }
+    if (!prompt_path) prompt_path = idle_wake ? "prompts/p40.txt" : "prompts/p600.txt";
+    if (reply_n < 1) reply_n = idle_wake ? 40 : 150;
     if (!test && (phases || total || sign || band || full || no_preflight)) return usage("this option needs --test");
-    if (!test && !access(BASE "/TEST-inject", F_OK)) return usage("TEST-inject is still there: delete it before a real run");
+    char inj[320]; if (!test && !access(bpath(inj, sizeof inj, "TEST-inject"), F_OK)) return usage("TEST-inject is still there: delete it before a real run");
     if (test && rehearse) return usage("--test or --rehearsal, not both");
     if (!nm) return usage("no --modes");
-    C = test && !full ? TEST : REAL; if (full) { C.sign_s = TEST.sign_s; C.stable_s = TEST.stable_s; C.min_level = TEST.min_level; } if (rehearse) C.min_level = 40; if (rounds < 1) rounds = 3; if (nm * rounds > MAXRUN - 4) return usage("too many runs");
-    if (phases && sscanf(phases, "%lf,%lf,%lf,%lf,%lf,%lf", &C.phases[0], &C.phases[1], &C.phases[2], &C.phases[3], &C.phases[4], &C.phases[5]) != 6) return usage("--phases");
+    C = idle_wake ? (test && !full ? TEST_IDLE : REAL_IDLE) : (test && !full ? TEST : REAL);
+    if (full) { C.sign_s = TEST.sign_s; C.stable_s = TEST.stable_s; C.min_level = TEST.min_level; } if (rehearse) C.min_level = 40; if (rounds < 1) rounds = 3; if (nm * rounds > MAXRUN - 4) return usage("too many runs");
+    if (phases) {
+        if (idle_wake) { if (sscanf(phases, "%lf,%lf", &C.phases[0], &C.phases[1]) != 2) return usage("--phases"); }
+        else if (sscanf(phases, "%lf,%lf,%lf,%lf,%lf,%lf", &C.phases[0], &C.phases[1], &C.phases[2], &C.phases[3], &C.phases[4], &C.phases[5]) != 6) return usage("--phases");
+    }
     if (total) C.total_limit_s = atoi(total);
     if (sign) C.sign_s = atoi(sign);
     if (band) C.start_max_mc = atoi(band);
 
     // refuse early, while a computer is still there to read it
-    const int lock = open(BASE "/lock", O_RDWR | O_CREAT | O_CLOEXEC, 0644); if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB)) { fprintf(stderr, "battery-run: a test is already running\n"); return 4; }
+    char lp[320]; const int lock = open(bpath(lp, sizeof lp, "lock"), O_RDWR | O_CREAT | O_CLOEXEC, 0644); if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB)) { fprintf(stderr, "battery-run: a test is already running\n"); return 4; }
     char b[256], p[320]; if (detached) goto stage2;
     sample();
     if (S.bat <= 0 || S.ua == NOVAL || S.uah == NOVAL || S.vbat <= 0 || S.f.plugged < 0 || S.f.level < 0) { fprintf(stderr, "battery-run: battery readings missing\n"); return 3; }
@@ -460,14 +497,15 @@ int main(int argc, char ** argv) {
     if (S.mem < need) { fprintf(stderr, "battery-run: only %ld MB of memory available, needs %ld\n", S.mem / 1000, need / 1000); return 5; }
     if (!screen_ok()) { fprintf(stderr, "battery-run: the screen is off or locked: unlock the phone first\n"); return 5; }
 
-    time_t t = time(NULL); struct tm m; localtime_r(&t, &m); strftime(b, sizeof b, "%Y%m%d-%H%M%S", &m); snprintf(dir, sizeof dir, BASE "/logs/%s-%s", K, b);
-    mkdir(BASE "/logs", 0777); if (mkdir(dir, 0777)) { perror(dir); return 2; }
+    time_t t = time(NULL); struct tm m; localtime_r(&t, &m); strftime(b, sizeof b, "%Y%m%d-%H%M%S", &m); snprintf(dir, sizeof dir, "%s/logs/%s-%s", base_dir, K, b);
+    char ld[320]; mkdir(bpath(ld, sizeof ld, "logs"), 0777); if (mkdir(dir, 0777)) { perror(dir); return 2; }
 stage2:
     snprintf(p, sizeof p, "%s/%s-events.log", dir, K); ev = fopen(p, "ae"); snprintf(p, sizeof p, "%s/%s-samples.csv", dir, K); smp = fopen(p, "ae"); if (!ev || !smp) { perror(p); return 2; }
     if (!detached) {
     fprintf(smp, "kind,boot_ms,mono_ms,run,current_ua,charge_uah,vbat_mv,status,plugged,level,fw_mv,battery_mc,skin_mc,cpu_mc,gpu_mc,nsp_mc,memavail_kb\n"); fflush(smp);
     snprintf(b, sizeof b, "%s", ""); for (int i = 0; i < nm; i++) { strcat(b, i ? "," : ""); strcat(b, modes[i]); }
-    event("begin kind=%s modes=%s rounds=%d phases=%g,%g,%g,%g,%g,%g start_max_mc=%d total_limit_s=%d level=%d battery_mc=%ld prompt=prompts/p600.txt reply=150", K, b, rounds, C.phases[0], C.phases[1], C.phases[2], C.phases[3], C.phases[4], C.phases[5], C.start_max_mc, C.total_limit_s, S.f.level, S.bat);
+    char phs[128]; if (idle_wake) snprintf(phs, sizeof phs, "%g,%g", C.phases[0], C.phases[1]); else snprintf(phs, sizeof phs, "%g,%g,%g,%g,%g,%g", C.phases[0], C.phases[1], C.phases[2], C.phases[3], C.phases[4], C.phases[5]);
+    event("begin kind=%s protocol=%s modes=%s rounds=%d phases=%s start_max_mc=%d total_limit_s=%d level=%d battery_mc=%ld prompt=%s reply=%d", K, idle_wake ? "idle-wake" : "energy", b, rounds, phs, C.start_max_mc, C.total_limit_s, S.f.level, S.bat, prompt_path, reply_n);
     printf("%s\n", dir); fflush(stdout);
 
     // detach from adb: own session, no terminal, no inherited pipes
@@ -477,14 +515,14 @@ stage2:
         char * av[40]; int k = 0; av[k++] = argv[0]; av[k++] = "--detached"; av[k++] = dir; for (int i = 1; i < argc && k < 39; i++) av[k++] = argv[i];
         av[k] = NULL; close(lock); execv("/proc/self/exe", av); _exit(127); // binder must not be used after a fork: start afresh
     }
-    unlink(BASE "/result-page");
+    char rp[320], pp[320]; unlink(bpath(rp, sizeof rp, "result-page")); bpath(pp, sizeof pp, "pid");
     sh = mmap(NULL, sizeof *sh, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0); beat();
     const pid_t sup = fork();
     if (sup == 0) {
         setsid(); prctl(PR_SET_NAME, "battery-sup"); if (!binder_open()) _exit(3); sample();
         struct sigaction sa = {0}; sa.sa_handler = on_sig; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL);
-        const int f = open(BASE "/pid", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644); dprintf(f, "%d\n", getpid()); close(f);
-        const int rc = supervise(modes, nm, rounds); event("exit rc=%d", rc); unlink(BASE "/pid"); _exit(rc);
+        const int f = open(pp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644); dprintf(f, "%d\n", getpid()); close(f);
+        const int rc = supervise(modes, nm, rounds); event("exit rc=%d", rc); unlink(pp); _exit(rc);
     }
     prctl(PR_SET_NAME, "battery-dog"); signal(SIGTERM, SIG_IGN); signal(SIGINT, SIG_IGN); // the watchdog
     fclose(smp); smp = NULL; int st; bool hung = false;
@@ -502,8 +540,8 @@ stage2:
         event("watchdog supervisor_%s status=%d", hung ? "hung" : "died", st); const int r = settings("restore");
         event("end good=-1 wanted=%d reason=watchdog settings_restored=%d", nm * rounds, r == 0); binder_open(); // first use in this process
         struct sigaction sa = {0}; sa.sa_handler = on_sig; sigaction(SIGTERM, &sa, NULL); // from here on stop.sh talks to this process
-        const int f = open(BASE "/pid", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644); dprintf(f, "%d\n", getpid()); close(f);
-        final_sign(false, "Stopped early", "<p>The test program broke down. Runs that had finished are saved.</p><p><b>Plug the cable back in.</b></p>"); unlink(BASE "/pid");
+        const int f = open(pp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644); dprintf(f, "%d\n", getpid()); close(f);
+        final_sign(false, "Stopped early", "<p>The test program broke down. Runs that had finished are saved.</p><p><b>Plug the cable back in.</b></p>"); unlink(pp);
     }
     event("watchdog_exit"); return 0;
 }
