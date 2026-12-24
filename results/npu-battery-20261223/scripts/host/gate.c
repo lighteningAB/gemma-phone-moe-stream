@@ -20,8 +20,8 @@ int main(int c, char ** v) {
     if (!nhmx || strcmp(nhmx, "0")) return 1;
     if (!strcmp(mode, "npu-lowclock") && (!pmode || strcmp(pmode, "low_power_saver") || !idle_ms || strcmp(idle_ms, "0") || lm)) return 2;
     if (!strcmp(mode, "npu-idle") && (pmode || !idle_ms || strcmp(idle_ms, "1000") || lm)) return 3;
-    if (!strcmp(mode, "npu") && (pmode || idle_ms || lm)) return 4;
-    if (!strcmp(mode, "cpu") && (pmode || idle_ms || lm)) return 5;
+    if (!strcmp(mode, "npu") && (pmode || !idle_ms || strcmp(idle_ms, "0") || lm)) return 4;
+    if (!strcmp(mode, "cpu") && (pmode || !idle_ms || strcmp(idle_ms, "0") || lm)) return 5;
     fprintf(stderr, "R start mode=%s nhmx=%s power_mode=%s idle_ms=%s\n", mode, nhmx, pmode ? pmode : "(unset)", idle_ms ? idle_ms : "(unset)");
     if (iw) {
         phase("load", 2, 1, 0); phase("settle", W[0], 0, 0); phase("idle", W[1], 0, 0); phase("wake", 2, 1, nr);

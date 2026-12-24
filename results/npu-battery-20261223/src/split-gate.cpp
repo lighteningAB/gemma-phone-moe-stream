@@ -165,9 +165,11 @@ int main(int argc, char ** argv) {
         if (!env_nhmx || strcmp(env_nhmx, "0")) fail("matrix unit must stay off");
         if (mode == "npu-lowclock") {
             if (!env_pmode || strcmp(env_pmode, "low_power_saver")) fail("npu-lowclock requires GGML_HEXAGON_POWER_MODE=low_power_saver");
-            if (env_idle && atoi(env_idle) != 0) fail("npu-lowclock requires GGML_HEXAGON_IDLE_MS=0 or unset");
+            if (env_idle && atoi(env_idle) != 0) fail("npu-lowclock requires GGML_HEXAGON_IDLE_MS=0");
         } else if (mode == "npu-idle") {
             if (!env_idle || atoi(env_idle) <= 0) fail("npu-idle requires GGML_HEXAGON_IDLE_MS>0");
+        } else if (mode == "npu" && !idle_wake.empty()) {
+            if (env_idle && atoi(env_idle) != 0) fail("npu baseline in --idle-wake requires GGML_HEXAGON_IDLE_MS=0");
         }
         mark("before_load"); if (has_phases) fprintf(stderr, "E phase=load start=%.0f\n", boot());
         double t0 = now(); char msg[512]; moeflash_opencl_load(msg, sizeof msg); fprintf(stderr, "R opencl %s\n", msg);

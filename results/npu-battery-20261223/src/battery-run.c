@@ -312,8 +312,8 @@ static bool run(int no, const char * mode, const double * ph, const char * tag, 
         prctl(PR_SET_PDEATHSIG, SIGKILL); if (getppid() != me) _exit(98);
         int n = open("/dev/null", O_RDONLY); dup2(n, 0); dup2(p[1], 1); dup2(p[1], 2); chdir(base_dir);
         setenv("LD_LIBRARY_PATH", base_dir, 1); setenv("GGML_HEXAGON_NHMX", "0", 1);          // matrix unit off, always
-        unsetenv("GGML_HEXAGON_POWER_MODE"); unsetenv("GGML_HEXAGON_IDLE_MS");
-        if (!strcmp(mode, "npu-lowclock")) { setenv("GGML_HEXAGON_POWER_MODE", "low_power_saver", 1); setenv("GGML_HEXAGON_IDLE_MS", "0", 1); }
+        unsetenv("GGML_HEXAGON_POWER_MODE"); setenv("GGML_HEXAGON_IDLE_MS", "0", 1); // keep baseline modes off even when app default is 1000
+        if (!strcmp(mode, "npu-lowclock")) { setenv("GGML_HEXAGON_POWER_MODE", "low_power_saver", 1); }
         else if (!strcmp(mode, "npu-idle")) { setenv("GGML_HEXAGON_IDLE_MS", "1000", 1); }
         if (strcmp(mode, "cpu") && strcmp(mode, "npu") && strcmp(mode, "npu-lowclock") && strcmp(mode, "npu-idle")) setenv("LLAMA_ARG_LOAD_MODE", "mmap", 1); else unsetenv("LLAMA_ARG_LOAD_MODE"); // cpu, npu*: as the app (PR #20)
         execl("./split-gate", "split-gate", "--mode", mode, "-m", MODEL, "-f", prompt_path, "-n", nbuf, idle_wake ? "--idle-wake" : "--energy", en, (char *) NULL); _exit(127);
