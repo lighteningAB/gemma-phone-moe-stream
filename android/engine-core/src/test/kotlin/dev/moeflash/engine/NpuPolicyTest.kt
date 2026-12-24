@@ -398,7 +398,7 @@ class NpuPolicyTest {
     // ---- MoE: a 16 GB phone that reads prompts on the GPU keeps 16-bit (the 8-bit state slows the GPU read) ----
 
     @Test fun moeAutoKeeps16BitOnlyWithGpuPromptAndFullPool() {
-        assertEquals(ChatStateConfig(16384, false), NpuPolicy.moeChatState(null, null, gpuPromptReady = true, poolMib = 4096))
+        assertEquals(ChatStateConfig(4096, false), NpuPolicy.moeChatState(null, null, gpuPromptReady = true, poolMib = 4096))
         assertEquals(ChatStateConfig(8192, false), NpuPolicy.moeChatState(null, 8192, gpuPromptReady = true, poolMib = 4096))
         assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(null, null, gpuPromptReady = false, poolMib = 4096))
         assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(null, null, gpuPromptReady = true, poolMib = 2048))

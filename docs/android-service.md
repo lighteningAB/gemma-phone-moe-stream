@@ -137,10 +137,16 @@ less than 4,096 tokens took at 16 bits), the maximum 32,768 (about 0.5 GB). With
 stays 4,096. The GPU prompt path's context uses the same 8-bit storage, because the chat state is handed between
 the GPU and the CPU context as it is.
 
-**A 16 GB phone that reads long prompts on the GPU keeps the 16-bit state by default** (4,096 MiB pool and an expert file
-for the GPU), also with 16,384 tokens (about 0.62 GB). The answers are the same, but the GPU reads slower with the 8-bit
-state (26B, Phone 3, 2,740-token prompt, two questions: 38.1 and 38.1 tok/s with 8 bits at a 16,384-token context, 59.9 and
-59.3 with 16 bits at 4,096). `--es chat_state 8bit` chooses the smaller one, `auto` goes back.
+**A 16 GB phone that reads long prompts on the GPU keeps the 16-bit state and 4,096 tokens by default** (4,096 MiB pool and
+an expert file for the GPU). 26B on Phone 3, a 2,740-token prompt on the GPU, two questions, one run each, same answers:
+
+| Chat state | Context | Prompt tok/s | Reply tok/s |
+| --- | --- | --- | --- |
+| 16-bit (default here) | 4,096 | 59.9, 59.3 | 5.7, 6.1 |
+| 8-bit | 16,384 | 38.1, 38.1 | 5.9, 6.6 |
+| 16-bit | 16,384 | 53.2, 58.6 | 2.1, 4.9 |
+
+For longer chats choose the 8-bit state: `--es chat_state 8bit`; `auto` goes back to the default.
 
 **Neural chip (NPU) loads keep 16-bit chat state and the 4,096-token default context**, even when `chatState8bit`
 is on. An explicit user context size still applies up to 8,192 tokens on the NPU. The first-load check's CPU
