@@ -23,7 +23,7 @@ Key takeaways:
 
 - **Other phones or chips:** measured on one phone only (Nothing Phone (3), Hexagon V73, 16 GB). Nothing was measured on V75, V79, or V81, or on 12 GB / 8 GB phones.
 - **The real Android app:** measured in the standalone `split-gate` test program, not the engine service app. `split-cpu` exists only in `split-gate`, not in the app.
-- **Screen-off or normal radio use:** the screen stayed on (showing the test page) for the whole test, and the phone ran in aeroplane mode with Wi-Fi left on (operator condition; `REAL-phone-state.log` is omitted from this public repo).
+- **Screen-off or normal radio use:** the screen stayed on (showing the test page) for the whole test, and the phone ran in aeroplane mode with Wi-Fi left on (confirmed by the phone-state log, which is kept private because it lists the phone's running apps).
 - **Direct measurement of idle pauses or long prompts:** the 2.5-minute idle break-even and 1,900-token GPU crossover are computed from the 553-token prompt and 150-token reply medians, not measured directly at those lengths or pause durations.
 - **26B MoE energy or calibration error in the battery chip:** this test measured Gemma 4 E4B only, and both current x voltage and the charge counter (ratio 0.981) come from the same battery gauge chip.
 

@@ -1,6 +1,12 @@
 # Sources for the Gemma 4 E4B NPU numbers in the README
 
-Every number, threshold, and memory size cited in the Gemma 4 E4B NPU section of [README.md](../../README.md) and in the two diagrams ([npu-setup-decision.svg](../../docs/img/npu-setup-decision.svg), [npu-modes-processors.svg](../../docs/img/npu-modes-processors.svg)), with the file and line it comes from.
+Every number, threshold, and buffer size cited in the Gemma 4 E4B NPU section of [README.md](../../README.md) and in the two diagrams ([npu-setup-decision.svg](../../docs/img/npu-setup-decision.svg), [npu-modes-processors.svg](../../docs/img/npu-modes-processors.svg)), with the file and line it comes from.
+
+Primary result folders:
+- App speed, load times, agreement, perplexity, 12 GB memory test (PR #19): [`results/npu-s1d-20261221/README.md`](../npu-s1d-20261221/README.md)
+- Mapped embeddings on NPU, burst memory tests, app speed A/B (PR #20): [`results/npu-s2-map-20261222/README.md`](../npu-s2-map-20261222/README.md)
+- Crash marker on NPU (PR #22): [`results/npu-crash-marker-20261223/README.md`](../npu-crash-marker-20261223/README.md)
+- Unplugged battery test (`split-gate`): [`results/npu-battery-20261223/README.md`](../npu-battery-20261223/README.md) and [`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](../npu-battery-20261223/logs/REAL-20261223-224503/summary.txt)
 
 ## 1. Chip groups, RAM thresholds, and check rules (app code and tests)
 
@@ -16,7 +22,20 @@ Every number, threshold, and memory size cited in the Gemma 4 E4B NPU section of
 | Crash guard (PR #22) | Native crash -> NPU off at once; 2 stops in check/load or 2 unclear ends in any step -> NPU off; 61 unit tests pass | [`NpuPolicy.kt` L102, L111-L119](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt), [`NpuRunGuard.kt` L18-L23, L104-L125](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuRunGuard.kt), [`results/npu-crash-marker-20261223/README.md` L3-L6, L48](../npu-crash-marker-20261223/README.md) |
 | Total llama.cpp patches | 24 (`patches/0001` through `0024`) | [`patches/`](../../patches/) |
 
-## 2. App measurements on Nothing Phone (3) (PR #19 and PR #20, on USB)
+## 2. Memory copies and buffer sizes (`npu-modes-processors.svg`)
+
+In `split-gate.cpp` (L10, L162), the CPU and NPU setups call the shipped engine loader `moeflash_load()` ([`moeflash-core.cpp` L269](../../android/engine-service/src/main/cpp/moeflash-core.cpp)), the exact same loader the Android app uses. The app's CPU and NPU buffer splits are also confirmed by [`results/npu-s2-map-20261222/logs/paths/loadmode.txt`](../npu-s2-map-20261222/logs/paths/loadmode.txt) (L787 `CPU_Mapped = 2782.51 MiB`, L998 `CPU_REPACK = 2641.41 MiB`; L1004-L1006 `CPU_Mapped = 2205.00 + 525.00 MiB`, `HTP0 = 2731.05 MiB`) and by live app RSS (`anon 3,075,356 kB` during CPU runs in [`results/npu-s1d-20261221/speed/cpu-r1.log` L7](../npu-s1d-20261221/speed/cpu-r1.log)).
+
+Each setup's buffer sizes from its own run log in `results/npu-battery-20261223/logs/REAL-20261223-224503/` (`gzip -dc ... | grep -n 'model buffer size'`):
+
+| Setup | Mapped embeddings (from file) | Layer & head copy | Source file and line |
+| --- | --- | --- | --- |
+| **CPU** (app + test program) | `CPU_Mapped = 2782.51 MiB` (total `2784.61 MiB` = **2.7 GiB**) | `CPU_REPACK = 2641.41 MiB` (**2.6 GiB** rearranged copy in RAM) | `REAL-run-01-cpu.log.gz` L3509, L3720; `loadmode.txt` L787, L998 |
+| **NPU** (app + test program) | `CPU_Mapped = 2205.00 + 525.00 = 2730.00 MiB` (**2.7 GiB**) | `HTP0 = 2731.05 MiB` (**2.7 GiB** NPU copy; tensor sum `2696 MiB` at L2470) | `REAL-run-03-npu.log.gz` L1078-L1080, L2470; `loadmode.txt` L1004-L1006 |
+| **GPU** (test program only) | `CPU_Mapped = 2205.00 + 525.00 = 2730.00 MiB` (**2.7 GiB**) | `OpenCL = 2696.22 MiB` (**2.6 GiB** GPU copy) | `REAL-run-02-gpu.log.gz` L1076-L1078, L2506 |
+| **CPU + NPU** (`split-cpu`, test program only) | `CPU_Mapped` mapped from the same file by both copies (`2782.51 MiB` CPU, `2205.00 + 525.00 MiB` NPU -> **2.7 GiB** mapped) | `CPU_REPACK = 2641.41 MiB` (**2.6 GiB** rearranged CPU copy) + `HTP0 = 2731.05 MiB` (**2.7 GiB** NPU copy); chat-state copy ~30 MB | `REAL-run-04-split-cpu.log.gz` L3509, L3720, L6514-L6516, L7907; [`results/npu-battery-20261223/README.md` L86](../npu-battery-20261223/README.md) |
+
+## 3. App measurements on Nothing Phone (3) (PR #19 and PR #20, on USB)
 
 Phone: Nothing Phone (3), SM8735 (Snapdragon 8s Gen 4), Hexagon V73, 16 GB. Model: `gemma-4-E4B_q4_0-it.gguf` (5.15 GB).
 
@@ -29,12 +48,12 @@ Phone: Nothing Phone (3), SM8735 (Snapdragon 8s Gen 4), Hexagon V73, 16 GB. Mode
 | App load times (PR #19, warm page cache, mean of 3) | CPU `3.0 s` (`2964 ms`), NPU `3.8 s` (`3805 ms`), NPU with first-load check `12.7 s` (`12736 ms`) | [`results/npu-s1d-20261221/README.md` L14-L15, L49-L53](../npu-s1d-20261221/README.md) |
 | NPU agreement & perplexity vs CPU | `189 of 192` positions top choice (max gap `0.039`); wikitext-2 PPL `28.7418 ± 0.9793` vs CPU `28.8129 ± 0.9825` (`-0.25%`) | [`results/npu-s1d-20261221/README.md` L16-L17, L68, L79-L81](../npu-s1d-20261221/README.md) |
 | App NPU with mapped embeddings (PR #20, 517 in / 256 out, 3 runs) | Prompt `73.67, 73.62, 73.54 tok/s`; reply `14.77, 14.77, 14.73 tok/s` (base in same setup: `14.80, 14.79, 14.73`); warm load `1.87-1.90 s` (vs `2.86-3.14 s`); cold load `3.16-3.27 s` (vs `4.43-5.05 s`) | [`results/npu-s2-map-20261222/README.md` L232-L239](../npu-s2-map-20261222/README.md) |
-| App E4B on CPU in PR #20 check (517 in / 128 out, 3 runs) | Prompt `126.6, 116.5, 112.6 tok/s`; reply `12.00, 11.01, 10.97 tok/s`; `4,900 MiB` mapped | [`results/npu-s2-map-20261222/README.md` L332, L343-L345](../npu-s2-map-20261222/README.md) |
-| NPU memory split & PR #20 memory gain | `2,696 MiB` layers + head in NPU memory, `2,730 MiB` embeddings mapped on CPU (`--load-mode mmap`); `~2.5 GB` more MemAvailable; `0 of 64` model losses under 2.5-4 GiB sudden grabs vs `11 of 64` before | [`results/npu-s2-map-20261222/README.md` L8-L9, L15, L27-L30, L129, L213-L214](../npu-s2-map-20261222/README.md), [`results/npu-s1d-20261221/speed/load-npu-check-3.log` L6](../npu-s1d-20261221/speed/load-npu-check-3.log) |
+| App E4B on CPU in PR #20 check (517 in / 128 out, 3 runs) | Prompt `126.6, 116.5, 112.6 tok/s`; reply `12.00, 11.01, 10.97 tok/s` | [`results/npu-s2-map-20261222/README.md` L343-L345](../npu-s2-map-20261222/README.md) |
+| PR #20 mapped-embeddings memory gain | `~2.5 GB` more `MemAvailable`; `0 of 64` model losses under 2.5-4 GiB sudden grabs vs `11 of 64` before | [`results/npu-s2-map-20261222/README.md` L8-L9, L15, L129](../npu-s2-map-20261222/README.md) |
 
-## 3. Test-program battery measurements (`split-gate`, unplugged)
+## 4. Test-program battery measurements (`split-gate`, unplugged)
 
-Source: [`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](../npu-battery-20261223/logs/REAL-20261223-224503/summary.txt) (12 of 12 runs good, L1; charge-counter check ratio `0.981`, 914 vs 932 mAh, L25). Method and batch sizes (553-token prompt, 150-token reply, 45 s phases, ~30 MB chat-state handover in `split-cpu`): [`results/npu-battery-20261223/README.md` L82-L88](../npu-battery-20261223/README.md). Memory splits for GPU (`2,696 MiB` OpenCL + `2,730 MiB` CPU_Mapped) and NPU (`2,696 MiB` NPU + `2,730 MiB` mapped): `REAL-run-02-gpu.log.gz` and `REAL-run-03-npu.log.gz` in the same folder.
+Source: [`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](../npu-battery-20261223/logs/REAL-20261223-224503/summary.txt) (12 of 12 runs good, L1; charge-counter check ratio `0.981`, 914 vs 932 mAh, L25). Method and batch sizes (553-token prompt, 150-token reply, 45 s phases, ~30 MB chat-state handover in `split-cpu`): [`results/npu-battery-20261223/README.md`](../npu-battery-20261223/README.md).
 
 | Mode (test program) | Prompt tok/s | Reply tok/s | Prompt net / gross J/tok | Reply net / gross J/tok | 500+150 job net / gross J | Load J / s | Idle W loaded (before load) | Source line in `summary.txt` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -43,12 +62,12 @@ Source: [`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](.
 | `npu` | 73.9 | 15.7 | 0.0609 / 0.0743 | 0.4970 / 0.5602 | **105.0** / 121.2 | 9.6 / 3.0 | **1.00** (0.66) | L10-L11, L19 |
 | `split-cpu` (CPU reads, NPU writes; not in app) | 119.0 | 15.4 | 0.0745 / 0.0830 | 0.5208 / 0.5848 | **115.4** / 129.2 | 19.6 / 5.7 | 1.01 (0.64) | L12-L13, L20 |
 
-## 4. Computed estimates (derived from section 3, not directly measured)
+## 5. Computed estimates (derived from section 4, not directly measured)
 
-All computed estimates below come from `results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt` (recomputed with `results/npu-battery-20261223/scripts/collect.py` on the raw samples as well as from the rounded table):
+Recomputed with [`results/npu-battery-20261223/scripts/collect.py`](../npu-battery-20261223/scripts/collect.py) from the raw samples as well as from the rounded table in `summary.txt`:
 
 1. **NPU vs CPU idle break-even for one 500-prompt + 150-reply message:**
-   - Net saving per message: `161.4 - 105.0 = 56.4 J` (unrounded from samples: `161.370 - 105.024 = 56.346 J`).
+   - Net saving per message: `161.4 - 105.0 = 56.4 J` (unrounded: `161.370 - 105.024 = 56.346 J`).
    - Extra idle power while the NPU session stays loaded: `1.00 - 0.63 = 0.37 W` (unrounded: `0.9953 - 0.6253 = 0.3701 W`).
    - Break-even idle time: `56.4 J / 0.37 W = 152.4 s` = **2.54 minutes** (unrounded: `152.3 s` = **2.54 min**; using gross energy `172.3 - 121.2 = 51.1 J`: `138.2 s` = **2.30 min**).
    - Reported in the README as **roughly 2.5 minutes per message** (marked as a computed estimate).
@@ -61,9 +80,9 @@ All computed estimates below come from `results/npu-battery-20261223/logs/REAL-2
      - For reference at 1,900 + 150 tokens (unrounded net): `split-cpu` `219.8 J`, CPU `267.5 J`.
    - Using gross energy per token (which includes the higher NPU idle draw during the slower prompt read), GPU crosses NPU earlier at about `1,143` prompt tokens (`150 * (0.7883 - 0.5602) / (0.0743 - 0.0444)`).
 
-## 5. Items without a hardware measurement file in this repository
+## 6. Private logs and untested hardware
 
+- **GPU reads + NPU writes (`split-gpu`) dropped:** prototype test of 2026-12-22 on Nothing Phone (3), 1,872 prompt tokens + 150-token reply. Android closed 10 and 24 processes in two runs, against 0 and 0 with the NPU only. The raw logs from that test are not published in this repository because they list the phone's apps.
+- **Radio state during `REAL-20261223-224503`:** aeroplane mode was on with Wi-Fi left on, confirmed by the phone-state log recorded before each run (`REAL-phone-state.log`). That log is kept private for the same reason: it lists the phone's running apps.
 - **Hexagon V75, V79, V81:** libraries are built and packaged ([`scripts/build-hexagon-skel.sh` L17](../../scripts/build-hexagon-skel.sh)), and `NpuPolicyTest.kt` covers the policy logic, but nothing was run on those chips. No speeds or energy numbers exist here.
 - **Hexagon V69 or older (e.g. Nothing Phone (2)):** policy blocks anything below V73 ([`NpuPolicy.kt` L76, L165](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt)); no V69 phone was tested in this repository.
-- **GPU reads + NPU writes (`split-gpu`):** no results folder for that split is committed on this branch (`split-gate.cpp` L1, L9 and `phone/run.conf` L1 only reference its mode name).
-- **Phone radio state during `REAL-20261223-224503`:** `REAL-phone-state.log` (which also records running processes) is omitted from this public repository; aeroplane mode on with Wi-Fi left on is recorded as an operator condition, not from a committed log.

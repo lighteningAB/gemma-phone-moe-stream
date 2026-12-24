@@ -125,10 +125,17 @@ route, a GPU zone of 45 C or lower; 64-token answers, greedy. Details: [results/
 
 ### Small model (Gemma 4 E4B) on the NPU
 
-Here **prompt** means the text the model reads, and **reply** means the text the model writes.
-For the small dense model Gemma 4 E4B (5.15 GB), the Android engine service picks a processor by Hexagon DSP
-generation and reported RAM (`MemTotal`), verified in
-[`NpuPolicy.kt`](android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt) and
+On a 16 GB phone with a Hexagon V73 or newer DSP (13.5 GiB or more reported RAM), the app runs Gemma 4 E4B (5.15 GB)
+on the NPU automatically after a first-load check passes; 12 GB phones (10.5 to 13.5 GiB) use the CPU by default with
+the NPU as opt-in, and phones under 10.5 GiB or with V69 or older stay on the CPU. Only Hexagon V73 on Nothing Phone (3)
+has been tested; V75, V79, and V81 libraries are built but **not tested**. On Phone (3), the NPU writes replies faster
+(15.6 vs 11.4 tok/s in the app) and cuts net energy for a 500-token prompt + 150-token reply from 161.4 J (CPU) to
+**105.0 J** in the unplugged test program, **but** a loaded NPU session idles at 1.00 W against 0.63 W on the CPU, so
+sitting loaded and idle for roughly **2.5 minutes** per message uses up that saving (computed estimate, not directly
+measured).
+
+Here **prompt** means the text the model reads, and **reply** means the text the model writes. The app's pick is
+implemented in [`NpuPolicy.kt`](android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt) and tested in
 [`NpuPolicyTest.kt`](android/engine-service/src/test/kotlin/dev/moeflash/engine/NpuPolicyTest.kt):
 
 - **Hexagon V69 or older** (example: Nothing Phone (2)): main processor (CPU). The NPU mode needs V73 or newer.
@@ -137,19 +144,13 @@ generation and reported RAM (`MemTotal`), verified in
   ([`scripts/build-hexagon-skel.sh`](scripts/build-hexagon-skel.sh)), but nothing was run on those chips. No speeds
   exist for them. Other DSP versions without a packaged library stay on the CPU.
 
-On V73 and newer, RAM decides what **Auto** picks:
-
-- **Under 10.5 GiB** ("8 GB" phones): CPU.
-- **10.5 to 13.5 GiB** ("12 GB" phones): CPU by default; NPU is opt-in because memory is tight.
-- **13.5 GiB and up** ("16 GB" phones; Phone 3 reports 14.83 GiB): NPU automatically after a first-load check passes,
-  or CPU if the check fails.
-
-The **Neural chip** setting (`Auto` / `CPU` / `NPU`) overrides the RAM tier, but it cannot override a missing V73+
-library, a failed first-load check, or a recorded NPU crash. On the NPU, the app copies layer weights and the output
-head (2,696 MiB) into NPU memory and maps the input embedding tables (2,730 MiB) from the model file (`--load-mode mmap`),
-leaving about 2.5 GB more `MemAvailable` than a private copy. A crash marker watches every NPU load, reply, check, and
-unload: a native crash turns the NPU off until the user taps "Re-run NPU check", while low-memory kills do not count as
-a chip fault during replies.
+The **Neural chip** setting (`Auto` / `CPU` / `NPU`) overrides the RAM rule, but it still requires a V73+ library, a
+passed first-load check, and no recorded NPU crash. On the CPU, the loader maps the embedding tables (2.7 GiB) from the
+model file and keeps a rearranged copy of the layers and head (2.6 GiB) in RAM. On the NPU, the embedding tables
+(2.7 GiB) stay mapped from the file (`--load-mode mmap`) while the layers and head (2.7 GiB) are copied into NPU
+memory, leaving about 2.5 GB more `MemAvailable` than a private copy. A crash marker watches every NPU load, reply,
+check, and unload: a native crash turns the NPU off until the user taps "Re-run NPU check", while low-memory kills do
+not count as a chip fault during replies.
 
 ![Which setup a phone gets for Gemma 4 E4B by Hexagon chip generation and RAM](docs/img/npu-setup-decision.svg)
 
@@ -169,28 +170,21 @@ keeps them separate:
 | **CPU reads, NPU writes** (`split-cpu`) | V73, Phone (3) | Test program `split-gate` only (**not in the app**) | 119.0 | 15.4 | **115.4 J** (129.2 gross) | 1.01 W |
 | **NPU** | **V75 / V79 / V81** | **Not tested** (libraries built, nothing run) | — | — | — | — |
 
-Battery takeaways from [`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt)
-(12 of 12 runs good):
+Battery details (12 of 12 runs good):
 
 - **Energy per 500-token prompt + 150-token reply (net of idle):** NPU **105.0 J**, CPU reads + NPU writes (test program
   only) **115.4 J**, GPU **131.3 J**, CPU **161.4 J**.
-- **Idle draw can erase the saving (computed estimate):** a loaded NPU session idles at **1.00 W** against **0.63 W** on
-  the CPU (+0.37 W). Keeping the model loaded and idle for roughly **2.5 minutes** per message uses up the 56.4 J net
-  saving on one 500 + 150 message (`56.4 / 0.37 = 152 s`). This is computed from the measured medians, not directly
-  measured.
+- **Idle draw vs saving (computed estimate):** at 1.00 W vs 0.63 W (+0.37 W), leaving the NPU session loaded and idle
+  for roughly **2.5 minutes** per message uses up the 56.4 J net saving (`56.4 / 0.37 = 152 s`).
 - **Long prompts (computed estimate):** the GPU reads prompts more cheaply than the NPU (0.0416 vs 0.0609 J/tok net), so
-  for a 150-token reply they break even at about 1,863 prompt tokens. At **1,900 prompt + 150 reply tokens**, GPU is
+  for a 150-token reply they break even around 1,863 prompt tokens. At **1,900 prompt + 150 reply tokens**, GPU is
   **189.5 J** net against **190.3 J** net on the NPU (computed linearly from the 553-token prompt medians).
 - **Splits:** "CPU reads, NPU writes" (`split-cpu`) exists only in the test program, not in the app. The "GPU reads, NPU
   writes" split was dropped because holding both copies made Android close other apps.
 - **Battery test limits:** one phone (Nothing Phone (3)), a standalone test program (`split-gate`) rather than the app,
-  screen kept on, aeroplane mode on with Wi-Fi left on, and repeated 553-token prompt / 150-token reply batches
-  ([`results/npu-battery-20261223/README.md`](results/npu-battery-20261223/README.md)).
+  screen kept on, aeroplane mode on with Wi-Fi left on, and repeated 553-token prompt / 150-token reply batches.
 
-Source file and line for every number above: [`results/npu-options-20261224/README.md`](results/npu-options-20261224/README.md)
-(app runs: [`results/npu-s1d-20261221/README.md`](results/npu-s1d-20261221/README.md),
-[`results/npu-s2-map-20261222/README.md`](results/npu-s2-map-20261222/README.md),
-[`results/npu-crash-marker-20261223/README.md`](results/npu-crash-marker-20261223/README.md)).
+Every source file, line number, and calculation for this section: [`results/npu-options-20261224/README.md`](results/npu-options-20261224/README.md).
 
 ### How close to the hardware limit
 
