@@ -26,7 +26,21 @@ Lowering clocks alone (`npu-lowclock`, `low_power_saver`) also cut idle power to
 3. **Decode speed** (`npu-idle` median reply tok/s within 3% of `npu`): **PASS** — 16.72 vs 16.67 tok/s (+0.3%).
 4. **Wake latency** (`npu-idle` median first token at most 100 ms later than `npu`): **PASS** — 816.1 vs 817.8 ms (-1.7 ms).
 
+## Fault found after the test: unload while resting never returned (fixed by patch 0027)
+
+With patch 0025 alone, unloading the model more than 1 s after the last reply never returned, and the engine took no more
+work until the app was restarted. The power test did not catch this, because it unloads right after a reply. While the DSP
+sleeps, the timeout its main thread waits on does not expire, so the thread never saw the stop request. Patch 0027 keeps the
+DSP awake during the stop. In the app on Phone 3 (`scripts/test_unload_idle.sh`):
+
+| Pause before the unload | Patch 0025 alone | With patch 0027 |
+| --- | --- | --- |
+| 0 s | 260 and 276 ms | 292 ms |
+| 1 s | not run | 524 ms |
+| 5 s | no return in 10 s, 2 of 2 | 549 and 522 ms |
+
 ## Limits
+
 
 - **One phone:** measured on one Nothing Phone (3) only.
 - **Hexagon V73 only:** nothing was run on V75, V79, or V81.

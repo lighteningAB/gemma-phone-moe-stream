@@ -21,7 +21,7 @@ Primary result folders:
 | Setting override (`Auto / CPU / NPU`) | `NPU` skips RAM cut, still requires V73+ library, passed check, and no crash lock | [`NpuPolicy.kt` L189-L206](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt), [`NpuPolicyTest.kt` L149-L170](../../android/engine-service/src/test/kotlin/dev/moeflash/engine/NpuPolicyTest.kt) |
 | First-load check parameters | 16 greedy CPU words, top-3 and `1.0` logit margin, 189-token chat | [`NpuPolicy.kt` L86-L93, L223-L254](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt), [`EngineHost.kt` L43-L59](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/EngineHost.kt) |
 | Crash guard (PR #22) | Native crash -> NPU off at once; 2 stops in check/load or 2 unclear ends in any step -> NPU off; 61 unit tests pass | [`NpuPolicy.kt` L102, L111-L119](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt), [`NpuRunGuard.kt` L18-L23, L104-L125](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuRunGuard.kt), [`results/npu-crash-marker-20261223/README.md` L3-L6, L48](../npu-crash-marker-20261223/README.md) |
-| Total llama.cpp patches | 25 (`patches/0001` through `0025`) | [`patches/`](../../patches/) |
+| Total llama.cpp patches | 27 (`patches/0001` through `0027`) | [`patches/`](../../patches/) |
 
 ## 2. Memory copies and buffer sizes (`npu-modes-processors.svg`)
 
