@@ -1,0 +1,47 @@
+installed base: bcb6dde692c8 (file bcb6dde692c8)
+start_battery=40000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3205 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+adj [burst-1]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT engine survived to MemAvailable 1100 MB at 4096 MiB held, MemAvailable 1009 MB
+start_battery=40000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3210 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+adj [slow-1]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT engine survived to MemAvailable 1100 MB at 4352 MiB held, MemAvailable 5520 MB
+start_battery=40000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3180 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+adj [burst-2]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT engine survived to MemAvailable 1100 MB at 4608 MiB held, MemAvailable 896 MB
+start_battery=40000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3209 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+adj [slow-2]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT engine survived to MemAvailable 1100 MB at 4352 MiB held, MemAvailable 1055 MB
+start_battery=39000
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ model loaded in 3256 ms (including any 
+Warning: Activity not started, its current task has been brought to the front
+Warning: Activity not started, its current task has been brought to the front
+adj [burst-3]: engine=50 front=com.nothing.launcher/com.android.searchlauncher.SearchLauncher
+ramp: RESULT engine survived to MemAvailable 1100 MB at 4352 MiB held, MemAvailable 1029 MB
+/data/local/tmp/gemma/npu-s2-map/out/run.csv: 1 file pulled, 0 skipped. 15.1 MB/s (94848 bytes in 0.006s)
+./scripts/app.sh: line 17: 67322 Terminated: 15          adb logcat -b all -v epoch > "$R/logs/$1.logcat"

@@ -1,0 +1,9 @@
+long chat: prompt 2686 tokens, read 2686 (staged) in 32.8 s; reply: This technical report summarizes the current state of research (Prior Art) and the initial hardware-specific smoke tests conducted for **Gemma 4 26B A4B** on a mobile/edge device (Nothing Phone (3), Snapdragon 8s Gen 4).
+
+---
+
+# Executive Summary
+*
+follow-up: prompt 2767 tokens, read 85 (cpu) in 2.2 s; reply: This report provides a prior art survey of expert streaming techniques and initial smoke tests for Gemma 4 26B A4B on a Snapdragon 8s Gen 4 device, finding that while desktop-class expert streaming exists, mobile-specific thermal, energy, and routing-locality data for this model remains an open research gap.
+follow-up: ok first choice differs from a fresh read's at 1 of 69 words, worst gap 0.043
+requests with a wrong reply: 0

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="modelPath"></string>
+    <string name="neuralChip">auto</string>
+</map>
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map />

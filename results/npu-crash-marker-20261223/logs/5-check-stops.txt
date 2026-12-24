@@ -1,0 +1,37 @@
+case 5-check-stops 2026-12-23T20:47:51Z apk=19f98d48d9d7 battery=38000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+already loaded on the NPU
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+== kill SIGKILL 17989 in the check, 1
+ApplicationExitInfo #0:
+timestamp=2026-12-23 20:48:03.792 pid=17989
+process=dev.moeflash.engine reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+  description=null
+== restart
+12-23 20:48:03.653 19672 19672 I MARKERTEST: kill SIGKILL 17989 in the check, 1
+12-23 20:48:04.100 19705 19735 W MoeEngine: NPU crash marker: pid 17989 ended during the NPU check: killed (signal 9) (STOP) -> end 1 of 2 in a row, NPU tried again
+12-23 20:48:04.127 19705 19734 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+12-23 20:48:05.900 19754 19754 I MARKERTEST: restart
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+== kill SIGKILL 19705 in the check, 2
+ApplicationExitInfo #0:
+timestamp=2026-12-23 20:48:11.415 pid=19705
+process=dev.moeflash.engine reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+  description=null
+== restart
+12-23 20:48:11.279 19856 19856 I MARKERTEST: kill SIGKILL 19705 in the check, 2
+12-23 20:48:12.558 19868 19889 W MoeEngine: NPU crash marker: pid 19705 ended during the NPU check: killed (signal 9) (STOP) -> NPU off: the app ended during the NPU check 2 times in a row (last: killed (signal 9)), 2026-12-23
+12-23 20:48:12.573 19868 19888 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+12-23 20:48:13.572 19900 19900 I MARKERTEST: restart
+/data/local/tmp/gemma/npu-s2-map/out/marker.csv: 1 file pulled, 0 skipped. 2.8 MB/s (11556 bytes in 0.004s)
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto; Neural chip: Auto (auto here: NPU, 16 GB, V73); NPU off: the app ended during the NPU check 2 times in a row (last: killed (signal 9)), 2026-12-23. To use the NPU again, tap Re-run NPU check.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-23 20:48:21.919 19868 19889 I MoeEngine: model loaded in 2555 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on CPU threads=6 rss=8130964 kB memavail=8516624 kB; CPU (auto: NPU off: the app ended during the NPU check 2 times in a row (last: killed (signal 9)), 2026-12-23)
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto (loaded model: dense model, CPU); Neural chip: Auto (auto here: NPU, 16 GB, V73); loaded model: CPU (auto: NPU off: the app ended during the NPU check 2 times in a row (last: killed (signal 9)), 2026-12-23); To use the NPU again, tap Re-run NPU check.
+case 5-check-stops done battery=37000

@@ -1,0 +1,82 @@
+ok   first message: the CPU read all of it, the NPU wrote
+ok   second message: the chat came back, the CPU read the new part only
+ok   short message: the NPU read it, no handover
+moeflash: the first 664 tokens of the chat are not all in memory any more: going on from the 664 the CPU copy still has
+ok   trimmed chat (another second message): the CPU went on from what it had read
+moeflash: the first 691 tokens of the chat are not all in memory any more: going on from the 691 the CPU copy still has
+ok   same message again: one token read (the same reply)
+moeflash: the first 220 tokens of the chat are not all in memory any more: going on from the 0 the CPU copy still has
+ok   edited far back (behind the sliding window): read again from the first token
+ok   cancelled reply: stopped after 12 words, the chat is on the NPU
+ok   message after a cancelled reply: only the new part was read
+ok   cancelled while the CPU read: no word, the chat is on the CPU
+ok   message after a cancelled reading: the CPU went on with what it had
+ok   reset: another chat
+moeflash: handover of 101 tokens (5794800 bytes) to the NPU failed (test hook), failure 1; the chat stays where it is
+ok   handover to the NPU fails: the CPU wrote the whole reply, the CPU copy stays
+ok   message after a failed handover: the CPU went on, the NPU wrote again
+moeflash: handover of 183 tokens (10498976 bytes) to the CPU failed (test hook), failure 2; the chat stays where it is
+moeflash: NPU only from now on: the handover between the chips failed 2 times; the chat was there already, or empty (0 bytes in 0.0 ms)
+ok   handover back fails: the NPU read the new part and wrote
+ok   second failure: NPU only (the handover between the chips failed 2 times)
+ok   next message on the NPU only: the chat was kept
+moeflash: NPU only from now on: the CPU copy was dropped to free memory; the chat was there already, or empty (0 bytes in 0.0 ms)
+ok   low memory during a reply: the CPU copy went, the reply went on (the CPU copy was dropped to free memory)
+ok   next message after the drop: the chat was kept
+moeflash: NPU only from now on: the CPU copy was dropped to free memory; the chat was there already, or empty (0 bytes in 0.0 ms)
+ok   low memory while the CPU reads its first block: the copy went at once, the NPU read the rest and wrote (the CPU copy was dropped to free memory)
+ok   next message after it: the chat was kept
+moeflash: NPU only from now on: the CPU copy was dropped to free memory; the chat was there already, or empty (0 bytes in 0.0 ms)
+FAIL low memory after the CPU's first block: what it had read moved to the NPU, which read the rest and wrote
+moeflash: NPU only from now on: the CPU copy was dropped to free memory; the chat was there already, or empty (0 bytes in 0.0 ms)
+FAIL low memory after the CPU's first block, with an earlier chat: what it had read moved to the NPU, which read the rest and wrote
+moeflash: handover of 55 tokens (3155872 bytes) to the CPU failed (test hook), failure 1; the chat stays where it is
+moeflash: NPU only from now on: the CPU copy was dropped to free memory; the chat was there already, or empty (0 bytes in 0.0 ms)
+FAIL low memory while the NPU reads after a failed handover: the CPU copy went before the first word
+ok   check: the CPU copy kept the prompt it read for the reference
+ok   check: scores of ids 1..15 across both handovers, max gap 0.000000
+ok   check: scores of ids 1..15 across both handovers, max gap 0.000000
+moeflash: handover of 235 tokens (13482112 bytes) to the NPU failed (test hook), failure 1; the chat stays where it is
+moeflash: handover of 235 tokens (13482112 bytes) to the NPU failed (test hook), failure 2; the chat stays where it is
+moeflash: NPU only from now on: the handover between the chips failed 2 times; the chat was there already, or empty (0 bytes in 0.0 ms)
+ok   check: a handover that fails twice throws, NPU only (check: the handover to the NPU failed; the handover between the chips failed 2 times)
+moeflash: handover of 249 tokens (14285264 bytes) to the CPU failed (test hook), failure 1; the chat stays where it is
+moeflash: handover of 249 tokens (14285264 bytes) to the CPU failed (test hook), failure 2; the chat stays where it is
+moeflash: NPU only from now on: the handover between the chips failed 2 times; the chat was there already, or empty (0 bytes in 0.0 ms)
+ok   check: a handover that fails twice throws, NPU only (check: the handover to the CPU failed; the handover between the chips failed 2 times)
+ok   check: low memory stops it (check: stopped to free memory)
+moeflash: NPU only: the CPU copy did not load: test hook
+ok   the CPU copy fails to load: NPU only (the CPU copy did not load: test hook)
+moeflash: the first 220 tokens of the chat are not all in memory any more: going on from the 0 the CPU copy still has
+ok   NPU only, edited far back (behind the sliding window): read again from the first token
+moeflash: NPU only: the CPU copy was dropped to free memory
+ok   low memory while both copies load: NPU only (the CPU copy was dropped to free memory)
+ok   and it answers
+ok   abort during the load stops both copies (model load aborted: ~/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-e4b-qat-q4_0/gemma-4-E4B_q4_0-it.gguf)
+ok   text: first message: 80 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: second message: 31 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: short message: 15 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: trimmed chat: 6 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: same message again: 6 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: edited far back: 48 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: cancelled reply: 12 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: after the cancelled reply: 60 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: after the cancelled reading: 39 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: reset: 39 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: handover to the NPU fails: 31 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: after the failed handover: 24 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: handover back fails: 35 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: NPU only: 40 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: low memory: 80 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: after the drop: 7 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: low memory while reading: 60 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: after the drop while reading: 7 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: low memory after the first block: 40 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: earlier chat: 24 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: low memory after the first block, earlier chat: 40 words, 2 not the CPU's top choice, largest gap 0.117, lowest place 2
+ok   text: chat before a failed handover: 24 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: low memory while the NPU reads: 40 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: NPU only from the load on: 24 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: NPU only, edited far back: 40 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+ok   text: NPU only after a drop in the load: 24 words, 0 not the CPU's top choice, largest gap 0.000, lowest place 1
+exit 1

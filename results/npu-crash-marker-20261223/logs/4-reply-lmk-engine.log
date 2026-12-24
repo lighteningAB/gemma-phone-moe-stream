@@ -1,0 +1,3 @@
+--------- beginning of main
+12-23 20:44:18.514  8055  8055 I MARKERTEST: restart
+12-23 20:44:18.888  1594  8104 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]

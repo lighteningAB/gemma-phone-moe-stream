@@ -1,0 +1,13 @@
+--------- beginning of main
+         1798058636.875 28714  1243 I MoeEngine: job 1 queued at position 0 (uid 10310, model gemma-4-E4B_q4_0-it)
+         1798058636.876 30221 30221 I MoeDemo : [c41] job 1 queued, position 0
+         1798058636.877 28714  1220 I MoeEngine: job 1 start (waited 1 ms, load 0 ms, model gemma-4-E4B_q4_0-it)
+         1798058636.878 30221 30221 I MoeDemo : [c41] job 1 started
+         1798058637.277 30221 30221 I MoeDemo : [c41] first token
+         1798058641.450  5192  5192 I MARKERTEST: burst try 1, job running: 2
+         1798058642.023 28714  1220 W MoeEngine: callback failed: android.os.DeadObjectException
+         1798058642.024 28714  1243 I MoeEngine: client of job 1 died, cancelling
+         1798058642.107 28714  1220 I MoeEngine: job 1 done: model=gemma-4-E4B_q4_0-it reason=cancelled prompt=26/26 tok 66.91 t/s, decode=73 tok (0 thought) 15.28 t/s, hit=-1.000, rss=3089092 kB (anon 167504, file 2903204, peak 5379616), memavail=6130856 kB, batt=38.0 C
+         1798058642.107 28714  1220 W MoeEngine: callback failed: android.os.DeadObjectException
+         1798058658.514  8055  8055 I MARKERTEST: restart
+         1798058658.888  1594  8104 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]

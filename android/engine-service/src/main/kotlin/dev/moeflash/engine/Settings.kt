@@ -35,6 +35,9 @@ class Settings(private val ctx: Context) {
     var threads: Int
         get() = p.getInt("threads", 6).coerceIn(1, 8)
         set(v) = p.edit().putInt("threads", v.coerceIn(1, 8)).apply()
+    /** explicit context size set by the user, or null when using the default for the active chat-state mode / device */
+    val explicitContextTokens: Int?
+        get() = if (p.contains("nCtx")) p.getInt("nCtx", 4096) else null
     /** chat state capacity in tokens. Default 16,384 with the 8-bit chat state (Gemma 4 26B: about 0.33 GB, less than
      *  4,096 tokens at 16 bits took), 4,096 without. Up to 32,768 (8-bit: about 0.5 GB). */
     var contextTokens: Int
@@ -58,6 +61,11 @@ class Settings(private val ctx: Context) {
     var gpuPrompt: Boolean
         get() = p.getBoolean("gpuPrompt", true)
         set(v) = p.edit().putBoolean("gpuPrompt", v).apply()
+    /** "Neural chip" for dense models: Auto (pick by memory and chip, [NpuPolicy.tier]), CPU or NPU. The NPU is used only
+     *  after its first-load check passed. Replaces slice B's denseDevice (dropped: the default is Auto). */
+    var neuralChip: NeuralChip
+        get() = NeuralChip.parse(p.getString("neuralChip", null)) ?: NeuralChip.AUTO
+        set(v) = p.edit().putString("neuralChip", v.name.lowercase()).remove("denseDevice").apply()
     /** GPU-layout expert file (integrity-stamped); empty = [stageFileFor] next to the model */
     var stagePath: String
         get() = p.getString("stagePath", "") ?: ""

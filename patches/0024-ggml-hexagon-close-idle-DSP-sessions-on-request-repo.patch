@@ -1,0 +1,175 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Mon, 21 Dec 2026 18:59:43 +0000
+Subject: [PATCH] ggml-hexagon: close idle DSP sessions on request; report the
+ fixed config
+
+A device's DSP session is opened on first use and lives until the registry is freed at process exit. With the
+default power mode (burst: DCVS off, sleep disabled) the DSP then stays at its top clocks after the last model
+is freed. Add ggml_backend_hexagon_release_idle(): for each device that no backend and no buffer of its buffer
+types uses any more (counted at alloc/free and device_init/free), free the session (htp_iface_stop, dspqueue and
+handle close). libcdsprpc ends the FastRPC session with its last handle, so the DSP process exits and its power
+votes go with it; FASTRPC_SESSION_CLOSE is also sent for libraries that keep the session (on SM8735 it returns
+an error: nothing left to close). A later buffer or backend opens a new session as before. Logs one line per
+closed session ("ggml-hex: HTP0 session stopped (DSP handle closed); FASTRPC_SESSION_CLOSE domain 3: 0x...").
+During this explicit release a failing htp_iface_stop or dspqueue_close is logged and the release goes on; the
+session destructor at other times still aborts as before. A caller that releases after every model unload must
+not lose its process to a DSP that already went away.
+
+Add ggml_backend_hexagon_get_config(): the arch, HMX and host-buffer values the backend fixed at registry init,
+so a caller can check the DSP library the backend will open instead of re-reading the environment.
+
+diff --git a/ggml/include/ggml-hexagon.h b/ggml/include/ggml-hexagon.h
+index 6e079004..ab49fc4d 100644
+--- a/ggml/include/ggml-hexagon.h
++++ b/ggml/include/ggml-hexagon.h
+@@ -14,6 +14,15 @@ GGML_BACKEND_API bool ggml_backend_is_hexagon(ggml_backend_t backend);
+ 
+ GGML_BACKEND_API ggml_backend_reg_t ggml_backend_hexagon_reg(void);
+ 
++// Closes the DSP session of each device that no backend or buffer uses any more (and its FastRPC session, so the
++// DSP process exits and drops its clock and power votes). Returns the number of sessions closed. A failing
++// htp_iface_stop or dspqueue_close during this release is logged, not fatal (the release continues).
++GGML_BACKEND_API int ggml_backend_hexagon_release_idle(void);
++
++// The values the backend fixed when its registry was built: Hexagon arch of the DSP library it opens
++// (libggml-htp-v<arch>.so), HMX on (1) or off (0), host buffer type on (1) or off (0). Call after the registry exists.
++GGML_BACKEND_API void ggml_backend_hexagon_get_config(int * arch, int * nhmx, int * hostbuf);
++
+ #ifdef  __cplusplus
+ }
+ #endif
+diff --git a/ggml/src/ggml-hexagon/ggml-hexagon.cpp b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
+index 0ecf16f0..7234d0a5 100644
+--- a/ggml/src/ggml-hexagon/ggml-hexagon.cpp
++++ b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
+@@ -413,6 +413,8 @@ struct ggml_backend_hexagon_device_context {
+     ggml_backend_buffer_type fence_buffer_type = {};
+ 
+     std::unique_ptr<ggml_hexagon_session> sess;
++    int n_buffers  = 0; // live buffers of buffer_type / host_buffer_type (ggml_backend_hexagon_release_idle)
++    int n_backends = 0; // live backends from ggml_backend_hexagon_device_init
+ 
+     ggml_backend_hexagon_device_context(int dev_id, const ggml_hexagon_device_config & config, ggml_backend_dev_t dev);
+     ~ggml_backend_hexagon_device_context();
+@@ -663,6 +665,7 @@ inline ggml_tensor ggml_hexagon_session::make_fence_tensor(const volatile void *
+ 
+ static void ggml_backend_hexagon_buffer_free_buffer(ggml_backend_buffer_t buffer) {
+     auto sbuf = static_cast<ggml_hexagon_shared_buffer *>(buffer->context);
++    sbuf->sess->dev_ctx->n_buffers--;
+     sbuf->sess->buffers.erase(sbuf);
+     sbuf->sess->unclone_buffer(sbuf);
+     delete sbuf;
+@@ -963,6 +966,7 @@ static ggml_backend_buffer_t ggml_backend_hexagon_buffer_type_alloc_buffer(
+     }
+     try {
+         ggml_hexagon_shared_buffer * sbuf = new ggml_hexagon_shared_buffer(sess, size, false);
++        dev_ctx->n_buffers++;
+         return ggml_backend_buffer_init(buffer_type, ggml_backend_hexagon_buffer_interface, sbuf, size);
+     } catch (const std::exception & exc) {
+         GGML_LOG_ERROR("ggml-hex: %s failed to allocate device buffer context: %s\n", dev_ctx->c_name(), exc.what());
+@@ -981,6 +985,7 @@ static ggml_backend_buffer_t ggml_backend_hexagon_host_buffer_type_alloc_buffer(
+     }
+     try {
+         ggml_hexagon_shared_buffer * sbuf = new ggml_hexagon_shared_buffer(sess, size, false);
++        dev_ctx->n_buffers++;
+         return ggml_backend_buffer_init(buffer_type, ggml_backend_hexagon_host_buffer_interface, sbuf, size);
+     } catch (const std::exception & exc) {
+         GGML_LOG_ERROR("ggml-hex: %s failed to allocate host buffer context: %s\n", dev_ctx->c_name(), exc.what());
+@@ -2501,6 +2506,10 @@ void ggml_hexagon_session::allocate(const ggml_hexagon_device_config & config) n
+     }
+ }
+ 
++// set while ggml_backend_hexagon_release_idle frees a session: a failing htp_iface_stop or dspqueue_close is then
++// logged instead of aborting the process (the caller asked for the release; the DSP side may already be gone)
++static bool g_hex_release_log_only = false;
++
+ void ggml_hexagon_session::release() noexcept(true) {
+     GGML_LOG_INFO("ggml-hex: releasing session: %s\n", this->name.c_str());
+ 
+@@ -2512,7 +2521,10 @@ void ggml_hexagon_session::release() noexcept(true) {
+         // Stop dspqueue/opbatch processing
+         err = htp_iface_stop(this->handle);
+         if (err != 0) {
+-            GGML_ABORT("ggml-hex: htp_iface_stop failed: 0x%08x\n", (unsigned) err);
++            if (!g_hex_release_log_only) {
++                GGML_ABORT("ggml-hex: htp_iface_stop failed: 0x%08x\n", (unsigned) err);
++            }
++            GGML_LOG_ERROR("ggml-hex: %s htp_iface_stop failed: 0x%08x (explicit release: going on)\n", this->c_name(), (unsigned) err);
+         }
+     }
+ 
+@@ -2556,7 +2568,10 @@ void ggml_hexagon_session::release() noexcept(true) {
+     if (this->valid_queue) {
+         err = dspqueue_close(queue);
+         if (err != 0) {
+-            GGML_ABORT("ggml-hex: dspqueue_close failed: 0x%08x\n", (unsigned) err);
++            if (!g_hex_release_log_only) {
++                GGML_ABORT("ggml-hex: dspqueue_close failed: 0x%08x\n", (unsigned) err);
++            }
++            GGML_LOG_ERROR("ggml-hex: %s dspqueue_close failed: 0x%08x (explicit release: going on)\n", this->c_name(), (unsigned) err);
+         }
+     }
+ 
+@@ -2603,7 +2618,8 @@ static const char * ggml_backend_hexagon_name(ggml_backend_t backend) {
+ 
+ static void ggml_backend_hexagon_free(ggml_backend_t backend) {
+     // we just need to delete the backend here
+-    // the sessions are allocated & freed as part of the registry
++    // the sessions are allocated & freed as part of the registry (or by ggml_backend_hexagon_release_idle)
++    static_cast<ggml_backend_hexagon_device_context *>(backend->device->context)->n_backends--;
+     delete backend;
+ }
+ 
+@@ -3184,6 +3200,7 @@ bool ggml_backend_is_hexagon(ggml_backend_t backend) {
+ static ggml_backend_t ggml_backend_hexagon_device_init(ggml_backend_dev_t dev, const char * params) {
+     auto dev_ctx = static_cast<ggml_backend_hexagon_device_context *>(dev->context);
+     auto sess    = dev_ctx->session();
++    dev_ctx->n_backends++;
+ 
+     return new ggml_backend{
+         /* .guid      = */ ggml_backend_hexagon_guid(),
+@@ -4038,3 +4055,43 @@ ggml_backend_reg_t ggml_backend_hexagon_reg(void) {
+ }
+ 
+ GGML_BACKEND_DL_IMPL(ggml_backend_hexagon_reg)
++
++// Close the DSP session of every Hexagon device that no backend and no buffer uses any more (and the FastRPC
++// session of its domain, if the last handle did not already end it), so the DSP process exits and drops its power votes (the default power mode keeps
++// DCVS off and sleep disabled while the session lives). A later buffer or backend opens a new session.
++int ggml_backend_hexagon_release_idle(void) {
++    ggml_backend_reg_t reg = ggml_backend_hexagon_reg();
++    if (!reg || !reg->context) {
++        return 0;
++    }
++    int n_released = 0;
++    for (size_t i = 0; i < ggml_backend_reg_dev_count(reg); i++) {
++        auto * dev_ctx = static_cast<ggml_backend_hexagon_device_context *>(ggml_backend_reg_dev_get(reg, i)->context);
++        if (!dev_ctx || !dev_ctx->sess) {
++            continue;
++        }
++        if (dev_ctx->n_buffers != 0 || dev_ctx->n_backends != 0) {
++            GGML_LOG_WARN("ggml-hex: %s session kept: %d buffer(s) and %d backend(s) still use it\n",
++                          dev_ctx->c_name(), dev_ctx->n_buffers, dev_ctx->n_backends);
++            continue;
++        }
++        const int domain = (int) dev_ctx->sess->domain_id;
++        g_hex_release_log_only = true; // a failing stop or queue close is logged, not fatal (release() above)
++        dev_ctx->sess.reset();
++        g_hex_release_log_only = false;
++        struct remote_rpc_session_close c = { domain };
++        // libcdsprpc usually ends the session with its last handle (htp_iface_close above), and then this call has
++        // nothing left to close and returns an error; it is for libraries that keep the session open
++        const int err = remote_session_control(FASTRPC_SESSION_CLOSE, (void *) &c, sizeof(c));
++        GGML_LOG_INFO("ggml-hex: %s session stopped (DSP handle closed); FASTRPC_SESSION_CLOSE domain %d: 0x%x\n",
++                      dev_ctx->c_name(), domain, (unsigned) err);
++        n_released++;
++    }
++    return n_released;
++}
++
++void ggml_backend_hexagon_get_config(int * arch, int * nhmx, int * hostbuf) {
++    if (arch)    { *arch    = opt_arch; }
++    if (nhmx)    { *nhmx    = opt_nhmx; }
++    if (hostbuf) { *hostbuf = opt_hostbuf ? 1 : 0; }
++}

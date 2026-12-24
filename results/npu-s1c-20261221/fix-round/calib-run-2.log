@@ -1,0 +1,11 @@
+calib/check-prompt/long.txt: 1 file pushed, 0 skipped. 7.9 MB/s (866 bytes in 0.000s)
+good check-long rc=0 prompt_tokens=189 cpu_ms=8600 npu_load_ms=4779 score_ms=3383 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.436 
+hmx check-long rc=0 prompt_tokens=189 cpu_ms=9004 npu_load_ms=4156 score_ms=1101 positions=16 max_gap=28.107 off_argmax=16 max_rank=147760 ties=0 decode_off_argmax=15 decode_out_top3=15 decode_max_gap=28.107 min_cpu_margin=0.436 
+good dinner rc=0 prompt_tokens=21 cpu_ms=13720 npu_load_ms=4109 score_ms=4151 positions=64 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.046 
+good history rc=0 prompt_tokens=21 cpu_ms=17922 npu_load_ms=5051 score_ms=4245 positions=64 max_gap=0.039 off_argmax=1 max_rank=1 ties=0 decode_off_argmax=1 decode_out_top3=0 decode_max_gap=0.039 min_cpu_margin=0.022 
+good math rc=0 prompt_tokens=23 cpu_ms=20212 npu_load_ms=4962 score_ms=4512 positions=64 max_gap=0.103 off_argmax=1 max_rank=1 ties=0 decode_off_argmax=1 decode_out_top3=0 decode_max_gap=0.103 min_cpu_margin=0.026 
+good plants rc=0 prompt_tokens=17 cpu_ms=15850 npu_load_ms=5257 score_ms=4191 positions=64 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.130 
+good python rc=0 prompt_tokens=22 cpu_ms=17985 npu_load_ms=5135 score_ms=4348 positions=64 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.032 
+good sky rc=0 prompt_tokens=20 cpu_ms=15910 npu_load_ms=4380 score_ms=4321 positions=64 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.058 
+good story rc=0 prompt_tokens=22 cpu_ms=15615 npu_load_ms=4757 score_ms=4373 positions=64 max_gap=0.062 off_argmax=1 max_rank=1 ties=0 decode_off_argmax=1 decode_out_top3=0 decode_max_gap=0.062 min_cpu_margin=0.044 
+good translate rc=0 prompt_tokens=24 cpu_ms=15582 npu_load_ms=4380 score_ms=4297 positions=64 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.046 

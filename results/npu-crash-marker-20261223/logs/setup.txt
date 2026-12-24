@@ -1,0 +1,12 @@
+case setup 2026-12-23T20:47:31Z apk=19f98d48d9d7 battery=38000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-23 20:47:50.994 17989 18009 I MoeEngine: NPU check PASS in 10603 ms (CPU reference 5394 ms, NPU load 1762 ms, NPU scores 3433 ms: prompt 189 tokens in one batch, then 15 one-token decode steps at context 190..204; 16 CPU words): max gap 0.000, 0 of 16 not the NPU's clear top choice, margin 1.00; per position id:rank:ties:gap 818:0:0:0.000 7217:0:0:0.000 7412:0:0:0.000 3730:0:0:0.000 1547:0:0:0.
+12-23 20:47:50.995 17989 18009 I MoeEngine: model loaded in 10608 ms (including any unload and the NPU check): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/app/~~CkXqdxgZ3LSm7TE6Dib-6w==/dev.moeflash.engine-XY5Fcc2YP9VOWcZgwdtLgA==/lib/arm64/libggml-htp-v73.so) threads=
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto (loaded model: dense model, NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/app/~~CkXqdxgZ3LSm7TE6Dib-6w==/dev.moeflash.engine-XY5Fcc2YP9VOWcZgwdtLgA==/lib/arm64/libggml-htp-v73.so)); Neural chip: Auto (auto here: NPU, 16 GB, V73); loaded model: NPU (auto: 16 GB, V73, check passed 2026-12-23); NPU check: passed 2026-12-23 in 10.6 s: CPU word = NPU top choice at 16 of 16 positions, max gap 0.00
+case setup done battery=38000

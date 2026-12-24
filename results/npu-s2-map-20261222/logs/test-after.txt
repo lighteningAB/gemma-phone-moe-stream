@@ -1,0 +1,13 @@
+$ core-new -m E4B --pool 0 --device npu --expect-mapped 2700 -n 16 -f prompts/s1-history.txt
+load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+load_tensors:   CPU_Mapped model buffer size =  2205.00 MiB
+load_tensors:   CPU_Mapped model buffer size =   525.00 MiB
+load_tensors:         HTP0 model buffer size =  2731.05 MiB
+moeflash: NPU load: 660 layer weights (2118 MiB) in HTP0, graph splits 2; other weights: token_embd.weight(525 MiB, CPU_Mapped) per_layer_token_embd.weight(2205 MiB, CPU_Mapped) token_embd.weight(525 MiB, HTP0) per_layer_model_proj.weight(52 MiB, HTP0) per_layer_proj_norm.weight(0 MiB, HTP0) output_norm.weight(0 MiB, HTP0) rope_freqs.weight(0 MiB, HTP0)
+metric: svc_load_file_mapped_mib=2730
+metric: svc_load_anon_mib=131
+metric: svc_device=NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/local/tmp/gemma/npu-s2-map/libggml-htp-v73.so)
+Themoe_tok: i=0 id=818
+metric: decode_tps=15.57
+metric: svc_load_ms=3158.2
+exit=0

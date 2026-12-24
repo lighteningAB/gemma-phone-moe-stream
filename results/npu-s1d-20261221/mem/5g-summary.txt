@@ -1,0 +1,13 @@
+before filler: MemAvailable 11118376 kB
+holding 5120 MiB; mlock=no; MemAvailable 5858132 kB; own VmRSS 5245964 kB; SwapFree 11516784 kB
+with filler, before load: MemAvailable 5842676 kB
+--- after load: 5938716 kB
+12-21 22:54:19.727 29158 29333 E MoeEngine: control failed
+12-21 22:54:25.096 29158 29333 E MoeEngine: job 2 failed
+--- after reply: 5983948 kB
+VmHWM:	 7170328 kB
+VmRSS:	  134004 kB
+after filler killed: MemAvailable 11231112 kB
+kill lines in logcat:
+min MemAvailable in sampler: 5840560 kB
+dead pids in sampler: 0 engine, 6 memfill samples

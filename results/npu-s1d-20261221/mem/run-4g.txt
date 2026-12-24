@@ -1,0 +1,63 @@
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+before filler: MemAvailable 11147600 kB
+scripts/sampler.sh: 1 file pushed, 0 skipped. 3.4 MB/s (737 bytes in 0.000s)
+holding 4096 MiB; mlock=no; MemAvailable 7054060 kB; own VmRSS 4197332 kB; SwapFree 11460796 kB
+with filler, before load: MemAvailable 7031388 kB
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+--- after load: 1759168 kB
+12-21 22:49:51.480 29158 29333 I MoeEngine: NPU check: pending record written, NPU part starts (CPU reference 7520 ms)
+12-21 22:49:59.206 29158 29333 I MoeEngine: NPU check PASS in 15308 ms (CPU reference 7520 ms, NPU load 4268 ms, NPU scores 3456 ms: prompt 189 tokens in one batch, then 15 one-token decode steps at context 190..204; 16 CPU words): max gap 0.000, 0 of 16 not the NPU's clear top choice, margin 1.00; per position id:rank:ties:gap 
+12-21 22:49:59.214 29158 29333 I MoeEngine: model loaded in 15319 ms (including any unload and the NPU check): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU, graph splits 2, skel /data/app/~~AzigB_5eLzQCHFKli5SreQ==/dev.moeflash.engine-95s2P8LcfDs38AekEETQy
+Warning: Activity not started, its current task has been brought to the front
+12-21 22:50:28.457 29158 29333 I MoeEngine: job 1 done: model=gemma-4-E4B_q4_0-it reason=length prompt=517/517 tok 71.08 t/s, decode=256 tok (0 thought) 14.63 t/s, hit=-1.000, rss=2729856 kB (anon 2634676, file 79532, peak 7170328), memavail=1118808 kB, batt=31.0 C
+--- after reply: 1096928 kB
+VmHWM:	 7170328 kB
+VmRSS:	 2730160 kB
+scripts/memtest.sh: line 35: 98909 Terminated: 15          adb logcat -b all -v threadtime > $T-logcat.txt
+after filler killed: MemAvailable 5283640 kB
+/data/local/tmp/gemma/npu-s1d/mem-4g-sampler.log: 1 file pulled, 0 skipped. 9.0 MB/s (99184 bytes in 0.011s)
+kill lines in logcat:
+12-21 22:49:18.814   920   920 D lowmemorykiller: medium pressure event triggered
+12-21 22:49:18.814   920   920 I lowmemorykiller: nr_free_pages: 16431 nr_inactive_file: 858246 nr_active_file: 169773 workingset_refault: 358154995 pgrefill: 444896068 pgscan_kswapd: 1302734709 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302349794 base_file_lru: 1099076 init_ws_refault: 358116469 free_swap: 2865391 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:18.814   920   920 D lowmemorykiller: Not killing for medium pressure event trigger
+12-21 22:49:18.915   920   920 D lowmemorykiller: medium pressure event polling check
+12-21 22:49:18.915   920   920 I lowmemorykiller: nr_free_pages: 233718 nr_inactive_file: 839984 nr_active_file: 148576 workingset_refault: 358154995 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302734709 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:18.915   920   920 D lowmemorykiller: thrashing: 0% thrashing_limit: 30%
+12-21 22:49:18.915   920   920 D lowmemorykiller: Not killing for medium pressure event polling check
+12-21 22:49:18.917   920   920 D lowmemorykiller: critical pressure event triggered
+12-21 22:49:18.918   920   920 I lowmemorykiller: nr_free_pages: 241656 nr_inactive_file: 839984 nr_active_file: 148576 workingset_refault: 358154995 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:18.918   920   920 D lowmemorykiller: thrashing: 0% thrashing_limit: 30%
+12-21 22:49:18.918   920   920 D lowmemorykiller: Not killing for critical pressure event trigger
+12-21 22:49:19.018   920   920 D lowmemorykiller: critical pressure event polling check
+12-21 22:49:19.018   920   920 I lowmemorykiller: nr_free_pages: 942002 nr_inactive_file: 839919 nr_active_file: 148576 workingset_refault: 358154995 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:19.018   920   920 D lowmemorykiller: thrashing: 0% thrashing_limit: 30%
+12-21 22:49:19.018   920   920 D lowmemorykiller: Not killing for critical pressure event polling check
+12-21 22:49:19.119   920   920 D lowmemorykiller: critical pressure event polling check
+12-21 22:49:19.119   920   920 I lowmemorykiller: nr_free_pages: 855705 nr_inactive_file: 839919 nr_active_file: 148576 workingset_refault: 358154995 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:19.119   920   920 D lowmemorykiller: Ignoring critical pressure event; system is not in reclaim or compaction and no refaults
+12-21 22:49:19.219   920   920 D lowmemorykiller: critical pressure event polling check
+12-21 22:49:19.219   920   920 I lowmemorykiller: nr_free_pages: 829768 nr_inactive_file: 839868 nr_active_file: 148576 workingset_refault: 358155001 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:19.220   920   920 D lowmemorykiller: thrashing: 0% thrashing_limit: 30%
+12-21 22:49:19.220   920   920 D lowmemorykiller: Not killing for critical pressure event polling check
+12-21 22:49:19.320   920   920 D lowmemorykiller: critical pressure event polling check
+12-21 22:49:19.320   920   920 I lowmemorykiller: nr_free_pages: 828959 nr_inactive_file: 839878 nr_active_file: 148576 workingset_refault: 358155001 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:19.321   920   920 D lowmemorykiller: Ignoring critical pressure event; system is not in reclaim or compaction and no refaults
+12-21 22:49:19.423   920   920 D lowmemorykiller: critical pressure event polling check
+12-21 22:49:19.423   920   920 I lowmemorykiller: nr_free_pages: 828515 nr_inactive_file: 839878 nr_active_file: 148576 workingset_refault: 358155001 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:19.423   920   920 D lowmemorykiller: Ignoring critical pressure event; system is not in reclaim or compaction and no refaults
+12-21 22:49:19.524   920   920 D lowmemorykiller: critical pressure event polling check
+12-21 22:49:19.525   920   920 I lowmemorykiller: nr_free_pages: 828515 nr_inactive_file: 839878 nr_active_file: 148576 workingset_refault: 358155001 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:19.525   920   920 D lowmemorykiller: Ignoring critical pressure event; system is not in reclaim or compaction and no refaults
+12-21 22:49:19.625   920   920 D lowmemorykiller: critical pressure event polling check
+12-21 22:49:19.626   920   920 I lowmemorykiller: nr_free_pages: 828515 nr_inactive_file: 839878 nr_active_file: 148576 workingset_refault: 358155001 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:19.626   920   920 D lowmemorykiller: Ignoring critical pressure event; system is not in reclaim or compaction and no refaults
+12-21 22:49:19.726   920   920 D lowmemorykiller: critical pressure event polling check
+12-21 22:49:19.727   920   920 I lowmemorykiller: nr_free_pages: 828515 nr_inactive_file: 839878 nr_active_file: 148576 workingset_refault: 358155001 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:19.727   920   920 D lowmemorykiller: Ignoring critical pressure event; system is not in reclaim or compaction and no refaults
+12-21 22:49:19.827   920   920 D lowmemorykiller: critical pressure event polling check
+12-21 22:49:19.828   920   920 I lowmemorykiller: nr_free_pages: 828338 nr_inactive_file: 839853 nr_active_file: 148606 workingset_refault: 358155008 pgrefill: 444910442 pgscan_kswapd: 1302778638 pgscan_direct: 40004834 pgscan_direct_throttle: 831 init_pgscan_direct: 40002000 init_pgscan_kswapd: 1302778638 base_file_lru: 1028019 init_ws_refault: 358154995 free_swap: 2865199 total_swap: 3145727 swap_free_percentage: 91%
+12-21 22:49:19.829   920   920 D lowmemorykiller: Not killing for critical pressure event polling check
+min MemAvailable in sampler: 1087516 kB
+dead pids in sampler: 0 engine, 589 memfill samples

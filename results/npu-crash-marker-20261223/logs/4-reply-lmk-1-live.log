@@ -1,0 +1,11 @@
+--------- beginning of main
+         1798058682.163  1594  8129 I MoeEngine: job 1 queued at position 0 (uid 10310, model gemma-4-E4B_q4_0-it)
+         1798058682.165  1594  8105 I MoeEngine: job 1 start (waited 0 ms, load 0 ms, model gemma-4-E4B_q4_0-it)
+         1798058682.166  5125  5125 I MoeDemo : [c41] job 1 queued, position 0
+         1798058682.166  5125  5125 I MoeDemo : [c41] job 1 started
+         1798058682.562  5125  5125 I MoeDemo : [c41] first token
+         1798058684.683  9740  9740 I MARKERTEST: burst try 1, job running: 2
+         1798058689.081  5125  5125 E MoeDemo : [c41] error: engine service died
+         1798058695.291 11733 11956 W MoeEngine: NPU crash marker: pid 1594 ended during an NPU reply: low memory (STOP) -> NPU tried again
+         1798058695.912 11733 11955 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+         1798058702.018 14955 14955 I MARKERTEST: restart

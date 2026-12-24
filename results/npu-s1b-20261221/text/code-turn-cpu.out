@@ -1,0 +1,13 @@
+```python
+from typing import List
+
+def merge_intervals(intervals: List[List[int]]) -> List[List[int]]:
+    """
+    Merges all overlapping intervals in a list of [start, end] pairs.
+
+    Args:
+        intervals: A list of intervals, where each interval is [start, end].
+
+    Returns:
+        A new list containing the merged, non-overlapping intervals, sorted by start time.
+    

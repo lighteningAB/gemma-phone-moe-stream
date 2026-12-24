@@ -1,0 +1,16 @@
+good dinner rc=0 cpu_ms=5597 npu_load_ms=3969 score_ms=1237 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.046 
+good history rc=0 cpu_ms=6046 npu_load_ms=4266 score_ms=1253 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.540 
+good math rc=0 cpu_ms=5680 npu_load_ms=3590 score_ms=1282 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.096 
+good plants rc=0 cpu_ms=5699 npu_load_ms=3991 score_ms=1221 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.457 
+good python rc=0 cpu_ms=5882 npu_load_ms=3865 score_ms=1270 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.775 
+good sky rc=0 cpu_ms=5614 npu_load_ms=4079 score_ms=1245 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.319 
+good story rc=0 cpu_ms=5761 npu_load_ms=4179 score_ms=1268 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.044 
+good translate rc=0 cpu_ms=6150 npu_load_ms=4287 score_ms=1295 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 decode_off_argmax=0 decode_out_top3=0 decode_max_gap=0.000 min_cpu_margin=0.765 
+hmx dinner rc=0 cpu_ms=5968 npu_load_ms=3885 score_ms=1056 positions=16 max_gap=22.821 off_argmax=16 max_rank=157648 ties=0 decode_off_argmax=15 decode_out_top3=15 decode_max_gap=22.821 min_cpu_margin=0.046 
+hmx history rc=0 cpu_ms=6120 npu_load_ms=4199 score_ms=1086 positions=16 max_gap=20.283 off_argmax=15 max_rank=98446 ties=1 decode_off_argmax=14 decode_out_top3=12 decode_max_gap=20.283 min_cpu_margin=0.540 
+hmx math rc=0 cpu_ms=6111 npu_load_ms=4458 score_ms=1064 positions=16 max_gap=23.075 off_argmax=14 max_rank=66248 ties=0 decode_off_argmax=13 decode_out_top3=13 decode_max_gap=23.075 min_cpu_margin=0.096 
+hmx plants rc=0 cpu_ms=6394 npu_load_ms=4147 score_ms=1060 positions=16 max_gap=22.456 off_argmax=16 max_rank=66248 ties=0 decode_off_argmax=15 decode_out_top3=14 decode_max_gap=22.456 min_cpu_margin=0.457 
+hmx python rc=0 cpu_ms=6475 npu_load_ms=4932 score_ms=1065 positions=16 max_gap=21.265 off_argmax=16 max_rank=27683 ties=0 decode_off_argmax=15 decode_out_top3=13 decode_max_gap=21.265 min_cpu_margin=0.775 
+hmx sky rc=0 cpu_ms=6564 npu_load_ms=4032 score_ms=1066 positions=16 max_gap=27.260 off_argmax=16 max_rank=210744 ties=0 decode_off_argmax=15 decode_out_top3=15 decode_max_gap=27.260 min_cpu_margin=0.319 
+hmx story rc=0 cpu_ms=6567 npu_load_ms=4164 score_ms=1066 positions=16 max_gap=25.897 off_argmax=16 max_rank=166206 ties=1 decode_off_argmax=15 decode_out_top3=15 decode_max_gap=25.897 min_cpu_margin=0.044 
+hmx translate rc=0 cpu_ms=6162 npu_load_ms=4588 score_ms=1048 positions=16 max_gap=22.694 off_argmax=16 max_rank=141580 ties=2 decode_off_argmax=15 decode_out_top3=15 decode_max_gap=22.694 min_cpu_margin=0.765 

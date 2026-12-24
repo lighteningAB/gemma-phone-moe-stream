@@ -718,7 +718,7 @@ the ubatch size changes the numerics). Not used.
 **What the ring does.** The matmul does not need the experts in one block:
 it computes one expert after another, and each output row comes from one
 expert. So the engine now hands the matmul a pointer per expert
-(`ggml_mul_mat_id_gate.src0`, patch `0023`) and keeps only `n` slots per
+(`ggml_mul_mat_id_gate.src0`, patch `0026`) and keeps only `n` slots per
 expert tensor (`MOE_FLASH_STAGE_RING=n`, default 16; 0 = the old copy):
 
 - Kick (`stage_ring()`) lists the ubatch's experts in ascending order. An

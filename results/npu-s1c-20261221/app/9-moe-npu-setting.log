@@ -1,0 +1,7 @@
+--------- beginning of main
+12-21 19:57:37.200 11350 11350 I MoeEngine: NPU check: forced mismatch off
+12-21 19:57:37.201 11350 11350 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '/data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf', expert file '', neural chip NPU (apply at the next load)
+12-21 19:57:39.696 11350 23005 I MoeEngine: model unloaded (switching to gemma-4-26B_q4_0-it) in 352 ms, rss=269212 kB memavail=11424576 kB
+12-21 19:57:43.343 11350 23005 I moeflash-jni: loaded /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf on CPU pool=4096 MiB k=8 threads=6 n_ctx=4096 slots/layer=42 channel tokens=100/101; GPU prompt: available
+12-21 19:57:43.344 11350 23005 I MoeEngine: GPU prompt reading: Auto, available; OpenCL loaded from libOpenCL.so (36 functions)
+12-21 19:57:43.345 11350 23005 I MoeEngine: model loaded in 4001 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-26B_q4_0-it.gguf moe-flash pool=4096 k=8 threads=6 rss=7614748 kB memavail=5965056 kB; MoE model: CPU (and GPU prompt reading as set)

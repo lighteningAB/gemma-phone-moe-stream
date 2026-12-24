@@ -1,0 +1,24 @@
+case 7-unload-crash 2026-12-23T20:50:02Z apk=d0676094c4cf battery=38000
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-23 20:50:18.778 21704 23823 I MoeEngine: NPU check PASS in 10812 ms (CPU reference 5392 ms, NPU load 1989 ms, NPU scores 3420 ms: prompt 189 tokens in one batch, then 15 one-token decode steps at context 190..204; 16 CPU words): max gap 0.000, 0 of 16 not the NPU's clear top choice, margin 1.00; per position id:rank:ties:gap 818:0:0:0.000 7217:0:0:0.000 7412:0:0:0.000 3730:0:0:0.000 1547:0:0:0.
+12-23 20:50:18.780 21704 23823 I MoeEngine: model loaded in 10818 ms (including any unload and the NPU check): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2696 MiB on the NPU, 2730 MiB on the CPU (2730 mapped from the file), graph splits 2, skel /data/app/~~ihDMPpqgTuToOoDrLAP9PA==/dev.moeflash.engine-u7jCf0V1a5X_w7ZxKC3CaA==/lib/arm64/libggml-htp-v73.so) threads=
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+ApplicationExitInfo #0:
+timestamp=2026-12-23 20:50:20.808 pid=21704
+process=dev.moeflash.engine reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=6
+  description=crash
+ApplicationExitInfo #1:
+timestamp=2026-12-23 20:49:57.788 pid=19787
+/data/local/tmp/gemma/npu-s2-map/out/marker.csv: 1 file pulled, 0 skipped. 2.6 MB/s (8973 bytes in 0.003s)
+== restart
+12-23 20:50:23.341 25244 25244 I MARKERTEST: restart
+12-23 20:50:23.528 23217 25278 W MoeEngine: NPU crash marker: pid 21704 ended during an NPU unload: native crash, signal 6 (CRASH) -> NPU off: the app crashed during an NPU unload (native crash, signal 6), 2026-12-23
+12-23 20:50:23.555 23217 25277 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+GPU prompt reading: Auto; Neural chip: Auto (auto here: NPU, 16 GB, V73); NPU off: the app crashed during an NPU unload (native crash, signal 6), 2026-12-23. To use the NPU again, tap Re-run NPU check.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+case 7-unload-crash done battery=38000

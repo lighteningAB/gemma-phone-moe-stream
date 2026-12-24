@@ -3,8 +3,10 @@
 // nativeReleaseGpu must come from the same (worker) thread.
 // A model is loaded either with the moe-flash engine (pool_mib > 0, MoE models: prompts through the hybrid
 // session, long ones on the GPU when its policy says so; decode on the CPU) or as a plain dense model
-// (pool_mib == 0, no engine flags, no device).
-// OpenCL is loaded lazily (opencl-loader.c): without libOpenCL.so the library still loads and runs on the CPU.
+// (pool_mib == 0, no engine flags) on the CPU or, when asked, on the Hexagon NPU (moeflash_device).
+// OpenCL is loaded lazily (opencl-loader.c): without libOpenCL.so the library still loads and runs on the CPU. The
+// Hexagon backend opens libcdsprpc.so itself with dlopen; its DSP libraries (libggml-htp-v*.so) sit next to this
+// library in the app's native library directory (extracted at install), where the backend looks for them.
 
 #include <jni.h>
 #include <android/log.h>
@@ -44,8 +46,8 @@ void log_cb(ggml_log_level level, const char * text, void *) {
         __android_log_write(ANDROID_LOG_ERROR, "llama", text);
     } else if (level == GGML_LOG_LEVEL_WARN) {
         __android_log_write(ANDROID_LOG_WARN, "llama", text);
-    } else if (level == GGML_LOG_LEVEL_INFO && strncmp(text, "ggml_opencl:", 12) == 0) {
-        __android_log_write(ANDROID_LOG_INFO, "llama", text); // device and kernel-cache lines of the GPU side
+    } else if (level == GGML_LOG_LEVEL_INFO && (strncmp(text, "ggml_opencl:", 12) == 0 || strncmp(text, "ggml-hex:", 9) == 0)) {
+        __android_log_write(ANDROID_LOG_INFO, "llama", text); // device lines of the GPU and NPU sides
     }
 }
 
@@ -115,6 +117,18 @@ std::vector<std::pair<std::string, std::string>> read_messages(JNIEnv * env, job
     return msgs;
 }
 
+std::vector<llama_token> from_ints(JNIEnv * env, jintArray a) {
+    std::vector<llama_token> v(a ? (size_t) env->GetArrayLength(a) : 0);
+    if (!v.empty()) { env->GetIntArrayRegion(a, 0, (jsize) v.size(), (jint *) v.data()); }
+    return v;
+}
+
+jintArray to_ints(JNIEnv * env, const std::vector<llama_token> & v) {
+    jintArray a = env->NewIntArray((jsize) v.size());
+    if (a && !v.empty()) { env->SetIntArrayRegion(a, 0, (jsize) v.size(), (const jint *) v.data()); }
+    return a;
+}
+
 jstring to_jstring(JNIEnv * env, const std::string & s) {
     // the strings here are ASCII log text; NewStringUTF needs modified UTF-8, so drop anything else
     std::string a;
@@ -127,6 +141,7 @@ jstring to_jstring(JNIEnv * env, const std::string & s) {
 extern "C" {
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *, void *) {
+    moeflash_process_init(); // before anything builds the ggml backend registry
     start_stderr_pump();
     moeflash_opencl_load(g_opencl_msg, sizeof(g_opencl_msg));
     LOGI("%s", g_opencl_msg);
@@ -135,10 +150,12 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *, void *) {
 }
 
 // gpu_mode: -1 auto, 0 off. stage_path: GPU-layout expert file ("" = none: CPU only). MoE models only.
-// kv_q8: chat state (KV cache) as q8_0 with flash attention.
+// device: moeflash_device (0 CPU, 1 NPU), dense models only; NPU asked but not available = exception, never the CPU.
+// kv_q8: chat state (KV cache) as q8_0 with flash attention (ignored for NPU loads, which keep 16-bit).
 JNIEXPORT jlong JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeLoad(JNIEnv * env, jobject, jstring jpath, jint pool_mib, jint k,
-                                                 jint threads, jint n_ctx, jint gpu_mode, jstring jstage, jboolean kv_q8) {
+                                                 jint threads, jint n_ctx, jint gpu_mode, jstring jstage,
+                                                 jint device, jboolean kv_q8) {
     try {
         moeflash_load_args a;
         a.path       = from_jstring(env, jpath);
@@ -148,12 +165,16 @@ Java_dev_moeflash_engine_NativeEngine_nativeLoad(JNIEnv * env, jobject, jstring 
         a.n_ctx      = n_ctx;
         a.gpu        = gpu_mode < 0 ? MOE_HYBRID_GPU_AUTO : MOE_HYBRID_GPU_OFF;
         a.stage_path = from_jstring(env, jstage);
+        a.device     = device;
         a.kv_q8      = kv_q8;
         auto e = moeflash_load(a);
         llama_log_set(log_cb, nullptr); // the argument parser may reset logging
         llama_context * ctx = moeflash_ctx(e.get());
-        LOGI("loaded %s pool=%d MiB k=%d threads=%d n_ctx=%d kv=%s slots/layer=%u channel tokens=%d/%d; GPU prompt: %s", a.path.c_str(),
-             pool_mib, k, threads, (int) llama_n_ctx(ctx), a.kv_q8 ? "q8_0" : "f16", ctx->get_cparams().moe_flash ? ctx->get_cparams().moe_flash->n_slots() : 0u,
+        const bool effective_kv_q8 = a.kv_q8 && (pool_mib != 0 || device != MOEFLASH_DEVICE_NPU);
+        LOGI("loaded %s on %s pool=%d MiB k=%d threads=%d n_ctx=%d kv=%s slots/layer=%u channel tokens=%d/%d; GPU prompt: %s",
+             a.path.c_str(), e->device_desc.c_str(), pool_mib, k, threads, (int) llama_n_ctx(ctx),
+             effective_kv_q8 ? "q8_0" : "f16",
+             ctx->get_cparams().moe_flash ? ctx->get_cparams().moe_flash->n_slots() : 0u,
              (int) e->tok_channel_open, (int) e->tok_channel_close, moeflash_gpu_status(e.get()).c_str());
         return (jlong) e.release();
     } catch (const std::exception & ex) {
@@ -199,6 +220,18 @@ Java_dev_moeflash_engine_NativeEngine_nativeGpuStatus(JNIEnv * env, jobject, jlo
 JNIEXPORT jstring JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeLastWhy(JNIEnv * env, jobject, jlong h) {
     return to_jstring(env, ((moeflash_engine *) h)->last_why);
+}
+
+// where the loaded model runs: "CPU" or "NPU (HTP0 v73, ... skel <path>)"
+JNIEXPORT jstring JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeDevice(JNIEnv * env, jobject, jlong h) {
+    return to_jstring(env, ((moeflash_engine *) h)->device_desc);
+}
+
+// Hexagon version the compute DSP reports (73 = V73), no model needed; 0 = unknown / no Qualcomm DSP
+JNIEXPORT jint JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeNpuArch(JNIEnv *, jobject) {
+    return moeflash_npu_arch();
 }
 
 // what the OpenCL loader did at library load (one line)
@@ -272,6 +305,40 @@ Java_dev_moeflash_engine_NativeEngine_nativeApplyTemplate(JNIEnv * env, jobject,
         return to_bytes(env, moeflash_apply_template((moeflash_engine *) h, read_messages(env, roles, contents)));
     } catch (const std::exception & ex) {
         throw_java(env, std::string("chat template: ") + ex.what());
+        return nullptr;
+    }
+}
+
+// NPU first-load check (moeflash-core.h): prompt tokens of a chat, greedy ids, teacher-forced scores
+JNIEXPORT jintArray JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeChatTokens(JNIEnv * env, jobject, jlong h, jobjectArray roles, jobjectArray contents) {
+    try {
+        return to_ints(env, moeflash_chat_tokens((moeflash_engine *) h, read_messages(env, roles, contents)));
+    } catch (const std::exception & ex) {
+        throw_java(env, std::string("check: ") + ex.what());
+        return nullptr;
+    }
+}
+
+JNIEXPORT jintArray JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeGreedy(JNIEnv * env, jobject, jlong h, jintArray prompt, jint n) {
+    try {
+        return to_ints(env, moeflash_greedy((moeflash_engine *) h, from_ints(env, prompt), n));
+    } catch (const std::exception & ex) {
+        throw_java(env, std::string("check: ") + ex.what());
+        return nullptr;
+    }
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeScore(JNIEnv * env, jobject, jlong h, jintArray tokens, jint n, jint k) {
+    try {
+        const std::vector<float> v = moeflash_score((moeflash_engine *) h, from_ints(env, tokens), n, k);
+        jfloatArray a = env->NewFloatArray((jsize) v.size());
+        if (a) { env->SetFloatArrayRegion(a, 0, (jsize) v.size(), v.data()); }
+        return a;
+    } catch (const std::exception & ex) {
+        throw_java(env, std::string("check: ") + ex.what());
         return nullptr;
     }
 }

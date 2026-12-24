@@ -1,0 +1,38 @@
+### step 1: dense_device cpu, E4B, Load (26B MoE was loaded)
+--------- beginning of main
+12-21 19:10:58.033 16467 16467 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '/data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf', expert file '', dense device 0 (apply at the next load)
+12-21 19:11:00.538 16467 18260 I MoeEngine: model unloaded (switching to gemma-4-E4B_q4_0-it) in 392 ms, rss=318500 kB memavail=10671436 kB
+12-21 19:11:04.092 16467 18260 I moeflash-jni: loaded /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf on CPU pool=0 MiB k=8 threads=6 n_ctx=4096 slots/layer=0 channel tokens=100/101; GPU prompt: not available: dense model
+12-21 19:11:04.093 16467 18260 I MoeEngine: model loaded in 3947 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on CPU threads=6 rss=7447284 kB memavail=8459044 kB
+fds of pid 16467 matching fastrpc|adsprpc|cdsp|dsp: 1
+  152 -> /dev/fastrpc-cdsp
+
+### step 2: dense_device npu, same model, Load
+--------- beginning of main
+12-21 19:11:11.991 16467 16467 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '/data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf', expert file '', dense device 1 (apply at the next load)
+12-21 19:11:14.406 16467 18260 I MoeEngine: model unloaded (switching gemma-4-E4B_q4_0-it to device 1) in 287 ms, rss=289132 kB memavail=10734160 kB
+12-21 19:11:14.816 16467 18260 I llama   : ggml-hex: HTP0 hwinfo: threads 6, hvx 4, hmx 0, vtcm 8 MB
+12-21 19:11:14.817 16467 18260 I llama   : ggml-hex: HTP0 new session : session-id 0 domain-id 3 uri file:////data/app/~~w7IEDbC3wTtaummLrcqYPg==/dev.moeflash.engine-l0_U7bu5pBdJurhW2qS5Xw==/lib/arm64/libggml-htp-v73.so?htp_iface_skel_handle_invoke&_modver=1.0&_dom=cdsp&_session=0 handle 0xb400006f21a0f910
+12-21 19:11:14.821 16467 18260 I llama   : ggml-hex: HTP0 op batching: n-bufs 64 n-tensors 8206 n-ops 2048 vmem 3137380352
+12-21 19:11:14.825 16467 18260 I llama   : ggml-hex: HTP0 power mode: burst
+12-21 19:11:17.309 16467 18260 I moeflash-jni: loaded /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf on NPU (HTP0 v73, 2171 MiB on the NPU, 2730 MiB on the CPU, graph splits 3, skel /data/app/~~w7IEDbC3wTtaummLrcqYPg==/dev.moeflash.engine-l0_U7bu5pBdJurhW2qS5Xw==/lib/arm64/libggml-htp-v73.so) pool=0 MiB k=8 threads=6 n_ctx=4096 slots/layer=0 channel tokens=100/101; GPU prompt: not available: dense model
+12-21 19:11:17.313 16467 18260 I MoeEngine: model loaded in 3194 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on NPU (HTP0 v73, 2171 MiB on the NPU, 2730 MiB on the CPU, graph splits 3, skel /data/app/~~w7IEDbC3wTtaummLrcqYPg==/dev.moeflash.engine-l0_U7bu5pBdJurhW2qS5Xw==/lib/arm64/libggml-htp-v73.so) threads=6 rss=3132760 kB memavail=6744572 kB
+fds of pid 16467 matching fastrpc|adsprpc|cdsp|dsp: 2
+  168 -> /dev/fastrpc-cdsp
+  174 -> /dev/fastrpc-cdsp
+  dmabuf fds: 29
+12-21 19:15:00.973 16467 19364 I MoeEngine: job 2 queued at position 0 (uid 10321, model gemma-4-E4B_q4_0-it)
+12-21 19:15:00.973 16467 18260 I MoeEngine: job 2 start (waited 0 ms, load 0 ms, model gemma-4-E4B_q4_0-it)
+12-21 19:15:03.336 16467 18260 I MoeEngine: job 2 done: model=gemma-4-E4B_q4_0-it reason=end prompt=20/20 tok 62.49 t/s, decode=32 tok (0 thought) 15.86 t/s, hit=-1.000, rss=3106460 kB (anon 2974224, file 111744, peak 8114028), memavail=6121580 kB, batt=32.0 C
+
+### step 3: dense_device cpu, same model, Load
+--------- beginning of main
+12-21 19:15:27.804 16467 16467 I MoeEngine: settings: GPU prompt reading Auto, k=8, model path '/data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf', expert file '', dense device 0 (apply at the next load)
+12-21 19:15:30.168 16467 18260 I llama   : ggml-hex: releasing session: HTP0
+12-21 19:15:30.198 16467 18260 I llama   : ggml-hex: HTP0 session stopped, FastRPC session of domain 3 closed: failed (0xffffffff)
+12-21 19:15:30.198 16467 18260 I MoeEngine: model unloaded (switching gemma-4-E4B_q4_0-it to device 0) in 298 ms, rss=298264 kB memavail=11005160 kB
+12-21 19:15:32.656 16467 18260 I moeflash-jni: loaded /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf on CPU pool=0 MiB k=8 threads=6 n_ctx=4096 slots/layer=0 channel tokens=100/101; GPU prompt: not available: dense model
+12-21 19:15:32.674 16467 18260 I MoeEngine: model loaded in 2757 ms (including any unload): /data/local/tmp/gemma/models/gemma-4-E4B_q4_0-it.gguf dense on CPU threads=6 rss=7608608 kB memavail=8703980 kB
+fds of pid 16467 matching fastrpc|adsprpc|cdsp|dsp: 1
+  174 -> /dev/fastrpc-cdsp
+  dmabuf fds: 16

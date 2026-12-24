@@ -1,0 +1,8 @@
+x2 r1 shell_max=31975 pp512=73.76 tg64=16.43
+x4 r1 shell_max=32280 pp512=68.51 tg64=16.41
+x4 r2 shell_max=32421 pp512=68.28 tg64=16.38
+x2 r2 shell_max=32467 pp512=73.82 tg64=16.46
+x2 r3 shell_max=32473 pp512=73.58 tg64=16.49
+x4 r3 shell_max=32450 pp512=68.61 tg64=16.69
+
+[exited with code 0]

@@ -1,0 +1,12 @@
+# The battery test's two programs, on top of the engine core of this branch (unchanged). See ../scripts/build.sh.
+cmake_minimum_required(VERSION 3.22)
+project(npu_battery C CXX)
+get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
+add_subdirectory("${ROOT}/android/engine-service/src/main/cpp" core EXCLUDE_FROM_ALL)
+add_executable(split-gate split-gate.cpp)
+set_target_properties(split-gate PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+target_link_libraries(split-gate PRIVATE moeflash_core)
+target_link_options(split-gate PRIVATE -Wl,--gc-sections)
+add_executable(battery-run battery-run.c)
+target_compile_options(battery-run PRIVATE -Wall -Wextra)
+target_link_libraries(battery-run PRIVATE binder_ndk dl)

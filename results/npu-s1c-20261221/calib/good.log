@@ -1,0 +1,17 @@
+calib/prompts/dinner.txt: 1 file pushed, 0 skipped. 0.6 MB/s (52 bytes in 0.000s)
+calib/prompts/history.txt: 1 file pushed, 0 skipped. 1.0 MB/s (63 bytes in 0.000s)
+calib/prompts/math.txt: 1 file pushed, 0 skipped. 0.5 MB/s (37 bytes in 0.000s)
+calib/prompts/plants.txt: 1 file pushed, 0 skipped. 0.6 MB/s (46 bytes in 0.000s)
+calib/prompts/python.txt: 1 file pushed, 0 skipped. 1.0 MB/s (60 bytes in 0.000s)
+calib/prompts/sky.txt: 1 file pushed, 0 skipped. 0.9 MB/s (47 bytes in 0.000s)
+calib/prompts/story.txt: 1 file pushed, 0 skipped. 1.3 MB/s (71 bytes in 0.000s)
+calib/prompts/translate.txt: 1 file pushed, 0 skipped. 1.3 MB/s (69 bytes in 0.000s)
+8 files pushed, 0 skipped. 0.0 MB/s (445 bytes in 0.022s)
+good dinner rc=0 cpu_ms=4814 npu_load_ms=4255 score_ms=733 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 min_cpu_margin=0.046 
+good history rc=0 cpu_ms=4705 npu_load_ms=4125 score_ms=735 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 min_cpu_margin=0.540 
+good math rc=0 cpu_ms=4556 npu_load_ms=3893 score_ms=755 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 min_cpu_margin=0.096 
+good plants rc=0 cpu_ms=4474 npu_load_ms=3928 score_ms=677 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 min_cpu_margin=0.457 
+good python rc=0 cpu_ms=4712 npu_load_ms=3820 score_ms=748 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 min_cpu_margin=0.775 
+good sky rc=0 cpu_ms=4619 npu_load_ms=3779 score_ms=724 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 min_cpu_margin=0.319 
+good story rc=0 cpu_ms=4700 npu_load_ms=3668 score_ms=748 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 min_cpu_margin=0.044 
+good translate rc=0 cpu_ms=4774 npu_load_ms=3878 score_ms=773 positions=16 max_gap=0.000 off_argmax=0 max_rank=0 min_cpu_margin=0.765 

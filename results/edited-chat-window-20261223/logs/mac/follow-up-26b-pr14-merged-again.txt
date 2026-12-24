@@ -1,0 +1,6 @@
+long chat: prompt 2686 tokens, read 2686 (staged) in 32.6 s; reply: This is a highly professional, well-structured, and technically dense research log. It reads like a high-quality engineering report from a specialized AI performance lab.
+
+If you are looking for a critique or a summary of the current status, here is an assessment of the "researcher's" position as of 
+follow-up: prompt 2766 tokens, read 84 (cpu) in 2.0 s; reply: This is a highly professional, technically dense engineering report that provides a comprehensive baseline for benchmarking Gemma 4 expert-streaming on a Snapdragon 8s Gen 4 mobile device using `llama.cpp`.
+follow-up: ok first choice differs from a fresh read's at 2 of 41 words, worst gap 0.094
+requests with a wrong reply: 0

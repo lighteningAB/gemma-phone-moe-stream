@@ -1,0 +1,4 @@
+core-new s1-check-long load_modes=none mmap mmap  prompt_tokens=189 positions=64 max_gap=0.032 off_argmax=2 max_rank=1 ties=0 
+core-new s1-python load_modes=none mmap mmap  prompt_tokens=22 positions=64 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 
+core-new s1-history load_modes=none mmap mmap  prompt_tokens=21 positions=64 max_gap=0.039 off_argmax=1 max_rank=1 ties=0 
+core-new p2000 load_modes=none mmap mmap  prompt_tokens=1872 positions=64 max_gap=0.000 off_argmax=0 max_rank=0 ties=0 

@@ -1,0 +1,8 @@
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.1 s; reply: This research log and build report provide a comprehensive technical baseline for testing **Expert Streaming** (loading MoE experts on-demand from storage) on mobile hardware.
+
+Based on the data provided, here is a summary of the current state of the project and a prioritized checklist for the next phase of research.
+
+### Executive
+follow-up: prompt 2767 tokens, read 85 (cpu) in 2.1 s; reply: This report establishes a technical baseline for testing expert streaming on Android by verifying that `llama.cpp` builds successfully on the Snapdragon 8s Gen 4 and providing initial, albeit unoptimized, performance benchmarks for Gemma 4.
+follow-up: ok first choice differs from a fresh read's at 2 of 47 words, worst gap 0.133
+requests with a wrong reply: 0

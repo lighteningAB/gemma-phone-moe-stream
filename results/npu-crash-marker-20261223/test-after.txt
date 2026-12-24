@@ -1,0 +1,68 @@
+Unit tests on the new code (branch t3/npu-crash-marker).
+
+dev.moeflash.engine.NpuPolicyTest: 37 tests, 0 failed
+  pass twelveAndSixteenGbCutInMemTotal
+  pass brokenBackendFailsByAWideMargin
+  pass autoOnSmallPhoneNeverChecks
+  pass cpuSettingWins
+  pass archTable
+  pass nanOnlyInTheCpuWordsLogitFails
+  pass scoreRowsParse
+  pass flatRowFails
+  pass archValuesBetweenPackagedLibrariesPickCpu
+  pass unknownMemoryPicksCpu
+  pass nonFiniteScoresFail
+  pass phone3PicksNpu
+  pass allTopChoicesPass
+  pass twelveGbIsOptIn
+  pass npuSettingStillNeedsAPassedCheck
+  pass anOlderBuildsPendingRecordMeansTheCheckRunsAgain
+  pass unknownArchOrTimeoutPicksCpu
+  pass recordRoundTrip
+  pass scoreRowsOfTheWrongSizeThrow
+  pass eightGbPicksCpuWhateverTheChip
+  pass tooFewPositionsFail
+  pass npuSettingOnAChipWithoutNpuSupportStaysOnCpu
+  pass settingParse
+  pass missingSkelPicksCpu
+  pass badRecordsDecodeToNull
+  pass tiesFailAtAnyRank
+  pass rankZeroNeedsTheCpuWordFirst
+  pass cutIs10Point5GiB
+  pass sessionFallbackKeepsThisProcessOnTheCpu
+  pass malformedRowsFail
+  pass recordSummary
+  pass nearTieWithinMarginPasses
+  pass gapOverMarginFails
+  pass autoNeedsAPassedCheck
+  pass npuOffAfterACrashWinsOverAPassedCheck
+  pass memClassEdges
+  pass outsideTopThreeFailsEvenWhenClose
+
+dev.moeflash.engine.NpuRunGuardTest: 21 tests, 0 failed
+  pass twoPhoneRestartsInARowDuringRepliesTurnTheNpuOff
+  pass markersOfSeveralKeysAndPhasesSettleOnTheirOwn
+  pass reRunClearsEverything
+  pass aMemoryKillDuringAnUnloadNeverTurnsTheNpuOff
+  pass aStepThatEndsResetsItsStops
+  pass aCrashInAReplyTurnsTheNpuOffForItsKeyOnly
+  pass exitReasons
+  pass aMemoryKillInAReplyEndsARowOfUnclearEnds
+  pass anOldExitRecordOfAReusedPidIsNotThisOne
+  pass aroundIsNotReentrantAndNeedsAKey
+  pass noMarkerNoNpuStep
+  pass aPhoneRestartIsUnclearUnlessAndroidRecordedWhy
+  pass aMemoryKillDuringTheCheckIsNotAFailButTwoInARowAre
+  pass aroundReturnsTheResultAndClearsTheMarkerOnAnException
+  pass aMemoryKillDuringAReplyNeverTurnsTheNpuOff
+  pass markerRoundTrip
+  pass aClockSetBackAFewSecondsStillFindsTheRecord
+  pass aCrashInALoadOrTheCheckTurnsItOffToo
+  pass unclearEndsCountInEveryStepEvenAReply
+  pass anUnreadableMarkerIsRemoved
+  pass aFailedMarkerSaveLeavesNothingBehind
+
+dev.moeflash.engine.ScreenRulesTest: 3 tests, 0 failed
+  pass anIntentActsOnceNotAgainAfterARotation
+  pass theNeuralChipButtonSaysWhenItApplies
+  pass otherAppsCannotClearOrRerunTheCheckInAReleaseBuild

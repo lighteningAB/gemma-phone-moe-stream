@@ -1,0 +1,5 @@
+--------- beginning of main
+12-23 20:49:24.420  9750 21565 W MoeEngine: NPU crash test: aborting the process during an NPU unload
+12-23 20:49:24.738  9750 21565 I MoeEngine: model unloaded (requested) in 320 ms, rss=288960 kB memavail=11127844 kB
+12-23 20:49:27.261 23147 23147 I MARKERTEST: restart
+12-23 20:49:27.470 19787 23178 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]

@@ -1,0 +1,138 @@
+REAL 7849868 2026-12-23T22:45:03 begin kind=REAL modes=cpu,gpu,npu,split-cpu rounds=3 phases=15,45,45,15,45,30 start_max_mc=35000 total_limit_s=10800 level=85 battery_mc=27000 prompt=prompts/p600.txt reply=150
+REAL 7850005 2026-12-23T22:45:03 page "Checking the phone"
+REAL 7850219 2026-12-23T22:45:04 settings save rc=0
+REAL 7851449 2026-12-23T22:45:05 settings apply rc=0
+REAL 7890406 2026-12-23T22:45:44 preflight mode=cpu ok=1 why=
+REAL 7943610 2026-12-23T22:46:37 preflight mode=gpu ok=1 why=
+REAL 7985204 2026-12-23T22:47:19 preflight mode=npu ok=1 why=
+REAL 8025822 2026-12-23T22:47:59 preflight mode=split-cpu ok=1 why=
+REAL 8026153 2026-12-23T22:48:00 page "Ready: unplug the cable now"
+REAL 8026153 2026-12-23T22:48:00 waiting_for_unplug level=85 battery_mc=34000
+REAL 8059318 2026-12-23T22:48:33 unplugged level=85 battery_mc=34000 charge_uah=4263000
+REAL 8061164 2026-12-23T22:48:35 order runs=cpu,gpu,npu,split-cpu,gpu,split-cpu,npu,cpu,split-cpu,cpu,npu,gpu
+REAL 8061362 2026-12-23T22:48:35 page "Battery test running"
+REAL 8078078 2026-12-23T22:48:51 run_start n=1 mode=cpu start_mc=34000 in_band=1 waited_s=17 level=85 charge_uah=4263000 memavail_kb=11505160 plugged=0
+REAL 8097466 2026-12-23T22:49:11 front run=1 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8142665 2026-12-23T22:49:56 front run=1 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8188881 2026-12-23T22:50:42 front run=1 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8203865 2026-12-23T22:50:57 front run=1 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8255869 2026-12-23T22:51:49 front run=1 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8270879 2026-12-23T22:52:04 front run=1 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8300871 2026-12-23T22:52:34 front run=1 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8301073 2026-12-23T22:52:34 run_end n=1 mode=cpu valid=1 why=- end_mc=37000 level=83 slept_ms=-0 covered=0
+REAL 8301262 2026-12-23T22:52:35 page "Battery test running"
+REAL 8406173 2026-12-23T22:54:20 run_start n=2 mode=gpu start_mc=35000 in_band=1 waited_s=105 level=83 charge_uah=4183000 memavail_kb=11501404 plugged=0
+REAL 8439774 2026-12-23T22:54:53 front run=2 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8484761 2026-12-23T22:55:38 front run=2 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8529773 2026-12-23T22:56:23 front run=2 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8544761 2026-12-23T22:56:38 front run=2 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8591964 2026-12-23T22:57:25 front run=2 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8606973 2026-12-23T22:57:40 front run=2 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8636969 2026-12-23T22:58:10 front run=2 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8637376 2026-12-23T22:58:11 run_end n=2 mode=gpu valid=1 why=- end_mc=40000 level=81 slept_ms=0 covered=0
+REAL 8637565 2026-12-23T22:58:11 page "Battery test running"
+REAL 8836248 2026-12-23T23:01:30 run_start n=3 mode=npu start_mc=35000 in_band=1 waited_s=199 level=81 charge_uah=4090000 memavail_kb=11544524 plugged=0
+REAL 8855235 2026-12-23T23:01:49 front run=3 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8900247 2026-12-23T23:02:34 front run=3 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8952645 2026-12-23T23:03:26 front run=3 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 8967633 2026-12-23T23:03:41 front run=3 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9014436 2026-12-23T23:04:28 front run=3 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9029446 2026-12-23T23:04:43 front run=3 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9059439 2026-12-23T23:05:13 front run=3 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9059644 2026-12-23T23:05:13 run_end n=3 mode=npu valid=1 why=- end_mc=38000 level=80 slept_ms=-0 covered=0
+REAL 9059831 2026-12-23T23:05:13 page "Battery test running"
+REAL 9194719 2026-12-23T23:07:28 run_start n=4 mode=split-cpu start_mc=35000 in_band=1 waited_s=135 level=79 charge_uah=4020000 memavail_kb=11481996 plugged=0
+REAL 9216317 2026-12-23T23:07:50 front run=4 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9261306 2026-12-23T23:08:35 front run=4 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9307307 2026-12-23T23:09:21 front run=4 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9322311 2026-12-23T23:09:36 front run=4 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9370907 2026-12-23T23:10:24 front run=4 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9385918 2026-12-23T23:10:39 front run=4 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9415911 2026-12-23T23:11:09 front run=4 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9416329 2026-12-23T23:11:10 run_end n=4 mode=split-cpu valid=1 why=- end_mc=39000 level=78 slept_ms=-0 covered=0
+REAL 9416545 2026-12-23T23:11:10 page "Battery test running"
+REAL 9624839 2026-12-23T23:14:38 run_start n=5 mode=gpu start_mc=35000 in_band=1 waited_s=209 level=78 charge_uah=3946000 memavail_kb=11605984 plugged=0
+REAL 9659237 2026-12-23T23:15:13 front run=5 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9704223 2026-12-23T23:15:58 front run=5 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9749425 2026-12-23T23:16:43 front run=5 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9764433 2026-12-23T23:16:58 front run=5 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9812625 2026-12-23T23:17:46 front run=5 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9827637 2026-12-23T23:18:01 front run=5 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9857635 2026-12-23T23:18:31 front run=5 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 9858045 2026-12-23T23:18:31 run_end n=5 mode=gpu valid=1 why=- end_mc=40000 level=77 slept_ms=-0 covered=0
+REAL 9858234 2026-12-23T23:18:32 page "Battery test running"
+REAL 10126511 2026-12-23T23:23:00 run_start n=6 mode=split-cpu start_mc=35000 in_band=1 waited_s=268 level=76 charge_uah=3866000 memavail_kb=11497060 plugged=0
+REAL 10148908 2026-12-23T23:23:22 front run=6 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10193896 2026-12-23T23:24:07 front run=6 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10240513 2026-12-23T23:24:54 front run=6 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10255496 2026-12-23T23:25:09 front run=6 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10304109 2026-12-23T23:25:58 front run=6 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10319098 2026-12-23T23:26:13 front run=6 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10349096 2026-12-23T23:26:43 front run=6 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10349506 2026-12-23T23:26:43 run_end n=6 mode=split-cpu valid=1 why=- end_mc=39000 level=75 slept_ms=-0 covered=0
+REAL 10349723 2026-12-23T23:26:43 page "Battery test running"
+REAL 10556622 2026-12-23T23:30:10 run_start n=7 mode=npu start_mc=35000 in_band=1 waited_s=207 level=75 charge_uah=3792000 memavail_kb=11585812 plugged=0
+REAL 10576810 2026-12-23T23:30:30 front run=7 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10621821 2026-12-23T23:31:15 front run=7 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10666811 2026-12-23T23:32:00 front run=7 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10681815 2026-12-23T23:32:15 front run=7 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10730220 2026-12-23T23:33:04 front run=7 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10745210 2026-12-23T23:33:19 front run=7 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10775211 2026-12-23T23:33:49 front run=7 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10775222 2026-12-23T23:33:49 run_end n=7 mode=npu valid=1 why=- end_mc=38000 level=74 slept_ms=-0 covered=0
+REAL 10775389 2026-12-23T23:33:49 page "Battery test running"
+REAL 10915107 2026-12-23T23:36:09 run_start n=8 mode=cpu start_mc=35000 in_band=1 waited_s=140 level=74 charge_uah=3739000 memavail_kb=11609228 plugged=0
+REAL 10934095 2026-12-23T23:36:28 front run=8 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 10979099 2026-12-23T23:37:13 front run=8 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11025107 2026-12-23T23:37:59 front run=8 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11040092 2026-12-23T23:38:13 front run=8 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11091506 2026-12-23T23:39:05 front run=8 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11106495 2026-12-23T23:39:20 front run=8 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11136492 2026-12-23T23:39:50 front run=8 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11136710 2026-12-23T23:39:50 run_end n=8 mode=cpu valid=1 why=- end_mc=39000 level=73 slept_ms=-0 covered=0
+REAL 11136921 2026-12-23T23:39:50 page "Battery test running"
+REAL 11345200 2026-12-23T23:43:19 run_start n=9 mode=split-cpu start_mc=35000 in_band=1 waited_s=208 level=72 charge_uah=3662000 memavail_kb=11616564 plugged=0
+REAL 11367198 2026-12-23T23:43:41 front run=9 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11412186 2026-12-23T23:44:26 front run=9 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11458586 2026-12-23T23:45:12 front run=9 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11473592 2026-12-23T23:45:27 front run=9 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11522188 2026-12-23T23:46:16 front run=9 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11537389 2026-12-23T23:46:31 front run=9 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11567386 2026-12-23T23:47:01 front run=9 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11567794 2026-12-23T23:47:01 run_end n=9 mode=split-cpu valid=1 why=- end_mc=39000 level=71 slept_ms=-0 covered=0
+REAL 11567966 2026-12-23T23:47:01 page "Battery test running"
+REAL 11774886 2026-12-23T23:50:28 run_start n=10 mode=cpu start_mc=35000 in_band=1 waited_s=207 level=71 charge_uah=3588000 memavail_kb=11576564 plugged=0
+REAL 11794275 2026-12-23T23:50:48 front run=10 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11839471 2026-12-23T23:51:33 front run=10 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11885282 2026-12-23T23:52:19 front run=10 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11900272 2026-12-23T23:52:34 front run=10 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11951471 2026-12-23T23:53:25 front run=10 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11966485 2026-12-23T23:53:40 front run=10 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11996477 2026-12-23T23:54:10 front run=10 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 11996890 2026-12-23T23:54:10 run_end n=10 mode=cpu valid=1 why=- end_mc=40000 level=70 slept_ms=-0 covered=0
+REAL 11997039 2026-12-23T23:54:10 page "Battery test running"
+REAL 12276962 2026-12-23T23:58:50 run_start n=11 mode=npu start_mc=35000 in_band=1 waited_s=280 level=69 charge_uah=3506000 memavail_kb=11674924 plugged=0
+REAL 12296562 2026-12-23T23:59:10 front run=11 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12341551 2026-12-23T23:59:55 front run=11 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12393951 2026-12-24T00:00:47 front run=11 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12408955 2026-12-24T00:01:02 front run=11 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12456751 2026-12-24T00:01:50 front run=11 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12471764 2026-12-24T00:02:05 front run=11 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12501760 2026-12-24T00:02:35 front run=11 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12501961 2026-12-24T00:02:35 run_end n=11 mode=npu valid=1 why=- end_mc=38000 level=68 slept_ms=-0 covered=0
+REAL 12502131 2026-12-24T00:02:36 page "Battery test running"
+REAL 12635047 2026-12-24T00:04:48 run_start n=12 mode=gpu start_mc=35000 in_band=1 waited_s=133 level=68 charge_uah=3438000 memavail_kb=11574436 plugged=0
+REAL 12669049 2026-12-24T00:05:22 front run=12 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12714033 2026-12-24T00:06:07 front run=12 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12759049 2026-12-24T00:06:52 front run=12 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12774033 2026-12-24T00:07:07 front run=12 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12822035 2026-12-24T00:07:55 front run=12 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12837047 2026-12-24T00:08:10 front run=12 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12867043 2026-12-24T00:08:40 front run=12 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+REAL 12867480 2026-12-24T00:08:41 run_end n=12 mode=gpu valid=1 why=- end_mc=40000 level=66 slept_ms=-0 covered=0
+REAL 12867869 2026-12-24T00:08:41 settings restore rc=0
+REAL 12867869 2026-12-24T00:08:41 end good=12 wanted=12 reason=finished settings_restored=1
+REAL 12867931 2026-12-24T00:08:41 page "Finished"
+REAL 13044399 2026-12-24T00:11:38 sign_end
+REAL 13044404 2026-12-24T00:11:38 exit rc=0
+REAL 13044785 2026-12-24T00:11:38 watchdog_exit

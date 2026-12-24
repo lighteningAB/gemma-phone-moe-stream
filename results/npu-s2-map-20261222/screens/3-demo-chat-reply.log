@@ -1,0 +1,1 @@
+12-23 00:35:27.659 23150 24596 I MoeEngine: job 1 done: model=gemma-4-E4B_q4_0-it reason=end prompt=24/24 tok 65.69 t/s, decode=110 tok (0 thought) 15.60 t/s, hit=-1.000, rss=3099508 kB (anon 183288, file 2898132, peak 8171464), memavail=7512884 kB, batt=36.0 C

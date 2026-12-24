@@ -1,0 +1,4 @@
+base-r1: CPU part 7.2s, 0 kills, MemAvailable low 7.96, engine anon max 3.03 | between the copies anon 0.19 file 0.11 | NPU part 7.5s, 19 kills, MemAvailable low 5.14, engine anon max 3.29
+base-r2: CPU part 7.2s, 15 kills, MemAvailable low 7.97, engine anon max 3.04 | between the copies anon 0.19 file 0.11 | NPU part 7.5s, 8 kills, MemAvailable low 5.23, engine anon max 3.54
+new-r1: CPU part 7.5s, 2 kills, MemAvailable low 7.77, engine anon max 3.04 | between the copies anon 0.19 file 0.11 | NPU part 6.0s, 0 kills, MemAvailable low 7.54, engine anon max 0.74
+new-r2: CPU part 7.1s, 0 kills, MemAvailable low 8.01, engine anon max 3.04 | between the copies anon 0.18 file 0.11 | NPU part 5.8s, 0 kills, MemAvailable low 7.78, engine anon max 0.74

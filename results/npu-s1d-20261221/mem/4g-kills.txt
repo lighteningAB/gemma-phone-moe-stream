@@ -1,0 +1,28 @@
+# other apps' names replaced by <app>
+12-21 22:49:47.326 <app> pid=10677 adj=965 rss=72712kB swap=43320kB: critical pressure and device is low on memory
+12-21 22:49:47.350 <app> pid=10648 adj=965 rss=100928kB swap=47472kB: min watermark is breached even after kill
+12-21 22:49:47.380 <app> pid=21814 adj=955 rss=161024kB swap=66060kB: min watermark is breached even after kill
+12-21 22:49:47.401 <app> pid=21733 adj=955 rss=133040kB swap=76548kB: min watermark is breached even after kill
+12-21 22:49:47.421 <app> pid=22709 adj=945 rss=100232kB swap=47528kB: min watermark is breached even after kill
+12-21 22:49:47.441 <app> pid=22726 adj=945 rss=97128kB swap=47912kB: min watermark is breached even after kill
+12-21 22:49:47.460 <app> pid=22679 adj=935 rss=121968kB swap=45804kB: min watermark is breached even after kill
+12-21 22:49:47.478 <app> pid=22944 adj=935 rss=70856kB swap=49408kB: min watermark is breached even after kill
+12-21 22:49:47.491 <app> pid=22839 adj=925 rss=87808kB swap=47812kB: min watermark is breached even after kill
+12-21 22:49:47.505 <app> pid=22805 adj=925 rss=73300kB swap=48848kB: critical pressure and device is low on memory
+12-21 22:49:47.519 <app> pid=23008 adj=915 rss=107340kB swap=47644kB: min watermark is breached even after kill
+12-21 22:49:47.536 <app> pid=22785 adj=915 rss=76024kB swap=49916kB: critical pressure and device is low on memory
+12-21 22:49:47.554 <app> pid=10288 adj=905 rss=147664kB swap=53612kB: min watermark is breached even after kill
+12-21 22:49:47.580 <app> pid=21791 adj=905 rss=120216kB swap=71980kB: critical pressure and device is low on memory
+12-21 22:49:47.601 dev.<app> pid=22446 adj=801 rss=95944kB swap=51212kB: min watermark is breached even after kill
+12-21 22:49:53.166 <app> pid=29076 adj=200 rss=150120kB swap=86476kB: device is in direct reclaim and low on memory
+12-21 22:49:53.211 <app> pid=29115 adj=200 rss=113396kB swap=48248kB: min watermark is breached even after kill
+12-21 22:49:53.239 <app> pid=29143 adj=200 rss=83436kB swap=49932kB: min watermark is breached even after kill
+12-21 22:49:53.295 <app> pid=22690 adj=200 rss=71132kB swap=43992kB: min watermark is breached even after kill
+12-21 22:49:53.324 <app> pid=29215 adj=905 rss=108384kB swap=59144kB: min watermark is breached even after kill
+12-21 22:50:04.094 <app> pid=26280 adj=800 rss=68596kB swap=51900kB: low watermark is breached and swap is low (1005056kB < 1258288kB)
+12-21 22:50:04.125 <app> pid=26288 adj=200 rss=244568kB swap=47232kB: min watermark is breached even after kill
+12-21 22:50:04.226 <app> pid=26516 adj=905 rss=142888kB swap=50168kB: low watermark is breached and swap is low (1016436kB < 1258288kB)
+12-21 22:50:10.455 <app> pid=26498 adj=700 rss=178712kB swap=48136kB: low watermark is breached and swap is low (550804kB < 1258288kB)
+12-21 22:50:10.484 <app> pid=26611 adj=700 rss=91816kB swap=49564kB: min watermark is breached even after kill
+12-21 22:50:10.514 <app>:<app> pid=27024 adj=201 rss=140360kB swap=43436kB: low watermark is breached and swap is low (614892kB < 1258288kB)
+12-21 22:50:10.615 <app>:<app> pid=27343 adj=201 rss=62140kB swap=43884kB: low watermark is breached and swap is low (734832kB < 1258288kB)

@@ -1,0 +1,5 @@
+--------- beginning of main
+12-23 20:48:52.230 19868 19889 W MoeEngine: NPU crash test: aborting the process during an NPU load
+12-23 20:48:54.990 21510 21510 I MARKERTEST: restart
+12-23 20:48:55.146  9750 21565 W MoeEngine: NPU crash marker: pid 19868 ended during an NPU load: native crash, signal 6 (CRASH) -> NPU off: the app crashed during an NPU load (native crash, signal 6), 2026-12-23
+12-23 20:48:55.173  9750 21563 I MoeEngine: neural chip: DSP Hexagon version v73, MemTotal 15554856 kB, NPU libraries [73, 75, 79, 81]

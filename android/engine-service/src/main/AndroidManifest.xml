@@ -25,6 +25,10 @@
         <uses-native-library
             android:name="libOpenCL.so"
             android:required="false" />
+        <!-- the FastRPC library for the Hexagon NPU (dense models on the NPU); opened at run time by the engine -->
+        <uses-native-library
+            android:name="libcdsprpc.so"
+            android:required="false" />
 
         <activity
             android:name=".MainActivity"

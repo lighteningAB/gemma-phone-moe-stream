@@ -1,0 +1,246 @@
+== logs/ramp/base-r1: battery 38->40 C, MemAvailable start 11.42 lowest 860300 kB, engine pids [29282]
+  load-idle                5.7s MemAvail low  5.22 end  5.25 | SwapFree low 11.53 | engine anon max 3.53 end 2.95, file max 0.12 min 0.11 end 0.12, swap 0.03 | majflt +11 | adj [0]
+  ramp-idle               14.0s MemAvail low  0.86 end 11.04 | SwapFree low 10.88 | engine anon max 2.95 end 0.16, file max 0.12 min 0.10 end 0.10, swap 0.03 | majflt +9 | adj [0, 50]
+  load-reply               4.7s MemAvail low  5.68 end  5.68 | SwapFree low 11.42 | engine anon max 3.52 end 2.98, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +4 | adj [0]
+  ramp-reply              18.8s MemAvail low  1.08 end  4.11 | SwapFree low 11.40 | engine anon max 2.99 end 2.98, file max 0.10 min 0.08 end 0.08, swap 0.04 | majflt +18 | adj [0, 50]
+  reply:prompt             7.5s MemAvail low  5.45 end  5.46 | SwapFree low 11.43 | engine anon max 2.99 end 2.98, file max 0.10 min 0.10 end 0.10, swap 0.03 | majflt +0 | adj [50]
+  reply:reply             17.9s MemAvail low  1.08 end  5.51 | SwapFree low 11.40 | engine anon max 2.99 end 2.98, file max 0.10 min 0.08 end 0.08, swap 0.04 | majflt +16 | adj [50]
+  tokens [reply]: 256 pieces, first 7461 ms, gap median 69 p99 80 max 83 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 19, 2594 MB; adj<=200: 1
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 945 115 MB (ramp-idle)
+     com.google.android.odad adj 935 85 MB (ramp-idle)
+     com.google.android.apps.turbo adj 935 82 MB (ramp-idle)
+     com.android.vending:background adj 925 166 MB (ramp-idle)
+     com.google.android.verifier adj 925 110 MB (ramp-idle)
+     com.android.vending adj 915 245 MB (ramp-idle)
+     com.google.android.gms.unstable adj 905 177 MB (ramp-idle)
+     com.android.vending:quick_launch adj 905 139 MB (ramp-idle)
+     com.google.android.permissioncontroller adj 905 95 MB (ramp-idle)
+     android.process.acore adj 905 88 MB (ramp-idle)
+     com.android.keychain adj 905 71 MB (ramp-idle)
+     com.google.android.apps.messaging adj 905 240 MB (ramp-idle)
+     com.android.settings adj 905 122 MB (ramp-idle)
+     com.nothing.hearthstone adj 700 121 MB (ramp-idle)
+     com.nothing.weather adj 700 116 MB (ramp-idle)
+     com.qualcomm.qti.workloadclassifier adj 500 73 MB (ramp-idle)
+     third-party app 1 adj 250 152 MB (ramp-idle)
+     com.google.android.inputmethod.latin adj 200 204 MB (ramp-idle)
+     com.google.android.googlequicksearchbox:googleapp adj 900 193 MB (ramp-reply)
+  engine died: 0, chat died: 0, memory guard trips: 1, sampler stops: 0
+== logs/ramp/base-r2: battery 40->41 C, MemAvailable start 5.50 lowest 959552 kB, engine pids [29282]
+  load-idle                4.6s MemAvail low  5.67 end  5.68 | SwapFree low 11.35 | engine anon max 3.52 end 2.97, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [0]
+  ramp-idle               13.5s MemAvail low  1.08 end  4.82 | SwapFree low 11.32 | engine anon max 2.97 end 2.94, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [0, 50]
+  load-reply               4.7s MemAvail low  5.71 end  5.77 | SwapFree low 11.38 | engine anon max 3.52 end 2.99, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +3 | adj [0]
+  ramp-reply              19.1s MemAvail low  0.96 end  3.93 | SwapFree low 11.32 | engine anon max 2.99 end 2.98, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +1 | adj [0, 50]
+  reply:prompt             7.5s MemAvail low  5.62 end  5.62 | SwapFree low 11.39 | engine anon max 2.97 end 2.97, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [50]
+  reply:reply             17.8s MemAvail low  0.96 end  5.63 | SwapFree low 11.32 | engine anon max 2.98 end 2.98, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [50]
+  tokens [reply]: 256 pieces, first 7458 ms, gap median 69 p99 76 max 84 ms (at piece 224); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 9, 1180 MB; adj<=200: 0
+     android.process.acore adj 935 79 MB (load-idle)
+     com.nothing.weather adj 925 96 MB (load-idle)
+     com.google.android.gms.unstable adj 905 202 MB (ramp-idle)
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 905 107 MB (ramp-idle)
+     dev.moeflash.demo.chat adj 801 125 MB (ramp-idle)
+     com.nothing.weather adj 700 112 MB (ramp-idle)
+     com.nothing.hearthstone adj 700 102 MB (ramp-idle)
+     com.qualcomm.qti.workloadclassifier adj 500 67 MB (ramp-idle)
+     com.google.android.googlequicksearchbox:googleapp adj 900 290 MB (load-reply)
+  engine died: 0, chat died: 1, memory guard trips: 0, sampler stops: 0
+== logs/ramp/base-r3: battery 41->38 C, MemAvailable start 5.63 lowest 849624 kB, engine pids [29282]
+  load-idle                5.2s MemAvail low  5.34 end  5.34 | SwapFree low 11.46 | engine anon max 3.37 end 2.99, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [0]
+  ramp-idle               14.0s MemAvail low  0.85 end  9.76 | SwapFree low 11.10 | engine anon max 2.99 end 0.15, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +2 | adj [50]
+  load-reply               4.7s MemAvail low  5.62 end  5.62 | SwapFree low 11.46 | engine anon max 3.52 end 2.99, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [0]
+  ramp-reply:prompt        7.5s MemAvail low  5.43 end  5.43 | SwapFree low 11.46 | engine anon max 2.98 end 2.97, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [50]
+  ramp-reply:reply        10.6s MemAvail low  0.93 end  0.93 | SwapFree low 11.33 | engine anon max 2.98 end 2.98, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [50]
+  reply:prompt             7.5s MemAvail low  5.43 end  5.43 | SwapFree low 11.46 | engine anon max 2.98 end 2.97, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [50]
+  reply:reply             10.6s MemAvail low  0.93 end  0.93 | SwapFree low 11.33 | engine anon max 2.98 end 2.98, file max 0.08 min 0.08 end 0.08, swap 0.04 | majflt +0 | adj [50]
+  tokens [reply]: 151 pieces, first 7471 ms, gap median 69 p99 76 max 83 ms (at piece 1); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 30, 3520 MB; adj<=200: 0
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 915 109 MB (ramp-idle)
+     com.google.android.googlequicksearchbox:search adj 905 172 MB (ramp-idle)
+     com.google.android.gms.ui adj 905 256 MB (ramp-idle)
+     com.google.android.gms.unstable adj 905 172 MB (ramp-idle)
+     com.google.android.apps.safetyhub adj 905 125 MB (ramp-idle)
+     com.google.android.projection.gearhead:shared adj 905 95 MB (ramp-idle)
+     com.google.android.projection.gearhead:projection adj 905 94 MB (ramp-idle)
+     com.google.android.euicc adj 905 94 MB (ramp-idle)
+     com.google.android.marvin.talkback adj 905 90 MB (ramp-idle)
+     com.google.android.cellbroadcastreceiver adj 905 86 MB (ramp-idle)
+     com.google.android.apps.wellbeing adj 905 86 MB (ramp-idle)
+     com.google.android.permissioncontroller adj 905 85 MB (ramp-idle)
+     android.process.acore adj 905 84 MB (ramp-idle)
+     com.google.android.accessibility.switchaccess adj 905 80 MB (ramp-idle)
+     com.nothing.userguide adj 905 78 MB (ramp-idle)
+     com.nothing.essentialintelligence adj 905 69 MB (ramp-idle)
+     com.google.android.healthconnect.controller adj 905 68 MB (ramp-idle)
+     com.android.traceur adj 905 67 MB (ramp-idle)
+     com.android.settings adj 905 189 MB (ramp-idle)
+     dev.moeflash.demo.chat adj 801 120 MB (ramp-idle)
+     com.android.settings.intelligence adj 700 295 MB (ramp-idle)
+     com.nothing.weather adj 700 105 MB (ramp-idle)
+     com.nothing.hearthstone adj 700 98 MB (ramp-idle)
+     com.android.angle adj 700 63 MB (ramp-idle)
+     third-party app 1 adj 250 91 MB (ramp-idle)
+     com.google.android.googlequicksearchbox:googleapp adj 900 257 MB (ramp-reply)
+     com.nothing.hearthstone adj 700 100 MB (ramp-reply)
+     com.nothing.weather adj 700 95 MB (ramp-reply)
+     com.qualcomm.qti.workloadclassifier adj 500 66 MB (ramp-reply)
+     third-party app 1 adj 250 130 MB (ramp-reply)
+  engine died: 0, chat died: 1, memory guard trips: 2, sampler stops: 0
+== logs/ramp/new-r1: battery 41->38 C, MemAvailable start 7.64 lowest 933252 kB, engine pids [18477]
+  load-idle                3.6s MemAvail low  7.70 end  7.70 | SwapFree low 11.75 | engine anon max 0.74 end 0.21, file max 5.15 min 0.11 end 2.91, swap 0.03 | majflt +0 | adj [0]
+  ramp-idle               18.7s MemAvail low  0.93 end  8.60 | SwapFree low 10.33 | engine anon max 0.21 end 0.15, file max 2.91 min 0.91 end 0.91, swap 0.03 | majflt +7 | adj [50]
+  load-reply               3.6s MemAvail low  8.40 end  8.40 | SwapFree low 11.44 | engine anon max 0.72 end 0.20, file max 5.11 min 0.08 end 2.87, swap 0.03 | majflt +109 | adj [0]
+  ramp-reply              24.0s MemAvail low  1.02 end  7.38 | SwapFree low 11.19 | engine anon max 0.20 end 0.17, file max 2.87 min 0.58 end 0.58, swap 0.05 | majflt +35 | adj [0, 50]
+  reply:prompt             7.4s MemAvail low  8.20 end  8.20 | SwapFree low 11.46 | engine anon max 0.18 end 0.18, file max 2.87 min 2.87 end 2.87, swap 0.03 | majflt +1 | adj [50]
+  reply:reply             18.3s MemAvail low  1.02 end  8.63 | SwapFree low 11.19 | engine anon max 0.19 end 0.17, file max 2.87 min 0.58 end 0.58, swap 0.05 | majflt +343 | adj [50]
+  tokens [reply]: 256 pieces, first 7434 ms, gap median 70 p99 102 max 134 ms (at piece 71); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 35, 3569 MB; adj<=200: 0
+     com.nothing.user.center adj 995 112 MB (ramp-idle)
+     com.google.android.as:captions adj 945 75 MB (ramp-idle)
+     android.process.media adj 925 65 MB (ramp-idle)
+     com.google.android.gms.unstable adj 915 146 MB (ramp-idle)
+     com.google.android.gms.ui adj 905 179 MB (ramp-idle)
+     com.google.android.googlequicksearchbox:search adj 905 176 MB (ramp-idle)
+     com.google.android.apps.safetyhub adj 905 106 MB (ramp-idle)
+     com.google.android.projection.gearhead:shared adj 905 87 MB (ramp-idle)
+     com.google.android.projection.gearhead:projection adj 905 86 MB (ramp-idle)
+     com.google.android.euicc adj 905 82 MB (ramp-idle)
+     com.google.android.apps.wellbeing adj 905 76 MB (ramp-idle)
+     com.google.android.permissioncontroller adj 905 75 MB (ramp-idle)
+     android.process.acore adj 905 72 MB (ramp-idle)
+     com.google.android.accessibility.switchaccess adj 905 71 MB (ramp-idle)
+     com.google.android.marvin.talkback adj 905 69 MB (ramp-idle)
+     com.nothing.userguide adj 905 68 MB (ramp-idle)
+     com.nothing.essentialintelligence adj 905 63 MB (ramp-idle)
+     com.google.android.cellbroadcastreceiver adj 905 63 MB (ramp-idle)
+     com.android.traceur adj 905 61 MB (ramp-idle)
+     com.google.android.healthconnect.controller adj 905 59 MB (ramp-idle)
+     com.android.settings adj 905 129 MB (ramp-idle)
+     dev.moeflash.demo.chat adj 801 120 MB (ramp-idle)
+     com.android.settings.intelligence adj 700 102 MB (ramp-idle)
+     com.nothing.weather adj 700 99 MB (ramp-idle)
+     com.nothing.hearthstone adj 700 85 MB (ramp-idle)
+     com.android.angle adj 700 58 MB (ramp-idle)
+     com.google.android.apps.messaging adj 700 183 MB (ramp-idle)
+     third-party app 1 adj 250 109 MB (ramp-idle)
+     android.process.media adj 905 76 MB (ramp-reply)
+     com.google.android.googlequicksearchbox:googleapp adj 900 130 MB (ramp-reply)
+     com.nothing.hearthstone adj 700 116 MB (ramp-reply)
+     com.nothing.weather adj 700 115 MB (ramp-reply)
+     com.google.android.apps.messaging adj 700 239 MB (ramp-reply)
+     com.qualcomm.qti.workloadclassifier adj 500 66 MB (ramp-reply)
+     third-party app 1 adj 250 149 MB (ramp-reply)
+  engine died: 0, chat died: 1, memory guard trips: 0, sampler stops: 0
+== logs/ramp/new-r2: battery 38->38 C, MemAvailable start 8.63 lowest 898872 kB, engine pids [18477]
+  load-idle                3.5s MemAvail low  8.11 end  8.11 | SwapFree low 11.46 | engine anon max 0.52 end 0.20, file max 5.11 min 0.07 end 2.87, swap 0.04 | majflt +300 | adj [0]
+  ramp-idle               18.6s MemAvail low  0.90 end  8.45 | SwapFree low 10.18 | engine anon max 0.20 end 0.15, file max 2.87 min 0.59 end 0.59, swap 0.04 | majflt +6 | adj [0, 50]
+  load-reply               3.5s MemAvail low  8.38 end  8.38 | SwapFree low 11.48 | engine anon max 0.73 end 0.19, file max 5.11 min 0.07 end 2.87, swap 0.04 | majflt +33 | adj [0]
+  ramp-reply              23.9s MemAvail low  1.02 end  7.73 | SwapFree low  9.26 | engine anon max 0.19 end 0.18, file max 2.87 min 0.74 end 0.74, swap 0.04 | majflt +41 | adj [0, 50]
+  reply:prompt             7.5s MemAvail low  8.21 end  8.22 | SwapFree low 11.48 | engine anon max 0.18 end 0.18, file max 2.87 min 2.87 end 2.87, swap 0.04 | majflt +0 | adj [50]
+  reply:reply             18.2s MemAvail low  1.02 end  8.63 | SwapFree low  9.26 | engine anon max 0.18 end 0.18, file max 2.87 min 0.74 end 0.74, swap 0.04 | majflt +17 | adj [50]
+  tokens [reply]: 256 pieces, first 7451 ms, gap median 70 p99 98 max 108 ms (at piece 71); gaps >150 ms: 0, >500 ms: 0
+  lmkd kills: 34, 4159 MB; adj<=200: 1
+     com.google.android.gms.unstable adj 905 185 MB (ramp-idle)
+     com.google.android.gms.ui adj 905 256 MB (ramp-idle)
+     com.google.android.googlequicksearchbox:search adj 905 175 MB (ramp-idle)
+     com.google.android.apps.safetyhub adj 905 136 MB (ramp-idle)
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 905 110 MB (ramp-idle)
+     com.google.android.projection.gearhead:projection adj 905 106 MB (ramp-idle)
+     com.google.android.projection.gearhead:shared adj 905 106 MB (ramp-idle)
+     com.google.android.euicc adj 905 98 MB (ramp-idle)
+     com.google.android.apps.wellbeing adj 905 97 MB (ramp-idle)
+     com.google.android.marvin.talkback adj 905 93 MB (ramp-idle)
+     com.google.android.permissioncontroller adj 905 89 MB (ramp-idle)
+     com.google.android.cellbroadcastreceiver adj 905 88 MB (ramp-idle)
+     android.process.acore adj 905 86 MB (ramp-idle)
+     com.google.android.accessibility.switchaccess adj 905 81 MB (ramp-idle)
+     com.nothing.userguide adj 905 80 MB (ramp-idle)
+     com.nothing.essentialintelligence adj 905 71 MB (ramp-idle)
+     com.google.android.healthconnect.controller adj 905 70 MB (ramp-idle)
+     com.android.traceur adj 905 70 MB (ramp-idle)
+     com.google.android.webview:webview_service adj 905 70 MB (ramp-idle)
+     com.android.settings adj 905 186 MB (ramp-idle)
+     dev.moeflash.demo.chat adj 801 106 MB (ramp-idle)
+     com.android.settings.intelligence adj 700 280 MB (ramp-idle)
+     com.nothing.hearthstone adj 700 112 MB (ramp-idle)
+     com.nothing.weather adj 700 111 MB (ramp-idle)
+     com.android.angle adj 700 66 MB (ramp-idle)
+     com.google.android.apps.messaging adj 700 164 MB (ramp-idle)
+     third-party app 1 adj 250 152 MB (ramp-idle)
+     com.google.android.googlequicksearchbox:googleapp adj 900 206 MB (ramp-reply)
+     com.nothing.weather adj 905 103 MB (ramp-reply)
+     com.nothing.hearthstone adj 700 98 MB (ramp-reply)
+     com.google.android.apps.messaging adj 700 204 MB (ramp-reply)
+     com.qualcomm.qti.workloadclassifier adj 500 65 MB (ramp-reply)
+     third-party app 1 adj 250 139 MB (ramp-reply)
+     com.google.android.inputmethod.latin adj 200 97 MB (ramp-reply)
+  engine died: 0, chat died: 1, memory guard trips: 0, sampler stops: 0
+== logs/ramp/new-r3: battery 38->40 C, MemAvailable start 11.43 lowest 934312 kB, engine pids [10895]
+  load-idle                4.6s MemAvail low  7.99 end  7.99 | SwapFree low 11.44 | engine anon max 0.71 end 0.18, file max 5.14 min 0.11 end 2.91, swap 0.03 | majflt +4 | adj [0]
+  ramp-idle               18.7s MemAvail low  0.93 end 10.90 | SwapFree low  9.07 | engine anon max 0.18 end 0.14, file max 2.91 min 0.08 end 0.08, swap 0.13 | majflt +22143 | adj [50]
+  load-reply               3.6s MemAvail low  8.15 end  8.15 | SwapFree low 11.51 | engine anon max 0.73 end 0.19, file max 5.12 min 0.08 end 2.88, swap 0.04 | majflt +47 | adj [0]
+  ramp-reply              24.7s MemAvail low  0.95 end  8.37 | SwapFree low  9.76 | engine anon max 0.19 end 0.16, file max 2.88 min 0.21 end 0.21, swap 0.06 | majflt +595 | adj [0, 50, 100]
+  reply:prompt             7.5s MemAvail low  7.94 end  7.94 | SwapFree low 11.51 | engine anon max 0.18 end 0.18, file max 2.88 min 2.88 end 2.88, swap 0.04 | majflt +1 | adj [50]
+  reply:reply             19.3s MemAvail low  0.95 end  7.99 | SwapFree low  9.76 | engine anon max 0.18 end 0.16, file max 2.88 min 0.21 end 0.21, swap 0.06 | majflt +592 | adj [50, 100]
+  tokens [reply]: 256 pieces, first 7468 ms, gap median 71 p99 209 max 239 ms (at piece 224); gaps >150 ms: 5, >500 ms: 0
+  lmkd kills: 58, 6554 MB; adj<=200: 19
+     com.android.keychain adj 985 68 MB (ramp-idle)
+     com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 adj 975 104 MB (ramp-idle)
+     com.google.android.verifier adj 935 89 MB (ramp-idle)
+     com.google.android.odad adj 935 82 MB (ramp-idle)
+     com.android.vending:background adj 925 134 MB (ramp-idle)
+     com.google.android.gms.unstable adj 915 147 MB (ramp-idle)
+     com.android.vending:quick_launch adj 915 111 MB (ramp-idle)
+     com.android.vending adj 905 198 MB (ramp-idle)
+     com.google.android.permissioncontroller adj 905 86 MB (ramp-idle)
+     com.google.android.apps.messaging adj 905 103 MB (ramp-idle)
+     com.nothing.weather adj 700 105 MB (ramp-idle)
+     com.nothing.hearthstone adj 700 99 MB (ramp-idle)
+     com.qualcomm.qti.workloadclassifier adj 500 65 MB (ramp-idle)
+     third-party app 1 adj 250 117 MB (ramp-idle)
+     com.google.android.inputmethod.latin adj 200 99 MB (ramp-idle)
+     android.process.acore adj 935 90 MB (ramp-reply)
+     com.nothing.user.center adj 925 164 MB (ramp-reply)
+     com.android.settings adj 915 132 MB (ramp-reply)
+     com.google.android.apps.turbo adj 905 81 MB (ramp-reply)
+     com.google.android.googlequicksearchbox:googleapp adj 900 183 MB (ramp-reply)
+     com.nothing.hearthstone adj 700 105 MB (ramp-reply)
+     com.nothing.weather adj 700 100 MB (ramp-reply)
+     com.google.android.apps.messaging adj 700 212 MB (ramp-reply)
+     com.qualcomm.qti.workloadclassifier adj 500 64 MB (ramp-reply)
+     third-party app 1 adj 250 124 MB (ramp-reply)
+     com.google.android.inputmethod.latin adj 200 107 MB (ramp-reply)
+     com.google.android.apps.messaging:rcs adj 200 62 MB (ramp-reply)
+     com.nothing.logkit adj 200 62 MB (ramp-reply)
+     com.nothing.launcher adj 100 202 MB (ramp-reply)
+     com.google.android.gms adj 100 120 MB (ramp-reply)
+     com.google.android.as adj 100 108 MB (ramp-reply)
+     com.nothing.aiwidget adj 905 98 MB (ramp-reply)
+     com.nothing.universal.search adj 905 70 MB (ramp-reply)
+     com.google.android.googlequicksearchbox:interactor adj 100 78 MB (ramp-reply)
+     com.android.settings.intelligence adj 905 63 MB (ramp-reply)
+     com.android.companiondevicemanager adj 100 63 MB (ramp-reply)
+     com.nothing.launcher adj 100 148 MB (ramp-reply)
+     com.nothing.universal.search adj 100 98 MB (ramp-reply)
+     com.nothing.cardservice adj 100 59 MB (ramp-reply)
+     com.android.settings.intelligence adj 905 65 MB (ramp-reply)
+     com.android.companiondevicemanager adj 100 100 MB (ramp-reply)
+     com.nothing.launcher adj 100 221 MB (ramp-reply)
+     com.google.android.gms adj 100 199 MB (ramp-reply)
+     com.android.settings.intelligence adj 925 158 MB (ramp-reply)
+     com.android.angle adj 915 65 MB (ramp-reply)
+     com.nothing.universal.search adj 905 122 MB (ramp-reply)
+     com.nothing.cardservice adj 100 118 MB (ramp-reply)
+     com.nothing.aiwidget adj 100 116 MB (ramp-reply)
+     com.nothing.user.center adj 905 146 MB (ramp-reply)
+     com.google.android.googlequicksearchbox:googleapp adj 905 129 MB (ramp-reply)
+     com.android.settings adj 905 111 MB (ramp-reply)
+     com.nothing.launcher adj 100 165 MB (ramp-reply)
+     com.nothing.universal.search adj 915 105 MB (ramp-reply)
+     com.android.settings.intelligence adj 905 116 MB (ramp-reply)
+     com.android.angle adj 905 62 MB (ramp-reply)
+     com.nothing.cardservice adj 100 107 MB (ramp-reply)
+     com.nothing.user.center adj 905 144 MB (ramp-reply)
+     com.nothing.aiwidget adj 905 102 MB (ramp-reply)
+  engine died: 0, chat died: 0, memory guard trips: 1, sampler stops: 0
