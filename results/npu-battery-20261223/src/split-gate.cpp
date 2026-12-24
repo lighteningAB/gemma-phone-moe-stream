@@ -140,29 +140,46 @@ static std::string esc(std::string s) { std::string o; for (char c : s) { if (c 
 int main(int argc, char ** argv) {
     moeflash_process_init();
     std::string mode, model, prompt, tail, order = "ABC", load_kind, ref_out; std::vector<std::string> refs;
-    std::string energy; int n = 150, warm = 1; bool drop = false, diag = false, meminfo = false, count = false, loop = false;
+    std::string energy, idle_wake; int n = 150, warm = 1; bool drop = false, diag = false, meminfo = false, count = false, loop = false;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i]; auto v = [&] { if (i + 1 >= argc) exit(2); return std::string(argv[++i]); };
         if (a == "--mode") mode = v(); else if (a == "-m") model = v(); else if (a == "-f") prompt = v(); else if (a == "--tail") tail = v();
         else if (a == "-n") n = atoi(v().c_str()); else if (a == "--order") order = v(); else if (a == "--load") load_kind = v();
         else if (a == "--drop-cache") drop = true; else if (a == "--diag") diag = true; else if (a == "--meminfo") meminfo = true;
         else if (a == "--warmup") warm = atoi(v().c_str()); else if (a == "--ref-out") ref_out = v(); else if (a == "--count") count = true; else if (a == "--loop") loop = true; else if (a == "--energy") energy = v();
+        else if (a == "--idle-wake") idle_wake = v();
         else if (a == "--score") { while (i + 1 < argc) refs.push_back(argv[++i]); }
         else { fprintf(stderr, "unknown %s\n", a.c_str()); return 2; }
     }
     const bool split = mode.rfind("split-", 0) == 0;
+    const bool has_phases = !energy.empty() || !idle_wake.empty();
     try {
         if (drop) { int fd = open(model.c_str(), O_RDONLY); posix_fadvise(fd, 0, 0, POSIX_FADV_DONTNEED); close(fd); }
-        fprintf(stderr, "R start mode=%s file_in_page_cache=%.3f nhmx=%s hostbuf=%s\n", mode.c_str(), cached_share(model), getenv("GGML_HEXAGON_NHMX"), getenv("GGML_HEXAGON_HOSTBUF"));
-        if (strcmp(getenv("GGML_HEXAGON_NHMX"), "0")) fail("matrix unit must stay off");
-        mark("before_load"); if (!energy.empty()) fprintf(stderr, "E phase=load start=%.0f\n", boot());
+        const char * env_nhmx = getenv("GGML_HEXAGON_NHMX");
+        const char * env_hostbuf = getenv("GGML_HEXAGON_HOSTBUF");
+        const char * env_pmode = getenv("GGML_HEXAGON_POWER_MODE");
+        const char * env_idle = getenv("GGML_HEXAGON_IDLE_MS");
+        fprintf(stderr, "R start mode=%s file_in_page_cache=%.3f nhmx=%s hostbuf=%s power_mode=%s idle_ms=%s\n",
+                mode.c_str(), cached_share(model), env_nhmx ? env_nhmx : "(unset)", env_hostbuf ? env_hostbuf : "(unset)",
+                env_pmode ? env_pmode : "(unset)", env_idle ? env_idle : "(unset)");
+        if (!env_nhmx || strcmp(env_nhmx, "0")) fail("matrix unit must stay off");
+        if (mode == "npu-lowclock") {
+            if (!env_pmode || strcmp(env_pmode, "low_power_saver")) fail("npu-lowclock requires GGML_HEXAGON_POWER_MODE=low_power_saver");
+            if (env_idle && atoi(env_idle) != 0) fail("npu-lowclock requires GGML_HEXAGON_IDLE_MS=0");
+        } else if (mode == "npu-idle") {
+            if (!env_idle || atoi(env_idle) <= 0) fail("npu-idle requires GGML_HEXAGON_IDLE_MS>0");
+        } else if (mode == "npu" && !idle_wake.empty()) {
+            if (env_idle && atoi(env_idle) != 0) fail("npu baseline in --idle-wake requires GGML_HEXAGON_IDLE_MS=0");
+        }
+        mark("before_load"); if (has_phases) fprintf(stderr, "E phase=load start=%.0f\n", boot());
         double t0 = now(); char msg[512]; moeflash_opencl_load(msg, sizeof msg); fprintf(stderr, "R opencl %s\n", msg);
         moeflash_load_args la; la.path = model; la.pool_mib = 0; // threads 6, n_ctx 4096: the app's defaults
         auto load = [&](const std::string & w) { double t = now(); eng e;
             if (w == "gpu") e = load_gpu(la, diag); else { auto l = la; l.device = w == "npu" ? MOEFLASH_DEVICE_NPU : MOEFLASH_DEVICE_CPU; e = moeflash_load(l); }
             fprintf(stderr, "R load chip=%s ms=%.0f\n", w.c_str(), now() - t); return e; };
         // one thread pool of 6 per context; the idle copy's threads sleep between calls
-        eng rd, wr_own; const std::string rchip = split ? mode.substr(6) : mode;
+        eng rd, wr_own;
+        const std::string rchip = split ? mode.substr(6) : (mode == "npu-lowclock" || mode == "npu-idle") ? "npu" : mode;
         if (rchip != "cpu" && rchip != "npu" && rchip != "gpu") fail("bad mode");
         double t_init = now(); llama_backend_init(); ggml_backend_dev_count(); fprintf(stderr, "R backend_init ms=%.0f\n", now() - t_init);
         if (split && load_kind == "parallel") {
@@ -173,7 +190,7 @@ int main(int argc, char ** argv) {
         fprintf(stderr, "R load_total ms=%.0f kind=%s\n", now() - t0, split ? (load_kind == "parallel" ? "parallel" : "one-after-other") : "single");
         for (auto * e : {&rd, &wr}) { auto * c = moeflash_ctx(e->get()); fprintf(stderr, "R ctx n_ctx=%u n_batch=%u n_ubatch=%u flash_attn=%d splits=%d state_empty=%zu dev=%s\n", llama_n_ctx(c), llama_n_batch(c), llama_n_ubatch(c),
                 (int) c->get_cparams().flash_attn, ggml_backend_sched_get_n_splits(c->get_sched()), llama_state_seq_get_size(c, 0), (*e)->device_desc.c_str()); if (!split) break; }
-        mark("loaded"); if (!energy.empty()) fprintf(stderr, "E phase=load end=%.0f reps=1 tokens=0\n", boot());
+        mark("loaded"); if (has_phases) fprintf(stderr, "E phase=load end=%.0f reps=1 tokens=0\n", boot());
         auto dump = [&](const char * w) { if (!meminfo) return; std::string m = std::string("dumpsys_") + w + "_start"; mark(m.c_str());
             FILE * p = popen("dumpsys meminfo | grep -A20 'Total RAM'", "r"); char l[512]; while (p && fgets(l, sizeof l, p)) fprintf(stderr, "dumpsys %s %s", w, l); if (p) pclose(p); mark((std::string("dumpsys_") + w + "_end").c_str()); };
         dump("loaded");
@@ -225,6 +242,34 @@ int main(int argc, char ** argv) {
             for (int k = 0; k < 2; k++) { fprintf(stderr, "R diag %s nodes_not_cpu=%d cpu_kinds=%zu splits=%d\n", k ? "one-token" : "batch", g_diag.n_gpu, g_diag.cpu_ops.size(), ggml_backend_sched_get_n_splits(g_diag.ctx->get_sched()));
                 for (auto & [s, c] : g_diag.cpu_ops) fprintf(stderr, "diag %s cpu %s x%d\n", k ? "one-token" : "batch", s.c_str(), c); g_diag.cpu_ops.clear(); g_diag.n_gpu = 0; if (!k) { llama_token id = p[0]; feed(rd, &id, 1); } }
             return 0;
+        }
+
+        if (!idle_wake.empty()) { // idle-power + wake-cost test: settle, idle, then one short fixed reply with token capture
+            double W[2]; if (sscanf(idle_wake.c_str(), "%lf,%lf", W, W + 1) != 2) fail("bad --idle-wake");
+            const int np = (int) p.size(); auto mem = [](eng & e) { return llama_memory_seq_pos_max(llama_get_memory(moeflash_ctx(e.get())), 0) + 1; };
+            auto rest = [&](const char * name, double s) { fprintf(stderr, "E phase=%s start=%.0f\n", name, boot()); usleep((useconds_t) (s * 1e6)); fprintf(stderr, "E phase=%s end=%.0f reps=0 tokens=0\n", name, boot()); };
+            rest("settle", W[0]); rest("idle", W[1]);
+            llama_memory_clear(llama_get_memory(moeflash_ctx(rd.get())), false);
+            if (split) llama_memory_clear(llama_get_memory(moeflash_ctx(wr.get())), false);
+            fprintf(stderr, "E phase=wake start=%.0f\n", boot());
+            const double t_start = now();
+            const llama_token first = top(rd, feed(rd, p.data(), np));
+            const double first_ms = now() - t_start;
+            if (mem(rd) != np) fail("wake prompt: wrong position");
+            if (split) move_state(rd, wr);
+            reply r = write_reply(wr, first, n + 1);
+            if (mem(wr) != np + n) fail("wake reply: wrong position");
+            for (float x : r.lg) if (!std::isfinite(x)) fail("reply: score is not a number");
+            fprintf(stderr, "E phase=wake end=%.0f reps=1 tokens=%d\n", boot(), n);
+            fprintf(stderr, "E wake mode=%s prompt_tokens=%d reply_tokens=%d first_token_ms=%.1f reply_ms=%.1f reply_tps=%.2f first_decode_ms=%.1f ids_hash=%016llx\n",
+                    mode.c_str(), np, n, first_ms, r.ms, n * 1e3 / r.ms, r.step.empty() ? 0.0 : r.step[0],
+                    (unsigned long long) fnv(r.ids.data(), r.ids.size() * sizeof(llama_token)));
+            fprintf(stderr, "E reply_tokens");
+            for (auto id : r.ids) fprintf(stderr, " %d", (int) id);
+            fprintf(stderr, "\n");
+            fprintf(stderr, "text reply %s\n", esc(text(rd, r.ids)).c_str());
+            fprintf(stderr, "E done mode=%s prompt_tokens=%d reply_tokens=%d\n", mode.c_str(), np, n);
+            mark("end"); return 0;
         }
 
         if (!energy.empty()) { // battery test: long phases of identical work, nothing printed inside a repetition

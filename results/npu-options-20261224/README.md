@@ -6,7 +6,8 @@ Primary result folders:
 - App speed, load times, agreement, perplexity, 12 GB memory test (PR #19): [`results/npu-s1d-20261221/README.md`](../npu-s1d-20261221/README.md)
 - Mapped embeddings on NPU, burst memory tests, app speed A/B (PR #20): [`results/npu-s2-map-20261222/README.md`](../npu-s2-map-20261222/README.md)
 - Crash marker on NPU (PR #22): [`results/npu-crash-marker-20261223/README.md`](../npu-crash-marker-20261223/README.md)
-- Unplugged battery test (`split-gate`): [`results/npu-battery-20261223/README.md`](../npu-battery-20261223/README.md) and [`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](../npu-battery-20261223/logs/REAL-20261223-224503/summary.txt)
+- Unplugged battery test (`split-gate`, before idle fix): [`results/npu-battery-20261223/README.md`](../npu-battery-20261223/README.md) and [`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](../npu-battery-20261223/logs/REAL-20261223-224503/summary.txt)
+- Unplugged idle-power test (`split-gate`, patch 0025): [`results/npu-idle-20261224/README.md`](../npu-idle-20261224/README.md) (raw logs kept private)
 
 ## 1. Chip groups, RAM thresholds, and check rules (app code and tests)
 
@@ -20,7 +21,7 @@ Primary result folders:
 | Setting override (`Auto / CPU / NPU`) | `NPU` skips RAM cut, still requires V73+ library, passed check, and no crash lock | [`NpuPolicy.kt` L189-L206](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt), [`NpuPolicyTest.kt` L149-L170](../../android/engine-service/src/test/kotlin/dev/moeflash/engine/NpuPolicyTest.kt) |
 | First-load check parameters | 16 greedy CPU words, top-3 and `1.0` logit margin, 189-token chat | [`NpuPolicy.kt` L86-L93, L223-L254](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt), [`EngineHost.kt` L43-L59](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/EngineHost.kt) |
 | Crash guard (PR #22) | Native crash -> NPU off at once; 2 stops in check/load or 2 unclear ends in any step -> NPU off; 61 unit tests pass | [`NpuPolicy.kt` L102, L111-L119](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuPolicy.kt), [`NpuRunGuard.kt` L18-L23, L104-L125](../../android/engine-service/src/main/kotlin/dev/moeflash/engine/NpuRunGuard.kt), [`results/npu-crash-marker-20261223/README.md` L3-L6, L48](../npu-crash-marker-20261223/README.md) |
-| Total llama.cpp patches | 24 (`patches/0001` through `0024`) | [`patches/`](../../patches/) |
+| Total llama.cpp patches | 25 (`patches/0001` through `0025`) | [`patches/`](../../patches/) |
 
 ## 2. Memory copies and buffer sizes (`npu-modes-processors.svg`)
 
@@ -51,7 +52,7 @@ Phone: Nothing Phone (3), SM8735 (Snapdragon 8s Gen 4), Hexagon V73, 16 GB. Mode
 | App E4B on CPU in PR #20 check (517 in / 128 out, 3 runs) | Prompt `126.6, 116.5, 112.6 tok/s`; reply `12.00, 11.01, 10.97 tok/s` | [`results/npu-s2-map-20261222/README.md` L343-L345](../npu-s2-map-20261222/README.md) |
 | PR #20 mapped-embeddings memory gain | `~2.5 GB` more `MemAvailable`; `0 of 64` model losses under 2.5-4 GiB sudden grabs vs `11 of 64` before | [`results/npu-s2-map-20261222/README.md` L8-L9, L15, L129](../npu-s2-map-20261222/README.md) |
 
-## 4. Test-program battery measurements (`split-gate`, unplugged)
+## 4. Test-program battery measurements (`split-gate`, unplugged, before idle fix)
 
 Source: [`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](../npu-battery-20261223/logs/REAL-20261223-224503/summary.txt) (12 of 12 runs good, L1; charge-counter check ratio `0.981`, 914 vs 932 mAh, L25). Method and batch sizes (553-token prompt, 150-token reply, 45 s phases, ~30 MB chat-state handover in `split-cpu`): [`results/npu-battery-20261223/README.md`](../npu-battery-20261223/README.md).
 
@@ -66,11 +67,11 @@ Source: [`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](.
 
 Recomputed with [`results/npu-battery-20261223/scripts/collect.py`](../npu-battery-20261223/scripts/collect.py) from the raw samples as well as from the rounded table in `summary.txt`:
 
-1. **NPU vs CPU idle break-even for one 500-prompt + 150-reply message:**
+1. **NPU vs CPU idle break-even for one 500-prompt + 150-reply message (before patch 0025):**
    - Net saving per message: `161.4 - 105.0 = 56.4 J` (unrounded: `161.370 - 105.024 = 56.346 J`).
-   - Extra idle power while the NPU session stays loaded: `1.00 - 0.63 = 0.37 W` (unrounded: `0.9953 - 0.6253 = 0.3701 W`).
+   - Extra idle power while the NPU session stays loaded (before patch 0025): `1.00 - 0.63 = 0.37 W` (unrounded: `0.9953 - 0.6253 = 0.3701 W`).
    - Break-even idle time: `56.4 J / 0.37 W = 152.4 s` = **2.54 minutes** (unrounded: `152.3 s` = **2.54 min**; using gross energy `172.3 - 121.2 = 51.1 J`: `138.2 s` = **2.30 min**).
-   - Reported in the README as **roughly 2.5 minutes per message** (marked as a computed estimate).
+   - Reported in the README as **roughly 2.5 minutes per message** (marked as before the idle-power fix and as a computed estimate).
 2. **Long-prompt energy crossover between GPU and NPU (150-token reply):**
    - Assumes linear prompt energy scaling from the 553-token prompt medians (not measured at 1,900 tokens).
    - Net break-even prompt length `P`: `P * (0.0609 - 0.0416) = 150 * (0.7367 - 0.4970)` -> `P = 35.955 / 0.0193 = 1,863` prompt tokens (unrounded: `1,863.0` tokens).
@@ -79,6 +80,19 @@ Recomputed with [`results/npu-battery-20261223/scripts/collect.py`](../npu-batte
      - GPU: `1900 * 0.0416 + 150 * 0.7367 = 79.04 + 110.505 = 189.55 J` (**189.5 J**; unrounded: `189.6 J`).
      - For reference at 1,900 + 150 tokens (unrounded net): `split-cpu` `219.8 J`, CPU `267.5 J`.
    - Using gross energy per token (which includes the higher NPU idle draw during the slower prompt read), GPU crosses NPU earlier at about `1,143` prompt tokens (`150 * (0.7883 - 0.5602) / (0.0743 - 0.0444)`).
+
+## 5b. Follow-up idle-power test (`split-gate`, unplugged, patch 0025)
+
+Source: [`results/npu-idle-20261224/README.md`](../npu-idle-20261224/README.md) (`REAL-20261224-181756`, 12 of 12 runs good, Nothing Phone (3), Hexagon V73, battery 70% to 67%, started at 25-26 C, charge-counter ratio `0.970`; raw logs kept private). Kept separate from section 4 (not combined into a new job total).
+
+| Mode (test program) | Median idle W | Idle W (each run) | First token ms | Reply tok/s | Tokens vs `npu` |
+| --- | --- | --- | --- | --- | --- |
+| `cpu` | 0.664 | 0.70, 0.66, 0.64 | 467.1 | 15.66 | identical |
+| `npu` (before fix, `IDLE_MS=0`) | 0.96 | 0.97, 0.96, 0.96 | 817.8 | 16.67 | reference |
+| `npu-lowclock` (`low_power_saver`) | 0.68 | 0.73, 0.67, 0.68 | 2322.5 | 7.13 | identical |
+| `npu-idle` (`IDLE_MS=1000`) | **0.666** | 0.67, 0.66, 0.67 | 816.1 | 16.72 | identical |
+
+Bare phone before load (nothing loaded, same runs): **0.67 to 0.69 W**. App default set to `GGML_HEXAGON_IDLE_MS=1000` in [`moeflash-core.cpp` L37](../../android/engine-service/src/main/cpp/moeflash-core.cpp).
 
 ## 6. Private logs and untested hardware
 

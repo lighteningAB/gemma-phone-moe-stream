@@ -142,9 +142,24 @@ def rehearsal(p):
     p.restored(); time.sleep(.5); r = subprocess.run([sys.executable, HERE + "/collect.py", p.log], capture_output=True, text=True); print("---- rehearsal, what the collector says\n" + r.stdout); assert r.returncode == 0 and "REHEARSAL PASSED" in r.stdout and "J/tok" not in r.stdout and not re.search(r"\d W\b|joule|\d J\b", r.stdout), r.stdout + r.stderr
 
 
+# ---- 7: idle-wake mode with the 4 new modes (cpu, npu, npu-lowclock, npu-idle) + token capture
+def idle_wake_modes(p):
+    p.start("./battery-run --idle-wake --modes cpu,npu,npu-lowclock,npu-idle --rounds 1"); p.see("waiting_for_unplug", 600); p.unplug()
+    p.see("end good=4 wanted=4 reason=finished settings_restored=1", 600); p.restored()
+    toks = sorted(f for f in os.listdir(p.log) if f.endswith(".tokens") and "-run-" in f)
+    assert len(toks) == 4, toks
+    for f in toks:
+        line = open(f"{p.log}/{f}").read().strip()
+        assert line == "REAL 101 202 303 404 505", (f, line)
+    idle_collect = os.path.normpath(os.path.join(ROOT, "..", "npu-idle-20261224", "scripts", "collect.py"))
+    if os.path.exists(idle_collect):
+        r = subprocess.run([sys.executable, idle_collect, p.log], capture_output=True, text=True)
+        assert r.returncode == 0 and "OVERALL: PASS" in r.stdout, r.stdout + r.stderr
+
+
 rehearsal.speed = 5   # it checks for gaps in the readings: 20 times faster, a hiccup of the Mac of 0.1 s would count as 2 s
 CASES = [one_bad_battery, one_bad_temperature, one_bad_while_waiting, three_bad_battery, three_bad_temperature, cable_back, heat_while_program_hangs, sleep_90s_cooling, sleep_90s_in_run, button_before_unplug, locked_with_pin,
-         stuck_program, stop_on_final_page, stop_on_watchdog_page, stop_in_run, page_covered, page_not_covered, rehearsal]
+         stuck_program, stop_on_final_page, stop_on_watchdog_page, stop_in_run, page_covered, page_not_covered, rehearsal, idle_wake_modes]
 
 
 def main():
