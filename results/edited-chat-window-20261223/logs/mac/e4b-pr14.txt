@@ -1,0 +1,13 @@
+moeflash-core: context memory: sliding window needs position 208, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 874, oldest cell 1162: reading the prompt again
+edits: first message    ok     read  740 of  740 (must read all),  0 of 40 words not a fresh read's first choice, worst gap 0.000
+edits: follow-up        ok     read  228 of 1007 (must reuse),  1 of 40 words not a fresh read's first choice, worst gap 0.052
+edits: same again       ok     read    1 of 1007 (must reuse),  0 of 40 words not a fresh read's first choice, worst gap 0.000
+edits: edit in window   ok     read   20 of  907 (must reuse),  1 of 40 words not a fresh read's first choice, worst gap 0.047
+edits: cut far back     ok     read  740 of  740 (must read all),  0 of 40 words not a fresh read's first choice, worst gap 0.000
+edits: new chat         ok     read   17 of   17 (must read all),  0 of 40 words not a fresh read's first choice, worst gap 0.000
+edits: edit in window 2 ok     read 1433 of 2082 (must reuse),  1 of 40 words not a fresh read's first choice, worst gap 0.077
+edits: cut after edit   ok     read 1406 of 1406 (must read all),  0 of 40 words not a fresh read's first choice, worst gap 0.000
+metric: edits_failed=0
+exit 0

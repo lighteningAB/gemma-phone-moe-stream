@@ -1,0 +1,8 @@
+long chat: prompt 2686 tokens, read 2686 (staged) in 32.2 s; reply: Based on the provided research notes and smoke test results, here is a summary of the current state of the project and a recommended direction for the upcoming research phase.
+
+### **Executive Summary**
+The project has successfully established a baseline for running **Gemma 4 26B (A4B)** or **
+follow-up: prompt 2767 tokens, read 2767 (staged) in 33.6 s; reply: The project has successfully built a working `llama.cpp` environment for the Snapdragon 8s Gen 4 (SM8735) and established a baseline for expert-streaming research, but must now pivot to measuring Android-specific I/O (UFS 4.0/O_DIRECT) and expert-routing-locality to determine if streaming experts can overcome the memory-bandwidth bottleneck on mobile hardware.
+follow-up: ok first choice differs from a fresh read's at 1 of 86 words, worst gap 0.132
+requests with a wrong reply: 0
+moeflash-core: context memory: sliding window needs position 1658, oldest cell 1661: reading the prompt again

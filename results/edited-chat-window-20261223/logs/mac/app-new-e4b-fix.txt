@@ -1,0 +1,38 @@
+long chat: prompt 2682 tokens, read 2682 (cpu) in 12.5 s; reply: This is a comprehensive and highly technical survey and initial benchmark report regarding the deployment of
+new chat "Write a short poem about the sea.": prompt 17 tokens, read 17 (cpu) in 0.1 s; reply: A canvas vast of shifting blue,
+Where endless tides forever flow through.
+With whispers soft and ocean spray,
+It washes cares and clouds away.
+new chat "Write a short poem about the sea.": ok first choice differs from a fresh read's at 0 of 32 words, worst gap 0.000
+long chat: prompt 2682 tokens, read 2682 (cpu) in 12.8 s; reply: This document is a highly technical research update detailing the initial steps taken to run **
+new chat "What is the capital of France?": prompt 16 tokens, read 16 (cpu) in 0.1 s; reply: The capital of France is **Paris**.
+new chat "What is the capital of France?": ok first choice differs from a fresh read's at 0 of 9 words, worst gap 0.000
+long chat: prompt 2682 tokens, read 2682 (cpu) in 27.5 s; reply: ## Prior Art Survey Summary & Android Smoke Test Analysis
+
+This document summarizes the current
+new chat "Give me three tips for a better night's sleep.": prompt 21 tokens, read 21 (cpu) in 0.1 s; reply: Here are three highly effective tips for improving your night's sleep:
+
+**1. Maintain a Consistent Sleep Schedule (Even on Weekends)**
+
+* **What to do:** Go to bed and wake up around the same time every single day, 7 days a week.
+* **Why it works:** Your body operates on a natural internal clock called the **circadian rhythm**. When you keep a consistent schedule, you are training your body to kno
+new chat "Give me three tips for a better night's sleep.": ok first choice differs from a fresh read's at 2 of 425 words, worst gap 0.079
+long chat: prompt 2682 tokens, read 2682 (cpu) in 12.4 s; reply: Here is a structured summary and analysis of the provided technical survey and benchmark results.
+new chat "Explain what a black hole is in two sentences.": prompt 19 tokens, read 19 (cpu) in 0.1 s; reply: A black hole is a region of spacetime where gravity is so incredibly strong that nothing, not even light, can escape. They form when a massive star collapses at the end of its life, creating a point of infinite density known as a singularity.
+new chat "Explain what a black hole is in two sentences.": ok first choice differs from a fresh read's at 0 of 50 words, worst gap 0.000
+long chat: prompt 2682 tokens, read 2682 (cpu) in 12.6 s; reply: Here is a structured summary and analysis of the provided prior art survey and the initial
+new chat "Write a polite message to cancel a dentist appointment.": prompt 19 tokens, read 19 (cpu) in 0.1 s; reply: Here are a few options, ranging from a very brief text to a more formal email, depending on who you are messaging.
+
+---
+
+### 🦷 Option 1: Casual (Best for Text Message)
+"Hi [Dentist's Name/Office Name], I’m writing to cancel my appointment on [Date] at [Time]. I apologize for any inconvenience. Could you please let me know what your cancellation policy is and if I can reschedule? Thank you!"
+
+
+new chat "Write a polite message to cancel a dentist appointment.": ok first choice differs from a fresh read's at 5 of 460 words, worst gap 0.103
+requests with a wrong reply: 0
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again

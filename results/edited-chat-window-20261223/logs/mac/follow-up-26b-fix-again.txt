@@ -1,0 +1,6 @@
+long chat: prompt 2686 tokens, read 2686 (staged) in 32.8 s; reply: This is a high-quality, professional-grade research log. It combines a "Prior Art" survey (competitive intelligence) with a "First Smoke Test" (technical validation/benchmarking).
+
+If you are preparing this for a research report or a technical blog post, here is a brief assessment of the content and
+follow-up: prompt 2767 tokens, read 85 (cpu) in 2.1 s; reply: This is a high-quality, professional-grade research log that combines a thorough competitive landscape survey (Prior Art) with a rigorous technical validation of the hardware/software stack (Smoke Test).
+follow-up: ok first choice differs from a fresh read's at 1 of 39 words, worst gap 0.069
+requests with a wrong reply: 0

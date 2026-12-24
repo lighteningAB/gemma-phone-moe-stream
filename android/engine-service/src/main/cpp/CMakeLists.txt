@@ -85,4 +85,6 @@ target_link_options(moeflash_jni PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,AL
 add_executable(moeflash-core-test moeflash-core-test.cpp)
 set_target_properties(moeflash-core-test PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 target_link_libraries(moeflash-core-test PRIVATE moeflash_core)
-target_link_options(moeflash-core-test PRIVATE -Wl,--gc-sections)
+if (NOT APPLE) # the Mac build (host tests) uses ld64, which has no --gc-sections
+    target_link_options(moeflash-core-test PRIVATE -Wl,--gc-sections)
+endif ()

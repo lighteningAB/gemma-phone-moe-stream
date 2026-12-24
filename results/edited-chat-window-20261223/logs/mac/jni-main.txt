@@ -1,0 +1,37 @@
+logcat moeflash-jni: built without OpenCL (MOEFLASH_OPENCL=OFF): CPU only
+logcat moeflash-native: warning: no usable GPU found, --gpu-layers option will be ignored
+logcat moeflash-native: warning: one possible reason is that llama.cpp was compiled without GPU support
+logcat moeflash-native: warning: consult docs/build.md for compilation instructions
+logcat moeflash-native: cmn          init: llama threadpool init, n_threads = 4
+logcat moeflash-jni: loaded ~/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-e4b-qat-q4_0/gemma-4-E4B_q4_0-it.gguf on CPU pool=0 MiB k=8 threads=4 n_ctx=4096 slots/layer=0 channel tokens=100/101; GPU prompt: not available: dense model
+REQUEST  user: # Prior art survey — 2026-12-02  Collected by two research agents from web sourc... (7289 characters)
+         maxTokens=64 temperature=0.7 seed=-1 cachePrompt=true thinking=false
+RESPONSE prompt 2682 tokens, read 2682, wrote 64
+This is a highly detailed and technical progress report on the initial benchmarking of `llama.cpp` on Android using the Snapdragon 8s Gen 4.
+
+Here is a structured summary and analysis of the provided data.
+
+---
+
+# Executive Summary
+
+The initial smoke tests on the Nothing Phone (3) (Snap
+
+REQUEST  user: Write a short poem about the sea.
+         maxTokens=512 temperature=0.7 seed=-1 cachePrompt=true thinking=false
+RESPONSE prompt 17 tokens, read 13, wrote 99
+A canvas vast of shifting blue,
+Where endless tides forever woo.
+The waves crash high with foamy white,
+A rhythmic song of day and night.
+
+The salty spray upon the breeze,
+Whispers secrets to the seas.
+Deep down below, a world unseen,
+Where mysteries forever convene.
+
+The ocean breathes, a mighty sigh,
+As silver clouds drift slowly by.
+A restless heart, both wild and deep,
+Where ancient, silent wonders sleep.
+

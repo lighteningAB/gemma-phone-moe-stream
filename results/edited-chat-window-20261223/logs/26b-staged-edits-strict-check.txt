@@ -1,0 +1,8 @@
+moe-hybrid: chunk 3699 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 3698 tokens in 51309 ms (to-gpu 15, model G 317, context 76, hand-off 343, kept 0), cpu 1 tokens in 211 ms, total 52272 ms
+moeflash-core: context memory: sliding window needs position 414, oldest cell -1: reading the prompt again
+moe-hybrid: chunk 1461 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 1460 tokens in 16971 ms (to-gpu 15, model G 287, context 75, hand-off 345, kept 0), cpu 1 tokens in 213 ms, total 17906 ms
+moeflash-core: context memory: sliding window needs position 434, oldest cell 436: reading the prompt again
+moe-hybrid: chunk 1917 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 1916 tokens in 22245 ms (to-gpu 15, model G 294, context 74, hand-off 331, kept 0), cpu 1 tokens in 216 ms, total 23176 ms
+moe-hybrid: chunk 1 tokens: CPU (short), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 1 tokens in 152 ms, total 152 ms
+moeflash-core: context memory: sliding window needs position 667, oldest cell 892: reading the prompt again
+moe-hybrid: chunk 1714 tokens: GPU (gpu), threshold 16, ubatch 512, GPU zone 40.0 C, MemAvailable -1 kB; gpu 1713 tokens in 22383 ms (to-gpu 17, model G 297, context 75, hand-off 430, kept 0), cpu 1 tokens in 258 ms, total 23460 ms

@@ -1,0 +1,21 @@
+moe-hybrid: chunk 1461 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 1461 tokens in 16816 ms, total 16816 ms
+moe-hybrid: chunk 460 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 460 tokens in 5394 ms, total 5394 ms
+moe-hybrid: chunk 1 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 1 tokens in 151 ms, total 151 ms
+moe-hybrid: chunk 24 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 24 tokens in 1075 ms, total 1075 ms
+moe-hybrid: chunk 3699 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 3699 tokens in 42073 ms, total 42073 ms
+moe-hybrid: chunk 24 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 24 tokens in 1083 ms, total 1083 ms
+moe-hybrid: chunk 2777 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2777 tokens in 31460 ms, total 31460 ms
+moe-hybrid: chunk 17 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 17 tokens in 843 ms, total 843 ms
+moe-hybrid: chunk 2153 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2153 tokens in 24263 ms, total 24263 ms
+moe-hybrid: chunk 2865 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 2865 tokens in 33877 ms, total 33877 ms
+moe-hybrid: chunk 24 tokens: CPU (gpu-off), threshold 0, ubatch 0, GPU zone -1000.0 C, MemAvailable -1 kB; gpu 0 tokens in 0 ms (to-gpu 0, model G 0, context 0, hand-off 0, kept 0), cpu 24 tokens in 1007 ms, total 1007 ms
+edits: first message    ok     read 1461 of 1461 (must read all),  1 of 24 words not a fresh read's first choice, worst gap 0.119
+edits: follow-up        ok     read  460 of 1917 (must reuse),  0 of 24 words not a fresh read's first choice, worst gap 0.000
+edits: same again       ok     read    1 of 1917 (must reuse),  1 of 24 words not a fresh read's first choice, worst gap 0.026
+edits: edit in window   ok     read   24 of 1714 (must reuse),  0 of 24 words not a fresh read's first choice, worst gap 0.000
+edits: cut far back     FAILED read   24 of 1461 (must read all), 13 of 24 words not a fresh read's first choice, worst gap 13.055
+edits: new chat         FAILED read   17 of   21 (must read all),  7 of 24 words not a fresh read's first choice, worst gap 11.868
+edits: edit in window 2 ok     read 2865 of 4158 (must reuse),  0 of 24 words not a fresh read's first choice, worst gap 0.000
+edits: cut after edit   FAILED read   24 of 2791 (either),  6 of 24 words not a fresh read's first choice, worst gap 5.321
+metric: edits_failed=3
+exit 3

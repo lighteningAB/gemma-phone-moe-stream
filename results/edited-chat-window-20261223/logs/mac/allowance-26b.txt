@@ -1,0 +1,24 @@
+text: long-research.txt, 1301 tokens kept, 64 words
+text: long-research.txt (opening), 1024 tokens kept, 64 words
+text: chat-doc.txt, 1401 tokens kept, 64 words
+text: chat-doc.txt (opening), 1024 tokens kept, 64 words
+text: sk3-ferry-q.txt, 1505 tokens kept, 64 words
+text: sk3-ferry-q.txt (opening), 1024 tokens kept, 64 words
+text: 01-routing-analysis.md, 1195 tokens kept, 64 words
+text: 02-experts-per-token.md, 1298 tokens kept, 64 words
+text: 03-expert-precision.md, 1403 tokens kept, 64 words
+text: 04-small-vs-big.md, 1500 tokens kept, 64 words
+text: 05-expert-kernel.md, 1195 tokens kept, 64 words
+text: 06-toward-the-limit.md, 1297 tokens kept, 64 words
+text: 07-hits-first.md, 1403 tokens kept, 64 words
+text: writeup.md, 1500 tokens kept, 64 words
+text: design.md, 1195 tokens kept, 64 words
+text: STATE.md, 1297 tokens kept, 64 words
+summary: 16 texts, gap limit 1.253
+summary: missing 0a: first choice changed  19 of 1024, largest gap 0.443, only here 0, only in 0a 0 (p 1.000), mean KL 2.88e-03 | opening: 4 of 192, gap 0.192
+summary: missing 0b: first choice changed  26 of 1024, largest gap 0.627, only here 12, only in 0a 5 (p 0.072), mean KL 2.80e-03 | opening: 4 of 192, gap 0.627
+summary: missing 1 : first choice changed  26 of 1024, largest gap 0.627, only here 14, only in 0a 7 (p 0.095), mean KL 2.74e-03 | opening: 7 of 192, gap 0.627
+summary: missing 2 : first choice changed  19 of 1024, largest gap 0.627, only here 9, only in 0a 9 (p 0.593), mean KL 2.74e-03 | opening: 3 of 192, gap 0.627
+summary: missing 3 : first choice changed  23 of 1024, largest gap 0.627, only here 13, only in 0a 9 (p 0.262), mean KL 2.93e-03 | opening: 7 of 192, gap 0.627
+summary: missing 4 : first choice changed  26 of 1024, largest gap 0.627, only here 13, only in 0a 6 (p 0.084), mean KL 3.14e-03 | opening: 6 of 192, gap 0.627
+verdict: the allowance passes

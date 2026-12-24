@@ -11,6 +11,8 @@
 //   guard reads KB during every GPU chunk (moe_hybrid_params::test_guard_mem_kb; below 2.5 GB it stops the read).
 //   -f: the file is a raw prompt (special tokens parsed, BOS added), as Request.rawPrompt; --chat: its text is one
 //       user message, as Request.messages. Greedy (temperature 0).
+//   --edits: instead of the jobs above, chats edited in several places and a new chat, with cachePrompt on, each reply judged against a
+//       fresh read (run_edits below). -f: a plain text of about 1,900 tokens or more. Exit code 3 when a case fails.
 //   --jobs J: the same request J times on the one engine, as successive service jobs (--cache: cachePrompt). A failed
 //       job prints `job k: error: ...` and the next one runs, as EngineHost does (onError, service stays up).
 //   --release-after: release_gpu() after each job (onTrimMemory).
@@ -46,6 +48,96 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+
+// Edited and new chats with cachePrompt on. The sliding-window layers of Gemma keep only their latest cells, so after a cut far
+// back the memory cannot be reused. Per job: how much of the prompt was read again, and how good the reply is for a fresh
+// read of the same tokens: the largest gap between the fresh read's best score and its score for the word written.
+static int run_edits(moeflash_engine * e, const std::string & text_file, int n_predict) {
+    struct job { std::string name; int reread; size_t n_prompt; double n_read; std::vector<llama_token> all, ids; }; // reread: 1 must, 0 must not, -1 either
+    typedef std::vector<std::pair<std::string, std::string>> chat;
+    std::vector<job> jobs;
+    std::stringstream text;
+    text << std::ifstream(text_file, std::ios::binary).rdbuf();
+    const auto words = common_tokenize(e->vocab, text.str(), false, false);
+    const int  w     = llama_model_n_swa(e->model);
+    if (words.empty() || w <= 0) { fprintf(stderr, "error: --edits needs a text and a model with a sliding window\n"); return 2; }
+    auto take = [&](double from, double n) { // n windows of text
+        std::vector<llama_token> t;
+        for (int i = 0; i < (int) (n * w); i++) { t.push_back(words[((size_t) (from * w) + i) % words.size()]); }
+        return common_detokenize(e->vocab, t, false);
+    };
+    auto run = [&](const char * name, const chat & msgs, bool cache, int reread) {
+        moeflash_gen_args ga;
+        ga.messages     = msgs;
+        ga.max_tokens   = n_predict;
+        ga.cache_prompt = cache;
+        job         j{name, reread, 0, 0, {}, {}};
+        std::string reply;
+        moeflash_sink sk;
+        sk.on_token = [&](const std::string & s) { reply += s; return true; };
+        sk.on_id    = [&](llama_token id) { j.ids.push_back(id); };
+        double o[MOEFLASH_GEN_N];
+        moeflash_generate(e, ga, sk, o);
+        j.n_prompt = (size_t) o[0];
+        j.n_read   = o[1];
+        j.all      = e->cached; // prompt + reply without its last token
+        printf("%s: %s\n", name, reply.c_str());
+        if (cache) { jobs.push_back(j); }
+        return reply;
+    };
+    const std::string q1 = "\n\nWhich topics did the text above cover last? Answer in two sentences.";
+    const std::string q2 = "\n\nWhat is this last part about? Answer in two sentences.";
+
+    // a GPU prompt read leaves exactly one window: an edit cannot be reused then
+    const int in_window = e->S && e->S->gpu_available(nullptr) ? -1 : 0;
+
+    chat c = {{"user", take(0, 1.4) + q1}};
+    c.push_back({"assistant", run("first message", c, true, 1)});
+    c.push_back({"user", take(1.4, 0.4) + q2});
+    run("follow-up", c, true, 0);
+    run("same again", c, true, 0);
+    c.back().second = take(1.4, 0.2) + q1;
+    run("edit in window", c, true, in_window);
+    run("long chat", {{"user", take(0, 3.6)}}, false, -1);
+    run("cut far back", {{"user", take(0, 1.4) + q1}}, true, 1);
+    run("long chat", {{"user", take(0, 2.7)}}, false, -1);
+    run("new chat", {{"user", "Write a short poem about the sea."}}, true, 1); // shares the template's first tokens only
+    // an edit in the window, much new text, then a cut: the cache's cells are not in order any more
+    // (lengths made for E4B, whose cache holds 2 windows; the 26B's holds 1.5, too few for an edit 0.83 of a window back)
+    run("long chat 2", {{"user", take(0, 2.09)}}, false, -1);
+    run("edit in window 2", {{"user", take(0, 1.26) + take(2.2, 2.79)}}, true, w == 512 ? in_window : -1);
+    run("cut after edit", {{"user", take(0, 1.26) + take(2.2, 1.44) + q1}}, true, w == 512 ? 1 : -1);
+
+    llama_context * ctx = moeflash_ctx(e);
+    const int n_vocab = llama_vocab_n_tokens(e->vocab), n_batch = (int) llama_n_batch(ctx);
+    int n_bad = 0;
+    for (const job & j : jobs) {
+        llama_memory_clear(llama_get_memory(ctx), true);
+        float gap = 0;
+        int   off = 0;
+        for (size_t i = 0; i < j.all.size(); i += n_batch) {
+            common_batch b(ctx);
+            const size_t end = std::min(j.all.size(), i + n_batch);
+            for (size_t k = i; k < end; k++) { b.add(j.all[k], (llama_pos) k, 0, k + 1 >= j.n_prompt); }
+            if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, b.get())) { fprintf(stderr, "error: fresh read failed\n"); return 1; }
+            for (size_t k = std::max(i, j.n_prompt - 1); k < end; k++) {
+                const float * l = llama_get_logits_ith(ctx, (int32_t) (k - i));
+                const float   d = *std::max_element(l, l + n_vocab) - l[j.ids[k + 1 - j.n_prompt]];
+                gap = std::max(gap, d);
+                off += d > 0;
+            }
+        }
+        const bool reread = j.n_read == (double) j.n_prompt;
+        const bool ok     = gap < 0.5f && (j.reread < 0 || reread == (j.reread == 1));
+        n_bad += !ok;
+        fprintf(stderr, "edits: %-16s %-6s read %4.0f of %4zu (%s), %2d of %2zu words not a fresh read's first choice, worst gap %.3f\n", j.name.c_str(),
+                ok ? "ok" : "FAILED", j.n_read, j.n_prompt, j.reread == 1 ? "must read all" : j.reread == 0 ? "must reuse" : "either", off, j.ids.size(), gap);
+    }
+    llama_memory_clear(llama_get_memory(ctx), true);
+    e->cached.clear();
+    fprintf(stderr, "metric: edits_failed=%d\n", n_bad);
+    return n_bad ? 3 : 0;
+}
 
 static double ms_since(std::chrono::steady_clock::time_point t) {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
@@ -117,6 +209,7 @@ int main(int argc, char ** argv) {
     const auto t_main = std::chrono::steady_clock::now();
     moeflash_load_args la;
     la.gpu = MOE_HYBRID_GPU_AUTO;
+    bool edits = false;
     std::string prompt_file;
     bool chat = false, release_after = false, cache = false, trim_nl = false, npu_arch_only = false;
     int  n_predict = 64, jobs = 1, cancel_ms = -1, check_n = 0, expect_mapped = 0;
@@ -138,6 +231,7 @@ int main(int argc, char ** argv) {
         else if (a == "--release-after") { release_after = true; }
         else if (a == "--cache")         { cache = true; }
         else if (a == "--trim-newline")  { trim_nl = true; }
+        else if (a == "--edits")         { edits = true; }
         else if (a == "--jobs" && has)   { jobs = atoi(argv[++i]); }
         else if (a == "--test-fail" && has)       { la.test_fail = atoi(argv[++i]); }
         else if (a == "--test-zone" && has)       { la.test_zone_c = (float) atof(argv[++i]); }
@@ -179,6 +273,7 @@ int main(int argc, char ** argv) {
         fprintf(stderr, "error: load: %s\n", ex.what());
         return 1;
     }
+    if (edits) { return run_edits(e.get(), prompt_file, n_predict); }
     const double load_ms = ms_since(t_load);
     long anon_kb = 0;
     const long file_mib = mapped_kb(la.path, &anon_kb) / 1024;

@@ -1,0 +1,27 @@
+logcat moeflash-jni: built without OpenCL (MOEFLASH_OPENCL=OFF): CPU only
+logcat moeflash-native: warning: no usable GPU found, --gpu-layers option will be ignored
+logcat moeflash-native: warning: one possible reason is that llama.cpp was compiled without GPU support
+logcat moeflash-native: warning: consult docs/build.md for compilation instructions
+logcat moeflash-native: cmn          init: llama threadpool init, n_threads = 4
+logcat moeflash-jni: loaded ~/Documents/GitHub/gemma-phone-moe-stream/models/gemma-4-e4b-qat-q4_0/gemma-4-E4B_q4_0-it.gguf on CPU pool=0 MiB k=8 threads=4 n_ctx=4096 slots/layer=0 channel tokens=100/101; GPU prompt: not available: dense model
+REQUEST  user: # Prior art survey — 2026-12-02  Collected by two research agents from web sourc... (7289 characters)
+         maxTokens=64 temperature=0.7 seed=-1 cachePrompt=true thinking=false
+RESPONSE prompt 2682 tokens, read 2682, wrote 64
+This is a very detailed and well-structured prior art survey and initial experimental report. It provides a comprehensive overview of the state-of-the-art in running large, Mixture-of-Experts (MoE) models, specifically targeting the deployment of Gemma 4 on resource-constrained mobile hardware.
+
+Here is
+
+logcat moeflash-native: moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+REQUEST  user: Write a short poem about the sea.
+         maxTokens=512 temperature=0.7 seed=-1 cachePrompt=true thinking=false
+RESPONSE prompt 17 tokens, read 17, wrote 69
+A canvas vast of shifting hue,
+Where endless skies meet ocean blue.
+It whispers tales of salt and spray,
+Of sunken ships and tides of day.
+
+The rhythmic crash upon the sand,
+A restless heart, a boundless land.
+A mystery deep, a wild embrace,
+The sea's eternal, ancient grace.
+

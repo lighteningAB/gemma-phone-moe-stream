@@ -1,0 +1,119 @@
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.3 s; reply: This report provides a summary of the prior art, build instructions, and initial smoke
+new chat "Write a short poem about the sea.": prompt 21 tokens, read 21 (cpu) in 1.0 s; reply: A rhythmic pulse against the sand,
+A song no tongue can quite command,
+With secrets kept in depths of blue,
+And salt upon the morning dew.
+
+A mirror for the silver moon,
+A cradle and a restless rune,
+It heaves a sigh, then turns to roar,
+Forever reaching for the shore.
+new chat "Write a short poem about the sea.": ok first choice differs from a fresh read's at 2 of 69 words, worst gap 0.179
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.3 s; reply: This is a high-quality, professional-grade research log. It contains a
+new chat "What is the capital of France?": prompt 20 tokens, read 20 (cpu) in 1.0 s; reply: The capital of France is **Paris**.
+new chat "What is the capital of France?": ok first choice differs from a fresh read's at 0 of 9 words, worst gap 0.000
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.6 s; reply: This technical report provides a status update on the **Gemma 4 2
+new chat "Give me three tips for a better night's sleep.": prompt 25 tokens, read 25 (cpu) in 1.1 s; reply: Here are three evidence-based tips to help you improve your sleep quality:
+
+### 1. Prioritize "Sleep Consistency" (The Circadian Rhythm Fix)
+Your body operates on an internal biological clock called the circadian rhythm. When you change your sleep and wake times, you cause a form of "social jetlag," making it harder for your brain to release melatonin (the sleep hormone).
+*   **The Tip:** Go to be
+new chat "Give me three tips for a better night's sleep.": ok first choice differs from a fresh read's at 7 of 512 words, worst gap 0.348
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.4 s; reply: This is a highly professional and well-structured technical report. It follows the conventions
+new chat "Explain what a black hole is in two sentences.": prompt 23 tokens, read 23 (cpu) in 1.1 s; reply: A black hole is a region in space where gravity is so intense that nothing, not even light, can escape its pull. They are typically formed when a massive star collapses under its own weight at the end of its life cycle.
+new chat "Explain what a black hole is in two sentences.": ok first choice differs from a fresh read's at 0 of 47 words, worst gap 0.000
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.6 s; reply: This is a high-quality, professional-grade research log. It contains a
+new chat "Write a polite message to cancel a dentist appointment.": prompt 23 tokens, read 23 (cpu) in 1.0 s; reply: Since the "best" message depends on how much notice you are giving and how you are communicating (email vs. text), here are a few options ranging from formal to casual.
+
+### Option 1: Formal (Best for Email)
+*Use this if you are canceling a few days or a week in advance.*
+
+**Subject:** Cancellation of Appointment - [Your Full Name] - [Date/Time]
+
+Dear [Dentist's Name or Office Name],
+
+I am writing
+new chat "Write a polite message to cancel a dentist appointment.": WRONG first choice differs from a fresh read's at 7 of 512 words, worst gap 0.611
+long chat: prompt 2686 tokens, read 2686 (staged) in 35.6 s; reply: This is a high-quality, professional-grade technical report. It follows the
+new chat "Write a short poem about the sea.": prompt 21 tokens, read 21 (cpu) in 1.0 s; reply: A rhythmic pulse against the sand,
+A song no tongue can fully understand,
+Of silver foam and shadows deep,
+Where ancient, silent secrets sleep.
+
+It breathes in salt and exhales mist,
+By moonlight and by sunlight kissed,
+A restless blue, a boundless might,
+That dances in the fading light.
+new chat "Write a short poem about the sea.": WRONG first choice differs from a fresh read's at 1 of 68 words, worst gap 0.808
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.6 s; reply: This is a high-quality, professionally structured research log. It follows the conventions
+new chat "What is the capital of France?": prompt 20 tokens, read 20 (cpu) in 1.0 s; reply: The capital of France is Paris.
+new chat "What is the capital of France?": ok first choice differs from a fresh read's at 0 of 8 words, worst gap 0.000
+long chat: prompt 2686 tokens, read 2686 (staged) in 38.4 s; reply: This is a highly professional and well-structured technical report. It reads like an
+new chat "Give me three tips for a better night's sleep.": prompt 25 tokens, read 25 (cpu) in 1.1 s; reply: Here are three science-backed tips to help you improve your sleep quality:
+
+### 1. Prioritize "Sleep Hygiene" through Consistency
+Your body operates on an internal clock called the **circadian rhythm**. When you change your sleep or wake-up times constantly, you create a state similar to permanent jet lag.
+*   **The Tip:** Go to bed and wake up at the same time every day—even on weekends. 
+*   *
+new chat "Give me three tips for a better night's sleep.": ok first choice differs from a fresh read's at 10 of 467 words, worst gap 0.408
+long chat: prompt 2686 tokens, read 2686 (staged) in 34.1 s; reply: This is a highly professional and well-structured research log. Since you are currently
+new chat "Explain what a black hole is in two sentences.": prompt 23 tokens, read 23 (cpu) in 1.1 s; reply: A black hole is a region in space where gravity is so intense that nothing, not even light, can escape its pull. They typically form when a massive star collapses under its own weight at the end of its life cycle.
+new chat "Explain what a black hole is in two sentences.": ok first choice differs from a fresh read's at 0 of 46 words, worst gap 0.000
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.4 s; reply: This is an exceptionally high-quality, professional-grade research log. It reads
+new chat "Write a polite message to cancel a dentist appointment.": prompt 23 tokens, read 23 (cpu) in 1.0 s; reply: Since the "right" message depends on how much notice you are giving, here are a few options ranging from a standard cancellation to a last-minute emergency.
+
+### Option 1: Standard (Most common)
+*Use this if you are cancelling a few days in advance via email or text.*
+
+"Hi [Dentist's Name or Office Name], I am writing to request to cancel my upcoming dental appointment scheduled for [Date] at [Tim
+new chat "Write a polite message to cancel a dentist appointment.": ok first choice differs from a fresh read's at 3 of 496 words, worst gap 0.114
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.2 s; reply: Based on the provided research, this report outlines the current state of expert streaming/
+new chat "Write a short poem about the sea.": prompt 21 tokens, read 21 (cpu) in 1.0 s; reply: A rhythmic pulse against the shore,
+With secrets kept in salt and roar,
+A mirror for the moonlit sky,
+Where silvered shadows dance and die.
+
+An endless blue, a restless sleep,
+The secrets that the currents keep,
+To touch the sand, then drift away,
+In shades of foam and silver spray.
+new chat "Write a short poem about the sea.": ok first choice differs from a fresh read's at 0 of 71 words, worst gap 0.000
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.1 s; reply: This document provides a technical summary of the **Prior Art Survey** and the **
+new chat "What is the capital of France?": prompt 20 tokens, read 20 (cpu) in 1.0 s; reply: The capital of France is **Paris**.
+new chat "What is the capital of France?": ok first choice differs from a fresh read's at 0 of 9 words, worst gap 0.000
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.3 s; reply: This is a high-quality, professionally structured research log. It clearly identifies a
+new chat "Give me three tips for a better night's sleep.": prompt 25 tokens, read 25 (cpu) in 1.1 s; reply: Here are three effective, science-backed tips to help you improve your sleep quality:
+
+### 1. Prioritize "Sleep Consistency" (The Circadian Reset)
+Your body operates on an internal clock called the circadian rhythm. When you change your sleep and wake times constantly, you create a state similar to "social jetlag."
+*   **The Tip:** Go to bed and wake up at the same time every day—even on weekend
+new chat "Give me three tips for a better night's sleep.": ok first choice differs from a fresh read's at 6 of 432 words, worst gap 0.283
+long chat: prompt 2686 tokens, read 2686 (staged) in 33.7 s; reply: This document provides a technical summary of the **Prior Art Survey** and the **
+new chat "Explain what a black hole is in two sentences.": prompt 23 tokens, read 23 (cpu) in 1.2 s; reply: A black hole is a region in space where gravity is so intense that nothing, not even light, can escape its pull. They are typically formed when a massive star collapses under its own gravity at the end of its life cycle.
+new chat "Explain what a black hole is in two sentences.": ok first choice differs from a fresh read's at 0 of 47 words, worst gap 0.000
+long chat: prompt 2686 tokens, read 2686 (staged) in 32.9 s; reply: This is a highly professional and well-structured technical report. It reads like a
+new chat "Write a polite message to cancel a dentist appointment.": prompt 23 tokens, read 23 (cpu) in 1.0 s; reply: Since the best message depends on how you are communicating (text vs. email) and how much notice you are giving, here are a few options.
+
+### Option 1: Standard/Polite (Best for Email or Phone)
+*Use this if you are canceling a few days in advance and want to remain professional.*
+
+"Dear [Dentist's Name or Office Name],
+
+I am writing to request to cancel my upcoming dental appointment scheduled for
+new chat "Write a polite message to cancel a dentist appointment.": ok first choice differs from a fresh read's at 7 of 512 words, worst gap 0.239
+requests with a wrong reply: 2
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
+moeflash-core: context memory: sliding window needs position 0, oldest cell -1: reading the prompt again
