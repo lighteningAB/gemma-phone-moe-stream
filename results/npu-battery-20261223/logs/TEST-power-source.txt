@@ -1,0 +1,7 @@
+TEST What the shell user can read, 45 s at 16 reads a second, cable in, NPU running (TEST-probe-npu-load.csv)
+TEST current_ua: -923000 to 0, all multiples of 1000: True, changes 61, median time between changes 244.0 ms
+TEST counter_uah: 3488000 to 3489000, all multiples of 1000: True, changes 1, median time between changes - ms
+TEST vbat_mv: 3971 to 4049, all multiples of 1: True, changes 448, median time between changes 61 ms
+TEST reply phase, 10.1 s: current x time = 1.23 mAh; the counter fell by 1 mAh within 3 s of its end. Negative current = battery giving.
+TEST After the load stopped the current reading fell over about 1.2 s: 392, 328, 232, 138, 38, 0 mA. So it is an average of about the last second.
+TEST one full set of reads takes 10.1 ms

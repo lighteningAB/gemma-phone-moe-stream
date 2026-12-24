@@ -1,0 +1,34 @@
+TEST 2541606 2026-12-23T20:22:44 begin kind=TEST modes=npu,split-cpu rounds=1 phases=15,45,45,15,45,30 start_max_mc=35000 total_limit_s=10800 level=95 battery_mc=35000 prompt=prompts/p600.txt reply=150
+TEST 2541728 2026-12-23T20:22:44 page "Checking the phone"
+TEST 2541942 2026-12-23T20:22:45 settings save rc=0
+TEST 2543200 2026-12-23T20:22:46 settings apply rc=0
+TEST 2543369 2026-12-23T20:22:46 page "Ready: unplug the cable now"
+TEST 2543371 2026-12-23T20:22:46 waiting_for_unplug level=95 battery_mc=35000
+TEST 2550431 2026-12-23T20:22:53 unplugged level=94 battery_mc=36000 charge_uah=4735000
+TEST 2552202 2026-12-23T20:22:55 order runs=npu,split-cpu
+TEST 2552352 2026-12-23T20:22:55 page "Battery test running"
+TEST 2622095 2026-12-23T20:24:05 run_start n=1 mode=npu start_mc=35000 in_band=1 waited_s=70 level=94 charge_uah=4735000 memavail_kb=11225844 plugged=1
+TEST 2641696 2026-12-23T20:24:24 front run=1 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 2686682 2026-12-23T20:25:09 front run=1 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 2731883 2026-12-23T20:25:55 front run=1 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 2746887 2026-12-23T20:26:10 front run=1 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 2796682 2026-12-23T20:26:59 front run=1 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 2811696 2026-12-23T20:27:14 front run=1 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 2841700 2026-12-23T20:27:44 front run=1 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 2841703 2026-12-23T20:27:44 run_end n=1 mode=npu valid=1 why=- end_mc=37000 level=94 slept_ms=-0 covered=0
+TEST 2841892 2026-12-23T20:27:45 page "Battery test running"
+TEST 2950169 2026-12-23T20:29:33 run_start n=2 mode=split-cpu start_mc=35000 in_band=1 waited_s=108 level=94 charge_uah=4725000 memavail_kb=11267948 plugged=1
+TEST 2971959 2026-12-23T20:29:55 front run=2 at=idle:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 3016962 2026-12-23T20:30:40 front run=2 at=idle:end+prompt:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 3064358 2026-12-23T20:31:27 front run=2 at=prompt:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 3079365 2026-12-23T20:31:42 front run=2 at=reply:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 3130169 2026-12-23T20:32:33 front run=2 at=reply:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 3145159 2026-12-23T20:32:48 front run=2 at=idle2:start screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 3175158 2026-12-23T20:33:18 front run=2 at=idle2:end screen=on window=com.android.htmlviewer/com.android.htmlviewer.HTMLViewerActivity page=ok
+TEST 3175565 2026-12-23T20:33:18 run_end n=2 mode=split-cpu valid=1 why=- end_mc=39000 level=94 slept_ms=-0 covered=0
+TEST 3175954 2026-12-23T20:33:19 settings restore rc=0
+TEST 3175955 2026-12-23T20:33:19 end good=2 wanted=2 reason=finished settings_restored=1
+TEST 3176038 2026-12-23T20:33:19 page "Finished"
+TEST 3193957 2026-12-23T20:33:37 sign_end closed_by_command
+TEST 3193958 2026-12-23T20:33:37 exit rc=0
+TEST 3194089 2026-12-23T20:33:37 watchdog_exit

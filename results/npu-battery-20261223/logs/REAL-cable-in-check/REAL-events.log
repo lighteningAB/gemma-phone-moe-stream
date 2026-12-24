@@ -1,0 +1,16 @@
+REAL 1338732288 2026-12-23T04:36:05 begin kind=REAL modes=cpu,gpu,npu rounds=3 phases=15,45,45,15,45,30 start_max_mc=35000 total_limit_s=9000 level=70 battery_mc=38000 prompt=prompts/p600.txt reply=150
+REAL 1338732425 2026-12-23T04:36:05 page "Checking the phone"
+REAL 1338732629 2026-12-23T04:36:05 settings save rc=0
+REAL 1338733865 2026-12-23T04:36:07 settings apply rc=0
+REAL 1338776093 2026-12-23T04:36:49 preflight mode=cpu ok=1 why=
+REAL 1338831298 2026-12-23T04:37:44 preflight mode=gpu ok=1 why=
+REAL 1338875086 2026-12-23T04:38:28 preflight mode=npu ok=1 why=
+REAL 1339240359 2026-12-23T04:44:33 page "Ready: unplug the cable now"
+REAL 1339240362 2026-12-23T04:44:33 waiting_for_unplug level=70 battery_mc=35000
+REAL 1339305379 2026-12-23T04:45:38 stop reason=stopped_by_command battery_mc=35000 level=70 memavail_kb=11206752 plugged=1 status=2
+REAL 1339305687 2026-12-23T04:45:38 settings restore rc=0
+REAL 1339305688 2026-12-23T04:45:38 end good=0 wanted=9 reason=stopped_by_command
+REAL 1339305774 2026-12-23T04:45:38 page "The test did not start"
+REAL 1339314859 2026-12-23T04:45:48 sign_end
+REAL 1339314866 2026-12-23T04:45:48 exit rc=1
+REAL 1339315104 2026-12-23T04:45:48 watchdog_exit
