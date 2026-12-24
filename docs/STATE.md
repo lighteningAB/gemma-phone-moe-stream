@@ -16,7 +16,7 @@ Working notes for whoever picks this up next (human or agent). Updated
 | Routing analysis | `docs/notebook/01-routing-analysis.md`, `tools/trace/` | done for the original model |
 | GPU prompt path (hybrid session) | `engine/moe-flash/moe-hybrid.*`, `moe-hybrid-policy.*`, `tools/moe-hybrid/` (`llama-moe-session`), `tools/moe-gpupack/`, patches `0015`-`0022` | default in the CLI session tool and the service since the `gpu-experts` merge (2026-12-16); last CPU-only build: tag `cpu-only-v1` |
 | Android service | `android/` | `engine-core` embeddable library + `engine-service` wrapper app; GPU prompt path on by default (Auto / Off); memory profiles (Auto / 16 / 12 / 8 GB / Custom); 8-bit chat state + 16k default context + in-place trim for CPU/MoE; Hexagon NPU for dense models (16-bit / 4k default, PRs #18, #19, #20, #22, #25) |
-| Hexagon NPU path (dense models) | `patches/0023`-`0025`, `scripts/build-hexagon-skel.sh`, `NpuPolicy.kt`, `NpuRunGuard.kt`, `moeflash-core.cpp` | merged (PRs #19, #20, #22) + idle-power fix (`0025`, `GGML_HEXAGON_IDLE_MS=1000` default in app); tested on V73 Phone 3 only; V75/V79/V81 skels built, not tested |
+| Hexagon NPU path (dense models) | `patches/0023`-`0025`, `0027`, `scripts/build-hexagon-skel.sh`, `NpuPolicy.kt`, `NpuRunGuard.kt`, `moeflash-core.cpp` | merged (PRs #19, #20, #22) + idle-power fix (`0025`, `GGML_HEXAGON_IDLE_MS=1000` default in app); tested on V73 Phone 3 only; V75/V79/V81 skels built, not tested |
 | E4B unplugged battery tests | `results/npu-battery-20261223/`, `results/npu-idle-20261224/` | done (12/12 runs good each, standalone `split-gate`, Phone 3) |
 
 ## Decisions

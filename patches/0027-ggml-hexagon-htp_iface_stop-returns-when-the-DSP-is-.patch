@@ -1,0 +1,66 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: gemma-phone-moe-stream authors <noreply@example.invalid>
+Date: Thu, 24 Dec 2026 20:49:12 +0000
+Subject: [PATCH] ggml-hexagon: htp_iface_stop returns when the DSP is in the
+ idle power state
+
+With GGML_HEXAGON_IDLE_MS set, a stop more than that long after the last batch never returned: the DSP slept, the
+timeout of the main thread's dspqueue_peek() did not expire, so the thread never saw 'killed' and the join blocked
+forever. Spin until the main thread has left its loop (at most one peek timeout), which keeps the DSP awake, and
+restore the active power profile before the teardown.
+
+diff --git a/ggml/src/ggml-hexagon/htp/htp-ctx.h b/ggml/src/ggml-hexagon/htp/htp-ctx.h
+index 2350e9db..7a2a13db 100644
+--- a/ggml/src/ggml-hexagon/htp/htp-ctx.h
++++ b/ggml/src/ggml-hexagon/htp/htp-ctx.h
+@@ -110,6 +110,7 @@ struct htp_context {
+     qurt_thread_t          main_thread;
+     void *                 main_stack;
+     atomic_bool            killed;
++    atomic_bool            main_exited;  // set last by htp_main_thread, see htp_iface_stop
+     size_t                 footprint;
+ };
+ 
+diff --git a/ggml/src/ggml-hexagon/htp/main.c b/ggml/src/ggml-hexagon/htp/main.c
+index 8f42ea36..31d7682d 100644
+--- a/ggml/src/ggml-hexagon/htp/main.c
++++ b/ggml/src/ggml-hexagon/htp/main.c
+@@ -813,6 +813,7 @@ AEEResult htp_iface_start(remote_handle64 handle, uint32_t sess_id, uint64_t dsp
+     ctx->main_stack = NULL;
+     ctx->main_thread = 0;
+     atomic_store(&ctx->killed, false);
++    atomic_store(&ctx->main_exited, false);
+ 
+     if (!use_callbacks) {
+         // Start main compute thread
+@@ -848,6 +849,18 @@ AEEResult htp_iface_stop(remote_handle64 handle) {
+ 
+     if (ctx->main_thread) {
+         atomic_store(&ctx->killed, true);
++
++        // In the idle power state the DSP may sleep, and then the timeout of the main thread's dspqueue_peek() does not
++        // expire (seen on V73): a thread that blocks here lets the DSP sleep, and the join never returns. Spin instead,
++        // so that the DSP stays awake until the main thread has seen `killed` (at most one peek timeout, 250 ms).
++        const uint64_t t0 = HAP_perf_get_qtimer_count();
++        while (!atomic_load(&ctx->main_exited)) {
++            if (HAP_perf_qtimer_count_to_us(HAP_perf_get_qtimer_count() - t0) > 5000000) {
++                FARF(ERROR, "htp-main-thread did not stop within 5 s");
++                break;
++            }
++        }
++
+         int status;
+         (void) qurt_thread_join(ctx->main_thread, &status);
+         ctx->main_thread = 0;
+@@ -1691,5 +1704,11 @@ static void htp_main_thread(void * context) {
+         }
+     }
+ 
++    // htp_iface_stop() frees the queues, worker threads and VTCM next: do that in the active power state, as without idle
++    if (ctx->power_idle) {
++        (void) htp_power_wake(ctx);
++    }
++
+     FARF(HIGH, "htp-main-thread: stopped");
++    atomic_store(&ctx->main_exited, true);
+ }
