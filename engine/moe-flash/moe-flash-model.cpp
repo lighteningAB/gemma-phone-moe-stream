@@ -10,6 +10,7 @@
 #include "gguf.h"
 
 #include <stdexcept>
+#include <strings.h>
 
 #ifdef MOE_FLASH_OPENCL
 #include "ggml-opencl.h"
@@ -83,6 +84,21 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
         p.io_threads = cp.moe_flash_io_threads > 0 ? cp.moe_flash_io_threads : 4;
         p.overlap    = !cp.moe_flash_no_overlap;
         p.concurrent = cp.moe_flash_concurrent;
+        // op offload: would a device backend take a big prompt batch's expert matmul? The scheduler would then copy
+        // the staging tensors to it (the staging ring leaves their bytes elsewhere). Metal does; OpenCL never offloads.
+        if (cp.op_offload && n_backends > 0) {
+            ggml_init_params ip = { 4 * ggml_tensor_overhead(), nullptr, /*no_alloc =*/ true };
+            ggml_context * pc = ggml_init(ip);
+            ggml_tensor * as  = ggml_new_tensor_3d(pc, GGML_TYPE_Q4_0, 256, 256, hp.n_expert);
+            ggml_tensor * b   = ggml_new_tensor_3d(pc, GGML_TYPE_F32, 256, 1, 4096);
+            ggml_tensor * ids = ggml_new_tensor_2d(pc, GGML_TYPE_I32, hp.n_expert_used_max(), 4096);
+            ggml_tensor * op  = ggml_mul_mat_id(pc, as, b, ids);
+            for (size_t i = 0; i < n_backends; ++i) {
+                ggml_backend_dev_t dev = ggml_backend_get_device(backends[i]);
+                p.offload |= dev && ggml_backend_dev_type(dev) != GGML_BACKEND_DEVICE_TYPE_CPU && ggml_backend_dev_offload_op(dev, op);
+            }
+            ggml_free(pc);
+        }
 
         gguf_init_params gp = { /*no_alloc =*/ true, /*ctx =*/ nullptr };
         gguf_context * g = gguf_init_from_file(p.model_path.c_str(), gp);
@@ -183,7 +199,22 @@ std::unique_ptr<moe_flash_engine> moe_flash_init(const llama_model & model, cons
                 rows->buffer && std::string(ggml_backend_buffer_name(rows->buffer)).rfind("CPU", 0) == 0 &&
                 std::string(ggml_backend_buffer_name(rows->buffer)).find("REPACK") == std::string::npos) {
             LLAMA_LOG_INFO("%s: moe-flash head screen: exact rows from %s in buffer %s\n", __func__, ggml_get_name(rows), ggml_backend_buffer_name(rows->buffer));
-            engine->set_head(moe_flash_head::create(rows, atoi(hs), chk && atoi(chk) != 0));
+            // MOE_FLASH_HEAD_SCREEN_TYPE: the screen's ggml type name (default q4_0; notebook 06, section 18)
+            int type = GGML_TYPE_Q4_0;
+            if (const char * ty = getenv("MOE_FLASH_HEAD_SCREEN_TYPE"); ty && *ty) {
+                type = GGML_TYPE_COUNT;
+                for (int i = 0; i < GGML_TYPE_COUNT; ++i) {
+                    const char * nm = ggml_type_name((ggml_type) i);
+                    if (nm && strcasecmp(nm, ty) == 0) {
+                        type = i;
+                    }
+                }
+            }
+            auto head = moe_flash_head::create(rows, atoi(hs), chk && atoi(chk) != 0, type, getenv("MOE_FLASH_HEAD_SCREEN_CACHE"));
+            if (!head) {
+                LLAMA_LOG_WARN("%s: moe-flash head screen: type %s not usable, screen off\n", __func__, getenv("MOE_FLASH_HEAD_SCREEN_TYPE") ? getenv("MOE_FLASH_HEAD_SCREEN_TYPE") : "q4_0");
+            }
+            engine->set_head(std::move(head));
         }
     }
     if (const char * q8 = getenv("MOE_FLASH_LOOKAHEAD_Q8"); cp.moe_flash && !p.stage_only && q8 && atoi(q8) != 0) {

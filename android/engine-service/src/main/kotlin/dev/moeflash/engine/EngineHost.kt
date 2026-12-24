@@ -36,8 +36,11 @@ object EngineHost {
     const val MEM_GUARD_FLOOR_KB = 1_000_000L
     const val MEM_GUARD_SAMPLES = 4
     const val MEM_GUARD_INTERVAL_MS = 1000L
-    /** a dense model is refused if its file would leave less than this much MemAvailable */
-    const val DENSE_HEADROOM_KB = 1_500_000L
+    /** CPU repacked dense-model headroom (memory guard's floor); NPU uses [NpuPolicy.NPU_DENSE_HEADROOM_KB] */
+    const val DENSE_HEADROOM_KB = NpuPolicy.CPU_DENSE_HEADROOM_KB
+    /** pools up to this size mean a low-memory phone (the 8 GB profile): Q2_K head screen (native side) and CPU dense
+     *  models without weight repacking */
+    const val SMALL_POOL_MIB = NpuPolicy.SMALL_POOL_MIB
     /** the DSP version query (started at init) has this long from process start; later answers count as a timeout (CPU) */
     const val NPU_ARCH_TIMEOUT_MS = 10_000L
     /** the chat of the NPU first-load check (a change needs a new NpuPolicy.CHECK_VERSION). Long on purpose: with Gemma 4
@@ -102,6 +105,8 @@ object EngineHost {
     @Volatile private var hitRate = -1.0
     @Volatile private var loadedPool = 0
     @Volatile private var loadedK = 0
+    @Volatile private var loadedCtx = 0
+    @Volatile private var loadedKvQ8 = false
     @Volatile private var loadedThreads = 0
     @Volatile private var loadedDevice = NativeEngine.DEVICE_CPU // device the loaded model was asked for (dense: CPU or NPU)
     /** check key of the loaded NPU model: its replies run under a crash marker for it ("" = not on the NPU) */
@@ -293,6 +298,8 @@ object EngineHost {
         s.poolMib = if (s.loaded) loadedPool else settings.poolMib
         s.expertsPerToken = if (s.loaded) loadedK else settings.expertsPerToken
         s.threads = if (s.loaded) loadedThreads else settings.threads
+        s.contextTokens = if (s.loaded) loadedCtx else settings.contextTokens
+        s.chatState8bit = if (s.loaded) loadedKvQ8 else settings.chatState8bit
         s.batteryTempC = batteryTempC()
         s.thermalStatus = app.getSystemService(PowerManager::class.java).currentThermalStatus
         s.lastError = lastError
@@ -361,8 +368,13 @@ object EngineHost {
         deviceWhy = d?.plan?.why ?: MOE_WHY
         changed()
         try {
-            if (!m.moeFlash && m.file.length() / 1024 + DENSE_HEADROOM_KB > memAvailableKb()) {
-                throw IllegalStateException("dense model ${m.name} (${m.file.length() / 1_000_000} MB) does not fit: MemAvailable ${memAvailableKb() / 1000} MB")
+            if (!m.moeFlash) {
+                val sparseMib = runCatching { NativeEngine.nativeModelInfo(m.file.path) }.getOrNull()?.getOrNull(2) ?: 0
+                val availKb = memAvailableKb()
+                val mc = NpuPolicy.denseMemoryCheck(m.file.length(), sparseMib, device == NativeEngine.DEVICE_NPU, s.poolMib, availKb)
+                if (!mc.fits) {
+                    throw IllegalStateException("dense model ${m.name} (${mc.residentKb / 1000} MB resident + ${mc.headroomKb / 1000} MB headroom) does not fit: MemAvailable ${availKb / 1000} MB")
+                }
             }
             // pool 0 = dense load without the engine
             val pool = if (m.moeFlash) s.poolMib else 0
@@ -370,13 +382,26 @@ object EngineHost {
             val stage = if (m.moeFlash && s.gpuPrompt) s.stageFileFor(m.file) else null
             val stageOk = stage != null && stage.isFile && stage.canRead()
             if (stage != null && !stageOk) Log.i(TAG, "GPU prompt reading: no expert file ${stage.path}; prompts stay on the CPU")
+            // the engine's cache files (the 8 GB profile's head screen) go in the app's files directory
+            android.system.Os.setenv("MOEFLASH_CACHE_DIR", app.filesDir.absolutePath, true)
+            val cpuCfg = if (m.moeFlash) NpuPolicy.moeChatState(s.chatState8bitChoice, s.explicitContextTokens, stageOk, s.poolMib)
+                else NpuPolicy.chatStateForLoad(forNpu = false, s.chatState8bit, s.explicitContextTokens)
+            val npuCfg = NpuPolicy.chatStateForLoad(forNpu = true, s.chatState8bit, s.explicitContextTokens)
+            fun setNoRepack(dev: Int) {
+                val nr = !m.moeFlash && NpuPolicy.denseNoRepack(dev == NativeEngine.DEVICE_NPU, s.poolMib)
+                android.system.Os.setenv("MOEFLASH_DENSE_NO_REPACK", if (nr) "1" else "0", true)
+            }
             var why = deviceWhy
             var dev = device
+            var cfg = if (device == NativeEngine.DEVICE_NPU) npuCfg else cpuCfg
             val h = if (check) {
-                loadChecked(m, d!!).also { dev = it.second; why = decideDense(m).plan.why }.first
+                loadChecked(m, d!!).also { dev = it.second; cfg = it.third; why = decideDense(m).plan.why }.first
             } else try {
-                fun load() = NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, s.contextTokens,
-                    if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", device)
+                fun load(): Long {
+                    setNoRepack(device)
+                    return NativeEngine.nativeLoad(m.file.path, pool, s.expertsPerToken, s.threads, cfg.contextTokens,
+                        if (stageOk) NativeEngine.GPU_AUTO else NativeEngine.GPU_OFF, if (stageOk) stage!!.path else "", device, cfg.chatState8bit)
+                }
                 if (device == NativeEngine.DEVICE_NPU) guard.around(d!!.key, NpuPhase.LOAD) { crashTest(NpuPhase.LOAD); load() } else load()
             } catch (t: Throwable) {
                 // a passed check does not make a failed NPU load fatal: this load goes to the CPU, and so do the next
@@ -385,8 +410,10 @@ object EngineHost {
                 Log.e(TAG, "NPU load failed, loading on the CPU instead (until the next Load, a settings change or a restart): ${t.message}")
                 npuSessionCpu[d!!.key] = "NPU load failed: ${t.message}"
                 dev = NativeEngine.DEVICE_CPU
+                cfg = cpuCfg
                 why = decideDense(m).plan.why
-                NativeEngine.nativeLoad(m.file.path, 0, s.expertsPerToken, s.threads, s.contextTokens, NativeEngine.GPU_OFF, "", dev)
+                setNoRepack(dev)
+                NativeEngine.nativeLoad(m.file.path, 0, s.expertsPerToken, s.threads, cfg.contextTokens, NativeEngine.GPU_OFF, "", dev, cfg.chatState8bit)
             }
             deviceWhy = why
             if (!check) checkLine = if (d == null) "" else if (dev != device) decideDense(m).checkText() else d.checkText()
@@ -402,6 +429,7 @@ object EngineHost {
             modelPath = m.file.path
             loadedFlash = m.moeFlash
             loadedPool = pool; loadedK = s.expertsPerToken; loadedThreads = s.threads; loadedDevice = dev
+            loadedCtx = NativeEngine.nativeContextTokens(h); loadedKvQ8 = cfg.chatState8bit
             loadedKey = if (dev == NativeEngine.DEVICE_NPU) d!!.key else ""
             lastError = null
             hitRate = -1.0
@@ -486,25 +514,30 @@ object EngineHost {
      *  - no verdict (an exception in the NPU load or scoring, or a CPU reference shorter than MIN_POSITIONS) -> nothing;
      *    the CPU for this process only ([npuSessionCpu]).
      *  A memory-guard trip at any stage stops the load (no CPU fallback either): the caller fails it as for memory. */
-    private fun loadChecked(m: Model, d: DenseDecision): Pair<Long, Int> {
+    private fun loadChecked(m: Model, d: DenseDecision): Triple<Long, Int, ChatStateConfig> {
         val s = settings
+        val npuCfg = NpuPolicy.chatStateForLoad(forNpu = true, s.chatState8bit, s.explicitContextTokens)
+        val cpuCfg = NpuPolicy.chatStateForLoad(forNpu = false, s.chatState8bit, s.explicitContextTokens)
         // each nativeLoad clears the native abort flag, so a guard trip between stages is only seen here
         fun stopIfGuardTripped() { if (loadAborted) throw IllegalStateException(lastError ?: "memory guard: load stopped") }
-        fun load(dev: Int): Long {
+        fun load(dev: Int, cfg: ChatStateConfig): Long {
             stopIfGuardTripped()
-            return NativeEngine.nativeLoad(m.file.path, 0, s.expertsPerToken, s.threads, s.contextTokens, NativeEngine.GPU_OFF, "", dev)
+            val nr = NpuPolicy.denseNoRepack(dev == NativeEngine.DEVICE_NPU, s.poolMib)
+            android.system.Os.setenv("MOEFLASH_DENSE_NO_REPACK", if (nr) "1" else "0", true)
+            return NativeEngine.nativeLoad(m.file.path, 0, s.expertsPerToken, s.threads, cfg.contextTokens, NativeEngine.GPU_OFF, "", dev, cfg.chatState8bit)
         }
-        fun noVerdict(why: String): Pair<Long, Int> {
+        fun noVerdict(why: String): Triple<Long, Int, ChatStateConfig> {
             npuSessionCpu[d.key] = why
             checkLine = "NPU: $why (CPU until the next Load, a settings change or a restart)"
             Log.w(TAG, "NPU check: no verdict, CPU for this process: $why; key ${d.keyText}")
-            return load(NativeEngine.DEVICE_CPU) to NativeEngine.DEVICE_CPU
+            return Triple(load(NativeEngine.DEVICE_CPU, cpuCfg), NativeEngine.DEVICE_CPU, cpuCfg)
         }
         val t0 = SystemClock.elapsedRealtime()
         checkLine = "NPU check running: CPU reference"; changed()
         val prompt: IntArray
         val ref: IntArray
-        val hc = load(NativeEngine.DEVICE_CPU) // a failure here fails the load as any other; nothing is remembered
+        // CPU reference runs with the same chat state type and context as the NPU side (16-bit, 4k or clamped explicit)
+        val hc = load(NativeEngine.DEVICE_CPU, npuCfg) // a failure here fails the load as any other; nothing is remembered
         try {
             prompt = NativeEngine.nativeChatTokens(hc, CHECK_ROLES, CHECK_TEXT.map { it.toByteArray() }.toTypedArray())
             ref = NativeEngine.nativeGreedy(hc, prompt, NpuPolicy.CHECK_TOKENS)
@@ -534,7 +567,7 @@ object EngineHost {
                 if (delay > 0) Thread.sleep(delay)
                 crashTest(NpuPhase.CHECK)
                 tNpu = SystemClock.elapsedRealtime()
-                hn = load(NativeEngine.DEVICE_NPU)
+                hn = load(NativeEngine.DEVICE_NPU, npuCfg)
                 tLoad = SystemClock.elapsedRealtime() - tNpu
                 checkLine = "NPU check running: NPU scores"; changed()
                 ps = NpuPolicy.positions(compared, NativeEngine.nativeScore(hn, prompt + compared, compared.size, NpuPolicy.TOP_K))
@@ -556,9 +589,9 @@ object EngineHost {
                 .format(v.maxGap, v.offTop, v.positions, NpuPolicy.MARGIN,
                     ps.joinToString(" ") { "%d:%d:%d:%.3f".format(it.cpuId, it.rank, it.ties, (it.topLogits.firstOrNull() ?: Float.NaN) - it.logit) },
                     if (v.reason.isEmpty()) "" else "; ${v.reason}", d.keyText))
-        if (v.pass) return hn to NativeEngine.DEVICE_NPU
+        if (v.pass) return Triple(hn, NativeEngine.DEVICE_NPU, npuCfg)
         if (hn != 0L) unloadModel(hn, d.key)
-        return load(NativeEngine.DEVICE_CPU) to NativeEngine.DEVICE_CPU
+        return Triple(load(NativeEngine.DEVICE_CPU, cpuCfg), NativeEngine.DEVICE_CPU, cpuCfg)
     }
 
     /** For the status screen: the setting, this phone's tier, where the loaded model runs, the check. */
@@ -660,6 +693,7 @@ object EngineHost {
                 stopReason = arrayOf("end", "length", "stop", "cancelled")[out[6].toInt()]
                 poolHitRate = if (out[7] + out[8] > 0) out[7] / (out[7] + out[8]) else -1.0
                 thoughtTokens = out[9].toInt()
+                promptTokensCut = out[19].toInt()
                 queueWaitMs = picked - job.submittedAt
                 this.loadMs = loadMs
                 runMs = SystemClock.elapsedRealtime() - started
@@ -673,7 +707,7 @@ object EngineHost {
             }
             if (stats.promptTps > 0) lastPromptTps = stats.promptTps
             NativeEngine.nativeEngineStats(h).let { if (it[2] + it[3] > 0) hitRate = it[2] / (it[2] + it[3]) }
-            Log.i(TAG, "job ${job.id} done: model=${stats.model} reason=${stats.stopReason} prompt=${stats.promptTokensEvaluated}/${stats.promptTokens} tok " +
+            Log.i(TAG, "job ${job.id} done: model=${stats.model} reason=${stats.stopReason} prompt=${stats.promptTokensEvaluated}/${stats.promptTokens} tok (cut ${stats.promptTokensCut} in place) " +
                 "%.2f t/s, decode=${stats.generatedTokens} tok (${stats.thoughtTokens} thought) %.2f t/s, hit=%.3f, rss=${stats.rssKb} kB (anon ${procStatusKb("RssAnon")}, file ${procStatusKb("RssFile")}, peak ${procStatusKb("VmHWM")}), memavail=${memAvailableKb()} kB, batt=%.1f C"
                     .format(stats.promptTps, stats.decodeTps, stats.poolHitRate, batteryTempC()))
             if (failOnMemory(job)) return

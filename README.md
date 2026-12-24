@@ -13,7 +13,7 @@ https://github.com/user-attachments/assets/3f0bf529-153b-4f49-8221-7192718cbf59
 | **Decode** | **14.11 tok/s** prose, **11.94 tok/s** code (stock llama.cpp: 4.54 / 3.45) |
 | **Long prompt** | First token after a 2,722-token prompt in **40.9 s** in the app (CPU only: 98-105 s) |
 | **Memory** | 6.9 GB peak RSS (stock: ~11.4 GB) |
-| **Engine** | 25 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
+| **Engine** | 27 patches on llama.cpp + [`engine/moe-flash/`](engine/moe-flash/) |
 
 Full write-up: [docs/writeup.md](docs/writeup.md).
 
@@ -37,7 +37,8 @@ Full write-up: [docs/writeup.md](docs/writeup.md).
 
 Each layer's slot pool is a tensor shaped like the layer's expert tensor but holding only `n_slots`
 experts (21 per layer for a 2 GB pool, 42 for 4 GB). Prompt batches touch more experts than the pool
-holds, so they run on a separate one-layer staging buffer (428 MB) that does not disturb the pool.
+holds, so they stream through a 16-slot staging ring (54 MB) instead of the old 428 MB whole-layer
+copy (~375 MB less memory, byte-identical output; `MOE_FLASH_STAGE_RING=0` restores the old copy).
 The hit rate (selected experts already in the pool) was about 0.90 with a 4 GB pool on a short prompt.
 
 The GPU prompt read (`engine/moe-flash/moe-hybrid.h`, used by the engine service and by `llama-moe-session`):
@@ -122,6 +123,35 @@ Conditions: phone only, one job at a time, each run started at battery 38 C or l
 route, a GPU zone of 45 C or lower; 64-token answers, greedy. Details: [results/service-gate10-app](results/service-gate10-app/README.md),
 [results/gpu-moe-session-g10](results/gpu-moe-session-g10/README.md),
 [results/quality-session-k8](results/quality-session-k8/report.md).
+
+### Memory profiles, long chats and 8 GB phones
+
+The engine app now adjusts its memory use for smaller phones and longer chats:
+
+- **Memory profiles:** Auto picks a pool and expert count from reported RAM (`>= 13 GiB` -> 16 GB profile:
+  4,096 MiB pool, `k = 8`; `>= 9.5 GiB` -> 12 GB: 2,048 MiB, `k = 6`; below -> 8 GB: 1,024 MiB, `k = 6`).
+  Existing installs that already saved a pool or `k` stay on Custom. Small pools keep adaptive lookahead
+  prefetch instead of turning it off.
+- **Smaller prompt buffer:** prompt experts stream through a 16-slot ring (54 MB) instead of a 428 MB
+  copy, cutting about 375 MB of RAM with byte-identical output (Mac 26B, 2 GB pool: peak RSS 5.03 to 4.65 GB).
+- **8-bit chat state and 16k context:** CPU and MoE loads store the chat state (KV cache) in 8-bit (`q8_0`)
+  by default and raise the default context from 4,096 to 16,384 tokens (max 32,768). On the Mac (26B), 16,384
+  tokens at 8-bit takes 329 MiB, less than 4,096 at 16-bit (380 MiB), with chat KL 0.0083. **NPU loads keep
+  16-bit chat state and the 4,096-token default context** (up to 8,192 if set explicitly), even when 8-bit
+  chat state is on. A 16 GB phone that reads prompts on the GPU also keeps
+  16-bit and 4,096 tokens, because the 8-bit state slows that read (26B, Phone 3, 2,740 tokens: 38 vs 59 tok/s, same
+  answers); choose 8-bit there for longer chats.
+- **Trimmed chats:** when an app drops old messages, the service cuts that run from the chat state in place
+  and reads only the new text instead of re-reading the rest of the chat. If the sliding window has already
+  overwritten needed cells (as in an edited or new chat after a long one), the service reads the prompt again.
+- **8 GB profile extras (pool <= 1,536 MiB):** 26B uses a cached Q2_K output head screen with 2,048 candidates
+  (169 MB less memory, about 3.5% slower decode on Phone 3). CPU dense loads skip weight repacking so weights
+  stay file-backed (E4B on Phone 3: anonymous memory 0.43 vs 2.64 GB; prompt 36 vs 86 tok/s, decode 8.9 vs
+  10.5 tok/s). NPU loads never skip repacking.
+- **8 GB phones are not tested yet:** no real 8 GB phone has been run. In a memory-filler simulation on
+  Nothing Phone (3), 26B ran at about 8.2 GB effective memory (4.96 tok/s decode, 26.8 tok/s prompt). At
+  about 7.4 GB effective memory, 26B was killed by Android's low-memory killer (`lmkd`) and E4B without
+  repacking thrashed (1 token in 80 s).
 
 ### Small model (Gemma 4 E4B) on the NPU
 
@@ -293,7 +323,9 @@ Config: `bench/configs/expk-l14-lookahead-v2.json`. On the phone it also needs:
 - Experts in the CPU's repacked layout: run `moe-repack FILE.gguf` on the phone on a copy of the model
   (`--undo` restores it). Such a file only works with the engine.
 - Environment variables:
-  - `MOE_FLASH_HEAD_SCREEN=1024`: two-stage output head.
+  - `MOE_FLASH_HEAD_SCREEN=1024`: two-stage output head. `MOE_FLASH_HEAD_SCREEN_TYPE=q2_K` with
+    `MOE_FLASH_HEAD_SCREEN=2048` and `MOE_FLASH_HEAD_SCREEN_CACHE=FILE` makes the screen 231 instead of 396 MiB
+    (notebook 06, section 22; phone speed not yet measured).
   - `MOE_FLASH_HITS_FIRST=1`: compute pool hits while misses are still being read.
   - `MOE_FLASH_LOOKAHEAD=4 MOE_FLASH_LOOKAHEAD_Q8=1`: prefetch the next layer's likely experts.
   - Pool prefault at load is on by default (`MOE_FLASH_PREFAULT=0` turns it off).
@@ -350,8 +382,11 @@ Other switches in `engine/moe-flash/` are experiments that did not pay; notebook
   E4B, two unplugged battery tests ran on Phone (3) in the standalone test program (`split-gate`), screen on: the
   553 + 150 job test before the idle fix ([`results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt`](results/npu-battery-20261223/logs/REAL-20261223-224503/summary.txt))
   and the 60 s idle-power test for patch 0025 ([`results/npu-idle-20261224/README.md`](results/npu-idle-20261224/README.md); raw logs not published).
+- **8 GB phones not tested:** all 8 GB profile measurements came from a 16 GB Nothing Phone (3), including
+  a memory-filler simulation where 26B was killed by `lmkd` at about 7.4 GB effective memory. A real 8 GB
+  phone has not been tested.
 - **NPU hardware coverage:** only Hexagon V73 on Nothing Phone (3) (16 GB) was tested. Libraries for V75, V79, and V81
-  are built and packaged but not tested on any phone.
+  are built and packaged but not tested on any phone. NPU loads keep 16-bit chat state and 4,096 default context.
 - **Not a like-for-like build:** stock ran on the CPU build with `-c 2048`; the engine ran on the OpenCL
   build with `-ngl 0 -c 4096`. Stock on the OpenCL build loads into anonymous memory and the watchdog kills it.
 - **Memory ceiling:** the watchdog kills an 8 GB pool with a 2,674-token prompt.

@@ -32,6 +32,14 @@
 //   Test hooks (never set by the JNI layer): --test-fail = moe_hybrid_params::test_fail (5: conversation lost, -4),
 //   --test-zone = a fixed GPU zone source (hosts without one, e.g. the Mac with --stage host), --test-min-tokens =
 //   policy.min_tokens.
+//   --kv-q8: chat state (KV cache) as q8_0 with flash attention (moeflash_load_args::kv_q8).
+//   --msgs: the files hold chat messages, each started by a line "### user", "### assistant" or "### system".
+//   --then FILE (repeatable): job j >= 1 sends the j-th such file instead of -f (--jobs defaults to 1 + their count).
+//   --fresh-last: afterwards the last job's request again on an empty context memory (cache off), as the reference
+//       for the cached run: prints `metric: fresh_same_ids=K` (leading generated ids equal), `fresh_ids=N`.
+//   --expect-trim: exit code 3 unless the last job cut a run out of the context memory in place and read only the
+//       tokens after the kept ones (in-place trimming, moeflash_plan_reuse).
+//   --selftest-plan: unit test of moeflash_plan_reuse (no model needed); exit code 0 = pass.
 // Output: answer text on stdout; on stderr llama-style timing lines, `moe_tok: i= id=` per generated id and
 // `metric: name=value` lines (bench/run.py parser llama-cli; job k > 0 as `metric: j<k>_name=value`).
 
@@ -48,6 +56,51 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+
+// "### role" lines start messages
+static std::vector<std::pair<std::string, std::string>> parse_msgs(const std::string & text) {
+    std::vector<std::pair<std::string, std::string>> out;
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.rfind("### ", 0) == 0) {
+            if (!out.empty() && !out.back().second.empty() && out.back().second.back() == '\n') { out.back().second.pop_back(); }
+            out.emplace_back(line.substr(4), "");
+        } else if (!out.empty()) {
+            out.back().second += line + "\n";
+        }
+    }
+    if (!out.empty() && !out.back().second.empty() && out.back().second.back() == '\n') { out.back().second.pop_back(); }
+    return out;
+}
+
+static int selftest_plan() {
+    int fail = 0;
+    auto check = [&](const char * name, const std::vector<llama_token> & c, const std::vector<llama_token> & p, size_t min_suffix,
+                     size_t want_prefix, size_t want_removed, size_t want_suffix) {
+        const moeflash_reuse_plan r = moeflash_plan_reuse(c, p, min_suffix);
+        const bool ok = r.n_prefix == want_prefix && r.n_removed == want_removed && r.n_suffix == want_suffix;
+        fprintf(stderr, "plan %-22s prefix %zu cut %zu suffix %zu %s\n", name, r.n_prefix, r.n_removed, r.n_suffix, ok ? "ok" : "FAIL");
+        fail += !ok;
+    };
+    auto seq = [](int a, int b) { std::vector<llama_token> v; for (int i = a; i < b; i++) { v.push_back(i); } return v; };
+    auto cat = [](std::vector<llama_token> a, const std::vector<llama_token> & b) { a.insert(a.end(), b.begin(), b.end()); return a; };
+    const auto open = seq(0, 10), dropped = seq(100, 150), kept = seq(200, 300), fresh = seq(500, 520);
+    check("empty cache", {}, cat(open, fresh), 8, 0, 0, 0);
+    check("prefix extension", cat(open, kept), cat(cat(open, kept), fresh), 8, 110, 0, 0);
+    check("same prompt", cat(open, kept), cat(open, kept), 8, 109, 0, 0);           // the last token is read again
+    check("regenerate", cat(cat(open, kept), fresh), cat(open, kept), 8, 109, 0, 0); // shorter prompt: prefix only
+    check("trim + new", cat(cat(open, dropped), kept), cat(cat(open, kept), fresh), 8, 10, 50, 100);
+    check("trim, answer after", cat(cat(cat(open, dropped), kept), seq(600, 640)), cat(cat(open, kept), fresh), 8, 10, 50, 100);
+    check("trim, nothing new", cat(cat(open, dropped), kept), cat(open, kept), 8, 10, 50, 99); // last token read again
+    check("suffix too short", cat(cat(open, dropped), seq(200, 205)), cat(cat(open, seq(200, 205)), fresh), 8, 10, 0, 0);
+    check("no shared prefix", cat(dropped, kept), cat(kept, fresh), 8, 0, 0, 0);
+    check("edit (no cut)", cat(open, kept), cat(cat(open, seq(700, 720)), kept), 8, 10, 0, 0);
+    // repeated tokens: the longest suffix and the shortest cut
+    check("repeats", cat(cat(open, std::vector<llama_token>(5, 8)), std::vector<llama_token>(40, 7)),
+          cat(cat(open, std::vector<llama_token>(30, 7)), fresh), 8, 10, 5, 30);
+    return fail ? 1 : 0;
+}
 
 // Edited and new chats with cachePrompt on. The sliding-window layers of Gemma keep only their latest cells, so after a cut far
 // back the memory cannot be reused. Per job: how much of the prompt was read again, and how good the reply is for a fresh
@@ -135,6 +188,7 @@ static int run_edits(moeflash_engine * e, const std::string & text_file, int n_p
     }
     llama_memory_clear(llama_get_memory(ctx), true);
     e->cached.clear();
+    e->cached_pos.clear();
     fprintf(stderr, "metric: edits_failed=%d\n", n_bad);
     return n_bad ? 3 : 0;
 }
@@ -213,7 +267,8 @@ int main(int argc, char ** argv) {
     la.gpu = MOE_HYBRID_GPU_AUTO;
     bool edits = false;
     std::string prompt_file;
-    bool chat = false, release_after = false, cache = false, trim_nl = false, npu_arch_only = false;
+    bool chat = false, release_after = false, cache = false, trim_nl = false, msgs = false, fresh_last = false, expect_trim = false, npu_arch_only = false;
+    std::vector<std::string> then_files;
     int  n_predict = 64, jobs = 1, cancel_ms = -1, check_n = 0, expect_mapped = 0;
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
@@ -240,6 +295,12 @@ int main(int argc, char ** argv) {
         else if (a == "--test-min-tokens" && has) { la.test_min_tokens = atoi(argv[++i]); }
         else if (a == "--cancel-ms" && has)       { cancel_ms = atoi(argv[++i]); }
         else if (a == "--test-guard-mem" && has)  { la.test_guard_mem_kb = atoll(argv[++i]); }
+        else if (a == "--kv-q8")         { la.kv_q8 = true; }
+        else if (a == "--msgs")          { msgs = true; }
+        else if (a == "--then" && has)   { then_files.push_back(argv[++i]); }
+        else if (a == "--fresh-last")    { fresh_last = true; }
+        else if (a == "--expect-trim")   { expect_trim = true; }
+        else if (a == "--selftest-plan") { return selftest_plan(); }
         else if (a == "--check" && has)           { check_n = atoi(argv[++i]); }
         else if (a == "--expect-mapped" && has)   { expect_mapped = atoi(argv[++i]); }
         else if (a == "--test-allow-hmx")         { la.test_allow_hmx = true; }
@@ -255,17 +316,27 @@ int main(int argc, char ** argv) {
         fprintf(stderr, "usage: %s -m MODEL -f PROMPT_FILE [--pool MIB] [-k K] [-t N] [-c N_CTX] [--gpu auto|off] [--stage FILE] [--chat] [-n N] [--release-after]\n", argv[0]);
         return 2;
     }
-    std::ifstream in(prompt_file, std::ios::binary);
-    if (!in) { fprintf(stderr, "error: cannot read %s\n", prompt_file.c_str()); return 1; }
-    std::stringstream ss;
-    ss << in.rdbuf();
-    std::string text = ss.str();
-    if (trim_nl && !text.empty() && text.back() == '\n') { text.pop_back(); }
+    auto read_file = [&](const std::string & path, std::string & text) {
+        std::ifstream in(path, std::ios::binary);
+        if (!in) { fprintf(stderr, "error: cannot read %s\n", path.c_str()); return false; }
+        std::stringstream ss;
+        ss << in.rdbuf();
+        text = ss.str();
+        if (trim_nl && !text.empty() && text.back() == '\n') { text.pop_back(); }
+        return true;
+    };
+    std::vector<std::string> texts(1);
+    if (!read_file(prompt_file, texts[0])) { return 1; }
+    for (const auto & f : then_files) {
+        texts.emplace_back();
+        if (!read_file(f, texts.back())) { return 1; }
+    }
+    if (!then_files.empty() && jobs == 1) { jobs = (int) texts.size(); }
 
     char msg[512];
     const int cl = moeflash_opencl_load(msg, sizeof(msg));
     fprintf(stderr, "moeflash-core-test: %s\n", msg);
-    if (check_n > 0) { return run_check(la, text, check_n); }
+    if (check_n > 0) { return run_check(la, texts[0], check_n); }
 
     std::unique_ptr<moeflash_engine> e;
     const auto t_load = std::chrono::steady_clock::now();
@@ -290,19 +361,33 @@ int main(int argc, char ** argv) {
     const char * idle_ms_env = getenv("GGML_HEXAGON_IDLE_MS");
     fprintf(stderr, "metric: svc_npu_idle_ms=%s\n", idle_ms_env ? idle_ms_env : "");
 
-    moeflash_gen_args ga;
-    if (chat) {
-        ga.messages.emplace_back("user", text);
-    } else {
-        ga.raw        = true;
-        ga.raw_prompt = text;
-    }
-    ga.max_tokens   = n_predict;
-    ga.temperature  = 0;
-    ga.cache_prompt = cache;
+    auto make_args = [&](const std::string & text) {
+        moeflash_gen_args ga;
+        if (msgs) {
+            ga.messages = parse_msgs(text);
+        } else if (chat) {
+            ga.messages.emplace_back("user", text);
+        } else {
+            ga.raw        = true;
+            ga.raw_prompt = text;
+        }
+        ga.max_tokens   = n_predict;
+        ga.temperature  = 0;
+        ga.cache_prompt = cache;
+        return ga;
+    };
     int n_fail = 0;
-    for (int j = 0; j < jobs; j++) {
-        const std::string pre = j == 0 ? "" : "j" + std::to_string(j) + "_";
+    std::vector<llama_token> last_ids;
+    double last_out[MOEFLASH_GEN_N] = {0};
+    const int n_runs = jobs + (fresh_last ? 1 : 0);
+    for (int j = 0; j < n_runs; j++) {
+        const bool fresh = j == jobs;
+        moeflash_gen_args ga = make_args(texts[std::min(fresh ? jobs - 1 : j, (int) texts.size() - 1)]);
+        if (fresh) {
+            ga.cache_prompt = false; // empty context memory: the reference for the cached run
+        }
+        const std::string pre = fresh ? "fresh_" : j == 0 ? "" : "j" + std::to_string(j) + "_";
+        std::vector<llama_token> ids;
         int    n_id = 0;
         double first_ms = -1, ttft_ms = -1;
         const auto t_job = std::chrono::steady_clock::now();
@@ -312,6 +397,7 @@ int main(int argc, char ** argv) {
         sk.on_id      = [&](llama_token id) {
             if (n_id == 0) { first_ms = ms_since(t_job); ttft_ms = ms_since(t_main); }
             fprintf(stderr, "moe_tok: %si=%d id=%d\n", pre.c_str(), n_id++, id);
+            ids.push_back(id);
         };
         double o[MOEFLASH_GEN_N];
         e->cancel.store(false);
@@ -383,11 +469,28 @@ int main(int argc, char ** argv) {
         M("svc_first_token_ms", "%.1f", first_ms);
         M("ttft_ms", "%.1f", ttft_ms); // from main(), load included (as hyb_ttft_ms)
         M("svc_job_ms", "%.1f", ms_since(t_job));
+        M("svc_kept", "%.0f", o[18]);
+        M("svc_cut", "%.0f", o[19]);
+        if (fresh) {
+            size_t same = 0;
+            while (same < ids.size() && same < last_ids.size() && ids[same] == last_ids[same]) { same++; }
+            fprintf(stderr, "metric: fresh_same_ids=%zu\nmetric: fresh_ids=%zu\n", same, std::min(ids.size(), last_ids.size()));
+        } else {
+            last_ids = ids;
+            for (int i = 0; i < MOEFLASH_GEN_N; i++) { last_out[i] = o[i]; }
+        }
+    }
+    int rc_trim = 0;
+    if (expect_trim) {
+        const bool ok = last_out[19] > 0 && last_out[1] == last_out[0] - last_out[18];
+        fprintf(stderr, "moeflash-core-test: expect-trim: %s (prompt %.0f, kept %.0f, cut %.0f, read %.0f)\n", ok ? "ok" : "FAILED",
+                last_out[0], last_out[18], last_out[19], last_out[1]);
+        rc_trim = ok ? 0 : 3;
     }
     fprintf(stderr, "metric: svc_opencl_loaded=%d\n", cl);
     fprintf(stderr, "metric: svc_load_ms=%.1f\n", load_ms);
     fprintf(stderr, "metric: svc_jobs_failed=%d\n", n_fail);
     fprintf(stderr, "metric: svc_total_ms=%.1f\n", ms_since(t_main));
     e.reset();
-    return n_fail == jobs ? 1 : 0;
+    return n_fail == n_runs ? 1 : rc_trim;
 }

@@ -22,6 +22,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -59,6 +60,7 @@ struct moe_flash_params {
     int         io_threads = 4;        // --moe-flash-io-threads
     bool        overlap    = true;     // false (--moe-flash-no-overlap): kick, join and the expert matmuls run back to back
     bool        concurrent = false;    // --moe-flash-concurrent: with a GPU core, the expert matmuls run while the GPU computes the overlap
+    bool        offload    = false;    // the context may offload host-weight ops to a device backend (op_offload): no staging ring
     std::string expert_layout;         // the file's MOE_FLASH_LAYOUT_KEY value; empty = experts stored in the plain layout
     // GPU staging: llama_context_params::moe_flash_gpu_stage, or MOE_FLASH_GPU_STAGE when that is NULL:
     // <expert file in the GPU layout> ("host" = the host test device), empty = off
@@ -144,6 +146,7 @@ public:
     const ggml_mul_mat_id_gate * gate_of(const ggml_tensor * w) const;
 
     uint32_t n_slots() const { return n_slot; }
+    int      lookahead_m() const { return lookahead; } // MOE_FLASH_LOOKAHEAD after the pool limit
 
     struct stats {
         uint64_t hits = 0, misses = 0, decode_hits = 0, decode_misses = 0;
@@ -153,7 +156,8 @@ public:
         double io_wall_ms   = 0; // summed time from a layer's kick to its last read done
         double join_wait_ms = 0; // summed time the joins blocked compute
         double gap_ms       = 0; // summed compute time between kick and join (the most the reads can hide behind)
-        uint64_t spec_reads = 0, spec_used = 0, spec_gated = 0, late_reads = 0, late_used = 0; // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
+        uint64_t spec_reads = 0, spec_used = 0, spec_gated = 0, late_reads = 0, late_used = 0;
+        uint64_t spec_no_room = 0, spec_drain_waits = 0, spec_drain_waits_decode = 0; // early reads skipped to keep n_used slots free; remaps that waited for early reads // lookahead (gated: skipped by MOE_FLASH_LOOKAHEAD_MIN_P): experts read early, and how many of them were then used
         // decode joins with at least one read: n, sums for the fit wait_ms = a + bytes / b (least squares)
         double jf_n = 0, jf_x = 0, jf_y = 0, jf_xx = 0, jf_xy = 0;
         // decode only, thread 0's time inside the ops: kick, joins of layers with no miss, joins with a miss
@@ -176,6 +180,11 @@ public:
         // time compute waited for the fills (also in join_wait_ms)
         uint64_t gpu_fills = 0, gpu_fills_ahead = 0, gpu_experts = 0, gpu_bytes = 0;
         double   gpu_map_ms = 0, gpu_wait_ms = 0;
+        // staging ring (MOE_FLASH_STAGE_RING): staged experts read through the ring, staged experts used in
+        // place from the pool, thread 0's waits for a ring read inside the expert matmuls and the time in them
+        // (that time is also in join_wait_ms)
+        uint64_t ring_reads = 0, ring_pool = 0, ring_waits = 0;
+        double   ring_wait_ms = 0;
     };
     const stats & get_stats(); // waits for pending reads
 
@@ -193,6 +202,9 @@ private:
         std::vector<uint8_t>          rp;         // per tensor: pool and staging copy are in the repacked layout
         std::vector<uint8_t>          pre;        // per tensor: the file already stores it repacked (tools/moe-repack)
         bool                          staged = false; // the last built graph runs this layer on the staging copy
+        bool                          ring   = false; // ... and streams it through the staging ring
+        std::vector<gate_ctx>                            ring_ud;    // per tensor
+        std::unique_ptr<ggml_mul_mat_id_gate[]>          ring_gates; // per tensor
         std::vector<int32_t>          slot_of;    // [n_expert], -1 = not resident
         std::vector<int32_t>          expert_of;  // [n_slot], -1 = free
         std::vector<uint32_t>         used_at;    // [n_slot], ubatch that last used the slot
@@ -227,6 +239,16 @@ private:
     bool fits(int64_t n_rows) const; // whether a layer with n_rows rows runs from the pool
     void remap(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
     void stage(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
+    // Staging ring (MOE_FLASH_STAGE_RING=n, docs/design.md): a staged layer's matmuls read each selected expert
+    // where it is, through the gate's src0 hook: from its pool slot if resident, else from one of n ring slots
+    // per expert tensor. The matmul takes the experts in ascending order; a missing expert's read is queued
+    // once every compute thread has left the expert n misses before it (enter hook), into that one's slot.
+    void stage_ring(layer & L, const ggml_tensor * ids, ggml_tensor * dst);
+    void ring_issue(layer & L, uint32_t ti, int32_t q); // queues the read of miss q into its ring slot
+    static bool         ring_ready(void * userdata, int id);
+    static void         ring_wait(void * userdata, int id, int ith);
+    static const void * ring_src0(void * userdata, int id);
+    static void         ring_enter(void * userdata, int id, int ith, int nth);
     // GPU staging
     struct gset {
         // per expert tensor of a layer (the 26B: gate_up, down): [ne0, ne1, n_expert], shared by all layers
@@ -261,6 +283,8 @@ private:
     int           late      = 0;       // MOE_FLASH_LOOKAHEAD_LATE
     bool          gate_first = false;  // MOE_FLASH_GATE_FIRST
     size_t        gate_chunk = 0;      // MOE_FLASH_GATE_CHUNK_KIB, 0 = the I/O pool's chunk
+    int           la_asked  = 0;       // MOE_FLASH_LOOKAHEAD / _LATE as set, before the pool limit
+    int           late_asked = 0;
     int           lookahead = 0;       // MOE_FLASH_LOOKAHEAD: experts of the next layer to prefetch per token, 0 = off
     bool          hits_first = false;  // MOE_FLASH_HITS_FIRST: no wait in the join, per-slot waits in the expert matmuls
     int           gate_spin_us = -1;   // MOE_FLASH_GATE_SPIN_US: threads 1.. spin this long in a per-slot wait, then sleep; < 0 / inf = spin
@@ -288,6 +312,27 @@ private:
     std::vector<repack_job>                            repacks; // experts read since the last join
     ggml_context *                                     stage_ctx = nullptr;
     ggml_backend_buffer *                              stage_buf = nullptr;
+    // staging ring: 0 = the whole-layer staging copy. With a ring, stage_buf only reserves address space
+    // (PROT_NONE, never touched) for the stage tensors the graph names; the bytes are in ring_buf.
+    uint32_t                                           ring_n = 0;
+    void *                                             stage_vm = nullptr;
+    size_t                                             stage_vm_size = 0;
+    ggml_backend_buffer *                              ring_buf = nullptr;
+    std::vector<uint8_t *>                             ring_base; // per tensor index: ring_n slots of ring_nb bytes
+    std::vector<size_t>                                ring_nb;
+    std::mutex                                         ring_m;    // ring_issue() from compute threads
+    // the staged layer whose matmuls run now (layers run one after another, so one set serves all)
+    struct ring_tensor {
+        std::vector<const uint8_t *>        ptr;     // [n_expert]: where the matmul reads expert e
+        std::unique_ptr<std::atomic<int>[]> arrived; // [n_expert + 1]: threads that reached position k
+        std::unique_ptr<std::atomic<int>[]> busy;    // [n_expert]: miss q not queued yet (+1) and its pieces in flight
+    };
+    std::vector<ring_tensor>                           ring_t;      // per tensor index
+    std::vector<int32_t>                               ring_seq_of; // [n_expert]: position in the ubatch's ascending expert list, -1
+    std::vector<int32_t>                               ring_miss;   // [n_expert]: per position, the miss number q, -1 = from the pool
+    std::vector<int32_t>                               ring_miss_e; // [n_expert]: per miss q, the expert
+    int32_t                                            ring_n_used = 0; // experts in the list
+    int32_t                                            ring_n_miss = 0;
     std::unique_ptr<moe_trace_writer>                  trace;
 
     std::unique_ptr<moe_flash_io>                      io;

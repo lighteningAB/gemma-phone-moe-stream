@@ -22,8 +22,12 @@ object NativeEngine {
     /** poolMib > 0: loads with the moe-flash engine (LFU, O_DIRECT, 4 I/O threads) through the hybrid session:
      *  gpuMode [GPU_AUTO] with an expert file in the GPU layout ([stagePath], "" = none) lets long prompts be read
      *  on the GPU; decode stays on the CPU. poolMib == 0: plain dense load without the engine on [device] ([DEVICE_CPU],
-     *  [DEVICE_NPU]; ignored for MoE). Throws on failure, also when the NPU was asked and is not available. */
-    external fun nativeLoad(path: String, poolMib: Int, k: Int, threads: Int, nCtx: Int, gpuMode: Int, stagePath: String, device: Int): Long
+     *  [DEVICE_NPU]; ignored for MoE). kvQ8: chat state (KV cache) stored as 8-bit (q8_0, flash attention), about half
+     *  the memory of f16 (ignored for NPU loads, which keep 16-bit). Throws on failure, also when the NPU was asked
+     *  and is not available. */
+    external fun nativeLoad(path: String, poolMib: Int, k: Int, threads: Int, nCtx: Int, gpuMode: Int, stagePath: String, device: Int, kvQ8: Boolean): Long
+    /** chat state capacity in tokens: the prompt plus the generated tokens of one job must fit */
+    external fun nativeContextTokens(handle: Long): Int
     /** where the loaded model runs: "CPU" or "NPU (HTP0 v73, ..., skel <path>)" */
     external fun nativeDevice(handle: Long): String
     /** Hexagon version the compute DSP reports (73 = V73) without loading a model; 0 = unknown or no Qualcomm DSP */
@@ -41,14 +45,14 @@ object NativeEngine {
     external fun nativeLastWhy(handle: Long): String
     /** what the OpenCL loader did when the library loaded (one line) */
     external fun nativeOpenclStatus(): String
-    /** GGUF metadata only, no model load: {expert count (0 = dense), architecture key present}; null if unreadable. */
+    /** GGUF metadata only, no model load: {expert count (0 = dense), architecture key present, MiB of per-layer token embeddings (read one row per token)}; null if unreadable. */
     external fun nativeModelInfo(path: String): IntArray?
     /** The only call allowed from another thread: generation stops at the next token while set. */
     external fun nativeSetCancel(handle: Long, on: Boolean)
     external fun nativeModelDesc(handle: Long): String
     external fun nativeTokenize(handle: Long, utf8: ByteArray, addSpecial: Boolean, parseSpecial: Boolean): IntArray
     external fun nativeApplyTemplate(handle: Long, roles: Array<String>, contents: Array<ByteArray>): ByteArray
-    /** Pass rawPrompt or roles+contents. Result layout: see moeflash-core.h (18 values). */
+    /** Pass rawPrompt or roles+contents. Result layout: see moeflash-core.h (20 values). */
     external fun nativeGenerate(
         handle: Long, rawPrompt: ByteArray?, roles: Array<String>?, contents: Array<ByteArray>?,
         maxTokens: Int, temperature: Float, seed: Int, stops: Array<ByteArray>?,

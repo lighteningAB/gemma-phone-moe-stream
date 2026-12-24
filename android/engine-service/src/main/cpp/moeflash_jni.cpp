@@ -151,9 +151,11 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *, void *) {
 
 // gpu_mode: -1 auto, 0 off. stage_path: GPU-layout expert file ("" = none: CPU only). MoE models only.
 // device: moeflash_device (0 CPU, 1 NPU), dense models only; NPU asked but not available = exception, never the CPU.
+// kv_q8: chat state (KV cache) as q8_0 with flash attention (ignored for NPU loads, which keep 16-bit).
 JNIEXPORT jlong JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeLoad(JNIEnv * env, jobject, jstring jpath, jint pool_mib, jint k,
-                                                 jint threads, jint n_ctx, jint gpu_mode, jstring jstage, jint device) {
+                                                 jint threads, jint n_ctx, jint gpu_mode, jstring jstage,
+                                                 jint device, jboolean kv_q8) {
     try {
         moeflash_load_args a;
         a.path       = from_jstring(env, jpath);
@@ -164,12 +166,15 @@ Java_dev_moeflash_engine_NativeEngine_nativeLoad(JNIEnv * env, jobject, jstring 
         a.gpu        = gpu_mode < 0 ? MOE_HYBRID_GPU_AUTO : MOE_HYBRID_GPU_OFF;
         a.stage_path = from_jstring(env, jstage);
         a.device     = device;
+        a.kv_q8      = kv_q8;
         auto e = moeflash_load(a);
         llama_log_set(log_cb, nullptr); // the argument parser may reset logging
         llama_context * ctx = moeflash_ctx(e.get());
-        LOGI("loaded %s on %s pool=%d MiB k=%d threads=%d n_ctx=%d slots/layer=%u channel tokens=%d/%d; GPU prompt: %s", a.path.c_str(),
-             e->device_desc.c_str(),
-             pool_mib, k, threads, (int) llama_n_ctx(ctx), ctx->get_cparams().moe_flash ? ctx->get_cparams().moe_flash->n_slots() : 0u,
+        const bool effective_kv_q8 = a.kv_q8 && (pool_mib != 0 || device != MOEFLASH_DEVICE_NPU);
+        LOGI("loaded %s on %s pool=%d MiB k=%d threads=%d n_ctx=%d kv=%s slots/layer=%u channel tokens=%d/%d; GPU prompt: %s",
+             a.path.c_str(), e->device_desc.c_str(), pool_mib, k, threads, (int) llama_n_ctx(ctx),
+             effective_kv_q8 ? "q8_0" : "f16",
+             ctx->get_cparams().moe_flash ? ctx->get_cparams().moe_flash->n_slots() : 0u,
              (int) e->tok_channel_open, (int) e->tok_channel_close, moeflash_gpu_status(e.get()).c_str());
         return (jlong) e.release();
     } catch (const std::exception & ex) {
@@ -197,6 +202,12 @@ JNIEXPORT void JNICALL
 Java_dev_moeflash_engine_NativeEngine_nativeReleaseGpu(JNIEnv *, jobject, jlong h) {
     auto e = (moeflash_engine *) h;
     if (e && e->S) { e->S->release_gpu(); }
+}
+
+// chat state capacity in tokens (prompt + generated tokens of one job must fit)
+JNIEXPORT jint JNICALL
+Java_dev_moeflash_engine_NativeEngine_nativeContextTokens(JNIEnv *, jobject, jlong h) {
+    return moeflash_n_ctx((moeflash_engine *) h);
 }
 
 // "available" / "not available: <why>"
@@ -236,7 +247,7 @@ Java_dev_moeflash_engine_NativeEngine_nativeModelInfo(JNIEnv * env, jobject, jst
     gguf_init_params ip = {true, nullptr};
     gguf_context * g = gguf_init_from_file(path.c_str(), ip);
     if (!g) { return nullptr; }
-    jint out[2] = {0, 0};
+    jint out[3] = {0, 0, 0};
     const int64_t ka = gguf_find_key(g, "general.architecture");
     if (ka >= 0 && gguf_get_kv_type(g, ka) == GGUF_TYPE_STRING) {
         out[1] = 1;
@@ -244,9 +255,16 @@ Java_dev_moeflash_engine_NativeEngine_nativeModelInfo(JNIEnv * env, jobject, jst
         const int64_t ke = gguf_find_key(g, key.c_str());
         if (ke >= 0 && gguf_get_kv_type(g, ke) == GGUF_TYPE_UINT32) { out[0] = (jint) gguf_get_val_u32(g, ke); }
     }
+    // per-layer token embeddings (Gemma 4 E2B / E4B: 2.3 GB of E4B's 5.1 GB): one row per token is read, so these
+    // pages stay mostly on flash and do not count toward the memory a dense load needs
+    int64_t sparse = 0;
+    for (int64_t i = 0; i < gguf_get_n_tensors(g); ++i) {
+        if (strncmp(gguf_get_tensor_name(g, i), "per_layer_token_embd", 20) == 0) { sparse += (int64_t) gguf_get_tensor_size(g, i); }
+    }
+    out[2] = (jint) (sparse >> 20);
     gguf_free(g);
-    jintArray a = env->NewIntArray(2);
-    env->SetIntArrayRegion(a, 0, 2, out);
+    jintArray a = env->NewIntArray(3);
+    env->SetIntArrayRegion(a, 0, 3, out);
     return a;
 }
 

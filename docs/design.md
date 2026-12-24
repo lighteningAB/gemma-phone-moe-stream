@@ -359,6 +359,8 @@ pool itself is not touched by prompt ubatches. With this the lazily mapped
 expert tensors are never read when a pool is configured, and no `-ub` is
 needed. Cost: decode after a long prompt starts with whatever the pool held
 (hit rate over the first 16 tokens after a 631-token prompt: 67%).
+Since 2026-12-20 the copy is replaced by default with a 16-slot **staging
+ring** (54 MB instead of 428 MB); see "Staging ring" below.
 
 **Metrics** added: `io_threads`, `io_busy_ms` (thread time in reads and
 copies), `io_wall_ms` (per layer, kick to last read done, summed),
@@ -686,6 +688,111 @@ metrics, `--moe-flash-concurrent`, no-overlap, `-ngl 1` (head only), `-ngl 0` co
 to CPU-only, the GPU core cannot win with ggml's per-split synchronisation and the remaining
 lever is fewer splits; if `sched_wait_to_cpu_ms` is large with a small round trip, the Adreno is
 simply slow on this core and the result is negative.
+
+## Staging ring (2026-12-20)
+
+**Problem.** The staging copy above holds a whole layer's experts, 128 x
+3,345,408 bytes = 428 MB on the 26B, for the life of the engine (it is
+allocated whenever the pool is smaller than all experts, i.e. at every pool
+size a phone can have). With a 1 GB pool on an 8 GB phone it is about 13% of
+the app's memory.
+
+**How many experts a prompt ubatch uses.** Routing trace of a 5,444-token
+prompt (`--moe-trace`, 26B, k = 8, 512-row ubatches): 110 of 128 experts per
+layer on average (min 91, p90 119, max 123). Staging only the experts picked
+would save about 14%, not more. Regrouping the same rows into smaller
+ubatches gives the trade of the `-ub` lever:
+
+| ubatch rows | distinct experts per layer (mean / p90) | expert reads per 1,000 prompt tokens per layer (empty pool) | vs 512 |
+| --- | --- | --- | --- |
+| 512 | 110.4 / 119 | 216 | 1.0x |
+| 256 | 102.4 / 113 | 400 | 1.9x |
+| 128 | 91.3 / 103 | 713 | 3.3x |
+| 64 | 77.9 / 90 | 1,217 | 5.6x |
+| 16 | 47.0 / 56 | 2,938 | 13.6x |
+
+A smaller ubatch would need a staging buffer only 20-30% smaller and reads 2
+to 14 times more bytes from flash per prompt token (and changes the output:
+the ubatch size changes the numerics). Not used.
+
+**What the ring does.** The matmul does not need the experts in one block:
+it computes one expert after another, and each output row comes from one
+expert. So the engine now hands the matmul a pointer per expert
+(`ggml_mul_mat_id_gate.src0`, patch `0026`) and keeps only `n` slots per
+expert tensor (`MOE_FLASH_STAGE_RING=n`, default 16; 0 = the old copy):
+
+- Kick (`stage_ring()`) lists the ubatch's experts in ascending order. An
+  expert already in the pool is read there in place (no copy). The others
+  ("misses" q = 0, 1, 2, ...) go to ring slot `q % n`; the reads of the first
+  `n` misses of each tensor are queued at once.
+- The matmul takes the experts in ascending order on every thread (the gate's
+  `ready` returns true). Each compute thread calls `enter(id)` when it starts
+  an expert, which means it is done with the one before. When the last thread
+  has left expert q, its slot is free and that thread queues the read of miss
+  `q + n` into it (`ring_issue()`). `enter` then waits until the expert it is
+  about to use has landed (per-miss counter, as hits first: spin 50 us, then
+  sleep on the I/O threads' condition variable).
+- The join does not wait: the matmuls wait per expert. Reads now overlap the
+  matmuls of the same layer (before, the join waited for all of them).
+
+The stage tensors stay in the graph (the matmul needs `as` with 128
+matrices), but their buffer is only reserved address space (`mmap`
+`PROT_NONE`, never touched): anything that would read them past the ring
+crashes instead of computing on stale bytes.
+
+**Why the output is identical.** Each output row is still computed by the
+same kernel call (`vec_dot` per row) on the same weight bytes and the same
+quantized input; only the address the weights are read from changes. The
+order in which experts are computed never mattered (rows of different experts
+are independent). The scale (`stage_scale`, `[n_expert]`, real ids) is
+unchanged.
+
+**Where it is off** (whole-layer copy instead): repacked experts
+(`MOE_FLASH_REPACK=1`, files from `tools/moe-repack`: the repacked kernel
+takes its own order), expert types the tiled kernel takes (K-quants, IQ),
+`--moe-flash-concurrent`, and op offload with a GPU backend (the scheduler
+may copy host weights to the GPU, `--no-op-offload` turns that off). The
+default Q4_0 file with the plain pool, as the service runs it, uses the ring.
+
+**Memory.** 16 slots x (2,230,272 + 1,115,136) bytes = 53.5 MB, against 428
+MB: 375 MB less at every pool size (8 slots: 26.8 MB, 401 MB less). The
+saving is in the peak as well as in steady state: the copy was allocated
+lazily, so its pages became resident at the first prompt and stayed.
+
+**Prompt cost, counted.** Bytes read from flash: the same (each staged expert
+not in the pool is read once per ubatch and layer, as before). Copies from the
+pool: none (before: every staged expert in the pool was copied, up to
+`n_slot` per layer, e.g. 42 x 3.3 MB x 30 layers = 4.2 GB per ubatch at a 4
+GB pool). Graph: no extra ops. New: one atomic add per thread and expert, and
+waits when a read is late; the reads of the down tensors beyond the first 16
+are only queued while the down matmul runs.
+
+**Correctness.** `tests/test-remap.cpp`: the staged steps through rings of 1
+and 2 slots (every slot reused within a step), 4 KiB read chunks, LRU / LFU,
+1 / 4 I/O threads: byte-identical to the full-tensor reference. A ring that
+queues every read at once (slots overwritten before the matmul is done with
+them) fails it in every staged step. `scripts/test-engine.sh` `ring-*` and
+`hs-ring*` rows (Granite: default 16, 1, 3 with one I/O thread, 2 with hits
+first and with join help, the copy; the session tool with decode between
+chunks, where staged experts are read from the pool in place; with the core
+on Metal, the ring off under op offload and on with `--no-op-offload`).
+
+26B on the Mac (same binary, 2 GB pool, `--no-repack`), copy vs ring 16 vs
+ring 4, a 5,444-token prompt (11 staged ubatches) and a 42-token one, 16
+generated tokens: text, routing trace (ids and fp32 router weights of every
+prompt row in every layer, 13.3 MB) and the top-5 logits of every generated
+token byte-identical. Same bytes read from flash (110.67 GB and 11.18 GB).
+
+| peak RSS (Mac, 2 GB pool) | copy | ring 16 | ring 4 |
+| --- | --- | --- | --- |
+| 5,444-token prompt | 5.033 GB | 4.655 GB (-378 MB) | 4.614 GB (-419 MB) |
+| 42-token prompt | 4.927 GB | 4.550 GB (-377 MB) | 4.512 GB (-415 MB) |
+
+The 42-token prompt saves as much as the long one: its staged experts differ
+from layer to layer, so most of the copy's pages were touched anyway.
+
+**Open: prompt speed on the phone.** Not measured. The Mac was shared with
+other jobs (load average 35-48), so its timings say nothing.
 
 ## Unknowns to settle in M0
 

@@ -18,7 +18,10 @@ parcelable Request {
     @nullable String grammar;
     /** JSON schema, converted to a grammar */
     @nullable String jsonSchema;
-    /** Keep the context memory of the previous job where the token prefix matches (multi-turn chat). */
+    /** Keep the context memory of the previous job where the token prefix matches (multi-turn chat). Also when the
+     *  prompt is the previous one with one run of 64+ tokens cut out after a shared start (old messages dropped after
+     *  the opener): the tokens after the cut stay in place (their positions keep a gap) and only new tokens are read.
+     *  Those kept tokens were computed while the cut text was still there, so they still carry some of it. */
     boolean cachePrompt = false;
     /** ModelInfo.name of the model to run this job on; null = the service's default model. If another
      *  model is loaded, the service unloads it and loads this one first (one model in memory at a time). */

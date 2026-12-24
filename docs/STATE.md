@@ -12,11 +12,11 @@ Working notes for whoever picks this up next (human or agent). Updated
 | Benchmark harness | `bench/` | works; on-device watchdog added |
 | Storage micro-benchmark | `tools/flash-bench/` | run on Mac and phone |
 | Engine design | `docs/design.md` | kept in sync with code |
-| Engine (M1–M6) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging buffer for prompts, direct I/O |
+| Engine (M1–M6) | `engine/moe-flash/`, `patches/` | trace, lazy experts, slot pool, LRU / LFU-aging, I/O thread pool with kick/join, staging ring for prompts (`patches/0026`, 16 slots, 54 MB; was 428 MB copy, `MOE_FLASH_STAGE_RING=0`), adaptive lookahead on small pools, Q2_K/Q3_K head screen option, direct I/O |
 | Routing analysis | `docs/notebook/01-routing-analysis.md`, `tools/trace/` | done for the original model |
 | GPU prompt path (hybrid session) | `engine/moe-flash/moe-hybrid.*`, `moe-hybrid-policy.*`, `tools/moe-hybrid/` (`llama-moe-session`), `tools/moe-gpupack/`, patches `0015`-`0022` | default in the CLI session tool and the service since the `gpu-experts` merge (2026-12-16); last CPU-only build: tag `cpu-only-v1` |
-| Android service | `android/` | GPU prompt path on by default (setting Auto / Off); Hexagon NPU for dense models (PRs #19, #20, #22) |
-| Hexagon NPU path (dense models) | `patches/0023`-`0025`, `scripts/build-hexagon-skel.sh`, `NpuPolicy.kt`, `NpuRunGuard.kt`, `moeflash-core.cpp` | merged (PRs #19, #20, #22) + idle-power fix (`0025`, `GGML_HEXAGON_IDLE_MS=1000` default in app); tested on V73 Phone 3 only; V75/V79/V81 skels built, not tested |
+| Android service | `android/` | GPU prompt path on by default (Auto / Off); memory profiles (Auto / 16 / 12 / 8 GB / Custom); 8-bit chat state + 16k default context + in-place trim for CPU/MoE; Hexagon NPU for dense models (16-bit / 4k default, PRs #19, #20, #22, #25) |
+| Hexagon NPU path (dense models) | `patches/0023`-`0025`, `0027`, `scripts/build-hexagon-skel.sh`, `NpuPolicy.kt`, `NpuRunGuard.kt`, `moeflash-core.cpp` | merged (PRs #19, #20, #22) + idle-power fix (`0025`, `GGML_HEXAGON_IDLE_MS=1000` default in app); tested on V73 Phone 3 only; V75/V79/V81 skels built, not tested |
 | E4B unplugged battery tests | `results/npu-battery-20261223/`, `results/npu-idle-20261224/` | done (12/12 runs good each, standalone `split-gate`, Phone 3) |
 
 ## Decisions
@@ -138,6 +138,10 @@ Details: `docs/notebook/06-toward-the-limit.md`. Phone binaries in `opencl-a86c`
 - Two-stage output head, `MOE_FLASH_HEAD_SCREEN=n`: Q4_0 screen of the tied head over all 262,144 tokens,
   best n rescored exactly from the Q6_K rows (bit-identical logits for them). 0 misses in 126,912 checks
   (`MOE_FLASH_HEAD_CHECK=1`), 290 replies identical. Head 17.2 -> 9.1 ms per token. Patch `0009`.
+- Cheaper head screen (2026-12-21, Mac, notebook 06 section 22): `MOE_FLASH_HEAD_SCREEN_TYPE=q2_K` (231 MiB) at
+  n = 2,048 or `q3_K` (302 MiB) at n = 1,024 miss nothing in 4,208 states over 8 languages, for greedy and for the
+  sampling set; 26B text identical. `MOE_FLASH_HEAD_SCREEN_CACHE=file` avoids the 4 s build. Phone speed pending;
+  default stays Q4_0.
 - Lookahead prefetch, `MOE_FLASH_LOOKAHEAD=m`: next layer's router on this layer's router input queues m
   low-priority reads. +2% alone; +3 to +4% with a 5-6 GB pool. Text identical (Mac).
 - Head no longer held twice (patch `0010`, only with the head screen): RSS 7.06 -> 6.88 GB at 4 GB.
@@ -219,9 +223,15 @@ Since 2026-12-16 the service is built with the dotprod/i8mm flags and the OpenCL
 runtime: `uses-native-library libOpenCL.so required=false`, dlopen trampolines, no link dependency) and reads long
 prompts on the GPU by default (above). Since 2026-12-23 (PRs #19, #20, #22) it also ships the Hexagon NPU backend
 (`libcdsprpc.so required=false`, `libggml-htp-v73/v75/v79/v81.so`) for dense models, with `NpuPolicy` tiering,
-first-load verification, mapped embeddings (`--load-mode mmap`), and the `NpuRunGuard` crash marker (61 JVM unit
-tests). Settings: GPU prompt reading Auto / Off, Neural chip Auto / CPU / NPU, Re-run NPU check; `release_gpu()` from
-`onTrimMemory`; stage file next to the model. The GPU zone is read from sysfs inside the app process (about one
+first-load verification, mapped embeddings (`--load-mode mmap`), and the `NpuRunGuard` crash marker (66 JVM unit
+tests, including pure-function tests for NPU chat-state and dense memory rules). Memory profiles (#15, #17: Auto by
+MemTotal >= 13 GiB / 9.5 GiB, or 16 / 12 / 8 GB / Custom), 8-bit chat state with 16k default context and in-place
+trimming (#14, CPU/MoE only; NPU keeps 16-bit / 4k default, max 8,192 explicit), staging ring (`patches/0026`, #13),
+and Q2_K cached head screen + file-backed CPU dense loads in the 8 GB profile (#16, #17) are merged. A real 8 GB
+phone has not been tested; in a memory-filler simulation on Phone 3, 26B ran at about 8.2 GB effective memory
+(4.96 tok/s decode, 26.8 tok/s prompt) and was killed by `lmkd` at about 7.4 GB effective memory. Settings: Memory
+profile Auto / 16 / 12 / 8 GB / Custom, GPU prompt reading Auto / Off, Neural chip Auto / CPU / NPU, Re-run NPU
+check; `release_gpu()` from `onTrimMemory`; stage file next to the model. The GPU zone is read from sysfs inside the app process (about one
 reading per 102 ms, 0 unknown). Not exercised: sustained hot steady state, idle unload, the GPU session memory guard
 under real pressure, or any V75/V79/V81 phone. Details in `docs/android-service.md`.
 

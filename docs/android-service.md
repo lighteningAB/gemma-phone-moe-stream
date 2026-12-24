@@ -100,8 +100,19 @@ demo-chat / any app          engine-service process
   memory, `MemAvailable` is read once a second (`MEM_GUARD_INTERVAL_MS`). Four consecutive samples
   (`MEM_GUARD_SAMPLES`) under 1 GB (`MEM_GUARD_FLOOR_KB`) stop the running job, abort a load in
   progress and unload the model. The stopped job ends with `onError("memory guard: ...")`, not with
-  `onDone`. A dense model is refused before loading if its file size plus 1.5 GB
-  (`DENSE_HEADROOM_KB`) exceeds `MemAvailable`.
+  `onDone`. Before a dense model loads, `NpuPolicy.denseMemoryCheck` subtracts `per_layer_token_embd`
+  (mapped from the file on both CPU and NPU; 2.3 GB on E4B) once from the file size and requires headroom:
+  1.5 GB for an NPU load, 1.0 GB for a repacked CPU load, or 0 for a CPU load in the 8 GB profile
+  (pool <= 1,536 MiB, where weights are not repacked and stay file-backed; NPU loads never use `-nr`).
+- **Memory profiles** (`Settings`). Auto picks a preset from `MemTotal`: `>= 13 GiB` gives 16 GB
+  (4,096 MiB pool, `k = 8`), `>= 9.5 GiB` gives 12 GB (2,048 MiB, `k = 6`), below gives 8 GB (1,024 MiB,
+  `k = 6`). Installs that already saved a pool or `k` stay on Custom. Editing pool or `k` switches to Custom.
+  This rule is separate from `NpuPolicy`'s RAM tiers (10.5 / 13.5 GiB). In the 8 GB profile (pool <= 1,536 MiB),
+  MoE models use a Q2_K output head screen with 2,048 candidates cached in app storage (169 MB less memory,
+  about 3.5% lower decode speed on Phone 3), and CPU dense loads pass `-nr` (`MOEFLASH_DENSE_NO_REPACK=1`).
+  Prompt experts stream through a 16-slot ring (54 MB instead of the old 428 MB copy; ~375 MB less RAM).
+  A real 8 GB phone has not been tested; in a Phone 3 memory-filler simulation, 26B ran at about 8.2 GB
+  effective memory and was killed by `lmkd` at about 7.4 GB effective memory.
 - **EngineService.** Exported, guarded by the permission
   `dev.moeflash.engine.permission.BIND_ENGINE`. On creation it starts itself as a foreground
   service of type `specialUse` with an ongoing notification, so the model outlives client
@@ -110,9 +121,54 @@ demo-chat / any app          engine-service process
   signatures.
 - **Activity.** Status (loaded, queue, last tok/s, pool hit rate, RSS, MemAvailable, battery
   temperature, thermal status, GPU prompt state, neural chip state and NPU check result), settings
-  (pool MiB up to 4096, experts per token, threads, idle unload, model path, GPU prompt reading
-  Auto/Off, Neural chip Auto/CPU/NPU), load/unload, "Re-run NPU check", a storage test and a test
-  prompt that goes through the same AIDL client as other apps.
+  (memory profile Auto/16/12/8 GB/Custom, pool MiB up to 4096, experts per token, threads, idle unload,
+  model path, GPU prompt reading Auto/Off, Neural chip Auto/CPU/NPU), load/unload, "Re-run NPU check",
+  a storage test and a test prompt that goes through the same AIDL client as other apps.
+
+## Long chats: 8-bit chat state and in-place trimming
+
+The chat state (llama.cpp's KV cache: what the model remembers of the tokens read so far) is stored as 8-bit
+numbers (`q8_0`, with flash attention) by default for CPU and MoE loads (setting `chatState8bit`, `kvQ8` in
+the preferences; toggle over adb with `--es action set --es chat_state auto|8bit|16bit`). For Gemma 4 26B that is
+about half the memory per token of 16-bit storage, and next-token choices barely change (Mac, teacher-forced
+chat KL 0.0083 vs 16-bit). The default context is therefore 16,384 tokens (about 0.33 GB of chat state,
+less than 4,096 tokens took at 16 bits), the maximum 32,768 (about 0.5 GB). With the 8-bit state off the default
+stays 4,096. The GPU prompt path's context uses the same 8-bit storage, because the chat state is handed between
+the GPU and the CPU context as it is.
+
+**A 16 GB phone that reads long prompts on the GPU keeps the 16-bit state and 4,096 tokens by default** (4,096 MiB pool and
+an expert file for the GPU). 26B on Phone 3, a 2,740-token prompt on the GPU, two questions, one run each, same answers:
+
+| Chat state | Context | Prompt tok/s | Reply tok/s |
+| --- | --- | --- | --- |
+| 16-bit (default here) | 4,096 | 59.9, 59.3 | 5.7, 6.1 |
+| 8-bit | 16,384 | 38.1, 38.1 | 5.9, 6.6 |
+| 16-bit | 16,384 | 53.2, 58.6 | 2.1, 4.9 |
+
+For longer chats choose the 8-bit state: `--es chat_state 8bit`; `auto` goes back to the default.
+
+**Neural chip (NPU) loads keep 16-bit chat state and the 4,096-token default context**, even when `chatState8bit`
+is on. An explicit user context size still applies up to 8,192 tokens on the NPU. The first-load check's CPU
+reference uses the same 16-bit state and context as the NPU side. If the NPU is refused, fails its check, or
+falls back to the CPU, the CPU load uses the normal CPU settings (8-bit, 16k). `EngineStatus.contextTokens` and
+`EngineStatus.chatState8bit` report what the loaded model actually uses.
+
+When an app drops old messages to stay inside the context, the new prompt is the old one with a run of tokens cut
+out, for example:
+
+```
+before:  [opener][old question 1][old answer 1][question 2][answer 2][question 3]
+after:   [opener]                              [question 2][answer 2][question 3][answer 3][question 4]
+```
+
+With `cachePrompt` the service now removes the cut run from the chat state in place and keeps the tokens after it
+where they are: only `[answer 3][question 4]` is read. Before, everything after the opener was read again, which at
+40-64 prompt tokens/s on the phone costs minutes for a long chat. The kept tokens keep their old positions (a gap
+where the cut was; Gemma 4's sliding-window cache cannot shift positions), and they were computed while the cut
+text was still there, so they still carry a little of it. `GenStats.promptTokensCut` says how many tokens were cut
+in place. Apps should drop old messages in big steps (for example down to half of `EngineStatus.contextTokens`),
+so that trimming happens rarely. `MOEFLASH_TRIM=0` in the environment turns the cut off (prefix reuse only), for
+A/B runs.
 
 ## AIDL contract
 
@@ -139,7 +195,7 @@ oneway interface IResultCallback {
   (role/content, formatted with the model's chat template); `maxTokens`, `temperature` (0 or less
   is greedy), `seed`, optional `stop` strings, optional `grammar` (GBNF) or `jsonSchema`
   (converted to a grammar; `grammar` wins), `cachePrompt` (reuse the context memory where the token
-  prefix matches the previous job), `model` (a `ModelInfo.name`; null = the default model),
+  prefix matches the previous job, and also the part after one cut-out run: see "Long chats" below), `model` (a `ModelInfo.name`; null = the default model),
   `thinking` (default false).
 - `ModelInfo`: `name` (file name without `.gguf`), `path`, `moeFlash` (true: MoE model run through
   the engine and its pool; false: dense model held in memory), `sizeBytes`, `isDefault`, `loaded`.
@@ -247,7 +303,7 @@ ignores them; the phone must be awake and unlocked):
 
 ```
 adb shell am start -n dev.moeflash.engine/.MainActivity --es action load|unload|bench_storage|models|status
-adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu]
+adb shell am start -n dev.moeflash.engine/.MainActivity --es action set [--es profile auto|16|12|8|custom] [--ei pool_mib N] [--es gpu_prompt auto|off] [--ei k K] [--es model_path P] [--es stage_path P] [--es dense_device auto|cpu|npu] [--es chat_state auto|8bit|16bit]
 adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_check rerun|clear      # also force_fail | off, --el npu_check_delay_ms N
 adb shell am start -n dev.moeflash.engine/.MainActivity --es npu_crash_in check|load|unload|reply|off   # debug builds: the next such NPU step aborts the app (SIGABRT)
 adb shell am start -n dev.moeflash.demo.chat/.ChatActivity --es prompt_b64 "$(base64 < bench/prompts/prose-turn.txt | tr -d '\n')" \
@@ -558,16 +614,17 @@ TTFT = demo-chat `job started` to first token. Notes: `results/service-gate9-app
 - If the first binding comes from an app that is not in the foreground, Android may refuse the
   foreground-service start; the service then runs as a plain bound service and can be killed when
   its clients go away.
-- `normal` permission, no per-caller limits, one model in memory and one context of 4096 tokens.
+- `normal` permission, no per-caller limits, one model in memory and one context (16,384 tokens by default,
+  `EngineStatus.contextTokens`).
   Any client can make the service switch models. Settings apply at the next model load and are not
   exposed over AIDL.
-- `cachePrompt` only helps when consecutive jobs share a token prefix; interleaved clients evict
+- `cachePrompt` only helps when consecutive jobs share a token prefix (or a prefix and, after one cut, a run of 64+
+  old tokens); interleaved clients evict
   each other's context, a model switch clears it, and the last answer of a chat is always read
   again (see the table above). `promptTps` is 0 when the whole prompt came from the cache.
 - A load cannot be interrupted before llama.cpp's first progress callback (2 s into a 4 s load in
   the test).
 - Activities do not start while the phone is asleep or locked, so the adb hooks need an awake
   phone. Both activities keep the screen on while visible.
-- 61 JVM unit tests in `android/engine-service/src/test/` (`NpuPolicyTest`, `NpuRunGuardTest`;
-  `./gradlew :engine-service:testDebugUnitTest`, verified in `results/npu-crash-marker-20261223/test-after.txt`); no
-  instrumented tests in the Gradle project.
+- 66 JVM unit tests in `android/engine-service/src/test/` (`NpuPolicyTest`, `NpuRunGuardTest`, `ScreenRulesTest`;
+  `./gradlew :engine-service:testDebugUnitTest`); no instrumented tests in the Gradle project.

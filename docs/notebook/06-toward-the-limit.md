@@ -487,6 +487,53 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
   ~20% of samples) and the 4 I/O threads on cpu 0-1. With the X4 excluded, one compute thread runs on cpu
   0-1 most of the time, beside the I/O threads.
 
+## 22. Cheaper head screens: Q3_K and Q2_K (l24, Mac)
+
+Goal: shrink the 396 MiB Q4_0 screen (anonymous memory) without losing the guarantee. Section 4's "2 bit"
+screen had one scale per row; ggml's K-quants have a scale per 16 weights. `MOE_FLASH_HEAD_SCREEN_TYPE=t` picks
+any ggml type that needs no importance matrix (default `q4_0`); `MOE_FLASH_HEAD_SCREEN_CACHE=file` stores the
+screen once and reads it back at later loads (Q2_K takes 4.1 s to build on the Mac, 0.05 s to read).
+
+Offline (`tools/head-screen/head-screen-quant.cpp`): 4,208 final hidden states of the 26B over 12 texts:
+the model's own replies (temperature 0.8) in Chinese (2), Japanese, Korean, Russian, German, Spanish, English
+role-play and code, plus three English prompts. Exact = the Q6_K rows with the Q8_K activation, as the engine
+rescores. Candidates as in the engine: 6 vocabulary chunks, each keeps its best n / 6. Columns: miss1 = exact
+top-1 not a candidate; chunk = the engine's `MOE_FLASH_HEAD_CHECK` counter (of 25,248); smiss = states where a
+token of the exact sampling set (top-k 40, top-p 0.95, min-p 0.05; 4.25 tokens on average) is not a candidate;
+TV = total variation distance of the final sampling distribution (temperature 0.8) from the exact one.
+
+| screen | MiB | n | miss1 | chunk | smiss | TV max |
+|---|---|---|---|---|---|---|
+| Q4_0 (today) | 396 | 256-4,096 | 0 | 0 | 0 | 0 |
+| Q4_K / IQ4_XS | 396 / 374 | 512-4,096 | 0 | 0 | 0 | 0 |
+| Q3_K | 302 | 512 | 0 | 0 | 10 (0.24%) | 0.014 |
+| **Q3_K** | **302** | **1,024-4,096** | 0 | 0 | 0 | 0 |
+| IQ3_XXS | 270 | 1,024-4,096 | 0 | 0 | 0 | 0 |
+| Q2_K | 231 | 1,024 | 0 | 2 | 4 (0.10%) | 0.011 |
+| **Q2_K** | **231** | **2,048-4,096** | 0 | 0 | 0 | 0 |
+| IQ2_S (imatrix from h^2) | 226 | 1,024 | 0 | 0 | 0 | 0 |
+| Q1_0 | 99 | 4,096 | 183 | 974 | 738 (17.5%) | 1.0 |
+
+- Importance weights: the output norm's scale squared makes Q3_K / Q2_K worse (Q2_K n = 1,024: smiss 177);
+  mean h^2 from half the states, scored on the other half, helps a little (Q2_K n = 1,024: 1 of 2,104) but
+  needs data shipped with the model. IQ3_XXS takes 47 s to quantize; IQ2_* need an importance matrix. Not used.
+- 26B end to end (Mac, 2 GB pool, greedy, 128 tokens, English prose and a Chinese role-play prompt): text
+  byte-identical to stock for Q4_0 1,024, Q3_K 1,024, Q2_K 1,024 and Q2_K 2,048; `head_missed` 0 of 774 per
+  run except Q2_K 1,024 on prose (1 of 774, a chunk-level miss; the text was still identical).
+- Compute (isolated matmul `[2,816 x 262,144] x 1`, Mac, `head-screen-quant bench`; machine shared, so the
+  minimum of 35 runs): 1 thread Q4_0 (repacked) 10.1 ms, Q2_K 18.3, Q3_K 23.6, Q6_K (stock head, repacked)
+  18.1; 6 threads Q4_0 3.6, Q2_K 5.4, Q3_K 7.2, Q6_K 6.0. Q2_K and Q3_K have no repacked ARM kernel, so they
+  do more work per byte than Q4_0; on the phone the screen is bandwidth bound (Q4_0: 396 MiB in 8.0 ms), so the
+  phone has to show whether 231 MiB of Q2_K is faster or slower than 396 MiB of Q4_0. Rescoring 2,048 instead
+  of 1,024 rows adds about 0.2 ms (section 4: 0.7 ms at 1,024, 1.1 ms at 4,096).
+- Screen off instead: saves the 396 MiB screen but, without the screen, the loader keeps the tied head twice
+  (section 4, patch `0010`): +606 MB repacked Q6_K, phone RSS 6.88 -> 7.06 GB, and the head takes 17.2 ms per
+  token instead of 9.1 (11.54 vs 12.58 tok/s). Keeping one copy with the screen off would save 0.40 GB of
+  anonymous memory, but then all 606 MB of the file-backed head are read every token and must stay in the page
+  cache, more than the 396 MiB screen; under memory pressure each token would reread them from flash. Not built.
+- Candidate for the low-memory profiles: Q2_K with n = 2,048 and a cache file (-165 MiB against Q4_0); Q3_K
+  with n = 1,024 (-94 MiB) if Q2_K is slow on the phone. Pending phone numbers; the service default stays Q4_0.
+
 ## Negative results (do not repeat)
 
 - OpenMP workers sleeping during the join (`KMP_BLOCKTIME=0`: 2.9 tok/s; `=1`: 8.2-8.8), note 05.
@@ -499,7 +546,9 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 - Probability gate on early reads (`MOE_FLASH_LOOKAHEAD_MIN_P`) on top of the Q8_0 router: no gain (l14).
 - Second-chance (late) lookahead and reads two layers ahead: misses covered, wait unchanged (l16).
 - Gate_up of a blocking miss first, in 512 / 768 KiB pieces, 6 I/O threads: wait moves to down (l17).
-- 1-bit, 2-bit or reduced-dimension head screens: miss the true top token.
+- 1-bit, 2-bit with one scale per row, Q1_0, or reduced-dimension head screens: miss the true top token
+  (Q2_K / Q3_K with per-block scales do not, section 22).
+- Importance weights from the output norm for the head screen: worse (section 22).
 - Low-rank (SVD) head screen, r <= 1,024, with or without a residual bound: spectrum flat (l18).
 - Attention at long context: KV rows off, software prefetch, cold-cache effects, grouping on the per-row
   path, an even three-phase split of the per-row path: no gain on the phone (l19, l20, l21).
@@ -514,7 +563,7 @@ the 2,674-token `long-research` prompt vs the short prose prompt, 3 rounds, `res
 ## Limits
 
 - One prompt (prose) and 128 tokens for every sweep; n = 3. Longer contexts make attention grow (STATE).
-- Head screen: exact for the candidates, approximate (Q4_0) for every other token; greedy decoding and the
+- Head screen: exact for the candidates, approximate (the screen's type) for every other token; greedy decoding and the
   top-40 of sampling are unaffected when the true top tokens are candidates (always, in 126,912 checks), but
   a sampler that reads the full distribution (e.g. min-p on the tail) sees Q4_0 logits in the tail.
 - Head screen and lookahead hook only into the Gemma 4 graph. The Granite engine tests do not exercise them;

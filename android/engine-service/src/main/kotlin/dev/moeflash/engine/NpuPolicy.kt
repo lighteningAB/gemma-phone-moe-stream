@@ -31,6 +31,12 @@ data class TierPick(val mode: DenseMode, val memClass: MemClass, val why: String
 /** What a load of a dense model does: the device, whether the first-load check runs first, and the status text. */
 data class DensePlan(val mode: DenseMode, val runCheck: Boolean, val why: String)
 
+/** Effective chat-state (KV cache) parameters for a load: context length and whether 8-bit KV is used. */
+data class ChatStateConfig(val contextTokens: Int, val chatState8bit: Boolean)
+
+/** Result of the dense-model pre-load memory check. */
+data class DenseMemCheck(val fits: Boolean, val residentKb: Long, val headroomKb: Long, val requiredKb: Long)
+
 /** One compared position of the check: the CPU's id and the NPU's scores for it (one row of nativeScore). rank: NPU
  *  logits strictly above the CPU id's; ties: other ids with exactly the same NPU logit as the CPU id. */
 class CheckPosition(val cpuId: Int, val logit: Float, val rank: Int, val ties: Int, val topIds: IntArray, val topLogits: FloatArray)
@@ -105,6 +111,68 @@ object NpuPolicy {
     const val CLOCK_SLACK_MS = 60_000L
     /** how a user gets the NPU back after a crash; the status line and the docs say it */
     const val NPU_BACK = "To use the NPU again, tap Re-run NPU check."
+
+    const val MIN_CONTEXT_TOKENS = 512
+    const val NPU_DEFAULT_CONTEXT_TOKENS = 4096
+    const val NPU_MAX_CONTEXT_TOKENS = 8192
+    const val CPU_DEFAULT_CONTEXT_8BIT = 16384
+    const val CPU_DEFAULT_CONTEXT_16BIT = 4096
+    const val CPU_MAX_CONTEXT_TOKENS = 32768
+
+    /** pools up to this size mean a low-memory phone (the 8 GB profile): Q2_K head screen and CPU dense no-repack */
+    const val SMALL_POOL_MIB = 1536
+    /** CPU repacked dense model headroom: the memory guard's floor (#17) */
+    const val CPU_DENSE_HEADROOM_KB = 1_000_000L
+    /** NPU dense model headroom: main's headroom for the NPU copy */
+    const val NPU_DENSE_HEADROOM_KB = 1_500_000L
+
+    /** Effective context size and KV-cache type for a load (Rule 2).
+     *  - [forNpu] = true (an NPU load, or the CPU reference of the NPU first-load check): always 16-bit chat state
+     *    and 4,096 default context, even when [chatState8bit] is on; an explicit user context still counts, clamped
+     *    to 512..8,192 (main's old NPU limit).
+     *  - [forNpu] = false (CPU dense load, MoE load, or CPU fallback after NPU refusal / check failure / load failure):
+     *    normal CPU settings ([chatState8bit], default 16,384 for 8-bit or 4,096 for 16-bit, max 32,768). */
+    fun chatStateForLoad(forNpu: Boolean, chatState8bit: Boolean, explicitContextTokens: Int?): ChatStateConfig =
+        if (forNpu) {
+            val ctx = (explicitContextTokens ?: NPU_DEFAULT_CONTEXT_TOKENS).coerceIn(MIN_CONTEXT_TOKENS, NPU_MAX_CONTEXT_TOKENS)
+            ChatStateConfig(ctx, false)
+        } else {
+            val def = if (chatState8bit) CPU_DEFAULT_CONTEXT_8BIT else CPU_DEFAULT_CONTEXT_16BIT
+            val ctx = (explicitContextTokens ?: def).coerceIn(MIN_CONTEXT_TOKENS, CPU_MAX_CONTEXT_TOKENS)
+            ChatStateConfig(ctx, chatState8bit)
+        }
+
+    /** pools from this size mean a phone with memory to spare (the 16 GB profile) */
+    const val FULL_POOL_MIB = 4096
+
+    /** Chat state of a MoE load. With nothing chosen, a phone with memory to spare that reads long prompts on the GPU
+     *  keeps the 16-bit state with 4,096 tokens: with the 8-bit one the GPU read a 2,740-token prompt at 38 instead of
+     *  59 tok/s, and 16 bits with 16,384 tokens wrote slower (2.1 and 4.9 against 5.7 and 6.1 tok/s; Phone 3, 26B).
+     *  Otherwise, or when the user chose, the normal CPU rule. */
+    fun moeChatState(choice8bit: Boolean?, explicitContextTokens: Int?, gpuPromptReady: Boolean, poolMib: Int): ChatStateConfig =
+        chatStateForLoad(forNpu = false, choice8bit ?: !(gpuPromptReady && poolMib >= FULL_POOL_MIB), explicitContextTokens)
+
+    /** Whether a dense model loads without weight repacking (MOEFLASH_DENSE_NO_REPACK / -nr; Rule 3).
+     *  Applies only to CPU loads in the 8 GB profile ([poolMib] <= [SMALL_POOL_MIB]); never to an NPU load. */
+    fun denseNoRepack(forNpu: Boolean, poolMib: Int): Boolean = !forNpu && poolMib <= SMALL_POOL_MIB
+
+    /** Combined dense-model pre-load memory check (#17 + #20; Rule 3).
+     *  [sparseMib]: MiB of per_layer_token_embd tensors (nativeModelInfo[2]), mapped from the file on both CPU (#17)
+     *  and NPU (#20); subtracted once from [fileBytes] to get the resident copy.
+     *  Headroom: [NPU_DENSE_HEADROOM_KB] (1.5 GB, main) for the NPU copy; 0 for CPU without weight repacking
+     *  (8 GB profile); [CPU_DENSE_HEADROOM_KB] (1.0 GB, #17) for repacked CPU loads. */
+    fun denseMemoryCheck(fileBytes: Long, sparseMib: Int, forNpu: Boolean, poolMib: Int, memAvailableKb: Long): DenseMemCheck {
+        val fileKb = (fileBytes / 1024L).coerceAtLeast(0L)
+        val sparseKb = (sparseMib.coerceAtLeast(0) * 1024L).coerceAtMost(fileKb)
+        val residentKb = fileKb - sparseKb
+        val headroomKb = when {
+            forNpu -> NPU_DENSE_HEADROOM_KB
+            denseNoRepack(forNpu = false, poolMib = poolMib) -> 0L
+            else -> CPU_DENSE_HEADROOM_KB
+        }
+        val requiredKb = residentKb + headroomKb
+        return DenseMemCheck(requiredKb <= memAvailableKb, residentKb, headroomKb, requiredKb)
+    }
 
     /** What an ApplicationExitInfo reason and status say about the NPU step that was running:
      *  - CRASH: a native crash (a DSP fault aborts the process: CRASH_NATIVE, or a signal other than 9);

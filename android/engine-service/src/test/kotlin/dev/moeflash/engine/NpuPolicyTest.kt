@@ -372,4 +372,86 @@ class NpuPolicyTest {
     @Test fun recordSummary() {
         assertEquals("passed 2026-12-21 in 9.8 s: CPU word = NPU top choice at 15 of 16 positions, max gap 0.20", passed.summary())
     }
+
+    // ---- Rule 2: NPU keeps 16-bit chat state and 4,096 default context (max 8,192 explicit); CPU uses normal settings ----
+
+    @Test fun npuKeeps16BitAnd4kDefaultEvenWhen8BitIsOn() {
+        assertEquals(ChatStateConfig(4096, false), NpuPolicy.chatStateForLoad(forNpu = true, chatState8bit = true, explicitContextTokens = null))
+        assertEquals(ChatStateConfig(4096, false), NpuPolicy.chatStateForLoad(forNpu = true, chatState8bit = false, explicitContextTokens = null))
+    }
+
+    @Test fun npuHonorsExplicitContextWithin8192Limit() {
+        assertEquals(ChatStateConfig(2048, false), NpuPolicy.chatStateForLoad(forNpu = true, chatState8bit = true, explicitContextTokens = 2048))
+        assertEquals(ChatStateConfig(6144, false), NpuPolicy.chatStateForLoad(forNpu = true, chatState8bit = true, explicitContextTokens = 6144))
+        assertEquals(ChatStateConfig(8192, false), NpuPolicy.chatStateForLoad(forNpu = true, chatState8bit = true, explicitContextTokens = 8192))
+        assertEquals(ChatStateConfig(8192, false), NpuPolicy.chatStateForLoad(forNpu = true, chatState8bit = true, explicitContextTokens = 16384))
+        assertEquals(ChatStateConfig(512, false), NpuPolicy.chatStateForLoad(forNpu = true, chatState8bit = true, explicitContextTokens = 128))
+    }
+
+    @Test fun cpuUsesNormal8BitAnd16kSettingsWhenNpuRefusedOrFailed() {
+        assertEquals(ChatStateConfig(16384, true), NpuPolicy.chatStateForLoad(forNpu = false, chatState8bit = true, explicitContextTokens = null))
+        assertEquals(ChatStateConfig(4096, false), NpuPolicy.chatStateForLoad(forNpu = false, chatState8bit = false, explicitContextTokens = null))
+        assertEquals(ChatStateConfig(24576, true), NpuPolicy.chatStateForLoad(forNpu = false, chatState8bit = true, explicitContextTokens = 24576))
+        assertEquals(ChatStateConfig(32768, true), NpuPolicy.chatStateForLoad(forNpu = false, chatState8bit = true, explicitContextTokens = 65536))
+    }
+
+    // ---- MoE: a 16 GB phone that reads prompts on the GPU keeps 16-bit (the 8-bit state slows the GPU read) ----
+
+    @Test fun moeAutoKeeps16BitOnlyWithGpuPromptAndFullPool() {
+        assertEquals(ChatStateConfig(4096, false), NpuPolicy.moeChatState(null, null, gpuPromptReady = true, poolMib = 4096))
+        assertEquals(ChatStateConfig(8192, false), NpuPolicy.moeChatState(null, 8192, gpuPromptReady = true, poolMib = 4096))
+        assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(null, null, gpuPromptReady = false, poolMib = 4096))
+        assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(null, null, gpuPromptReady = true, poolMib = 2048))
+        assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(null, null, gpuPromptReady = true, poolMib = 1024))
+    }
+
+    @Test fun moeUserChoiceWins() {
+        assertEquals(ChatStateConfig(16384, true), NpuPolicy.moeChatState(true, null, gpuPromptReady = true, poolMib = 4096))
+        assertEquals(ChatStateConfig(4096, false), NpuPolicy.moeChatState(false, null, gpuPromptReady = true, poolMib = 4096))
+    }
+
+    // ---- Rule 3: dense no-repack applies only to CPU in 8 GB profile; combined dense memory check ----
+
+    @Test fun denseNoRepackAppliesOnlyToCpuIn8GbProfileNeverNpu() {
+        assertTrue(NpuPolicy.denseNoRepack(forNpu = false, poolMib = 1024))
+        assertTrue(NpuPolicy.denseNoRepack(forNpu = false, poolMib = NpuPolicy.SMALL_POOL_MIB))
+        assertFalse(NpuPolicy.denseNoRepack(forNpu = false, poolMib = 2048))
+        assertFalse(NpuPolicy.denseNoRepack(forNpu = false, poolMib = 4096))
+        // Never on the NPU, even in the 8 GB profile
+        assertFalse(NpuPolicy.denseNoRepack(forNpu = true, poolMib = 1024))
+        assertFalse(NpuPolicy.denseNoRepack(forNpu = true, poolMib = NpuPolicy.SMALL_POOL_MIB))
+        assertFalse(NpuPolicy.denseNoRepack(forNpu = true, poolMib = 4096))
+    }
+
+    @Test fun denseMemoryCheckSubtractsSparseOnceAndKeepsNpuHeadroom() {
+        // E4B-like model: ~5.1 GiB file, ~2.3 GiB per_layer_token_embd -> ~2.8 GiB resident
+        val fileBytes = 5100L * 1024 * 1024
+        val sparseMib = 2300
+        val expectedResidentKb = (5100L - 2300L) * 1024L // 2,867,200 kB (subtracted once, not twice)
+
+        // NPU keeps main's 1.5 GB headroom even in an 8 GB profile (never 0 headroom, never 1.0 GB)
+        val npu4g = NpuPolicy.denseMemoryCheck(fileBytes, sparseMib, forNpu = true, poolMib = 4096, memAvailableKb = expectedResidentKb + 1_400_000L)
+        assertEquals(expectedResidentKb, npu4g.residentKb)
+        assertEquals(NpuPolicy.NPU_DENSE_HEADROOM_KB, npu4g.headroomKb)
+        assertFalse("1.4 GB headroom is below NPU's 1.5 GB", npu4g.fits)
+
+        val npuFits = NpuPolicy.denseMemoryCheck(fileBytes, sparseMib, forNpu = true, poolMib = 1024, memAvailableKb = expectedResidentKb + 1_500_000L)
+        assertEquals(expectedResidentKb, npuFits.residentKb)
+        assertEquals(NpuPolicy.NPU_DENSE_HEADROOM_KB, npuFits.headroomKb)
+        assertTrue("1.5 GB headroom fits on NPU even with 1024 MiB pool", npuFits.fits)
+
+        // CPU normal profile (12/16 GB): 1.0 GB headroom (#17)
+        val cpuNormalLow = NpuPolicy.denseMemoryCheck(fileBytes, sparseMib, forNpu = false, poolMib = 2048, memAvailableKb = expectedResidentKb + 900_000L)
+        assertEquals(NpuPolicy.CPU_DENSE_HEADROOM_KB, cpuNormalLow.headroomKb)
+        assertFalse(cpuNormalLow.fits)
+        val cpuNormalOk = NpuPolicy.denseMemoryCheck(fileBytes, sparseMib, forNpu = false, poolMib = 2048, memAvailableKb = expectedResidentKb + 1_000_000L)
+        assertTrue(cpuNormalOk.fits)
+
+        // CPU 8 GB profile (no-repack): 0 headroom (#17)
+        val cpu8gOk = NpuPolicy.denseMemoryCheck(fileBytes, sparseMib, forNpu = false, poolMib = 1024, memAvailableKb = expectedResidentKb)
+        assertEquals(0L, cpu8gOk.headroomKb)
+        assertTrue(cpu8gOk.fits)
+        val cpu8gLow = NpuPolicy.denseMemoryCheck(fileBytes, sparseMib, forNpu = false, poolMib = 1024, memAvailableKb = expectedResidentKb - 1)
+        assertFalse(cpu8gLow.fits)
+    }
 }

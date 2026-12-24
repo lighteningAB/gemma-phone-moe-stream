@@ -8,6 +8,7 @@
 #include "moe-gpu-stage-file.h"
 
 #include <fcntl.h>
+#include <sys/mman.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -211,9 +212,18 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     if (const char * lt = getenv("MOE_FLASH_LOOKAHEAD_LATE")) {
         late = std::max(0, atoi(lt));
     }
-    if (params.concurrent || !params.trace_path.empty() || 2 * (n_used + (uint32_t) lookahead + (uint32_t) late) > n_slot) {
+    // A small pool gets a smaller lookahead instead of none: each token's n_used experts must still find slots
+    // after this token's early reads took theirs (protected until the next token), so m + late <= n_slot - n_used.
+    // Early reads of an earlier token that are still running also hold slots; prefetch() checks that at run time.
+    la_asked   = lookahead;
+    late_asked = late;
+    if (params.concurrent || !params.trace_path.empty()) {
         lookahead = 0;
         late      = 0;
+    } else {
+        const int room = std::max(0, (int) n_slot - (int) n_used);
+        lookahead = std::min(lookahead, room);
+        late      = std::min(late, room - lookahead);
     }
     // MOE_FLASH_LOADGEN=MODE:MB (measurement only, moe_flash_io::load): MB of background work per decoded
     // token, spread over the kicks; MOE_FLASH_LOADGEN_SPIN_US = spin time per CHUNK (2 MiB) for mode D
@@ -364,6 +374,29 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
     }
 
     if (staging) {
+        // MOE_FLASH_STAGE_RING=n (default 16): stream staged experts through n slots per expert tensor instead
+        // of a copy of the whole layer (0 = the copy). Needs plain-layout experts of types the plain mul_mat_id
+        // kernel takes (no repack, no tiled K-quant kernel), no concurrent splits and no op offload.
+        const char * ring_env = getenv("MOE_FLASH_STAGE_RING");
+        ring_n = (uint32_t) std::max(0, ring_env ? atoi(ring_env) : 16);
+        bool ring_ok = ring_n > 0 && ring_n < n_expert && n_repacked == 0 && !params.concurrent && !params.offload;
+        for (const auto & L : layers) {
+            for (const auto & t : L.tensors) {
+                switch (t.w->type) {
+                    case GGML_TYPE_Q4_0: case GGML_TYPE_Q4_1: case GGML_TYPE_Q5_0: case GGML_TYPE_Q5_1:
+                    case GGML_TYPE_Q8_0: case GGML_TYPE_MXFP4: case GGML_TYPE_F16: case GGML_TYPE_BF16: case GGML_TYPE_F32:
+                        break;
+                    default:
+                        ring_ok = false;
+                }
+            }
+        }
+        if (ring_n > 0 && !ring_ok) {
+            fprintf(stderr, "moe-flash: staging ring (%u slots) not used (repacked or K-quant experts, concurrent splits, op offload to a device, or n >= experts): whole-layer staging copy\n", ring_n);
+        }
+        if (!ring_ok) {
+            ring_n = 0;
+        }
         // one layer's experts; layers run one after another, so they all share it
         ggml_init_params sp = { ggml_tensor_overhead() * n_tensors, nullptr, /*no_alloc =*/ true };
         stage_ctx = ggml_init(sp);
@@ -384,7 +417,20 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
             if (stage_bytes == 0) {
                 continue;
             }
-            ggml_backend_buffer * buf = ggml_backend_buft_alloc_buffer(buft, stage_bytes);
+            ggml_backend_buffer * buf = nullptr;
+            if (ring_n > 0) {
+                // address space only: the matmuls read through the gate's src0 hook, so nothing touches these
+                // pages, and PROT_NONE turns any access that would bypass the ring into a crash
+                stage_vm_size = stage_bytes;
+                stage_vm = mmap(nullptr, stage_vm_size, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+                if (stage_vm == MAP_FAILED) {
+                    stage_vm = nullptr;
+                    throw std::runtime_error("moe-flash: cannot reserve address space for the staging tensors");
+                }
+                buf = ggml_backend_cpu_buffer_from_ptr(stage_vm, stage_vm_size);
+            } else {
+                buf = ggml_backend_buft_alloc_buffer(buft, stage_bytes);
+            }
             if (!buf) {
                 throw std::runtime_error("moe-flash: cannot allocate the staging buffer");
             }
@@ -406,6 +452,52 @@ moe_flash_engine::moe_flash_engine(const moe_flash_params & params, uint32_t n_e
                     offs = GGML_PAD(offs + ggml_nbytes(t.w), align);
                 }
             }
+        }
+        if (ring_n > 0) {
+            size_t n_ti = 0;
+            for (const auto & L : layers) {
+                n_ti = std::max(n_ti, L.tensors.size());
+            }
+            ring_nb.assign(n_ti, 0);
+            for (const auto & L : layers) {
+                for (size_t ti = 0; ti < L.tensors.size(); ++ti) {
+                    ring_nb[ti] = std::max(ring_nb[ti], GGML_PAD(L.tensors[ti].w->nb[2], (size_t) 64));
+                }
+            }
+            size_t ring_bytes = 0;
+            for (size_t nb : ring_nb) {
+                ring_bytes += ring_n * nb;
+            }
+            ring_buf = ggml_backend_buft_alloc_buffer(ggml_backend_cpu_buffer_type(), ring_bytes);
+            if (!ring_buf) {
+                throw std::runtime_error("moe-flash: cannot allocate the staging ring");
+            }
+            uint8_t * p = (uint8_t *) ggml_backend_buffer_get_base(ring_buf);
+            ring_t.resize(n_ti);
+            for (size_t ti = 0; ti < n_ti; ++ti) {
+                ring_base.push_back(p);
+                p += ring_n * ring_nb[ti];
+                ring_t[ti].ptr.assign(n_expert, nullptr);
+                ring_t[ti].arrived.reset(new std::atomic<int>[n_expert + 1]);
+                ring_t[ti].busy.reset(new std::atomic<int>[n_expert]);
+                for (uint32_t e = 0; e < n_expert; ++e) {
+                    ring_t[ti].arrived[e] = 0;
+                    ring_t[ti].busy[e]    = 0;
+                }
+                ring_t[ti].arrived[n_expert] = 0;
+            }
+            ring_seq_of.assign(n_expert, -1);
+            ring_miss.assign(n_expert, -1);
+            ring_miss_e.assign(n_expert, -1);
+            for (auto & L : layers) {
+                L.ring_ud.resize(L.tensors.size());
+                L.ring_gates.reset(new ggml_mul_mat_id_gate[L.tensors.size()]);
+                for (uint32_t ti = 0; ti < L.tensors.size(); ++ti) {
+                    L.ring_ud[ti]    = { &L, ti };
+                    L.ring_gates[ti] = { ring_ready, ring_wait, &L.ring_ud[ti], ring_src0, ring_enter };
+                }
+            }
+            fprintf(stderr, "metric: stage_ring=%u\nmetric: stage_ring_mib=%.1f\n", ring_n, ring_bytes / 1048576.0);
         }
     }
 
@@ -762,11 +854,16 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: kick_join_gap_ms=%.1f\n",  st.gap_ms);
         fprintf(stderr, "metric: staged_ubatches=%llu\n",   (unsigned long long) st.staged_ubatches);
         fprintf(stderr, "metric: staged_experts=%llu\n",    (unsigned long long) st.staged_experts);
+        fprintf(stderr, "metric: ring_reads=%llu\n",        (unsigned long long) st.ring_reads);
+        fprintf(stderr, "metric: ring_pool=%llu\n",         (unsigned long long) st.ring_pool);
+        fprintf(stderr, "metric: ring_waits=%llu\n",        (unsigned long long) st.ring_waits);
+        fprintf(stderr, "metric: ring_wait_ms=%.1f\n",      st.ring_wait_ms);
         fprintf(stderr, "metric: n_slots_per_layer=%u\n",   n_slot);
         fprintf(stderr, "metric: pool_repacked=%u\n",       n_repacked);
         fprintf(stderr, "metric: file_prepacked=%d\n",      n_prepacked > 0 ? 1 : 0);
         fprintf(stderr, "metric: repack_ms=%.1f\n",         st.repack_ms);
         fprintf(stderr, "metric: lookahead=%d\n",           lookahead);
+        fprintf(stderr, "metric: lookahead_asked=%d\n",     la_asked);
         if (st.jf_n > 2) {
             const double n = st.jf_n, den = n * st.jf_xx - st.jf_x * st.jf_x;
             const double slope = den != 0 ? (n * st.jf_xy - st.jf_x * st.jf_y) / den : 0; // ms per MB
@@ -828,6 +925,10 @@ moe_flash_engine::~moe_flash_engine() {
         fprintf(stderr, "metric: spec_reads=%llu\n",        (unsigned long long) st.spec_reads);
         fprintf(stderr, "metric: spec_gated=%llu\n",        (unsigned long long) st.spec_gated);
         fprintf(stderr, "metric: lookahead_late=%d\n",      late);
+        fprintf(stderr, "metric: lookahead_late_asked=%d\n", late_asked);
+        fprintf(stderr, "metric: spec_no_room=%llu\n",      (unsigned long long) st.spec_no_room);
+        fprintf(stderr, "metric: spec_drain_waits=%llu\n",  (unsigned long long) st.spec_drain_waits);
+        fprintf(stderr, "metric: spec_drain_waits_decode=%llu\n", (unsigned long long) st.spec_drain_waits_decode);
         fprintf(stderr, "metric: gate_first=%d\n",          gate_first ? 1 : 0);
         fprintf(stderr, "metric: gate_chunk_kib=%zu\n",     gate_chunk >> 10);
         if (io) {
@@ -886,10 +987,13 @@ moe_flash_engine::~moe_flash_engine() {
     if (gdummy_ctx) {
         ggml_free(gdummy_ctx);
     }
-    for (ggml_backend_buffer * b : { stage_buf, rstage_buf, rpool_buf }) {
+    for (ggml_backend_buffer * b : { stage_buf, rstage_buf, rpool_buf, ring_buf }) {
         if (b) {
             ggml_backend_buffer_free(b);
         }
+    }
+    if (stage_vm) {
+        munmap(stage_vm, stage_vm_size);
     }
     if (rpool_ctx) {
         ggml_free(rpool_ctx);
@@ -1009,6 +1113,7 @@ ggml_tensor * moe_flash_engine::build_route(ggml_context * ctx, ggml_cgraph * gf
     if (L.gpu) {
         L.staged = false;
     }
+    L.ring = L.staged && ring_n > 0;
     if (L.gpu && two_sets) {
         // whole-layer fills one layer ahead: no ids on the CPU, one op that takes no input from the graph, placed
         // after everything the layer computes before its expert matmuls (they are added to the graph after it)
@@ -1086,6 +1191,9 @@ const ggml_mul_mat_id_gate * moe_flash_engine::gate_of(const ggml_tensor * w) co
         return nullptr;
     }
     const layer & L = layers[it->second.first];
+    if (L.ring) {
+        return &L.ring_gates[it->second.second];
+    }
     return L.hf ? &L.gates[it->second.second] : nullptr;
 }
 
@@ -1229,10 +1337,25 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits, int 
         best[e] = (int32_t) e;
     }
     std::partial_sort(best.begin(), best.begin() + m, best.end(), [v](int32_t a, int32_t b) { return v[a] > v[b]; });
+    // slots N can still give up in this token. N's own n_used experts may all miss, so an early read (and the
+    // protection of a predicted resident) may only take a slot while more than n_used stay free: then N's
+    // remap always finds a victim, whatever earlier early reads are still running (tests/test-remap.cpp)
+    int n_free = 0;
+    for (uint32_t s = 0; s < n_slot; ++s) {
+        n_free += N.used_at[s] != ubatch && N.spec_busy[s].load() == 0;
+    }
     for (int i = 0; i < m; ++i) { // first protect the resident ones, so that an early read does not evict them
-        if (N.slot_of[best[i]] >= 0) {
-            N.used_at[N.slot_of[best[i]]] = ubatch;
+        const int32_t s = N.slot_of[best[i]];
+        if (s < 0 || N.used_at[s] == ubatch) {
+            continue;
         }
+        if (N.spec_busy[s].load() == 0) {
+            if (n_free <= (int) n_used) {
+                continue;
+            }
+            n_free--;
+        }
+        N.used_at[s] = ubatch;
     }
     for (int i = 0; i < m && !late; ++i) {
         N.pred_at[best[i]] = ubatch;
@@ -1246,10 +1369,15 @@ void moe_flash_engine::prefetch(layer & N, const ggml_tensor * next_logits, int 
             st.spec_gated++;
             continue;
         }
+        if (n_free <= (int) n_used) {
+            st.spec_no_room++;
+            break;
+        }
         const int s = take_slot(N);
         if (s < 0) {
             break;
         }
+        n_free--;
         io->set_spec(&N.spec_busy[s]);
         fill_slot(N, s, e);
         N.policy->on_fill(s, e, ubatch);
@@ -1301,7 +1429,11 @@ void moe_flash_engine::route_op(ggml_tensor * dst, const ggml_tensor * ids, cons
             E.remap(L, ids, dst);
         } else {
             E.io->wait_all(); // the staging copy takes resident experts from the pool: no early read may be running
-            E.stage(L, ids, dst);
+            if (L.ring) {
+                E.stage_ring(L, ids, dst);
+            } else {
+                E.stage(L, ids, dst);
+            }
         }
         E.io->submit();
         E.kick_end_us = ggml_time_us();
@@ -1351,6 +1483,11 @@ void moe_flash_engine::join_op(ggml_tensor * dst, const ggml_tensor * a, int ith
         E.st.join_wait_ms += w_ms;
         E.st.gpu_wait_ms  += w_ms;
         E.gpu_unmap(E.gsets[L.gset]);
+        E.join_also.clear();
+        return;
+    }
+    if (L.ring) {
+        // staging ring: no wait here; the expert matmuls wait per expert (ring_enter)
         E.join_also.clear();
         return;
     }
@@ -1457,6 +1594,21 @@ void moe_flash_engine::remap(layer & L, const ggml_tensor * ids, ggml_tensor * d
                     }
                 }
                 s = take_slot(L);
+                if (s < 0) {
+                    // early reads of an earlier token still hold the free slots (a batch right after decode,
+                    // where fits() counts every slot): wait until one of them is done
+                    st.spec_drain_waits++;
+                    st.spec_drain_waits_decode += decode; // should stay 0: decode keeps n_used slots free
+                    std::vector<std::atomic<int> *> busy;
+                    for (uint32_t i = 0; i < n_slot; ++i) {
+                        if (L.used_at[i] != ubatch && L.spec_busy[i].load() != 0) {
+                            busy.push_back(&L.spec_busy[i]);
+                        }
+                    }
+                    GGML_ASSERT(!busy.empty());
+                    io->wait_any(busy);
+                    s = take_slot(L);
+                }
                 GGML_ASSERT(s >= 0);
                 fill_slot(L, s, e); // queues the reads; the slot is protected below, so nothing evicts it before the join
                 L.policy->on_fill(s, e, ubatch);
@@ -1498,6 +1650,144 @@ void moe_flash_engine::stage(layer & L, const ggml_tensor * ids, ggml_tensor * d
     }
 }
 
+void moe_flash_engine::stage_ring(layer & L, const ggml_tensor * ids, ggml_tensor * dst) {
+    // the matmuls take the real expert ids (as with the staging copy) and read expert e at ring_t[ti].ptr[e]
+    std::vector<uint8_t> seen(n_expert, 0);
+    for (int64_t r = 0; r < ids->ne[1]; ++r) {
+        for (int64_t j = 0; j < ids->ne[0]; ++j) {
+            const int32_t e = get_id(ids, j, r);
+            GGML_ASSERT(e >= 0 && (uint32_t) e < n_expert);
+            set_id(dst, j, r, e);
+            seen[e] = 1;
+        }
+    }
+    // ascending: the order in which every compute thread takes them
+    ring_n_used = 0;
+    ring_n_miss = 0;
+    for (uint32_t e = 0; e < n_expert; ++e) {
+        ring_seq_of[e] = -1;
+        if (!seen[e]) {
+            continue;
+        }
+        const int32_t k = ring_n_used++;
+        ring_seq_of[e] = k;
+        if (L.slot_of[e] >= 0) {
+            ring_miss[k] = -1;
+            st.ring_pool++;
+        } else {
+            ring_miss[k] = ring_n_miss;
+            ring_miss_e[ring_n_miss++] = (int32_t) e;
+        }
+    }
+    st.staged_experts += ring_n_used;
+    st.ring_reads     += ring_n_miss;
+    for (size_t ti = 0; ti < L.tensors.size(); ++ti) {
+        ring_tensor & R = ring_t[ti];
+        const size_t nb = L.tensors[ti].w->nb[2];
+        for (int32_t k = 0; k <= ring_n_used; ++k) {
+            R.arrived[k].store(0, std::memory_order_relaxed);
+        }
+        for (uint32_t e = 0; e < n_expert; ++e) {
+            const int32_t k = ring_seq_of[e];
+            if (k < 0) {
+                R.ptr[e] = nullptr;
+            } else if (ring_miss[k] < 0) {
+                R.ptr[e] = (const uint8_t *) L.pool[ti]->data + L.slot_of[e]*nb; // same layout as the pool
+            } else {
+                R.ptr[e] = ring_base[ti] + (ring_miss[k] % ring_n)*ring_nb[ti];
+            }
+        }
+        for (int32_t q = 0; q < ring_n_miss; ++q) {
+            R.busy[q].store(1, std::memory_order_relaxed); // not queued yet
+        }
+    }
+    // the first ring_n misses of each tensor now, the first tensor (the matmul that runs first) first; the rest
+    // as the matmuls free their slots
+    for (uint32_t ti = 0; ti < L.tensors.size(); ++ti) {
+        for (int32_t q = 0; q < std::min<int32_t>(ring_n_miss, (int32_t) ring_n); ++q) {
+            ring_issue(L, ti, q);
+        }
+    }
+}
+
+void moe_flash_engine::ring_issue(layer & L, uint32_t ti, int32_t q) {
+    const moe_flash_tensor & t = L.tensors[ti];
+    const size_t nb = t.w->nb[2];
+    const int32_t e = ring_miss_e[q];
+    std::lock_guard<std::mutex> lock(ring_m);
+    const int fill = io->begin_fill(false);
+    io->set_gate(&ring_t[ti].busy[q]);
+    io->read(fill, ring_base[ti] + (q % ring_n)*ring_nb[ti], t.offs + e*nb, nb);
+    io->set_gate(nullptr);
+    ring_t[ti].busy[q].fetch_sub(1); // queued: from now on zero means every piece has landed
+    io->submit();
+}
+
+bool moe_flash_engine::ring_ready(void * userdata, int id) {
+    (void) userdata;
+    (void) id;
+    return true; // ascending order on every thread; ring_enter() does the waiting
+}
+
+void moe_flash_engine::ring_wait(void * userdata, int id, int ith) {
+    (void) userdata;
+    (void) id;
+    (void) ith;
+}
+
+const void * moe_flash_engine::ring_src0(void * userdata, int id) {
+    const gate_ctx & g = *static_cast<const gate_ctx *>(userdata);
+    const void * p = g.L->engine->ring_t[g.ti].ptr[id];
+    GGML_ASSERT(p != nullptr);
+    return p;
+}
+
+void moe_flash_engine::ring_enter(void * userdata, int id, int ith, int nth) {
+    const gate_ctx & g = *static_cast<const gate_ctx *>(userdata);
+    moe_flash_engine & E = *g.L->engine;
+    ring_tensor & R = E.ring_t[g.ti];
+    const int32_t k = id < 0 ? E.ring_n_used : E.ring_seq_of[id];
+    GGML_ASSERT(k >= 0);
+    // this thread is done with position k - 1; the last thread to leave it frees its ring slot for the miss
+    // ring_n later (its reads of that expert happen before its increment, the release sequence on the counter
+    // orders them before the read that ring_issue() queues)
+    if (k > 0 && R.arrived[k].fetch_add(1, std::memory_order_acq_rel) + 1 == nth) {
+        const int32_t q = E.ring_miss[k - 1];
+        if (q >= 0 && q + (int32_t) E.ring_n < E.ring_n_miss) {
+            E.ring_issue(*g.L, g.ti, q + (int32_t) E.ring_n);
+        }
+    }
+    if (id < 0) {
+        return;
+    }
+    const int32_t q = E.ring_miss[k];
+    if (q < 0) {
+        return; // in the pool
+    }
+    const std::atomic<int> & busy = R.busy[q];
+    if (busy.load(std::memory_order_acquire) == 0) {
+        return;
+    }
+    // spin a little (the read is usually close), then sleep on the I/O threads' condition variable
+    const int64_t t0 = ggml_time_us();
+    bool slept = false;
+    for (uint32_t i = 1; busy.load(std::memory_order_acquire) != 0; ++i) {
+        cpu_relax();
+        if (i % 32 == 0 && ggml_time_us() - t0 >= 50) {
+            E.io->wait_gate(busy);
+            slept = true;
+            break;
+        }
+    }
+    (void) slept;
+    if (ith == 0) {
+        const double ms = (ggml_time_us() - t0) / 1000.0;
+        E.st.ring_waits++;
+        E.st.ring_wait_ms += ms;
+        E.st.join_wait_ms += ms;
+    }
+}
+
 int moe_flash_engine::take_slot(layer & L) {
     for (uint32_t s = 0; s < n_slot; ++s) {
         if (L.expert_of[s] < 0) {
@@ -1510,7 +1800,7 @@ int moe_flash_engine::take_slot(layer & L) {
         evictable[s] = L.used_at[s] != ubatch && L.spec_busy[s].load() == 0;
     }
     if (std::find(evictable.begin(), evictable.end(), 1) == evictable.end()) {
-        return -1; // only for an early read: remap always has a victim (fits() and the lookahead limit)
+        return -1; // early reads stop first (prefetch() keeps n_used free); remap then waits for running early reads
     }
     const int v = L.policy->pick_victim(evictable.data());
     GGML_ASSERT(v >= 0 && (uint32_t) v < n_slot && evictable[v]);
