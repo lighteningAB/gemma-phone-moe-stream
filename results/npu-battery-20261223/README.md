@@ -1,6 +1,35 @@
 # Battery test: energy per token of Gemma E4B on CPU, GPU, NPU and CPU + NPU (Phone 3)
 
-**Status: built. The version of before the review was dry-run with the cable in; the one here is tested on a computer only. No run has ever crossed a true unplug, so a short rehearsal comes first. No energy number exists yet.** The real run is 12 runs with the cable out: **about 1 h 45 min, at most 3 hours**. Start at 85% battery if you can; 70% is enough for the expected case, 65% is the least it accepts.
+**Status: done.** Rehearsal passed ([`logs/REHEARSAL-20261223-212202/summary.txt`](logs/REHEARSAL-20261223-212202/summary.txt), 3 of 3 runs; cable-back step not tried). The real unplugged run finished cleanly on 23-24 December 2026: **12 of 12 runs good** ([`logs/REAL-20261223-224503/summary.txt`](logs/REAL-20261223-224503/summary.txt), 80 minutes unplugged, battery 85% to 66%, charge-counter ratio **0.981**).
+
+## Result (`REAL-20261223-224503`)
+
+Nothing Phone (3) (Snapdragon 8s Gen 4, Hexagon V73, 16 GB), Gemma 4 E4B Q4_0, standalone `split-gate` test program (not the Android app), 3 runs per mode, 553-token prompt (`prompts/p600.txt`) and 150-token reply repeated in 45 s phases:
+
+| Mode | Prompt tok/s | Reply tok/s | Prompt net / gross J/tok | Reply net / gross J/tok | 500 + 150 job net / gross J | Load J / s | Idle W loaded (before load) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `cpu` | 120.3 | 11.7 | 0.0758 / 0.0809 | 0.8231 / 0.8789 | **161.4** / 172.3 | 9.8 / 3.2 | **0.63** (0.67) |
+| `gpu` | 245.4 | 12.5 | 0.0416 / 0.0444 | 0.7367 / 0.7883 | **131.3** / 140.4 | 51.8 / 17.8 | 0.66 (0.65) |
+| `npu` | 73.9 | 15.7 | 0.0609 / 0.0743 | 0.4970 / 0.5602 | **105.0** / 121.2 | 9.6 / 3.0 | **1.00** (0.66) |
+| `split-cpu` (test program only, not in the app) | 119.0 | 15.4 | 0.0745 / 0.0830 | 0.5208 / 0.5848 | **115.4** / 129.2 | 19.6 / 5.7 | 1.01 (0.64) |
+
+Key takeaways:
+
+- **One 500-token prompt + 150-token reply (net of idle):** NPU **105.0 J**, `split-cpu` **115.4 J**, GPU **131.3 J**, CPU **161.4 J**.
+- **Loaded idle penalty (computed estimate):** the loaded NPU session idles at **1.00 W** vs **0.63 W** for the CPU (+0.37 W). Sitting loaded and idle for roughly **2.5 minutes** per message uses up the 56.4 J net saving on one 500 + 150 message (`56.4 / 0.37 = 152 s`). This is computed from the measured medians, not directly measured.
+- **Long prompts (computed estimate):** the GPU's cheaper prompt reading (0.0416 vs 0.0609 J/tok net) makes it equal to the NPU at about **1,863 prompt tokens** for a 150-token reply. At **1,900 prompt + 150 reply tokens**, GPU is **189.5 J** net vs **190.3 J** net on the NPU (computed linearly from the 553-token prompt medians).
+
+### What this result does not show
+
+- **Other phones or chips:** measured on one phone only (Nothing Phone (3), Hexagon V73, 16 GB). Nothing was measured on V75, V79, or V81, or on 12 GB / 8 GB phones.
+- **The real Android app:** measured in the standalone `split-gate` test program, not the engine service app. `split-cpu` exists only in `split-gate`, not in the app.
+- **Screen-off or normal radio use:** the screen stayed on (showing the test page) for the whole test, and the phone ran in aeroplane mode with Wi-Fi left on (operator condition; `REAL-phone-state.log` is omitted from this public repo).
+- **Direct measurement of idle pauses or long prompts:** the 2.5-minute idle break-even and 1,900-token GPU crossover are computed from the 553-token prompt and 150-token reply medians, not measured directly at those lengths or pause durations.
+- **26B MoE energy or calibration error in the battery chip:** this test measured Gemma 4 E4B only, and both current x voltage and the charge counter (ratio 0.981) come from the same battery gauge chip.
+
+---
+
+The rest of this document is the test plan and procedure as run (12 runs with the cable out, expected ~1 h 45 min, max 3 hours, start at 65-85% battery).
 
 A person starts it once, unplugs, and plugs back in when the screen is green. The phone does everything alone.
 
@@ -177,9 +206,9 @@ Done on 23 December 2026 with the reviewed version, cable in. Log: [PHONE-fault-
 
 **Keep the computer quiet while `dry-faults.sh` runs.**
 
-Still open, in this order:
+Completed on 23-24 December 2026:
 
-| # | What | Time | Battery |
-|---|---|---|---|
-| 1 | **Rehearsal** with the person (`start-rehearsal.sh`): no run in real mode has crossed a true unplug | 1 to 8 min alone, then about 7 with the person | 40% |
-| 2 | Charge, then `start.sh`, wait for yellow: the real start | charging, then 8 to 15 min | 65%, better 85% |
+| # | What | Result |
+|---|---|---|
+| 1 | **Rehearsal** (`start-rehearsal.sh`) | Passed ([`logs/REHEARSAL-20261223-212202/summary.txt`](logs/REHEARSAL-20261223-212202/summary.txt), 3 of 3 runs; cable-back step not tried) |
+| 2 | **Real unplugged run** (`start.sh`) | Finished, 12 of 12 runs good ([`logs/REAL-20261223-224503/summary.txt`](logs/REAL-20261223-224503/summary.txt), 85% -> 66% in 80 min, ratio 0.981) |

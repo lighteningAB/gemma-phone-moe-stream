@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 584" width="960" height="584" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="npu-modes-processors-title npu-modes-processors-desc" id="npu-modes-processors-root">
+        <title id="npu-modes-processors-title">Processors and memory copies in each Gemma 4 E4B setup</title>
+        <desc id="npu-modes-processors-desc">Comparison of CPU, NPU, GPU, and CPU-plus-NPU setups for Gemma 4 E4B showing where model weights sit in memory, which processor reads the prompt, which writes the reply, and where the 30 MB chat-state handover copy happens.</desc>
+        <defs>
+      <style>#npu-modes-processors-root { --color-paper:  #f5f5f5;
+      --color-ink:    #2d3142;
+      --color-muted:  #4f5d75;
+      --color-soft:   #5a6580;
+      --color-accent: #bf4520;
+      --color-link:   #2e5aa8;
+      --font-sans:    'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      --font-serif:   'Instrument Serif', Georgia, 'Times New Roman', serif;
+      --font-mono:    'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      #npu-modes-processors-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #npu-modes-processors-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#npu-modes-processors-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="npu-modes-processors-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="npu-modes-processors-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="npu-modes-processors-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <!-- Clean paper background so SVG stays legible on dark GitHub pages -->
+        <rect width="960" height="584" rx="8" fill="#f5f5f5"/>
+
+        <!-- Header -->
+        <text x="40" y="32" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.16em">GEMMA 4 E4B (5.15 GB) · PROCESSORS AND MEMORY COPIES</text>
+        <text x="40" y="60" fill="#2d3142" font-size="28" font-weight="400" font-family="'Instrument Serif', Georgia, 'Times New Roman', serif">Who reads the prompt, who writes the reply</text>
+        <text x="40" y="80" fill="#4f5d75" font-size="11" font-weight="400" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Prompt = what the model reads; reply = what it writes. Measured on Nothing Phone (3) (Hexagon V73).</text>
+
+        <!-- Column Headers -->
+        <text x="40" y="108" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">SETUP</text>
+        <text x="212" y="108" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">MODEL COPIES IN MEMORY</text>
+        <text x="520" y="108" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">READS PROMPT</text>
+        <text x="780" y="108" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">WRITES REPLY</text>
+        <line x1="40" y1="116" x2="920" y2="116" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.14"/>
+
+        <!-- Row separator lines (subtle) -->
+        <line x1="40" y1="208" x2="920" y2="208" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.08"/>
+        <line x1="40" y1="296" x2="920" y2="296" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.08"/>
+        <line x1="40" y1="384" x2="920" y2="384" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.08"/>
+
+        <!-- ARROWS DRAWN BEFORE BOXES -->
+        <!-- Row 1: CPU -> CPU -->
+        <line x1="656" y1="164" x2="776" y2="164" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#npu-modes-processors-arrow)"/>
+        <rect x="680" y="144" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="716" y="153" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">NO COPY</text>
+
+        <!-- Row 2: NPU -> NPU (focal accent) -->
+        <line x1="656" y1="252" x2="776" y2="252" stroke="#bf4520" stroke-width="1.2" marker-end="url(#npu-modes-processors-arrow-accent)"/>
+        <rect x="680" y="232" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="716" y="241" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">NO COPY</text>
+
+        <!-- Row 3: GPU -> GPU (test program) -->
+        <line x1="656" y1="340" x2="776" y2="340" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#npu-modes-processors-arrow)"/>
+        <rect x="680" y="320" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="716" y="329" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">NO COPY</text>
+
+        <!-- Row 4: CPU -> NPU (split-cpu, chat-state handover copy) -->
+        <line x1="656" y1="428" x2="776" y2="428" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#npu-modes-processors-arrow-link)"/>
+        <rect x="672" y="408" width="88" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="716" y="417" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.06em">COPY ~30 MB</text>
+        <rect x="676" y="436" width="80" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="716" y="445" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">chat state</text>
+
+        <!-- ROW 1: CPU (y=132..196) -->
+        <rect x="40" y="136" width="44" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="62" y="145" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">IN APP</text>
+        <text x="40" y="168" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">CPU</text>
+        <text x="40" y="184" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Auto &lt; 13.5 GiB or &lt; V73</text>
+
+        <rect x="212" y="136" width="284" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="212" y="136" width="284" height="56" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="354" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">1 copy · mapped from file</text>
+        <text x="354" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">~4.9 GiB mmap in RAM · no NPU copy</text>
+
+        <rect x="520" y="136" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="520" y="136" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="588" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">CPU</text>
+        <text x="588" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">6 threads</text>
+
+        <rect x="780" y="136" width="140" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="780" y="136" width="140" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="850" y="160" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">CPU</text>
+        <text x="850" y="176" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">6 threads</text>
+
+        <!-- ROW 2: NPU (y=220..284) — FOCAL ACCENT on the 2 NPU compute nodes -->
+        <rect x="40" y="224" width="92" height="12" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="0.8" fill-opacity="0.08"/>
+        <text x="86" y="233" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">IN APP · V73</text>
+        <text x="40" y="256" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">NPU</text>
+        <text x="40" y="272" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Auto 16 GB · 12 GB opt-in</text>
+
+        <rect x="212" y="224" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="212" y="224" width="136" height="56" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="280" y="248" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Embeddings</text>
+        <text x="280" y="264" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">2.7 GiB mmap (CPU)</text>
+
+        <rect x="360" y="224" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="360" y="224" width="136" height="56" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="428" y="248" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Layers &amp; head</text>
+        <text x="428" y="264" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">2.7 GiB NPU copy</text>
+
+        <rect x="520" y="224" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="520" y="224" width="136" height="56" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="588" y="248" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">NPU</text>
+        <text x="588" y="264" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">layers + head (HVX)</text>
+
+        <rect x="780" y="224" width="140" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="780" y="224" width="140" height="56" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="850" y="248" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">NPU</text>
+        <text x="850" y="264" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">layers + head (HVX)</text>
+
+        <!-- ROW 3: GPU (y=308..372) — test program only -->
+        <rect x="40" y="312" width="112" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="96" y="321" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">TEST PROGRAM ONLY</text>
+        <text x="40" y="344" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">GPU</text>
+        <text x="40" y="360" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">not in app for E4B</text>
+
+        <rect x="212" y="312" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="212" y="312" width="136" height="56" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.32"/>
+        <text x="280" y="336" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Embeddings</text>
+        <text x="280" y="352" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">2.7 GiB mmap (CPU)</text>
+
+        <rect x="360" y="312" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="360" y="312" width="136" height="56" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.32"/>
+        <text x="428" y="336" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Layers &amp; head</text>
+        <text x="428" y="352" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">2.7 GiB GPU copy</text>
+
+        <rect x="520" y="312" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="520" y="312" width="136" height="56" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.32"/>
+        <text x="588" y="336" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">GPU</text>
+        <text x="588" y="352" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">OpenCL · Adreno</text>
+
+        <rect x="780" y="312" width="140" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="780" y="312" width="140" height="56" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.32"/>
+        <text x="850" y="336" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">GPU</text>
+        <text x="850" y="352" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">OpenCL · Adreno</text>
+
+        <!-- ROW 4: CPU reads, NPU writes (y=396..460) — test program only -->
+        <rect x="40" y="400" width="112" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.35"/>
+        <text x="96" y="409" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">TEST PROGRAM ONLY</text>
+        <text x="40" y="432" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">CPU + NPU</text>
+        <text x="40" y="448" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">split-cpu · not in app</text>
+
+        <rect x="212" y="400" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="212" y="400" width="136" height="56" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.32"/>
+        <text x="280" y="424" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Copy 1: CPU</text>
+        <text x="280" y="440" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">~4.9 GiB mmap</text>
+
+        <rect x="360" y="400" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="360" y="400" width="136" height="56" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.32"/>
+        <text x="428" y="424" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">Copy 2: NPU</text>
+        <text x="428" y="440" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">2.7 NPU + 2.7 mmap</text>
+
+        <rect x="520" y="400" width="136" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="520" y="400" width="136" height="56" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.32"/>
+        <text x="588" y="424" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">CPU</text>
+        <text x="588" y="440" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">reads prompt</text>
+
+        <rect x="780" y="400" width="140" height="56" rx="6" fill="#f5f5f5"/>
+        <rect x="780" y="400" width="140" height="56" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.02" stroke-opacity="0.32"/>
+        <text x="850" y="424" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle">NPU</text>
+        <text x="850" y="440" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">writes reply</text>
+
+        <!-- Note strip above legend -->
+        <rect x="40" y="476" width="880" height="32" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.03" stroke-opacity="0.12"/>
+        <text x="56" y="496" fill="#4f5d75" font-size="10" font-family="'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Dropped: GPU reads + NPU writes (two copies caused Android to close other apps). Hexagon V75 / V79 / V81: libraries built, not tested.</text>
+
+        <!-- Legend strip -->
+        <line x1="40" y1="528" x2="920" y2="528" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="40" y="548" fill="#5a6580" font-size="8" font-weight="500" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" letter-spacing="0.14em">LEGEND</text>
+
+        <rect x="108" y="538" width="16" height="12" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="132" y="548" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">App NPU mode</text>
+
+        <rect x="248" y="538" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="272" y="548" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">App CPU mode</text>
+
+        <rect x="388" y="538" width="16" height="12" rx="2" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,2" fill-opacity="0.02" stroke-opacity="0.35"/>
+        <text x="412" y="548" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Test program only (not in app)</text>
+
+        <line x1="640" y1="544" x2="668" y2="544" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#npu-modes-processors-arrow-link)"/>
+        <text x="676" y="548" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">Chat-state copy across chips</text>
+      </svg>
