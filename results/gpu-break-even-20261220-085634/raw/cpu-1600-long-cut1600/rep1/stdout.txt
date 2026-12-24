@@ -1,0 +1,3 @@
+
+<|channel>thought
+<channel|>OpenCL wins prompt processing by about 5x over

@@ -260,3 +260,27 @@ i-ub1024: GPU zone passed 105 C twice, series stopped
 17:11:22	g10-k8-long	batt_end=380	memavail_min_kb=?	gpu_zone_max=91.1	throttled=yes	dir=results/gpu-moe-session-g10-20261216-171006	 decode 7.17 t/s prompt 74.92 t/s rss 8093.0 MB dT 0.7 C throttled=yes cooldown 25.4s
 17:11:22	g10-k8-long-off	batt_start=380	memavail_kb=10546976	engine_app_pid=19080
 17:14:47	g10-k8-long-off	batt_end=410	memavail_min_kb=?	gpu_zone_max=77.7	throttled=yes	dir=results/gpu-moe-session-g10-20261216-171123	 decode 6.22 t/s prompt 27.66 t/s rss 7873.8 MB dT 3.15 C throttled=yes cooldown 96.2s
+08:47:54	cpu-600	batt_start=380	memavail_kb=11578260	engine_app_pid=none
+08:48:16	cpu-600	batt_end=380	memavail_min_kb=?	gpu_zone_max=67.8	throttled=no	dir=results/gpu-break-even-20261220-084755	 decode 6.32 t/s prompt 38.86 t/s rss 7859.0 MB dT -1.01 C throttled=no cooldown 0.1s
+08:48:16	gpu-600	batt_start=380	memavail_kb=11926836	engine_app_pid=none
+08:49:58	gpu-600	batt_end=380	memavail_min_kb=?	gpu_zone_max=67.4	throttled=no	dir=results/gpu-break-even-20261220-084816	 decode 2.63 t/s prompt 50.69 t/s rss 7945.0 MB dT -0.92 C throttled=no cooldown 75.9s
+08:49:59	gpupre-600	batt_start=380	memavail_kb=11376184	engine_app_pid=none
+08:51:57	gpupre-600	batt_end=370	memavail_min_kb=?	gpu_zone_max=70.2	throttled=no	dir=results/gpu-break-even-20261220-084959	 decode 6.96 t/s prompt 53.57 t/s rss 7941.8 MB dT -0.95 C throttled=no cooldown 96.4s
+08:51:57	cpu-1000	batt_start=370	memavail_kb=11308908	engine_app_pid=none
+08:53:15	cpu-1000	batt_end=380	memavail_min_kb=?	gpu_zone_max=70.6	throttled=no	dir=results/gpu-break-even-20261220-085158	 decode 6.01 t/s prompt 39.01 t/s rss 7865.5 MB dT -0.65 C throttled=no cooldown 45.7s
+08:53:16	gpu-1000	batt_start=380	memavail_kb=11110680	engine_app_pid=none
+08:55:10	gpu-1000	batt_end=370	memavail_min_kb=?	gpu_zone_max=78.9	throttled=no	dir=results/gpu-break-even-20261220-085316	 decode 6.52 t/s prompt 65.76 t/s rss 8043.7 MB dT 0.29 C throttled=no cooldown 86.2s
+08:55:10	gpupre-1000	batt_start=370	memavail_kb=11208888	engine_app_pid=none
+08:56:33	gpupre-1000	batt_end=370	memavail_min_kb=?	gpu_zone_max=78.1	throttled=no	dir=results/gpu-break-even-20261220-085511	 decode 6.61 t/s prompt 66.96 t/s rss 8037.7 MB dT -0.86 C throttled=no cooldown 55.8s
+08:56:34	cpu-1600	batt_start=370	memavail_kb=11180648	engine_app_pid=none
+08:58:23	cpu-1600	batt_end=380	memavail_min_kb=?	gpu_zone_max=74.2	throttled=no	dir=results/gpu-break-even-20261220-085634	 decode 5.92 t/s prompt 34.61 t/s rss 7871.5 MB dT 0.81 C throttled=no cooldown 55.7s
+08:58:23	gpu-1600	batt_start=380	memavail_kb=11148792	engine_app_pid=none
+09:00:56	gpu-1600	batt_end=380	memavail_min_kb=?	gpu_zone_max=79.3	throttled=no	dir=results/gpu-break-even-20261220-085824	 decode 6.19 t/s prompt 68.76 t/s rss 8062.4 MB dT 1.26 C throttled=no cooldown 116.6s
+09:00:56	gpupre-1600	batt_start=380	memavail_kb=11156712	engine_app_pid=none
+09:02:48	gpupre-1600	batt_end=360	memavail_min_kb=?	gpu_zone_max=84.8	throttled=no	dir=results/gpu-break-even-20261220-090057	 decode 6.44 t/s prompt 68.97 t/s rss 8060.6 MB dT -0.96 C throttled=no cooldown 75.9s
+09:02:48	cpu-2700	batt_start=360	memavail_kb=11170300	engine_app_pid=none
+09:05:25	cpu-2700	batt_end=400	memavail_min_kb=?	gpu_zone_max=75.7	throttled=no	dir=results/gpu-break-even-20261220-090249	 decode 5.49 t/s prompt 32.68 t/s rss 7868.2 MB dT 2.77 C throttled=no cooldown 65.9s
+09:07:46	gpu-2700	batt_start=380	memavail_kb=11053136	engine_app_pid=none
+09:09:00	gpu-2700	batt_end=380	memavail_min_kb=?	gpu_zone_max=89.6	throttled=no	dir=results/gpu-break-even-20261220-090747	 decode 6.36 t/s prompt 75.53 t/s rss 8086.4 MB dT 0.47 C throttled=no cooldown 25.4s
+09:09:00	gpupre-2700	batt_start=380	memavail_kb=11141608	engine_app_pid=none
+09:11:25	gpupre-2700	batt_end=380	memavail_min_kb=?	gpu_zone_max=87.6	throttled=no	dir=results/gpu-break-even-20261220-090901	 decode 6.31 t/s prompt 75.53 t/s rss 8087.3 MB dT 0.48 C throttled=no cooldown 96.2s
