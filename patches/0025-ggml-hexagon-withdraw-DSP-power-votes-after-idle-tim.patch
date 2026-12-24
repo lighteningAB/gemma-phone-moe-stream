@@ -1,14 +1,25 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: gemma-phone-moe-stream authors <noreply@example.invalid>
 Date: Thu, 24 Dec 2026 10:44:19 +0000
-Subject: [PATCH 25/25] ggml-hexagon: withdraw DSP power votes after idle
- timeout (GGML_HEXAGON_IDLE_MS)
+Subject: [PATCH] ggml-hexagon: withdraw DSP power votes after idle timeout
+ (GGML_HEXAGON_IDLE_MS)
 
 By default (BURST) and in every named power mode, htp_iface_start() votes for core/bus corners, sleep_disable=HAP_DCVS_LPM_LEVEL1, HVX power-up, and HMX power-up once at session start and holds those votes until session close. While a model stays loaded and idle, the DSP cannot enter low-power sleep.
 
 Add GGML_HEXAGON_IDLE_MS (uint32 ms, default 0 = disabled, preserving current behavior), passed to htp_iface_start(). Factor the HAP_power_set DCVS_v3, HVX, and HMX requests into a single htp_power_apply() shared by start, wake, and idle so active and idle parameters cannot drift. When htp_main_thread sees no work for idle_ms (measured with the 19.2 MHz QTimer), it quiesces VTCM, HVX worker threads (waiting until all workers call qurt_hvx_unlock and sleep), HMX queue (unlocked and sleeping), DMA proxy, and the main thread's own HVX context, then withdraws votes in reverse order (HMX off, HVX off, DCVS_v3 with DCVS on, HAP_DCVS_V2_POWER_SAVER_MODE, latency=65535, core/bus corners=HAP_DCVS_VCORNER_DISABLE, sleep_disable=HAP_DCVS_LPM_ENABLE_ALL). While idle, dspqueue_peek timeout lengthens from 50 ms to 250 ms to cut periodic wakeups while keeping htp_iface_stop() responsive.
 
 Before the next batch runs, process_ops() reapplies the session's original power profile before acquiring VTCM. If wake fails, it keeps power_idle set, logs the error, drains queued opbatch requests, and responds with HTP_STATUS_INTERNAL_ERR so the host fails loudly instead of hanging or running unpowered.
+---
+ ggml/src/ggml-hexagon/ggml-hexagon.cpp  |  17 +-
+ ggml/src/ggml-hexagon/htp-common.h      |   3 +-
+ ggml/src/ggml-hexagon/htp/hmx-queue.c   |  14 +
+ ggml/src/ggml-hexagon/htp/hmx-queue.h   |   2 +
+ ggml/src/ggml-hexagon/htp/htp-ctx.h     |   3 +
+ ggml/src/ggml-hexagon/htp/htp_iface.idl |   2 +-
+ ggml/src/ggml-hexagon/htp/main.c        | 360 +++++++++++++++++-------
+ ggml/src/ggml-hexagon/htp/work-queue.c  |  26 +-
+ ggml/src/ggml-hexagon/htp/work-queue.h  |   1 +
+ 9 files changed, 317 insertions(+), 111 deletions(-)
 
 diff --git a/ggml/src/ggml-hexagon/ggml-hexagon.cpp b/ggml/src/ggml-hexagon/ggml-hexagon.cpp
 index 7234d0a5..70467868 100644
@@ -163,7 +174,7 @@ index 6e3390ba..bac137a9 100644
      AEEResult mmap(in uint32 fd, in uint64 size);
      AEEResult munmap(in uint32 fd);
 diff --git a/ggml/src/ggml-hexagon/htp/main.c b/ggml/src/ggml-hexagon/htp/main.c
-index 34fa3733..ab6f1e86 100644
+index 34fa3733..8f42ea36 100644
 --- a/ggml/src/ggml-hexagon/htp/main.c
 +++ b/ggml/src/ggml-hexagon/htp/main.c
 @@ -9,6 +9,7 @@
@@ -594,15 +605,7 @@ index 34fa3733..ab6f1e86 100644
      uint32_t poll_count = DSPQUEUE_POLL_COUNT;
  
      vtcm_acquire(ctx);
-@@ -1503,6 +1645,7 @@ static void process_ops(struct htp_context * ctx) {
-     }
- 
-     vtcm_release(ctx);
-+    qurt_hvx_unlock();
- }
- 
- static void htp_packet_callback(dspqueue_t queue, int error, void * context) {
-@@ -1517,17 +1660,31 @@ static void htp_packet_callback(dspqueue_t queue, int error, void * context) {
+@@ -1517,17 +1659,31 @@ static void htp_packet_callback(dspqueue_t queue, int error, void * context) {
  static void htp_main_thread(void * context) {
      struct htp_context * ctx = (struct htp_context *) context;
  
@@ -704,3 +707,6 @@ index bc5e4a3d..99335376 100644
  
  bool work_queue_run(work_queue_t q, work_queue_func_t func, void * data, unsigned int n);
  
+-- 
+2.51.0
+
